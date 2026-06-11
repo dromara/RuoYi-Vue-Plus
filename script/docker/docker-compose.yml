@@ -6,16 +6,16 @@ services:
       # 时区上海
       TZ: Asia/Shanghai
       # root 密码
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_PASSWORD: muniu@2022
       # 初始化数据库(后续的初始化sql会在这个库执行)
-      MYSQL_DATABASE: ry-vue
+      MYSQL_DATABASE: nanda_gis
     ports:
       - "3306:3306"
     volumes:
       # 数据挂载
-      - /docker/mysql/data/:/var/lib/mysql/
+      - /Users/ahao/docker/mysql/data/:/var/lib/mysql/
       # 配置挂载
-      - /docker/mysql/conf/:/etc/mysql/conf.d/
+      - /Users/ahao/docker/mysql/conf/:/etc/mysql/conf.d/
     command:
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_general_ci
@@ -55,9 +55,9 @@ services:
       TZ: Asia/Shanghai
     volumes:
       # 配置文件
-      - /docker/redis/conf:/redis/config:rw
+      - /Users/ahao/docker/redis/conf:/redis/config:rw
       # 数据文件
-      - /docker/redis/data/:/redis/data/:rw
+      - /Users/ahao/docker/redis/data/:/redis/data/:rw
     command: "redis-server /redis/config/redis.conf"
     privileged: true
     network_mode: "host"
