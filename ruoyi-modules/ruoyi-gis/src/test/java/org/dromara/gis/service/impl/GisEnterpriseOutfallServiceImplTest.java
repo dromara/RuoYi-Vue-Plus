@@ -4,12 +4,14 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.domain.GisEnterpriseOutfall;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBoToGisEmergencyPoolMapperImpl;
+import org.dromara.gis.domain.bo.GisEnterpriseArchiveBoToGisEnterpriseArchiveMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseOutfallBo;
 import org.dromara.gis.domain.bo.GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBoToGisSpatialFeatureMapperImpl;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVoToGisEmergencyPoolMapperImpl;
+import org.dromara.gis.domain.vo.GisEnterpriseArchiveVoToGisEnterpriseArchiveMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.vo.GisSpatialFeatureVoToGisSpatialFeatureMapperImpl;
@@ -200,6 +202,16 @@ public class GisEnterpriseOutfallServiceImplTest {
         @Bean
         GisSpatialFeatureVoToGisSpatialFeatureMapperImpl gisSpatialFeatureVoToGisSpatialFeatureMapper() {
             return new GisSpatialFeatureVoToGisSpatialFeatureMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseArchiveBoToGisEnterpriseArchiveMapperImpl gisEnterpriseArchiveBoToGisEnterpriseArchiveMapper() {
+            return new GisEnterpriseArchiveBoToGisEnterpriseArchiveMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseArchiveVoToGisEnterpriseArchiveMapperImpl gisEnterpriseArchiveVoToGisEnterpriseArchiveMapper() {
+            return new GisEnterpriseArchiveVoToGisEnterpriseArchiveMapperImpl();
         }
 
         @Bean

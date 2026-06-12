@@ -1,3 +1,13 @@
+## 2026-06-12 一期最终验证与归档测试上下文顺序依赖
+
+**现象：** 运行 `mvn -pl ruoyi-modules/ruoyi-gis test` 只会触发依赖解析失败；改为 `-am` 后测试能启动，但在 `GisEnterpriseArchiveServiceImplTest` 中报 `cannot find converter from GisEnterpriseArchiveBo to GisEnterpriseArchive`。随后补齐测试上下文后，`ruoyi-admin -am compile` 在沙箱内又因 `~/.msp/incrementMark` 写入权限失败。
+
+**根因：** 第一类是 Maven 命令没有带上 reactor 依赖，内部模块未安装到本地仓库。第二类是 `MapstructUtils` 持有静态 `Converter`，最先加载的最小 Spring 测试上下文没有注册归档映射器，导致后续归档转换顺序依赖。第三类是 Mapstruct Plus 编译期增量缓存写用户目录，沙箱限制会拦截该写入。
+
+**解决方案：** GIS 目标测试统一改为 `-pl ruoyi-modules/ruoyi-gis -am` 并显式关闭 `maven.test.skip`，在 Java 21 环境下执行。将 `GisEnterpriseArchiveBoToGisEnterpriseArchiveMapperImpl` 和 `GisEnterpriseArchiveVoToGisEnterpriseArchiveMapperImpl` 补入三个最先加载的 GIS 测试上下文，消除静态 converter 的测试顺序依赖。`ruoyi-admin -am compile` 改在沙箱外运行，确认 reactor 中包含 `ruoyi-gis` 且构建通过。
+
+**相关文件：** `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseOutfallServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEmergencyPoolServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseArchiveServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureQueryTest.java`
+
 ## 2026-06-12 企业管理 CRUD 与空间要素同步
 
 **现象：** 企业服务测试按 TDD 写入后，首次运行在 `testCompile` 阶段失败，提示 `GisEnterprise`、`GisEnterpriseBo`、`GisEnterpriseMapper`、`GisEnterpriseServiceImpl` 等符号不存在。补齐生产代码后再次运行，编译失败提示 `com.alibaba.excel.annotation` 包不存在。
