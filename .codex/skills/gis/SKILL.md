@@ -16,13 +16,18 @@ description: nanda-gis AI 编码规范、关键约束等
 2. 开发gis相关的业务时表的前缀为gis_
 3. GIS相关需求和开发需要再模块ruoyi-gis中进行
 4. 类注释需要添加@author注解-Liu Hao
+5. Git提交信息后面的描述尽量使用中文，避免使用英文描述
+6. 所有数据库表的注释都需要添加中文注释，所有数据库表的字段注释都需要添加中文注释
+7. 数据库小数字段除金额或需要高精度计算的字段外，其余应避免使用decimal类型，而应使用float或double类型。
 
 ## 当前进度
 
 - 2026-06-12：GIS 平台一期基础任务 4 已完成。新增企业管理后端 CRUD 分层，新增/修改企业后同步 `feature_type=enterprise` 的统一空间要素；目标测试 `GisEnterpriseServiceImplTest` 3/3 通过，`ruoyi-gis` 模块编译通过。
 - 2026-06-12：GIS 平台一期基础任务 5 已完成。新增企业排口后端 CRUD 分层，新增/修改排口后同步 `feature_type=outfall` 的统一空间要素；企业删除校验已纳入排口关联统计；目标测试 `GisEnterpriseOutfallServiceImplTest`、`GisEnterpriseServiceImplTest`、`GisSpatialFeatureServiceImplTest` 8/8 通过，`ruoyi-gis` 模块编译通过。
+- 2026-06-12：GIS 平台一期基础任务 6 已完成。新增应急池后端 CRUD 分层，新增/修改应急池后同步 `feature_type=emergency_pool` 的统一空间要素；公共应急池允许无企业归属，企业删除校验已纳入应急池关联统计；当前 GIS 服务测试组合 13/13 通过，`ruoyi-gis` 模块编译通过。
 
 ## 已知问题
 
-- 企业删除关联校验当前已纳入排口关联统计；`GisEnterpriseMapper.countAssociations` 仍是预留扩展点，后续应急池、归档等模块完成后需要继续补真实关联统计。
+- 企业删除关联校验当前已纳入排口、应急池关联统计；`GisEnterpriseMapper.countAssociations` 仍是预留扩展点，后续归档等模块完成后需要继续补真实关联统计。
 - `MapstructUtils` 静态缓存 `Converter`，GIS 服务测试使用最小 Spring 上下文时需要注册当前 GIS 模块所有 Mapstruct mapper，避免多测试连续运行时出现转换器顺序依赖。
+- Mapstruct Plus 编译期增量缓存会写入 `~/.msp/incrementMark`，沙箱内 Maven 编译可能因用户目录不可写失败；遇到该错误时需要按权限流程在沙箱外运行验证命令。

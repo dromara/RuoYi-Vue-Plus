@@ -17,3 +17,13 @@
 **解决方案：** 按生成器风格在 `ruoyi-gis` 新增企业排口 Entity/BO/VO/Mapper/Service/Controller，并在 Service 中实现排口编号唯一性校验、所属企业存在校验、排口空间要素同步。所有当前 GIS 服务最小 Spring 测试上下文统一注册企业、排口、空间要素三组 Mapstruct mapper，避免静态 converter 的测试顺序依赖。
 
 **相关文件：** `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisEnterpriseOutfall.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisEnterpriseOutfallBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseOutfallVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisEnterpriseOutfallMapper.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseOutfallServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseOutfallServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureServiceImplTest.java`
+
+## 2026-06-12 应急池 CRUD 与 Mapstruct Plus 编译缓存
+
+**现象：** 应急池服务测试按 TDD 写入后，首次运行在 `testCompile` 阶段失败，提示 `GisEmergencyPool`、`GisEmergencyPoolBo`、`GisEmergencyPoolMapper`、`GisEmergencyPoolServiceImpl` 等符号不存在。补齐生产代码后，沙箱内 Maven 编译失败，提示 `java.io.FileNotFoundException: /Users/ahao/.msp/incrementMark (Operation not permitted)`。
+
+**根因：** 第一类失败是预期 RED，应急池管理分层尚未实现；第二类失败来自 Mapstruct Plus 编译期增量缓存会写入用户目录 `~/.msp`，当前工作区沙箱只允许写项目目录和临时目录，因此需要在允许访问用户目录的环境中运行 Maven 验证。
+
+**解决方案：** 按生成器风格在 `ruoyi-gis` 新增应急池 Entity/BO/VO/Mapper/Service/Controller，并在 Service 中实现应急池编号唯一性校验、企业应急池所属企业存在校验、公共应急池无企业新增、应急池空间要素同步。企业删除校验注入 `GisEmergencyPoolMapper` 并纳入应急池关联统计。验证命令在沙箱外运行，确认目标测试和模块编译通过。
+
+**相关文件：** `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisEmergencyPool.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisEmergencyPoolBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEmergencyPoolVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisEmergencyPoolMapper.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEmergencyPoolServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEmergencyPoolServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureServiceImplTest.java`

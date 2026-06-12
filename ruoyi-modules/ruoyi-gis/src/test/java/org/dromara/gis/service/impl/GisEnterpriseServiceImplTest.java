@@ -3,14 +3,17 @@ package org.dromara.gis.service.impl;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.domain.GisEnterprise;
+import org.dromara.gis.domain.bo.GisEmergencyPoolBoToGisEmergencyPoolMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBoToGisSpatialFeatureMapperImpl;
+import org.dromara.gis.domain.vo.GisEmergencyPoolVoToGisEmergencyPoolMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.vo.GisSpatialFeatureVoToGisSpatialFeatureMapperImpl;
+import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
 import org.dromara.gis.service.IGisSpatialFeatureService;
@@ -53,6 +56,9 @@ public class GisEnterpriseServiceImplTest {
     private GisEnterpriseOutfallMapper outfallMapper;
 
     @Autowired
+    private GisEmergencyPoolMapper emergencyPoolMapper;
+
+    @Autowired
     private IGisSpatialFeatureService spatialFeatureService;
 
     @Autowired
@@ -60,7 +66,7 @@ public class GisEnterpriseServiceImplTest {
 
     @BeforeEach
     public void resetMock() {
-        reset(enterpriseMapper, outfallMapper, spatialFeatureService);
+        reset(enterpriseMapper, outfallMapper, emergencyPoolMapper, spatialFeatureService);
     }
 
     @Test
@@ -114,6 +120,18 @@ public class GisEnterpriseServiceImplTest {
         verify(enterpriseMapper, never()).deleteByIds(any());
     }
 
+    @Test
+    public void deleteWithValidByIdsRejectsEmergencyPoolAssociatedEnterprise() {
+        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("企业存在关联数据，不允许删除");
+
+        verify(enterpriseMapper, never()).deleteByIds(any());
+    }
+
     private GisEnterpriseBo buildBo() {
         GisEnterpriseBo bo = new GisEnterpriseBo();
         bo.setDeptId(10L);
@@ -146,6 +164,11 @@ public class GisEnterpriseServiceImplTest {
         }
 
         @Bean
+        GisEmergencyPoolMapper emergencyPoolMapper() {
+            return mock(GisEmergencyPoolMapper.class);
+        }
+
+        @Bean
         IGisSpatialFeatureService spatialFeatureService() {
             return mock(IGisSpatialFeatureService.class);
         }
@@ -154,9 +177,10 @@ public class GisEnterpriseServiceImplTest {
         GisEnterpriseServiceImpl gisEnterpriseService(
             GisEnterpriseMapper enterpriseMapper,
             GisEnterpriseOutfallMapper outfallMapper,
+            GisEmergencyPoolMapper emergencyPoolMapper,
             IGisSpatialFeatureService spatialFeatureService
         ) {
-            return new GisEnterpriseServiceImpl(enterpriseMapper, outfallMapper, spatialFeatureService);
+            return new GisEnterpriseServiceImpl(enterpriseMapper, outfallMapper, emergencyPoolMapper, spatialFeatureService);
         }
 
         @Bean
@@ -177,6 +201,16 @@ public class GisEnterpriseServiceImplTest {
         @Bean
         GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl gisEnterpriseOutfallVoToGisEnterpriseOutfallMapper() {
             return new GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl();
+        }
+
+        @Bean
+        GisEmergencyPoolBoToGisEmergencyPoolMapperImpl gisEmergencyPoolBoToGisEmergencyPoolMapper() {
+            return new GisEmergencyPoolBoToGisEmergencyPoolMapperImpl();
+        }
+
+        @Bean
+        GisEmergencyPoolVoToGisEmergencyPoolMapperImpl gisEmergencyPoolVoToGisEmergencyPoolMapper() {
+            return new GisEmergencyPoolVoToGisEmergencyPoolMapperImpl();
         }
 
         @Bean
