@@ -146,7 +146,7 @@ create table gis_spatial_feature (
     latitude            decimal(12,8)   default null               comment '纬度',
     coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
     geometry_json       longtext                                    comment '空间几何GeoJSON',
-    status              char(1)         default '0'                comment '状态',
+    status              char(1)         default '0'                comment '状态（0启用 1禁用）',
     create_dept         bigint(20)      default null               comment '创建部门',
     create_by           bigint(20)      default null               comment '创建者',
     create_time         datetime                                   comment '创建时间',
@@ -165,7 +165,7 @@ create table gis_spatial_feature (
 -- ----------------------------
 -- GIS菜单权限
 -- ----------------------------
-insert into sys_menu values(1862400000000000000, '管网GIS', 0, 6, 'gis', null, '', 'N', 'Y', 'M', '0', '0', '', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网GIS平台目录');
+insert into sys_menu values(1862400000000000000, '管网GIS', 0, 7, 'gis', null, '', 'N', 'Y', 'M', '0', '0', '', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网GIS平台目录');
 insert into sys_menu values(1862400000000000100, '企业管理', 1862400000000000000, 1, 'enterprise', 'gis/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'building', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业管理菜单');
 insert into sys_menu values(1862400000000000200, '排口管理', 1862400000000000000, 2, 'outfall', 'gis/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'location', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口管理菜单');
 insert into sys_menu values(1862400000000000300, '应急池管理', 1862400000000000000, 3, 'emergencyPool', 'gis/emergencyPool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'component', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池管理菜单');
@@ -176,3 +176,18 @@ insert into sys_menu values(1862400000000000102, '企业新增', 186240000000000
 insert into sys_menu values(1862400000000000103, '企业修改', 1862400000000000100, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000104, '企业删除', 1862400000000000100, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000105, '企业导出', 1862400000000000100, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000201, '排口查询', 1862400000000000200, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000202, '排口新增', 1862400000000000200, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000203, '排口修改', 1862400000000000200, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000204, '排口删除', 1862400000000000200, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000205, '排口导出', 1862400000000000200, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000301, '应急池查询', 1862400000000000300, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000302, '应急池新增', 1862400000000000300, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000303, '应急池修改', 1862400000000000300, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000304, '应急池删除', 1862400000000000300, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000305, '应急池导出', 1862400000000000300, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000401, '归档查询', 1862400000000000400, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000402, '归档新增', 1862400000000000400, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000403, '归档修改', 1862400000000000400, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000404, '归档删除', 1862400000000000400, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000405, '归档导出', 1862400000000000400, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
