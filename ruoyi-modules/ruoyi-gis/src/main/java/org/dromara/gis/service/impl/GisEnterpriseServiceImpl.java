@@ -14,6 +14,7 @@ import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
+import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
 import org.dromara.gis.service.IGisEnterpriseService;
@@ -39,6 +40,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisEnterpriseOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
+    private final GisEnterpriseArchiveMapper archiveMapper;
     private final IGisSpatialFeatureService spatialFeatureService;
 
     @Override
@@ -114,7 +116,8 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
             for (Long id : ids) {
                 if (enterpriseMapper.countAssociations(id) > 0
                     || outfallMapper.countByEnterpriseId(id) > 0
-                    || emergencyPoolMapper.countByEnterpriseId(id) > 0) {
+                    || emergencyPoolMapper.countByEnterpriseId(id) > 0
+                    || archiveMapper.countByEnterpriseId(id) > 0) {
                     throw new ServiceException("企业存在关联数据，不允许删除");
                 }
             }
