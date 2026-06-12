@@ -26,9 +26,11 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-12：GIS 平台一期基础任务 5 已完成。新增企业排口后端 CRUD 分层，新增/修改排口后同步 `feature_type=outfall` 的统一空间要素；企业删除校验已纳入排口关联统计；目标测试 `GisEnterpriseOutfallServiceImplTest`、`GisEnterpriseServiceImplTest`、`GisSpatialFeatureServiceImplTest` 8/8 通过，`ruoyi-gis` 模块编译通过。
 - 2026-06-12：GIS 平台一期基础任务 6 已完成。新增应急池后端 CRUD 分层，新增/修改应急池后同步 `feature_type=emergency_pool` 的统一空间要素；公共应急池允许无企业归属，企业删除校验已纳入应急池关联统计；当前 GIS 服务测试组合 13/13 通过，`ruoyi-gis` 模块编译通过。
 - 2026-06-12：GIS 平台一期基础任务 7 已完成。新增企业资料归档元数据后端 CRUD 分层，新增归档时按企业、关联对象和资料名称自动递增版本号；归档删除仅删除元数据不删除 OSS 文件；企业删除校验已纳入归档关联统计；目标测试 `GisEnterpriseArchiveServiceImplTest`、`GisEnterpriseServiceImplTest` 8/8 通过。
+- 2026-06-12：GIS 平台一期基础任务 8 已完成。新增地图要素查询和全局检索后端接口；地图要素查询支持要素类型、部门、企业、状态过滤，全局检索支持要素名称、编码、地址模糊匹配；目标测试 `GisSpatialFeatureQueryTest` 3/3 通过，`ruoyi-gis` 模块编译通过。
 
 ## 已知问题
 
 - 企业删除关联校验当前已纳入排口、应急池、资料归档关联统计；`GisEnterpriseMapper.countAssociations` 仍是预留扩展点，后续设备、预警等模块完成后需要继续补真实关联统计。
 - `MapstructUtils` 静态缓存 `Converter`，GIS 服务测试使用最小 Spring 上下文时需要注册当前 GIS 模块所有 Mapstruct mapper，避免多测试连续运行时出现转换器顺序依赖。
 - Mapstruct Plus 编译期增量缓存会写入 `~/.msp/incrementMark`，沙箱内 Maven 编译可能因用户目录不可写失败；遇到该错误时需要按权限流程在沙箱外运行验证命令。
+- GIS 最小 Spring 单测如果要对 `LambdaQueryWrapper#getSqlSegment()` 做断言，需要先通过 `TableInfoHelper.initTableInfo(...)` 初始化目标实体的 MyBatis-Plus 表元数据，否则会报 lambda cache 缺失。

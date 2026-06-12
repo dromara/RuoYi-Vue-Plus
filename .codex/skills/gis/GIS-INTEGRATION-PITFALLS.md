@@ -37,3 +37,13 @@
 **解决方案：** 按生成器风格在 `ruoyi-gis` 新增企业资料归档 Entity/BO/VO/Mapper/Service/Controller。归档新增时校验所属企业存在，通过 `GisEnterpriseArchiveMapper.selectLatestVersion(...)` 按企业、关联对象类型、关联对象 ID、资料名称获取最新版本号并自增；删除仅删除归档元数据，不删除 OSS 文件。企业删除校验注入 `GisEnterpriseArchiveMapper` 并纳入归档关联统计。验证命令在沙箱外运行，确认归档服务和企业服务目标测试通过。
 
 **相关文件：** `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisEnterpriseArchive.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisEnterpriseArchiveBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseArchiveVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisEnterpriseArchiveMapper.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseArchiveServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisEnterpriseArchiveController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseArchiveServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+## 2026-06-12 地图要素与全局检索接口
+
+**现象：** 地图要素查询测试按 TDD 写入后，首次在 `testCompile` 阶段失败，提示 `queryMapFeatures`、`globalSearch` 方法不存在。补齐生产代码后，沙箱内 Maven 编译触发 `java.io.FileNotFoundException: /Users/ahao/.msp/incrementMark (Operation not permitted)`；沙箱外运行测试后，`LambdaQueryWrapper#getSqlSegment()` 断言阶段又提示 `can not find lambda cache for this entity [org.dromara.gis.domain.GisSpatialFeature]`。
+
+**根因：** 第一类失败是预期 RED，地图要素查询与全局检索服务接口尚未实现；第二类失败来自 Mapstruct Plus 编译期增量缓存写入用户目录 `~/.msp`；第三类失败来自最小 Spring 单测只 mock mapper，没有启动完整 MyBatis mapper 初始化流程，导致 MyBatis-Plus 没有为 `GisSpatialFeature` 建立 lambda 列缓存。
+
+**解决方案：** 在 `IGisSpatialFeatureService` 与 `GisSpatialFeatureServiceImpl` 新增地图要素查询和全局检索方法。地图要素查询按要素类型、部门、企业、状态过滤并按类型和名称排序；全局检索对空关键词短路返回空列表，非空关键词按名称、编码、地址模糊匹配。新增 `GisMapController` 和 `GisSearchController` 暴露 `/gis/map/features`、`/gis/search/global` 接口。测试中使用 `TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "..."), GisSpatialFeature.class)` 初始化 MP 表元数据；验证命令在沙箱外运行。
+
+**相关文件：** `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisSpatialFeatureService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisSpatialFeatureServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisSearchController.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureQueryTest.java`

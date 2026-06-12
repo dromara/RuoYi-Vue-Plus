@@ -1120,7 +1120,7 @@ git commit -m "feat: add gis archive metadata management"
 - 创建：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisSearchController.java`
 - 测试：`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureQueryTest.java`
 
-- [ ] **步骤 1：先写失败测试**
+- [x] **步骤 1：先写失败测试**
 
 创建以下测试：
 
@@ -1145,7 +1145,7 @@ void globalSearchUsesNameCodeAndAddress()
 
 预期：关键词 `ENT` 同时检索 `featureName`、`featureCode` 和 `address`。
 
-- [ ] **步骤 2：运行测试并确认失败**
+- [x] **步骤 2：运行测试并确认失败**
 
 运行：
 
@@ -1155,7 +1155,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisSpatialFeatureQueryTest test
 
 预期：失败，因为查询方法尚不存在。
 
-- [ ] **步骤 3：增加 service 查询方法**
+- [x] **步骤 3：增加 service 查询方法**
 
 新增：
 
@@ -1171,7 +1171,7 @@ List<GisSpatialFeatureVo> globalSearch(String keyword);
 - `globalSearch` 对 `featureName`、`featureCode` 和 `address` 做 `like` 检索。
 - 先按 `featureType` 排序，再按 `featureName` 排序。
 
-- [ ] **步骤 4：增加 Controller**
+- [x] **步骤 4：增加 Controller**
 
 创建 `GisMapController`：
 
@@ -1211,7 +1211,7 @@ public class GisSearchController extends BaseController {
 }
 ```
 
-- [ ] **步骤 5：运行测试和编译**
+- [x] **步骤 5：运行测试和编译**
 
 运行：
 
@@ -1222,7 +1222,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
 
 预期：两个命令都构建成功。
 
-- [ ] **步骤 6：提交**
+- [x] **步骤 6：提交**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureQueryTest.java
