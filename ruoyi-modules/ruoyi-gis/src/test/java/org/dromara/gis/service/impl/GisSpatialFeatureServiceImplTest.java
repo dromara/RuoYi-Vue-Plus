@@ -2,8 +2,12 @@ package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.domain.GisSpatialFeature;
+import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
+import org.dromara.gis.domain.bo.GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBoToGisSpatialFeatureMapperImpl;
+import org.dromara.gis.domain.vo.GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl;
+import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.vo.GisSpatialFeatureVoToGisSpatialFeatureMapperImpl;
 import org.dromara.gis.mapper.GisSpatialFeatureMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -128,6 +132,26 @@ public class GisSpatialFeatureServiceImplTest {
         @Bean
         GisSpatialFeatureVoToGisSpatialFeatureMapperImpl gisSpatialFeatureVoToGisSpatialFeatureMapper() {
             return new GisSpatialFeatureVoToGisSpatialFeatureMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseBoToGisEnterpriseMapperImpl gisEnterpriseBoToGisEnterpriseMapper() {
+            return new GisEnterpriseBoToGisEnterpriseMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseVoToGisEnterpriseMapperImpl gisEnterpriseVoToGisEnterpriseMapper() {
+            return new GisEnterpriseVoToGisEnterpriseMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl gisEnterpriseOutfallBoToGisEnterpriseOutfallMapper() {
+            return new GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl gisEnterpriseOutfallVoToGisEnterpriseOutfallMapper() {
+            return new GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl();
         }
 
         @Bean

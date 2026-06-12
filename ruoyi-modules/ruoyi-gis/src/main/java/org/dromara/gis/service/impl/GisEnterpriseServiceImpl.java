@@ -14,6 +14,7 @@ import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
 import org.dromara.gis.service.IGisEnterpriseService;
 import org.dromara.gis.service.IGisSpatialFeatureService;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private static final String FEATURE_TYPE_ENTERPRISE = "enterprise";
 
     private final GisEnterpriseMapper enterpriseMapper;
+    private final GisEnterpriseOutfallMapper outfallMapper;
     private final IGisSpatialFeatureService spatialFeatureService;
 
     @Override
@@ -108,7 +110,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         if (Boolean.TRUE.equals(isValid)) {
             for (Long id : ids) {
-                if (enterpriseMapper.countAssociations(id) > 0) {
+                if (enterpriseMapper.countAssociations(id) > 0 || outfallMapper.countByEnterpriseId(id) > 0) {
                     throw new ServiceException("企业存在关联数据，不允许删除");
                 }
             }

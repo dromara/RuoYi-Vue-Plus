@@ -1,5 +1,6 @@
 package org.dromara.gis.mapper;
 
+import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisSpatialFeature;
 import org.dromara.gis.domain.vo.GisSpatialFeatureVo;
@@ -9,6 +10,7 @@ import org.dromara.gis.domain.vo.GisSpatialFeatureVo;
  *
  * @author Liu Hao
  */
+@Mapper
 public interface GisSpatialFeatureMapper extends BaseMapperPlus<GisSpatialFeature, GisSpatialFeatureVo> {
 
     /**

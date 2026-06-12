@@ -5,9 +5,14 @@ import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
+import org.dromara.gis.domain.bo.GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
+import org.dromara.gis.domain.bo.GisSpatialFeatureBoToGisSpatialFeatureMapperImpl;
+import org.dromara.gis.domain.vo.GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
+import org.dromara.gis.domain.vo.GisSpatialFeatureVoToGisSpatialFeatureMapperImpl;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
 import org.dromara.gis.service.IGisSpatialFeatureService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -45,6 +50,9 @@ public class GisEnterpriseServiceImplTest {
     private GisEnterpriseMapper enterpriseMapper;
 
     @Autowired
+    private GisEnterpriseOutfallMapper outfallMapper;
+
+    @Autowired
     private IGisSpatialFeatureService spatialFeatureService;
 
     @Autowired
@@ -52,7 +60,7 @@ public class GisEnterpriseServiceImplTest {
 
     @BeforeEach
     public void resetMock() {
-        reset(enterpriseMapper, spatialFeatureService);
+        reset(enterpriseMapper, outfallMapper, spatialFeatureService);
     }
 
     @Test
@@ -97,7 +105,7 @@ public class GisEnterpriseServiceImplTest {
 
     @Test
     public void deleteWithValidByIdsRejectsAssociatedEnterprise() {
-        when(enterpriseMapper.countAssociations(1L)).thenReturn(1L);
+        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
             .isInstanceOf(ServiceException.class)
@@ -133,6 +141,11 @@ public class GisEnterpriseServiceImplTest {
         }
 
         @Bean
+        GisEnterpriseOutfallMapper outfallMapper() {
+            return mock(GisEnterpriseOutfallMapper.class);
+        }
+
+        @Bean
         IGisSpatialFeatureService spatialFeatureService() {
             return mock(IGisSpatialFeatureService.class);
         }
@@ -140,9 +153,10 @@ public class GisEnterpriseServiceImplTest {
         @Bean
         GisEnterpriseServiceImpl gisEnterpriseService(
             GisEnterpriseMapper enterpriseMapper,
+            GisEnterpriseOutfallMapper outfallMapper,
             IGisSpatialFeatureService spatialFeatureService
         ) {
-            return new GisEnterpriseServiceImpl(enterpriseMapper, spatialFeatureService);
+            return new GisEnterpriseServiceImpl(enterpriseMapper, outfallMapper, spatialFeatureService);
         }
 
         @Bean
@@ -153,6 +167,26 @@ public class GisEnterpriseServiceImplTest {
         @Bean
         GisEnterpriseVoToGisEnterpriseMapperImpl gisEnterpriseVoToGisEnterpriseMapper() {
             return new GisEnterpriseVoToGisEnterpriseMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl gisEnterpriseOutfallBoToGisEnterpriseOutfallMapper() {
+            return new GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl();
+        }
+
+        @Bean
+        GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl gisEnterpriseOutfallVoToGisEnterpriseOutfallMapper() {
+            return new GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl();
+        }
+
+        @Bean
+        GisSpatialFeatureBoToGisSpatialFeatureMapperImpl gisSpatialFeatureBoToGisSpatialFeatureMapper() {
+            return new GisSpatialFeatureBoToGisSpatialFeatureMapperImpl();
+        }
+
+        @Bean
+        GisSpatialFeatureVoToGisSpatialFeatureMapperImpl gisSpatialFeatureVoToGisSpatialFeatureMapper() {
+            return new GisSpatialFeatureVoToGisSpatialFeatureMapperImpl();
         }
 
         @Bean

@@ -20,7 +20,9 @@ description: nanda-gis AI 编码规范、关键约束等
 ## 当前进度
 
 - 2026-06-12：GIS 平台一期基础任务 4 已完成。新增企业管理后端 CRUD 分层，新增/修改企业后同步 `feature_type=enterprise` 的统一空间要素；目标测试 `GisEnterpriseServiceImplTest` 3/3 通过，`ruoyi-gis` 模块编译通过。
+- 2026-06-12：GIS 平台一期基础任务 5 已完成。新增企业排口后端 CRUD 分层，新增/修改排口后同步 `feature_type=outfall` 的统一空间要素；企业删除校验已纳入排口关联统计；目标测试 `GisEnterpriseOutfallServiceImplTest`、`GisEnterpriseServiceImplTest`、`GisSpatialFeatureServiceImplTest` 8/8 通过，`ruoyi-gis` 模块编译通过。
 
 ## 已知问题
 
-- 企业删除关联校验当前通过 `GisEnterpriseMapper.countAssociations` 预留扩展点实现，现阶段返回 `0L`；后续排口、应急池、归档等模块完成后需要补真实关联统计。
+- 企业删除关联校验当前已纳入排口关联统计；`GisEnterpriseMapper.countAssociations` 仍是预留扩展点，后续应急池、归档等模块完成后需要继续补真实关联统计。
+- `MapstructUtils` 静态缓存 `Converter`，GIS 服务测试使用最小 Spring 上下文时需要注册当前 GIS 模块所有 Mapstruct mapper，避免多测试连续运行时出现转换器顺序依赖。
