@@ -1,0 +1,178 @@
+-- ----------------------------
+-- 管网 GIS 平台一期基础表
+-- ----------------------------
+
+create table gis_enterprise (
+    enterprise_id       bigint(20)      not null                   comment '企业ID',
+    dept_id             bigint(20)      not null                   comment '所属组织/园区ID',
+    enterprise_code     varchar(64)     not null                   comment '企业编号',
+    enterprise_name     varchar(100)    not null                   comment '企业名称',
+    credit_code         varchar(64)     default null               comment '统一社会信用代码',
+    industry            varchar(100)    default null               comment '所属行业',
+    region_name         varchar(100)    default null               comment '所属区域',
+    address             varchar(255)    default null               comment '企业地址',
+    legal_person        varchar(50)     default null               comment '法定代表人',
+    contact_person      varchar(50)     default null               comment '联系人',
+    contact_phone       varchar(30)     default null               comment '联系电话',
+    email               varchar(100)    default null               comment '邮箱',
+    drainage_license_no varchar(100)    default null               comment '排水许可编号',
+    license_valid_from  date            default null               comment '排水许可有效期开始',
+    license_valid_to    date            default null               comment '排水许可有效期结束',
+    longitude           decimal(12,8)   default null               comment '中心点经度',
+    latitude            decimal(12,8)   default null               comment '中心点纬度',
+    coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
+    boundary_json       longtext                                    comment '企业边界GeoJSON',
+    business_scope      varchar(1000)   default null               comment '经营范围',
+    build_time          date            default null               comment '建设时间',
+    operation_unit      varchar(100)    default null               comment '运维单位',
+    status              char(1)         default '0'                comment '状态（0启用 1禁用）',
+    create_dept         bigint(20)      default null               comment '创建部门',
+    create_by           bigint(20)      default null               comment '创建者',
+    create_time         datetime                                   comment '创建时间',
+    update_by           bigint(20)      default null               comment '更新者',
+    update_time         datetime                                   comment '更新时间',
+    del_flag            char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark              varchar(500)    default null               comment '备注',
+    primary key (enterprise_id),
+    unique key uk_gis_enterprise_code (enterprise_code),
+    unique key uk_gis_enterprise_credit_code (credit_code),
+    key idx_gis_enterprise_dept_id (dept_id),
+    key idx_gis_enterprise_name (enterprise_name)
+) engine=innodb comment = 'GIS企业信息表';
+
+create table gis_enterprise_outfall (
+    outfall_id          bigint(20)      not null                   comment '排口ID',
+    dept_id             bigint(20)      not null                   comment '所属组织/园区ID',
+    enterprise_id       bigint(20)      not null                   comment '所属企业ID',
+    outfall_code        varchar(64)     not null                   comment '排口编号',
+    outfall_name        varchar(100)    not null                   comment '排口名称',
+    outfall_type        varchar(30)     not null                   comment '排口类型',
+    discharge_type      varchar(50)     default null               comment '排放类型',
+    discharge_direction varchar(100)    default null               comment '排放去向',
+    river_id            bigint(20)      default null               comment '接入河道ID',
+    longitude           decimal(12,8)   default null               comment '经度',
+    latitude            decimal(12,8)   default null               comment '纬度',
+    coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
+    pipe_diameter       decimal(10,2)   default null               comment '管径',
+    pipe_bottom_elevation decimal(10,3) default null               comment '管底高程',
+    build_time          date            default null               comment '建设时间',
+    operation_unit      varchar(100)    default null               comment '运维单位',
+    contact_person      varchar(50)     default null               comment '联系人',
+    contact_phone       varchar(30)     default null               comment '联系电话',
+    status              char(1)         default '0'                comment '状态（0正常 1停用）',
+    create_dept         bigint(20)      default null               comment '创建部门',
+    create_by           bigint(20)      default null               comment '创建者',
+    create_time         datetime                                   comment '创建时间',
+    update_by           bigint(20)      default null               comment '更新者',
+    update_time         datetime                                   comment '更新时间',
+    del_flag            char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark              varchar(500)    default null               comment '备注',
+    primary key (outfall_id),
+    unique key uk_gis_outfall_code (outfall_code),
+    key idx_gis_outfall_dept_id (dept_id),
+    key idx_gis_outfall_enterprise_id (enterprise_id),
+    key idx_gis_outfall_type_status (outfall_type, status)
+) engine=innodb comment = 'GIS企业排口表';
+
+create table gis_emergency_pool (
+    pool_id             bigint(20)      not null                   comment '应急池ID',
+    dept_id             bigint(20)      not null                   comment '所属组织/园区ID',
+    enterprise_id       bigint(20)      default null               comment '所属企业ID',
+    pool_code           varchar(64)     not null                   comment '应急池编号',
+    pool_name           varchar(100)    not null                   comment '应急池名称',
+    pool_type           varchar(30)     default 'enterprise'       comment '应急池类型',
+    location_desc       varchar(255)    default null               comment '位置描述',
+    longitude           decimal(12,8)   default null               comment '经度',
+    latitude            decimal(12,8)   default null               comment '纬度',
+    coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
+    total_capacity      decimal(12,2)   default null               comment '总容量',
+    available_capacity  decimal(12,2)   default null               comment '可用容量',
+    current_level       decimal(10,2)   default null               comment '当前液位',
+    available_status    varchar(30)     default 'available'        comment '可用状态',
+    build_time          date            default null               comment '建设时间',
+    operation_unit      varchar(100)    default null               comment '运维单位',
+    contact_person      varchar(50)     default null               comment '联系人',
+    contact_phone       varchar(30)     default null               comment '联系电话',
+    status              char(1)         default '0'                comment '状态（0启用 1禁用）',
+    create_dept         bigint(20)      default null               comment '创建部门',
+    create_by           bigint(20)      default null               comment '创建者',
+    create_time         datetime                                   comment '创建时间',
+    update_by           bigint(20)      default null               comment '更新者',
+    update_time         datetime                                   comment '更新时间',
+    del_flag            char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark              varchar(500)    default null               comment '备注',
+    primary key (pool_id),
+    unique key uk_gis_pool_code (pool_code),
+    key idx_gis_pool_dept_id (dept_id),
+    key idx_gis_pool_enterprise_id (enterprise_id),
+    key idx_gis_pool_available_status (available_status)
+) engine=innodb comment = 'GIS应急池表';
+
+create table gis_enterprise_archive (
+    archive_id          bigint(20)      not null                   comment '归档ID',
+    dept_id             bigint(20)      not null                   comment '所属组织/园区ID',
+    enterprise_id       bigint(20)      not null                   comment '所属企业ID',
+    target_type         varchar(40)     not null                   comment '关联对象类型',
+    target_id           bigint(20)      default null               comment '关联对象ID',
+    archive_category    varchar(60)     not null                   comment '归档目录类型',
+    archive_name        varchar(200)    not null                   comment '资料名称',
+    oss_id              bigint(20)      not null                   comment 'OSS文件ID',
+    version_no          int             default 1                  comment '版本号',
+    visible_scope       varchar(30)     default 'enterprise'       comment '可见范围',
+    status              char(1)         default '0'                comment '状态（0启用 1禁用）',
+    create_dept         bigint(20)      default null               comment '创建部门',
+    create_by           bigint(20)      default null               comment '创建者',
+    create_time         datetime                                   comment '创建时间',
+    update_by           bigint(20)      default null               comment '更新者',
+    update_time         datetime                                   comment '更新时间',
+    del_flag            char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark              varchar(500)    default null               comment '备注',
+    primary key (archive_id),
+    key idx_gis_archive_enterprise_id (enterprise_id),
+    key idx_gis_archive_target (target_type, target_id),
+    key idx_gis_archive_oss_id (oss_id)
+) engine=innodb comment = 'GIS企业资料归档表';
+
+create table gis_spatial_feature (
+    feature_id          bigint(20)      not null                   comment '空间要素ID',
+    dept_id             bigint(20)      not null                   comment '所属组织/园区ID',
+    enterprise_id       bigint(20)      default null               comment '所属企业ID',
+    feature_type        varchar(40)     not null                   comment '要素类型',
+    business_id         bigint(20)      not null                   comment '业务ID',
+    feature_code        varchar(64)     default null               comment '要素编号',
+    feature_name        varchar(100)    not null                   comment '要素名称',
+    address             varchar(255)    default null               comment '地址',
+    longitude           decimal(12,8)   default null               comment '经度',
+    latitude            decimal(12,8)   default null               comment '纬度',
+    coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
+    geometry_json       longtext                                    comment '空间几何GeoJSON',
+    status              char(1)         default '0'                comment '状态',
+    create_dept         bigint(20)      default null               comment '创建部门',
+    create_by           bigint(20)      default null               comment '创建者',
+    create_time         datetime                                   comment '创建时间',
+    update_by           bigint(20)      default null               comment '更新者',
+    update_time         datetime                                   comment '更新时间',
+    del_flag            char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark              varchar(500)    default null               comment '备注',
+    primary key (feature_id),
+    unique key uk_gis_feature_business (feature_type, business_id),
+    key idx_gis_feature_dept_id (dept_id),
+    key idx_gis_feature_enterprise_id (enterprise_id),
+    key idx_gis_feature_search (feature_type, feature_name),
+    key idx_gis_feature_code (feature_code)
+) engine=innodb comment = 'GIS统一空间要素表';
+
+-- ----------------------------
+-- GIS菜单权限
+-- ----------------------------
+insert into sys_menu values(1862400000000000000, '管网GIS', 0, 6, 'gis', null, '', 'N', 'Y', 'M', '0', '0', '', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网GIS平台目录');
+insert into sys_menu values(1862400000000000100, '企业管理', 1862400000000000000, 1, 'enterprise', 'gis/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'building', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业管理菜单');
+insert into sys_menu values(1862400000000000200, '排口管理', 1862400000000000000, 2, 'outfall', 'gis/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'location', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口管理菜单');
+insert into sys_menu values(1862400000000000300, '应急池管理', 1862400000000000000, 3, 'emergencyPool', 'gis/emergencyPool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'component', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池管理菜单');
+insert into sys_menu values(1862400000000000400, '资料归档', 1862400000000000000, 4, 'archive', 'gis/archive/index', '', 'N', 'Y', 'C', '0', '0', 'gis:archive:list', 'documentation', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '资料归档菜单');
+
+insert into sys_menu values(1862400000000000101, '企业查询', 1862400000000000100, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000102, '企业新增', 1862400000000000100, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000103, '企业修改', 1862400000000000100, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000104, '企业删除', 1862400000000000100, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000105, '企业导出', 1862400000000000100, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
