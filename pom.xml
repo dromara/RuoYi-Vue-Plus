@@ -421,6 +421,13 @@
                 <version>${revision}</version>
             </dependency>
 
+            <!-- GIS业务模块 -->
+            <dependency>
+                <groupId>org.dromara</groupId>
+                <artifactId>ruoyi-gis</artifactId>
+                <version>${revision}</version>
+            </dependency>
+
             <!-- 代码生成模块 -->
             <dependency>
                 <groupId>org.dromara</groupId>

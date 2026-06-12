@@ -22,6 +22,7 @@
         <module>ruoyi-system</module>
         <module>ruoyi-workflow</module>
         <module>ruoyi-ai</module>
+        <module>ruoyi-gis</module>
     </modules>
 
 </project>
