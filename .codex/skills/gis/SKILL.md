@@ -15,6 +15,7 @@ description: nanda-gis AI 编码规范、关键约束等
     - 确保下次会话能从断点无缝继续
 2. 开发gis相关的业务时表的前缀为gis_
 3. GIS相关需求和开发需要再模块ruoyi-gis中进行
+4. 类注释需要添加@author注解-Liu Hao
 
 ## 当前进度
 
