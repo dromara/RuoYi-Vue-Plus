@@ -1,0 +1,7 @@
+interface:
+  display_name: "Nanda GIS 编码"
+  short_description: "按约定进行编码"
+  default_prompt: "使用 $nanda-ai-coding 在这个仓库里按约定进行代码修改。"
+
+policy:
+  allow_implicit_invocation: true
