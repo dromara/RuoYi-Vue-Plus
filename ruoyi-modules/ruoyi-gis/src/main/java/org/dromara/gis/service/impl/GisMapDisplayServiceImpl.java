@@ -42,6 +42,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
 
     private static final String ENABLED = "0";
     private static final String VISIBLE = "1";
+    private static final long ROOT_PARENT_ID = 0L;
     private static final String FEATURE_ENTERPRISE = "enterprise";
     private static final String FEATURE_OUTFALL = "outfall";
     private static final String FEATURE_EMERGENCY_POOL = "emergency_pool";
@@ -60,9 +61,33 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
             .eq(GisMapLayer::getVisibleFlag, VISIBLE)
             .eq(GisMapLayer::getStatus, ENABLED)
             .orderByAsc(GisMapLayer::getLayerCategory)
+            .orderByAsc(GisMapLayer::getParentId)
+            .orderByAsc(GisMapLayer::getLayerLevel)
             .orderByAsc(GisMapLayer::getSortOrder)
             .build();
         return layerMapper.selectVoList(lqw);
+    }
+
+    @Override
+    public List<GisMapLayerVo> queryLayerTree() {
+        List<GisMapLayerVo> layers = queryLayers();
+        layers.forEach(layer -> layer.setChildren(new ArrayList<>()));
+        Map<Long, GisMapLayerVo> layerMap = new LinkedHashMap<>();
+        for (GisMapLayerVo layer : layers) {
+            layerMap.put(layer.getLayerId(), layer);
+        }
+
+        List<GisMapLayerVo> roots = new ArrayList<>();
+        for (GisMapLayerVo layer : layers) {
+            Long parentId = layer.getParentId();
+            if (parentId == null || ROOT_PARENT_ID == parentId || !layerMap.containsKey(parentId)) {
+                roots.add(layer);
+                continue;
+            }
+            layerMap.get(parentId).getChildren().add(layer);
+        }
+        sortLayerTree(roots);
+        return roots;
     }
 
     @Override
@@ -106,6 +131,17 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
                 .comparing((GisEmergencyFacilityVo facility) -> !isAvailable(facility))
                 .thenComparing(GisEmergencyFacilityVo::getDistanceMeters))
             .toList();
+    }
+
+    private void sortLayerTree(List<GisMapLayerVo> layers) {
+        layers.sort(Comparator
+            .comparing(GisMapLayerVo::getSortOrder, Comparator.nullsLast(Integer::compareTo))
+            .thenComparing(GisMapLayerVo::getLayerId, Comparator.nullsLast(Long::compareTo)));
+        for (GisMapLayerVo layer : layers) {
+            if (layer.getChildren() != null && !layer.getChildren().isEmpty()) {
+                sortLayerTree(layer.getChildren());
+            }
+        }
     }
 
     private GisPopupDetailVo buildEnterprisePopup(Long enterpriseId) {

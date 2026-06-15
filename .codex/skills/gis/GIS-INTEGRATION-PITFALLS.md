@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-06-15 GIS 专题图配置体系与待接入状态
+
+**现象：** 需求要求雨水管网、污水管网、小区管网、排水户、排口、河道、水利设施、泵站、应急池、监测设备、视频点位、用户标注等专题“层级清晰、权责明确”。如果只保留平铺图层，前端图层面板无法表达排水户下的事业单位/学校/小区/企业、河道水利设施下的闸门、应急池下的企业/公共应急池等层级。
+
+**根因：** 早期 `gis_map_layer` 只覆盖已接入的企业、排口、应急池三个基础图层，缺少 `parent_id`、层级、业务表、接入状态等元数据；同时雨污水管网、河道、泵站、设备、视频等专题还没有客户 Excel 字段或业务表结构，不能贸然创建真实业务表。
+
+**解决方案：** 扩展 `gis_map_layer`，增加父图层、树路径、层级、业务表名和是否已接入业务数据标识；新增 `/gis/map/layer-tree` 返回专题图树。`gis.sql` 初始化需求列出的全部专题和配套图例，已接入业务数据的企业、排口、企业/公共应急池标记为 `implemented_flag=1`，其余专题标记为 `0`，后续业务表完成后再切换。
+
+**相关文件：** `script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisMapLayer.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapLayerVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMapDisplayService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapDisplayServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapDisplayServiceImplTest.java`
+
 ## 2026-06-15 GIS 基础展示后端配置与弹窗聚合
 
 **现象：** GIS 地图展示需要图层、图例、点击弹窗和关联应急设施接口，但一期后端只有统一空间要素查询和企业/排口/应急池/资料归档 CRUD；如果前端直接硬编码图层和图例，后续新增设施类型会要求反复改前端地图配置。

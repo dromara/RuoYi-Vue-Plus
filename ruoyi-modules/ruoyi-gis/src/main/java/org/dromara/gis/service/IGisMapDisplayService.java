@@ -22,6 +22,13 @@ public interface IGisMapDisplayService {
     List<GisMapLayerVo> queryLayers();
 
     /**
+     * 查询专题图层树。
+     *
+     * @return 专题图层树
+     */
+    List<GisMapLayerVo> queryLayerTree();
+
+    /**
      * 查询可展示图例。
      *
      * @param layerCodes 图层编码列表

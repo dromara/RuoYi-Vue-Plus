@@ -164,16 +164,21 @@ create table gis_spatial_feature (
 
 create table gis_map_layer (
     layer_id           bigint(20)      not null                   comment '图层ID',
+    parent_id          bigint(20)      default 0                  comment '父图层ID',
     layer_code         varchar(64)     not null                   comment '图层编码',
     layer_name         varchar(100)    not null                   comment '图层名称',
     layer_category     varchar(40)     not null                   comment '图层分类',
     feature_type       varchar(40)     default null               comment '关联要素类型',
+    business_table     varchar(100)    default null               comment '业务表名',
     icon               varchar(100)    default null               comment '图层图标',
     default_visible    char(1)         default '1'                comment '是否默认显示（0否 1是）',
     visible_flag       char(1)         default '1'                comment '是否在图层面板显示（0否 1是）',
     min_zoom           int             default 3                  comment '最小缩放级别',
     max_zoom           int             default 20                 comment '最大缩放级别',
+    tree_path          varchar(500)    default null               comment '树路径',
+    layer_level        int             default 1                  comment '图层层级',
     sort_order         int             default 0                  comment '排序',
+    implemented_flag   char(1)         default '0'                comment '是否已接入业务数据（0否 1是）',
     status             char(1)         default '0'                comment '状态（0启用 1禁用）',
     create_dept        bigint(20)      default null               comment '创建部门',
     create_by          bigint(20)      default null               comment '创建者',
@@ -184,6 +189,7 @@ create table gis_map_layer (
     remark             varchar(500)    default null               comment '备注',
     primary key (layer_id),
     unique key uk_gis_layer_code (layer_code),
+    key idx_gis_layer_parent_id (parent_id),
     key idx_gis_layer_category (layer_category),
     key idx_gis_layer_status (status, visible_flag)
 ) engine=innodb comment = 'GIS地图图层配置表';
@@ -213,15 +219,66 @@ create table gis_map_legend (
 -- ----------------------------
 -- GIS地图展示基础数据
 -- ----------------------------
-insert into gis_map_layer values(1862400000000000501, 'enterprise', '排水户', 'business', 'enterprise', 'building', '1', '1', 3, 20, 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排水户基础图层');
-insert into gis_map_layer values(1862400000000000502, 'outfall', '排口', 'facility', 'outfall', 'location', '1', '1', 5, 20, 2, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业排口基础图层');
-insert into gis_map_layer values(1862400000000000503, 'emergency_pool', '应急池', 'facility', 'emergency_pool', 'component', '1', '1', 5, 20, 3, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池基础图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001001, 0, 'rainwater_network', '雨水管网专题', 'network', 'rainwater_network', null, 'branches', '0', '1', 5, 20, '0', 1, 1, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '雨水管网专题图层，待客户管网字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001002, 0, 'sewage_network', '污水管网专题', 'network', 'sewage_network', null, 'branches', '0', '1', 5, 20, '0', 1, 2, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '污水管网专题图层，待客户管网字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001003, 0, 'community_network', '小区管网专题', 'network', 'community_network', null, 'cluster', '0', '1', 5, 20, '0', 1, 3, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '小区管网专题图层，待客户小区管网字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001004, 0, 'drainage_user', '排水户专题', 'business', null, null, 'building', '1', '1', 3, 20, '0', 1, 4, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排水户专题父图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001005, 1862400000000001004, 'drainage_institution', '事业单位', 'business', 'drainage_user', null, 'building-2', '0', '1', 3, 20, '0,1862400000000001004', 2, 1, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '事业单位排水户专题图层，待客户字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001006, 1862400000000001004, 'drainage_school', '学校', 'business', 'drainage_user', null, 'school', '0', '1', 3, 20, '0,1862400000000001004', 2, 2, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '学校排水户专题图层，待客户字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001007, 1862400000000001004, 'drainage_community', '小区', 'business', 'drainage_user', null, 'home', '0', '1', 3, 20, '0,1862400000000001004', 2, 3, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '小区排水户专题图层，待客户字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001008, 1862400000000001004, 'enterprise', '企业', 'business', 'enterprise', 'gis_enterprise', 'building', '1', '1', 3, 20, '0,1862400000000001004', 2, 4, '1', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业排水户专题图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001009, 0, 'outfall', '排口专题', 'facility', 'outfall', 'gis_enterprise_outfall', 'location', '1', '1', 5, 20, '0', 1, 5, '1', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排口专题图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001010, 0, 'river', '河道专题', 'water', 'river', null, 'waves', '0', '1', 5, 20, '0', 1, 6, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '河道专题图层，待客户河道字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001011, 0, 'hydraulic_facility', '河道水利设施专题', 'water', null, null, 'component', '0', '1', 5, 20, '0', 1, 7, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '河道水利设施专题父图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001012, 1862400000000001011, 'sluice_gate', '闸门', 'water', 'sluice_gate', null, 'door-open', '0', '1', 5, 20, '0,1862400000000001011', 2, 1, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '闸门专题图层，待客户水利设施字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001013, 0, 'pump_station', '泵站专题', 'facility', 'pump_station', null, 'factory', '0', '1', 5, 20, '0', 1, 8, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '泵站专题图层，待客户泵站字段确认后接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001014, 0, 'emergency_pool', '应急池专题', 'emergency', null, null, 'component', '1', '1', 5, 20, '0', 1, 9, '1', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池专题父图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001015, 1862400000000001014, 'enterprise_emergency_pool', '企业应急池专题', 'emergency', 'emergency_pool', 'gis_emergency_pool', 'component', '1', '1', 5, 20, '0,1862400000000001014', 2, 1, '1', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业应急池专题图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001016, 1862400000000001014, 'public_emergency_pool', '公共应急池专题', 'emergency', 'emergency_pool', 'gis_emergency_pool', 'component', '1', '1', 5, 20, '0,1862400000000001014', 2, 2, '1', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '公共应急池专题图层');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001017, 0, 'monitoring_device', '监测设备专题', 'monitor', 'monitoring_device', null, 'activity', '0', '1', 5, 20, '0', 1, 10, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '监测设备专题图层，待设备模型接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001018, 0, 'video_point', '视频点位专题', 'monitor', 'video_point', null, 'video', '0', '1', 5, 20, '0', 1, 11, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '视频点位专题图层，待视频点位模型接入');
+insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000001019, 0, 'user_annotation', '用户标注专题', 'annotation', 'user_annotation', null, 'map-pin', '0', '1', 3, 20, '0', 1, 12, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注专题图层，待标注模型接入');
 
 insert into gis_map_legend values(1862400000000000601, 'enterprise', '排水户', 'icon', 'building', '#1677ff', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排水户图例');
 insert into gis_map_legend values(1862400000000000602, 'outfall', '雨水排口', 'icon', 'location', '#36cfc9', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '雨水排口图例');
 insert into gis_map_legend values(1862400000000000603, 'outfall', '污水排口', 'icon', 'location', '#faad14', '1', 2, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '污水排口图例');
 insert into gis_map_legend values(1862400000000000604, 'emergency_pool', '可用应急池', 'icon', 'component', '#52c41a', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '可用应急池图例');
 insert into gis_map_legend values(1862400000000000605, 'emergency_pool', '不可用应急池', 'icon', 'component', '#ff4d4f', '1', 2, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '不可用应急池图例');
+insert into gis_map_legend values(1862400000000000610, 'rainwater_network', '雨水管网', 'line', 'branches', '#1677ff', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '雨水管网专题图例');
+insert into gis_map_legend values(1862400000000000611, 'sewage_network', '污水管网', 'line', 'branches', '#722ed1', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '污水管网专题图例');
+insert into gis_map_legend values(1862400000000000612, 'community_network', '小区管网', 'line', 'cluster', '#13c2c2', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '小区管网专题图例');
+insert into gis_map_legend values(1862400000000000613, 'drainage_user', '排水户', 'icon', 'building', '#1677ff', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排水户专题图例');
+insert into gis_map_legend values(1862400000000000614, 'drainage_institution', '事业单位', 'icon', 'building-2', '#2f54eb', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '事业单位排水户图例');
+insert into gis_map_legend values(1862400000000000615, 'drainage_school', '学校', 'icon', 'school', '#08979c', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '学校排水户图例');
+insert into gis_map_legend values(1862400000000000616, 'drainage_community', '小区', 'icon', 'home', '#52c41a', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '小区排水户图例');
+insert into gis_map_legend values(1862400000000000617, 'river', '河道', 'line', 'waves', '#1890ff', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '河道专题图例');
+insert into gis_map_legend values(1862400000000000618, 'hydraulic_facility', '河道水利设施', 'icon', 'component', '#0958d9', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '河道水利设施专题图例');
+insert into gis_map_legend values(1862400000000000619, 'sluice_gate', '闸门', 'icon', 'door-open', '#1d39c4', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '闸门专题图例');
+insert into gis_map_legend values(1862400000000000620, 'pump_station', '泵站', 'icon', 'factory', '#fa8c16', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '泵站专题图例');
+insert into gis_map_legend values(1862400000000000621, 'enterprise_emergency_pool', '企业应急池', 'icon', 'component', '#52c41a', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业应急池专题图例');
+insert into gis_map_legend values(1862400000000000622, 'public_emergency_pool', '公共应急池', 'icon', 'component', '#389e0d', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '公共应急池专题图例');
+insert into gis_map_legend values(1862400000000000623, 'monitoring_device', '监测设备', 'icon', 'activity', '#faad14', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '监测设备专题图例');
+insert into gis_map_legend values(1862400000000000624, 'video_point', '视频点位', 'icon', 'video', '#eb2f96', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '视频点位专题图例');
+insert into gis_map_legend values(1862400000000000625, 'user_annotation', '用户标注', 'icon', 'map-pin', '#8c8c8c', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注专题图例');
 
 -- ----------------------------
 -- GIS菜单权限

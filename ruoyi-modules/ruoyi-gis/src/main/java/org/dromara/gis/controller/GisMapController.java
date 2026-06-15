@@ -42,6 +42,15 @@ public class GisMapController extends BaseController {
     }
 
     /**
+     * 查询专题图层树。
+     */
+    @SaCheckPermission("gis:spatial:list")
+    @GetMapping("/layer-tree")
+    public R<List<GisMapLayerVo>> layerTree() {
+        return R.ok(mapDisplayService.queryLayerTree());
+    }
+
+    /**
      * 查询地图图例配置。
      *
      * @param layerCodes 图层编码

@@ -29,6 +29,11 @@ public class GisMapLayer extends BaseEntity {
     private Long layerId;
 
     /**
+     * 父图层ID
+     */
+    private Long parentId;
+
+    /**
      * 图层编码
      */
     private String layerCode;
@@ -47,6 +52,11 @@ public class GisMapLayer extends BaseEntity {
      * 关联要素类型
      */
     private String featureType;
+
+    /**
+     * 业务表名
+     */
+    private String businessTable;
 
     /**
      * 图标
@@ -74,9 +84,24 @@ public class GisMapLayer extends BaseEntity {
     private Integer maxZoom;
 
     /**
+     * 树路径
+     */
+    private String treePath;
+
+    /**
+     * 图层层级
+     */
+    private Integer layerLevel;
+
+    /**
      * 排序
      */
     private Integer sortOrder;
+
+    /**
+     * 是否已接入业务数据
+     */
+    private String implementedFlag;
 
     /**
      * 状态

@@ -95,6 +95,27 @@ class GisMapDisplayServiceImplTest {
     }
 
     @Test
+    void queryLayerTreeBuildsThematicLayerHierarchyAndKeepsImplementationState() {
+        GisMapLayerVo school = buildLayer(104L, 100L, "drainage_school", "学校", 2, 2, "0");
+        GisMapLayerVo drainageUser = buildLayer(100L, 0L, "drainage_user", "排水户专题", 1, 4, "0");
+        GisMapLayerVo enterprise = buildLayer(106L, 100L, "enterprise", "企业", 2, 4, "1");
+        GisMapLayerVo rainwater = buildLayer(10L, 0L, "rainwater_network", "雨水管网专题", 1, 1, "0");
+        when(layerMapper.selectVoList(any(LambdaQueryWrapper.class))).thenReturn(List.of(school, drainageUser, enterprise, rainwater));
+
+        List<GisMapLayerVo> tree = service.queryLayerTree();
+
+        assertThat(tree)
+            .extracting(GisMapLayerVo::getLayerCode)
+            .containsExactly("rainwater_network", "drainage_user");
+        GisMapLayerVo drainageUserNode = tree.get(1);
+        assertThat(drainageUserNode.getChildren())
+            .extracting(GisMapLayerVo::getLayerCode)
+            .containsExactly("drainage_school", "enterprise");
+        assertThat(drainageUserNode.getChildren().get(0).getImplementedFlag()).isEqualTo("0");
+        assertThat(drainageUserNode.getChildren().get(1).getImplementedFlag()).isEqualTo("1");
+    }
+
+    @Test
     void queryLegendsFiltersVisibleLegendsByLayerCodes() {
         GisMapLegendVo outfallLegend = new GisMapLegendVo();
         outfallLegend.setLayerCode("outfall");
@@ -162,6 +183,19 @@ class GisMapDisplayServiceImplTest {
             .extracting(GisEmergencyFacilityVo::getFacilityName)
             .containsExactly("近端应急池", "远端应急池", "不可用应急池");
         assertThat(result.get(0).getDistanceMeters()).isLessThan(result.get(1).getDistanceMeters());
+    }
+
+    private GisMapLayerVo buildLayer(Long layerId, Long parentId, String layerCode, String layerName,
+                                     Integer layerLevel, Integer sortOrder, String implementedFlag) {
+        GisMapLayerVo layer = new GisMapLayerVo();
+        layer.setLayerId(layerId);
+        layer.setParentId(parentId);
+        layer.setLayerCode(layerCode);
+        layer.setLayerName(layerName);
+        layer.setLayerLevel(layerLevel);
+        layer.setSortOrder(sortOrder);
+        layer.setImplementedFlag(implementedFlag);
+        return layer;
     }
 
     private GisEmergencyPoolVo buildPool(Long poolId, String name, Double longitude, Double latitude, String availableStatus) {

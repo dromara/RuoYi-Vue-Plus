@@ -6,6 +6,7 @@ import org.dromara.gis.domain.GisMapLayer;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * GIS地图图层配置视图对象 gis_map_layer
@@ -23,6 +24,11 @@ public class GisMapLayerVo implements Serializable {
      * 图层ID
      */
     private Long layerId;
+
+    /**
+     * 父图层ID
+     */
+    private Long parentId;
 
     /**
      * 图层编码
@@ -43,6 +49,11 @@ public class GisMapLayerVo implements Serializable {
      * 关联要素类型
      */
     private String featureType;
+
+    /**
+     * 业务表名
+     */
+    private String businessTable;
 
     /**
      * 图标
@@ -70,9 +81,24 @@ public class GisMapLayerVo implements Serializable {
     private Integer maxZoom;
 
     /**
+     * 树路径
+     */
+    private String treePath;
+
+    /**
+     * 图层层级
+     */
+    private Integer layerLevel;
+
+    /**
      * 排序
      */
     private Integer sortOrder;
+
+    /**
+     * 是否已接入业务数据
+     */
+    private String implementedFlag;
 
     /**
      * 状态
@@ -83,4 +109,9 @@ public class GisMapLayerVo implements Serializable {
      * 备注
      */
     private String remark;
+
+    /**
+     * 子图层
+     */
+    private List<GisMapLayerVo> children;
 }
