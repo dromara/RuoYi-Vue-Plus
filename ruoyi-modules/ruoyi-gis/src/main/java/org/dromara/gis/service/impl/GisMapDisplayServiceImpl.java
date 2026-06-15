@@ -170,6 +170,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
         ));
         detail.setTabs(List.of(
             tab("basic", "基础信息", null),
+            tab("businessData", "业务数据", "/gis/popup/config-tree?featureType=enterprise"),
             tab("outfalls", "排口信息", "/gis/enterprise/outfalls?enterpriseId=" + enterpriseId),
             tab("emergencyFacilities", "关联设施", "/gis/popup/enterprise/" + enterpriseId + "/emergency-facilities"),
             tab("archives", "附件资料", "/gis/archive/list?enterpriseId=" + enterpriseId)
@@ -199,8 +200,9 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
         ));
         detail.setTabs(List.of(
             tab("basic", "基础信息", null),
+            tab("businessData", "业务数据", "/gis/popup/config-tree?featureType=outfall"),
             tab("emergencyFacilities", "关联设施", "/gis/popup/outfall/" + outfallId + "/emergency-facilities"),
-            tab("topology", "上下游拓扑", null),
+            tab("topology", "上下游拓扑", "/gis/popup/outfall/" + outfallId + "/topology"),
             tab("archives", "附件资料", "/gis/archive/list?targetType=outfall&targetId=" + outfallId)
         ));
         return detail;
@@ -227,6 +229,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
         ));
         detail.setTabs(List.of(
             tab("basic", "基础信息", null),
+            tab("businessData", "业务数据", "/gis/popup/config-tree?featureType=emergency_pool"),
             tab("archives", "附件资料", "/gis/archive/list?targetType=emergency_pool&targetId=" + poolId)
         ));
         return detail;

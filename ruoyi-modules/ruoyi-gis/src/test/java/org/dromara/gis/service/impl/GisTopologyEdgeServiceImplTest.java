@@ -5,18 +5,24 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.domain.GisSpatialFeature;
 import org.dromara.gis.domain.GisTopologyEdge;
+import org.dromara.gis.domain.bo.GisPopupConfigBoToGisPopupConfigMapperImpl;
 import org.dromara.gis.domain.bo.GisTopologyEdgeBo;
+import org.dromara.gis.domain.bo.GisTopologyEdgeBoToGisTopologyEdgeMapperImpl;
 import org.dromara.gis.domain.vo.GisTopologyDetailVo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.domain.vo.GisTopologyNodeVo;
+import org.dromara.gis.domain.vo.GisPopupConfigVoToGisPopupConfigMapperImpl;
+import org.dromara.gis.domain.vo.GisTopologyEdgeVoToGisTopologyEdgeMapperImpl;
 import org.dromara.gis.mapper.GisSpatialFeatureMapper;
 import org.dromara.gis.mapper.GisTopologyEdgeMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -155,6 +161,38 @@ class GisTopologyEdgeServiceImplTest {
         GisTopologyEdgeServiceImpl gisTopologyEdgeService(GisTopologyEdgeMapper topologyEdgeMapper,
                                                           GisSpatialFeatureMapper spatialFeatureMapper) {
             return new GisTopologyEdgeServiceImpl(topologyEdgeMapper, spatialFeatureMapper);
+        }
+
+        @Bean
+        GisTopologyEdgeBoToGisTopologyEdgeMapperImpl gisTopologyEdgeBoToGisTopologyEdgeMapper() {
+            return new GisTopologyEdgeBoToGisTopologyEdgeMapperImpl();
+        }
+
+        @Bean
+        GisTopologyEdgeVoToGisTopologyEdgeMapperImpl gisTopologyEdgeVoToGisTopologyEdgeMapper() {
+            return new GisTopologyEdgeVoToGisTopologyEdgeMapperImpl();
+        }
+
+        @Bean
+        GisPopupConfigBoToGisPopupConfigMapperImpl gisPopupConfigBoToGisPopupConfigMapper() {
+            return new GisPopupConfigBoToGisPopupConfigMapperImpl();
+        }
+
+        @Bean
+        GisPopupConfigVoToGisPopupConfigMapperImpl gisPopupConfigVoToGisPopupConfigMapper() {
+            return new GisPopupConfigVoToGisPopupConfigMapperImpl();
+        }
+
+        @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        @Bean
+        io.github.linpeilie.Converter converter(ApplicationContext applicationContext) {
+            return new io.github.linpeilie.Converter(
+                new io.github.linpeilie.mapstruct.SpringConverterFactory(applicationContext)
+            );
         }
     }
 }

@@ -6,13 +6,17 @@ import org.dromara.gis.domain.bo.GisEmergencyPoolBoToGisEmergencyPoolMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseArchiveBoToGisEnterpriseArchiveMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseOutfallBoToGisEnterpriseOutfallMapperImpl;
+import org.dromara.gis.domain.bo.GisPopupConfigBoToGisPopupConfigMapperImpl;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBoToGisSpatialFeatureMapperImpl;
+import org.dromara.gis.domain.bo.GisTopologyEdgeBoToGisTopologyEdgeMapperImpl;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVoToGisEmergencyPoolMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseArchiveVoToGisEnterpriseArchiveMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseOutfallVoToGisEnterpriseOutfallMapperImpl;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
+import org.dromara.gis.domain.vo.GisPopupConfigVoToGisPopupConfigMapperImpl;
 import org.dromara.gis.domain.vo.GisSpatialFeatureVoToGisSpatialFeatureMapperImpl;
+import org.dromara.gis.domain.vo.GisTopologyEdgeVoToGisTopologyEdgeMapperImpl;
 import org.dromara.gis.mapper.GisSpatialFeatureMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -175,6 +179,26 @@ public class GisSpatialFeatureServiceImplTest {
         @Bean
         GisEnterpriseArchiveVoToGisEnterpriseArchiveMapperImpl gisEnterpriseArchiveVoToGisEnterpriseArchiveMapper() {
             return new GisEnterpriseArchiveVoToGisEnterpriseArchiveMapperImpl();
+        }
+
+        @Bean
+        GisPopupConfigBoToGisPopupConfigMapperImpl gisPopupConfigBoToGisPopupConfigMapper() {
+            return new GisPopupConfigBoToGisPopupConfigMapperImpl();
+        }
+
+        @Bean
+        GisPopupConfigVoToGisPopupConfigMapperImpl gisPopupConfigVoToGisPopupConfigMapper() {
+            return new GisPopupConfigVoToGisPopupConfigMapperImpl();
+        }
+
+        @Bean
+        GisTopologyEdgeBoToGisTopologyEdgeMapperImpl gisTopologyEdgeBoToGisTopologyEdgeMapper() {
+            return new GisTopologyEdgeBoToGisTopologyEdgeMapperImpl();
+        }
+
+        @Bean
+        GisTopologyEdgeVoToGisTopologyEdgeMapperImpl gisTopologyEdgeVoToGisTopologyEdgeMapper() {
+            return new GisTopologyEdgeVoToGisTopologyEdgeMapperImpl();
         }
 
         @Bean
