@@ -8,7 +8,6 @@ import lombok.EqualsAndHashCode;
 import org.dromara.common.mybatis.core.domain.BaseEntity;
 
 import java.io.Serial;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -73,12 +72,12 @@ public class GisEnterpriseOutfall extends BaseEntity {
     /**
      * 经度
      */
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 纬度
      */
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系
@@ -88,12 +87,12 @@ public class GisEnterpriseOutfall extends BaseEntity {
     /**
      * 管径
      */
-    private BigDecimal pipeDiameter;
+    private Double pipeDiameter;
 
     /**
      * 管底高程
      */
-    private BigDecimal pipeBottomElevation;
+    private Double pipeBottomElevation;
 
     /**
      * 建设时间

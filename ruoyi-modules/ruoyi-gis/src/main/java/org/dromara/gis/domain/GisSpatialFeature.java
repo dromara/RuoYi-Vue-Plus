@@ -7,7 +7,6 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import org.dromara.common.mybatis.core.domain.BaseEntity;
 
-import java.math.BigDecimal;
 
 /**
  * GIS统一空间要素对象 gis_spatial_feature
@@ -63,12 +62,12 @@ public class GisSpatialFeature extends BaseEntity {
     /**
      * 经度
      */
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 纬度
      */
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系

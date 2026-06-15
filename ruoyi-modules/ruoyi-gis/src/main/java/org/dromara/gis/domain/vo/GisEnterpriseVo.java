@@ -8,7 +8,6 @@ import org.dromara.gis.domain.GisEnterprise;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Date;
 
@@ -119,13 +118,13 @@ public class GisEnterpriseVo implements Serializable {
      * 中心点经度
      */
     @ExcelProperty(value = "中心点经度")
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 中心点纬度
      */
     @ExcelProperty(value = "中心点纬度")
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系

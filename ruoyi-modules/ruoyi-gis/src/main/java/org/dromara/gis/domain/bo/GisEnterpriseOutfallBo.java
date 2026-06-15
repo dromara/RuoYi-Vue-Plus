@@ -10,7 +10,6 @@ import org.dromara.gis.domain.GisEnterpriseOutfall;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -81,12 +80,12 @@ public class GisEnterpriseOutfallBo implements Serializable {
     /**
      * 经度
      */
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 纬度
      */
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系
@@ -96,12 +95,12 @@ public class GisEnterpriseOutfallBo implements Serializable {
     /**
      * 管径
      */
-    private BigDecimal pipeDiameter;
+    private Double pipeDiameter;
 
     /**
      * 管底高程
      */
-    private BigDecimal pipeBottomElevation;
+    private Double pipeBottomElevation;
 
     /**
      * 建设时间

@@ -28,7 +28,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -116,8 +115,8 @@ public class GisEnterpriseOutfallServiceImplTest {
         assertThat(featureBo.getEnterpriseId()).isEqualTo(1L);
         assertThat(featureBo.getFeatureCode()).isEqualTo("OF-001");
         assertThat(featureBo.getFeatureName()).isEqualTo("雨水总排口");
-        assertThat(featureBo.getLongitude()).isEqualByComparingTo("118.796877");
-        assertThat(featureBo.getLatitude()).isEqualByComparingTo("32.060255");
+        assertThat(featureBo.getLongitude()).isEqualTo(118.796877D);
+        assertThat(featureBo.getLatitude()).isEqualTo(32.060255D);
     }
 
     private GisEnterpriseOutfallBo buildBo() {
@@ -129,8 +128,8 @@ public class GisEnterpriseOutfallServiceImplTest {
         bo.setOutfallType("rain");
         bo.setDischargeType("雨水");
         bo.setDischargeDirection("长江");
-        bo.setLongitude(new BigDecimal("118.796877"));
-        bo.setLatitude(new BigDecimal("32.060255"));
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
         bo.setCoordinateSystem("GCJ02");
         bo.setStatus("0");
         bo.setRemark("测试排口");

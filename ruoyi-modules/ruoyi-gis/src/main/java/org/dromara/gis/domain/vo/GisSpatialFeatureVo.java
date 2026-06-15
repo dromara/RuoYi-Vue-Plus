@@ -7,7 +7,6 @@ import org.dromara.gis.domain.GisSpatialFeature;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.math.BigDecimal;
 
 /**
  * GIS统一空间要素视图对象 gis_spatial_feature
@@ -65,12 +64,12 @@ public class GisSpatialFeatureVo implements Serializable {
     /**
      * 经度
      */
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 纬度
      */
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系

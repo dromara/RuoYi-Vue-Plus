@@ -30,7 +30,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -110,8 +109,8 @@ public class GisEnterpriseServiceImplTest {
         assertThat(featureBo.getBusinessId()).isEqualTo(1L);
         assertThat(featureBo.getFeatureCode()).isEqualTo("ENT-001");
         assertThat(featureBo.getFeatureName()).isEqualTo("南京测试企业");
-        assertThat(featureBo.getLongitude()).isEqualByComparingTo("118.796877");
-        assertThat(featureBo.getLatitude()).isEqualByComparingTo("32.060255");
+        assertThat(featureBo.getLongitude()).isEqualTo(118.796877D);
+        assertThat(featureBo.getLatitude()).isEqualTo(32.060255D);
         assertThat(featureBo.getGeometryJson()).contains("Polygon");
     }
 
@@ -160,8 +159,8 @@ public class GisEnterpriseServiceImplTest {
         bo.setIndustry("化工");
         bo.setRegionName("江北新区");
         bo.setAddress("南京市江北新区测试路1号");
-        bo.setLongitude(new BigDecimal("118.796877"));
-        bo.setLatitude(new BigDecimal("32.060255"));
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
         bo.setCoordinateSystem("GCJ02");
         bo.setBoundaryJson("{\"type\":\"Polygon\",\"coordinates\":[]}");
         bo.setStatus("0");

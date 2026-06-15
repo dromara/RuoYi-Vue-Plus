@@ -8,7 +8,6 @@ import org.dromara.gis.domain.GisEmergencyPool;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Date;
 
@@ -71,13 +70,13 @@ public class GisEmergencyPoolVo implements Serializable {
      * 经度
      */
     @ExcelProperty(value = "经度")
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 纬度
      */
     @ExcelProperty(value = "纬度")
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系
@@ -89,19 +88,19 @@ public class GisEmergencyPoolVo implements Serializable {
      * 总容量
      */
     @ExcelProperty(value = "总容量")
-    private BigDecimal totalCapacity;
+    private Double totalCapacity;
 
     /**
      * 可用容量
      */
     @ExcelProperty(value = "可用容量")
-    private BigDecimal availableCapacity;
+    private Double availableCapacity;
 
     /**
      * 当前液位
      */
     @ExcelProperty(value = "当前液位")
-    private BigDecimal currentLevel;
+    private Double currentLevel;
 
     /**
      * 可用状态

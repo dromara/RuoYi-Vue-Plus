@@ -8,7 +8,6 @@ import lombok.EqualsAndHashCode;
 import org.dromara.common.mybatis.core.domain.BaseEntity;
 
 import java.io.Serial;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
@@ -63,12 +62,12 @@ public class GisEmergencyPool extends BaseEntity {
     /**
      * 经度
      */
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 纬度
      */
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系
@@ -78,17 +77,17 @@ public class GisEmergencyPool extends BaseEntity {
     /**
      * 总容量
      */
-    private BigDecimal totalCapacity;
+    private Double totalCapacity;
 
     /**
      * 可用容量
      */
-    private BigDecimal availableCapacity;
+    private Double availableCapacity;
 
     /**
      * 当前液位
      */
-    private BigDecimal currentLevel;
+    private Double currentLevel;
 
     /**
      * 可用状态

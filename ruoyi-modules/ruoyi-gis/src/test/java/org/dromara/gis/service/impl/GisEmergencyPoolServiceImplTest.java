@@ -28,7 +28,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -138,8 +137,8 @@ public class GisEmergencyPoolServiceImplTest {
         assertThat(featureBo.getEnterpriseId()).isEqualTo(1L);
         assertThat(featureBo.getFeatureCode()).isEqualTo("POOL-001");
         assertThat(featureBo.getFeatureName()).isEqualTo("1号事故应急池");
-        assertThat(featureBo.getLongitude()).isEqualByComparingTo("118.796877");
-        assertThat(featureBo.getLatitude()).isEqualByComparingTo("32.060255");
+        assertThat(featureBo.getLongitude()).isEqualTo(118.796877D);
+        assertThat(featureBo.getLatitude()).isEqualTo(32.060255D);
     }
 
     private GisEmergencyPoolBo buildBo() {
@@ -149,11 +148,11 @@ public class GisEmergencyPoolServiceImplTest {
         bo.setPoolCode("POOL-001");
         bo.setPoolName("1号事故应急池");
         bo.setPoolType("enterprise");
-        bo.setTotalCapacity(new BigDecimal("300.50"));
-        bo.setAvailableCapacity(new BigDecimal("180.25"));
-        bo.setCurrentLevel(new BigDecimal("1.20"));
-        bo.setLongitude(new BigDecimal("118.796877"));
-        bo.setLatitude(new BigDecimal("32.060255"));
+        bo.setTotalCapacity(300.50D);
+        bo.setAvailableCapacity(180.25D);
+        bo.setCurrentLevel(1.20D);
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
         bo.setCoordinateSystem("GCJ02");
         bo.setOperationUnit("南京测试运维");
         bo.setContactPerson("张三");

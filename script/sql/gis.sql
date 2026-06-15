@@ -18,8 +18,8 @@ create table gis_enterprise (
     drainage_license_no varchar(100)    default null               comment '排水许可编号',
     license_valid_from  date            default null               comment '排水许可有效期开始',
     license_valid_to    date            default null               comment '排水许可有效期结束',
-    longitude           decimal(12,8)   default null               comment '中心点经度',
-    latitude            decimal(12,8)   default null               comment '中心点纬度',
+    longitude           double          default null               comment '中心点经度',
+    latitude            double          default null               comment '中心点纬度',
     coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
     boundary_json       longtext                                    comment '企业边界GeoJSON',
     business_scope      varchar(1000)   default null               comment '经营范围',
@@ -50,11 +50,11 @@ create table gis_enterprise_outfall (
     discharge_type      varchar(50)     default null               comment '排放类型',
     discharge_direction varchar(100)    default null               comment '排放去向',
     river_id            bigint(20)      default null               comment '接入河道ID',
-    longitude           decimal(12,8)   default null               comment '经度',
-    latitude            decimal(12,8)   default null               comment '纬度',
+    longitude           double          default null               comment '经度',
+    latitude            double          default null               comment '纬度',
     coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
-    pipe_diameter       decimal(10,2)   default null               comment '管径',
-    pipe_bottom_elevation decimal(10,3) default null               comment '管底高程',
+    pipe_diameter       double          default null               comment '管径',
+    pipe_bottom_elevation double        default null               comment '管底高程',
     build_time          date            default null               comment '建设时间',
     operation_unit      varchar(100)    default null               comment '运维单位',
     contact_person      varchar(50)     default null               comment '联系人',
@@ -82,12 +82,12 @@ create table gis_emergency_pool (
     pool_name           varchar(100)    not null                   comment '应急池名称',
     pool_type           varchar(30)     default 'enterprise'       comment '应急池类型',
     location_desc       varchar(255)    default null               comment '位置描述',
-    longitude           decimal(12,8)   default null               comment '经度',
-    latitude            decimal(12,8)   default null               comment '纬度',
+    longitude           double          default null               comment '经度',
+    latitude            double          default null               comment '纬度',
     coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
-    total_capacity      decimal(12,2)   default null               comment '总容量',
-    available_capacity  decimal(12,2)   default null               comment '可用容量',
-    current_level       decimal(10,2)   default null               comment '当前液位',
+    total_capacity      double          default null               comment '总容量',
+    available_capacity  double          default null               comment '可用容量',
+    current_level       double          default null               comment '当前液位',
     available_status    varchar(30)     default 'available'        comment '可用状态',
     build_time          date            default null               comment '建设时间',
     operation_unit      varchar(100)    default null               comment '运维单位',
@@ -142,8 +142,8 @@ create table gis_spatial_feature (
     feature_code        varchar(64)     default null               comment '要素编号',
     feature_name        varchar(100)    not null                   comment '要素名称',
     address             varchar(255)    default null               comment '地址',
-    longitude           decimal(12,8)   default null               comment '经度',
-    latitude            decimal(12,8)   default null               comment '纬度',
+    longitude           double          default null               comment '经度',
+    latitude            double          default null               comment '纬度',
     coordinate_system   varchar(20)     default 'WGS84'            comment '坐标系',
     geometry_json       longtext                                    comment '空间几何GeoJSON',
     status              char(1)         default '0'                comment '状态（0启用 1禁用）',
@@ -165,11 +165,11 @@ create table gis_spatial_feature (
 -- ----------------------------
 -- GIS菜单权限
 -- ----------------------------
-insert into sys_menu values(1862400000000000000, '管网GIS', 0, 7, 'gis', null, '', 'N', 'Y', 'M', '0', '0', '', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网GIS平台目录');
-insert into sys_menu values(1862400000000000100, '企业管理', 1862400000000000000, 1, 'enterprise', 'gis/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'building', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业管理菜单');
-insert into sys_menu values(1862400000000000200, '排口管理', 1862400000000000000, 2, 'outfall', 'gis/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'location', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口管理菜单');
-insert into sys_menu values(1862400000000000300, '应急池管理', 1862400000000000000, 3, 'emergencyPool', 'gis/emergencyPool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'component', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池管理菜单');
-insert into sys_menu values(1862400000000000400, '资料归档', 1862400000000000000, 4, 'archive', 'gis/archive/index', '', 'N', 'Y', 'C', '0', '0', 'gis:archive:list', 'documentation', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '资料归档菜单');
+INSERT INTO sys_menu VALUES (2065264435655626754, 'gis平台', 0, 0, 'gisControl', '', null, '1', '0', 'M', '0', '0', null, 'lsicon:picking-guidance-filled', '', '', 1761000000000000103, 1761100000000000001, '2026-06-12 10:46:27', 1761100000000000001, '2026-06-12 10:46:27', '');
+insert into sys_menu values(1862400000000000100, '企业管理', 2065264435655626754, 1, 'enterprise', 'gis/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'building', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业管理菜单');
+insert into sys_menu values(1862400000000000200, '排口管理', 2065264435655626754, 2, 'outfall', 'gis/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'location', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口管理菜单');
+insert into sys_menu values(1862400000000000300, '应急池管理', 2065264435655626754, 3, 'emergencyPool', 'gis/emergencyPool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'component', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池管理菜单');
+insert into sys_menu values(1862400000000000400, '资料归档', 2065264435655626754, 4, 'archive', 'gis/archive/index', '', 'N', 'Y', 'C', '0', '0', 'gis:archive:list', 'documentation', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '资料归档菜单');
 
 insert into sys_menu values(1862400000000000101, '企业查询', 1862400000000000100, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000102, '企业新增', 1862400000000000100, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

@@ -10,7 +10,6 @@ import org.dromara.gis.domain.GisEnterprise;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
@@ -109,12 +108,12 @@ public class GisEnterpriseBo implements Serializable {
     /**
      * 中心点经度
      */
-    private BigDecimal longitude;
+    private Double longitude;
 
     /**
      * 中心点纬度
      */
-    private BigDecimal latitude;
+    private Double latitude;
 
     /**
      * 坐标系

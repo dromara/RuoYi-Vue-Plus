@@ -24,7 +24,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -73,8 +72,8 @@ public class GisSpatialFeatureServiceImplTest {
         assertThat(updated.getFeatureType()).isEqualTo("PIPE");
         assertThat(updated.getBusinessId()).isEqualTo(200L);
         assertThat(updated.getFeatureName()).isEqualTo("雨水管线");
-        assertThat(updated.getLongitude()).isEqualByComparingTo("118.796877");
-        assertThat(updated.getLatitude()).isEqualByComparingTo("32.060255");
+        assertThat(updated.getLongitude()).isEqualTo(118.796877D);
+        assertThat(updated.getLatitude()).isEqualTo(32.060255D);
     }
 
     @Test
@@ -106,8 +105,8 @@ public class GisSpatialFeatureServiceImplTest {
         bo.setFeatureCode("PIPE-001");
         bo.setFeatureName("雨水管线");
         bo.setAddress("南京市鼓楼区");
-        bo.setLongitude(new BigDecimal("118.796877"));
-        bo.setLatitude(new BigDecimal("32.060255"));
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
         bo.setCoordinateSystem("GCJ02");
         bo.setGeometryJson("{\"type\":\"Point\",\"coordinates\":[118.796877,32.060255]}");
         bo.setStatus("0");

@@ -1,3 +1,5 @@
+# GIS 集成问题复盘
+
 ## 2026-06-12 一期最终验证与归档测试上下文顺序依赖
 
 **现象：** 运行 `mvn -pl ruoyi-modules/ruoyi-gis test` 只会触发依赖解析失败；改为 `-am` 后测试能启动，但在 `GisEnterpriseArchiveServiceImplTest` 中报 `cannot find converter from GisEnterpriseArchiveBo to GisEnterpriseArchive`。随后补齐测试上下文后，`ruoyi-admin -am compile` 在沙箱内又因 `~/.msp/incrementMark` 写入权限失败。
@@ -57,3 +59,26 @@
 **解决方案：** 在 `IGisSpatialFeatureService` 与 `GisSpatialFeatureServiceImpl` 新增地图要素查询和全局检索方法。地图要素查询按要素类型、部门、企业、状态过滤并按类型和名称排序；全局检索对空关键词短路返回空列表，非空关键词按名称、编码、地址模糊匹配。新增 `GisMapController` 和 `GisSearchController` 暴露 `/gis/map/features`、`/gis/search/global` 接口。测试中使用 `TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "..."), GisSpatialFeature.class)` 初始化 MP 表元数据；验证命令在沙箱外运行。
 
 **相关文件：** `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisSpatialFeatureService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisSpatialFeatureServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisSearchController.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisSpatialFeatureQueryTest.java`
+
+## 2026-06-12：GIS decimal 类型优化
+
+**现象**
+
+GIS decimal 类型策略测试失败：`ruoyi-gis/src/main/java` 仍存在 `BigDecimal` 类型引用，`script/sql/gis.sql` 仍存在 `decimal` 列定义。批量替换后，策略测试一度继续失败，服务组合测试在沙箱内运行时出现 Mockito inline mock maker 初始化失败。
+
+**根因**
+
+GIS 经纬度、排口管径/高程、应急池容量/液位等字段不属于金额或高精度计算场景，但早期建模沿用了 `decimal` / `BigDecimal`。批量替换时误将 `GisDecimalTypePolicyTest` 的检查关键字从 `BigDecimal` 改为 `Double`，导致测试反向禁止目标类型。服务组合测试依赖 Mockito inline 和 Byte Buddy 动态 agent，自附加 JVM agent 在沙箱内不可用。
+
+**解决方案**
+
+将 GIS 主代码中的非金额小数字段统一改为 `Double`，将 `script/sql/gis.sql` 对应列统一改为 `double`，并把相关单测数据和断言切换为 `Double` 语义。恢复策略测试检查 `BigDecimal`，新增/保留策略测试约束 GIS 主代码不得再引入 `BigDecimal`，GIS SQL 不得再出现 `decimal`。目标服务组合测试需要按权限流程在沙箱外运行。
+
+**相关文件**
+
+- `script/sql/gis.sql`
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain`
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo`
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo`
+- `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisDecimalTypePolicyTest.java`
+- `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl`

@@ -9,7 +9,7 @@ description: nanda-gis AI 编码规范、关键约束等
 ## 关键约束
 
 1. **开发复盘流程**: 每次完成一个功能模块的开发或完成一轮端到端调试后，必须进行复盘：
-    - 将遇到的问题、根因分析、解决方案追加到 [GIS-INTEGRATION-PITFALLS.md](GIS-INTEGRATION-PITFALLS.md)
+    - 将遇到的问题、根因分析、解决方案追加到 [GIS-INTEGRATION-PITFALLS.md](./GIS-INTEGRATION-PITFALLS.md)
     - 格式遵循: **现象 → 根因 → 解决方案 → 相关文件** 四段式
     - 更新本文件 (SKILL.md) 的"当前进度"和"已知问题"章节
     - 确保下次会话能从断点无缝继续
@@ -28,6 +28,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-12：GIS 平台一期基础任务 7 已完成。新增企业资料归档元数据后端 CRUD 分层，新增归档时按企业、关联对象和资料名称自动递增版本号；归档删除仅删除元数据不删除 OSS 文件；企业删除校验已纳入归档关联统计；目标测试 `GisEnterpriseArchiveServiceImplTest`、`GisEnterpriseServiceImplTest` 8/8 通过。
 - 2026-06-12：GIS 平台一期基础任务 8 已完成。新增地图要素查询和全局检索后端接口；地图要素查询支持要素类型、部门、企业、状态过滤，全局检索支持要素名称、编码、地址模糊匹配；目标测试 `GisSpatialFeatureQueryTest` 3/3 通过，`ruoyi-gis` 模块编译通过。
 - 2026-06-12：GIS 平台一期任务 9 已完成。完成最终验证与开发复盘记录；`ruoyi-gis` 目标测试 20/20 通过，`ruoyi-admin -am compile` 通过，reactor 中已包含 `ruoyi-gis`。
+- 2026-06-12：GIS decimal 类型策略已落地。企业、排口、应急池、统一空间要素中的非金额小数字段已由 `BigDecimal` / `decimal` 调整为 `Double` / `double`；新增策略测试覆盖 GIS 主代码不再引入 `BigDecimal`、GIS SQL 不再出现 `decimal`；目标测试组合 22/22 通过。
 
 ## 已知问题
 
@@ -35,3 +36,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - `MapstructUtils` 静态缓存 `Converter`，GIS 服务测试使用最小 Spring 上下文时需要注册当前 GIS 模块所有 Mapstruct mapper，避免多测试连续运行时出现转换器顺序依赖，尤其是归档转换器。
 - Mapstruct Plus 编译期增量缓存会写入 `~/.msp/incrementMark`，沙箱内 Maven 编译可能因用户目录不可写失败；遇到该错误时需要按权限流程在沙箱外运行验证命令。
 - GIS 最小 Spring 单测如果要对 `LambdaQueryWrapper#getSqlSegment()` 做断言，需要先通过 `TableInfoHelper.initTableInfo(...)` 初始化目标实体的 MyBatis-Plus 表元数据，否则会报 lambda cache 缺失。
+- GIS 服务单测使用 Mockito inline mock maker，沙箱内可能因 Byte Buddy 无法自附加 JVM agent 而加载 Spring 上下文失败；遇到 `Could not initialize inline Byte Buddy mock maker` 时按权限流程在沙箱外运行测试。
