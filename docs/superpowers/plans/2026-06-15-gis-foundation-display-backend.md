@@ -1,65 +1,65 @@
-# GIS Foundation Display Backend Implementation Plan
+# GIS 基础展示后端实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **执行约束：** 按任务逐项推进，使用复选框（`- [ ]` / `- [x]`）记录状态；涉及 GIS 业务时遵守 `nanda-ai-coding` 和 RuoYi Plus 后端分层约定。
 
-**Goal:** Build the backend slice for GIS foundation display: layer metadata, legend metadata, popup aggregation, and nearby emergency facility lookup.
+**目标：** 完成 GIS 基础展示后端切片，包括图层元数据、图例元数据、弹窗详情聚合和附近应急设施查询。
 
-**Architecture:** Keep this slice inside `ruoyi-gis`. Store configurable map layers and legends in two small `gis_` tables, and aggregate popup data from existing enterprise, outfall, emergency pool, archive, and spatial feature tables. Do not introduce device, warning, topology, dashboard, or frontend map changes in this slice.
+**架构：** 本切片全部放在 `ruoyi-gis` 模块内。图层和图例使用两张轻量 `gis_` 配置表保存；弹窗数据从现有企业、排口、应急池、资料归档和统一空间要素表聚合。本轮不引入设备、预警、完整拓扑、看板或前端地图组件改动。
 
-**Tech Stack:** Java 21, Spring Boot 4.1, RuoYi-Vue-Plus, MyBatis-Plus, Mapstruct Plus, JUnit 5, Mockito.
+**技术栈：** Java 21、Spring Boot 4.1、RuoYi-Vue-Plus、MyBatis-Plus、Mapstruct Plus、JUnit 5、Mockito。
 
 ---
 
-## File Structure
+## 文件结构
 
-- `script/sql/gis.sql`: add `gis_map_layer`, `gis_map_legend`, seed layer and legend rows, and add menu button permissions for map display endpoints.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisMapLayer.java`: map layer entity.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisMapLegend.java`: map legend entity.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapLayerVo.java`: layer response object.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapLegendVo.java`: legend response object.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPopupDetailVo.java`: popup aggregation response.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPopupSummaryItemVo.java`: popup core metric item.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPopupTabVo.java`: popup tab metadata.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEmergencyFacilityVo.java`: nearby emergency facility response.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisMapLayerMapper.java`: layer mapper.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisMapLegendMapper.java`: legend mapper.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMapDisplayService.java`: display service interface.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapDisplayServiceImpl.java`: layer, legend, popup, and emergency facility aggregation.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPopupController.java`: popup endpoints.
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`: add layer and legend endpoints.
-- `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapDisplayServiceImplTest.java`: TDD coverage for layer, legend, popup, and emergency facility behavior.
+- `script/sql/gis.sql`：新增 `gis_map_layer`、`gis_map_legend`，写入基础图层和图例数据，并补地图展示接口菜单按钮权限。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisMapLayer.java`：地图图层实体。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisMapLegend.java`：地图图例实体。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapLayerVo.java`：图层响应对象。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapLegendVo.java`：图例响应对象。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPopupDetailVo.java`：弹窗聚合响应对象。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPopupSummaryItemVo.java`：弹窗核心指标项。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPopupTabVo.java`：弹窗标签页元数据。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEmergencyFacilityVo.java`：附近应急设施响应对象。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisMapLayerMapper.java`：图层 Mapper。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisMapLegendMapper.java`：图例 Mapper。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMapDisplayService.java`：地图展示服务接口。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapDisplayServiceImpl.java`：图层、图例、弹窗和应急设施聚合实现。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPopupController.java`：弹窗接口控制器。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`：新增图层和图例接口。
+- `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapDisplayServiceImplTest.java`：覆盖图层、图例、弹窗和应急设施行为的 TDD 测试。
 
-## Tasks
+## 任务
 
-### Task 1: Layer And Legend Metadata
+### 任务 1：图层与图例元数据
 
-- [x] Write failing tests for active layer and legend sorting.
-- [x] Add map layer and map legend entity, VO, mapper, service query methods, and SQL tables.
-- [x] Add `GET /gis/map/layers` and `GET /gis/map/legends`.
-- [x] Run target test and module compile.
+- [x] 编写启用图层、启用图例排序的失败测试。
+- [x] 新增地图图层和地图图例的 Entity、VO、Mapper、Service 查询方法和 SQL 表。
+- [x] 新增 `GET /gis/map/layers` 和 `GET /gis/map/legends`。
+- [x] 运行目标测试和模块编译。
 
-### Task 2: Popup Detail Aggregation
+### 任务 2：弹窗详情聚合
 
-- [x] Write failing tests for enterprise popup detail.
-- [x] Add popup VO types and service aggregation methods.
-- [x] Add `GET /gis/popup/{featureType}/{businessId}`.
-- [x] Run target test and module compile.
+- [x] 编写企业弹窗详情失败测试。
+- [x] 新增弹窗 VO 类型和 Service 聚合方法。
+- [x] 新增 `GET /gis/popup/{featureType}/{businessId}`。
+- [x] 运行目标测试和模块编译。
 
-### Task 3: Nearby Emergency Facilities
+### 任务 3：附近应急设施
 
-- [x] Write failing tests for nearby emergency pool ordering.
-- [x] Add emergency facility VO and service distance sorting.
-- [x] Add `GET /gis/popup/{featureType}/{businessId}/emergency-facilities`.
-- [x] Run target test and module compile.
+- [x] 编写附近应急池排序失败测试。
+- [x] 新增应急设施 VO 和 Service 距离排序逻辑。
+- [x] 新增 `GET /gis/popup/{featureType}/{businessId}/emergency-facilities`。
+- [x] 运行目标测试和模块编译。
 
-### Task 4: Review And Documentation
+### 任务 4：复核与文档
 
-- [x] Run `GisMapDisplayServiceImplTest` and existing GIS policy tests.
-- [x] Run `ruoyi-gis` compile.
-- [x] Update GIS integration pitfalls and skill progress.
-- [x] Review diff and commit if requested.
+- [x] 运行 `GisMapDisplayServiceImplTest` 和既有 GIS 策略测试。
+- [x] 运行 `ruoyi-gis` 编译。
+- [x] 更新 GIS 集成问题复盘和 skill 当前进度。
+- [x] 复核 diff，并在需要时提交。
 
-## Notes
+## 说明
 
 - 本轮按方案 A 只实现后端基础展示切片，不改前端地图组件，不引入设备、监测、预警、看板和完整拓扑。
 - 弹窗详情聚合已支持 `enterprise`、`outfall`、`emergency_pool`；当前 TDD 重点覆盖企业弹窗、图层/图例查询和应急池距离排序。
