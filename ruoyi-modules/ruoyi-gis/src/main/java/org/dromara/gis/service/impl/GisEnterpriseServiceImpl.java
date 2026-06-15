@@ -13,6 +13,7 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.enums.GisFeatureTypeEnum;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -34,8 +35,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Service
 public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
-
-    private static final String FEATURE_TYPE_ENTERPRISE = "enterprise";
 
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisEnterpriseOutfallMapper outfallMapper;
@@ -129,7 +128,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         GisSpatialFeatureBo featureBo = new GisSpatialFeatureBo();
         featureBo.setDeptId(enterprise.getDeptId());
         featureBo.setEnterpriseId(enterprise.getEnterpriseId());
-        featureBo.setFeatureType(FEATURE_TYPE_ENTERPRISE);
+        featureBo.setFeatureType(GisFeatureTypeEnum.ENTERPRISE.getCode());
         featureBo.setBusinessId(enterprise.getEnterpriseId());
         featureBo.setFeatureCode(enterprise.getEnterpriseCode());
         featureBo.setFeatureName(enterprise.getEnterpriseName());

@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-06-15 GIS 枚举性质字段约束落地
+
+**现象：** GIS 新增规范要求“所有的类型等带枚举性质的字段都需要创建对应的枚举类，枚举类的注释需要添加中文注释，枚举类的字段注释也需要添加中文注释”。此前 `feature_type`、`layer_category`、`legend_type`、`pool_type`、`available_status`、`outfall_type`、`discharge_type`、`target_type`、`archive_category`、`visible_scope`、`coordinate_system`、`status`、`del_flag`、`visible_flag` 等字段主要以字符串和局部常量表达，服务层还存在 `FEATURE_TYPE_*` 这类硬编码。
+
+**根因：** 早期 GIS 后端优先完成 CRUD、空间要素同步和地图展示接口，枚举性质字段只在 SQL 注释、前端字典和服务局部常量中隐式约束，没有在后端模块形成统一枚举模型；后续新增专题和业务表时容易出现同一编码多处散落、含义不一致的问题。
+
+**解决方案：** 新增 `org.dromara.gis.enums` 包，为 GIS 通用状态、是否标识、删除标志、坐标系、空间要素类型、图层分类、图例类型、应急池类型/可用状态、排口类型/排放类型、归档目标类型/目录类型/可见范围补齐枚举类；每个枚举类、枚举值和 `code/info` 字段均添加中文注释。服务层空间要素同步、地图图层/图例查询、弹窗和应急设施排序改为使用枚举 `getCode()`，并新增 `GisEnumTypePolicyTest` 固化约束。
+
+**相关文件：** `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/enums/*`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseOutfallServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEmergencyPoolServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapDisplayServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisEnumTypePolicyTest.java`
+
 ## 2026-06-15 GIS 专题图配置体系与待接入状态
 
 **现象：** 需求要求雨水管网、污水管网、小区管网、排水户、排口、河道、水利设施、泵站、应急池、监测设备、视频点位、用户标注等专题“层级清晰、权责明确”。如果只保留平铺图层，前端图层面板无法表达排水户下的事业单位/学校/小区/企业、河道水利设施下的闸门、应急池下的企业/公共应急池等层级。

@@ -16,6 +16,10 @@ import org.dromara.gis.domain.vo.GisMapLegendVo;
 import org.dromara.gis.domain.vo.GisPopupDetailVo;
 import org.dromara.gis.domain.vo.GisPopupSummaryItemVo;
 import org.dromara.gis.domain.vo.GisPopupTabVo;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisEmergencyPoolAvailableStatusEnum;
+import org.dromara.gis.enums.GisFeatureTypeEnum;
+import org.dromara.gis.enums.GisFlagEnum;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -40,12 +44,7 @@ import java.util.Map;
 @Service
 public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
 
-    private static final String ENABLED = "0";
-    private static final String VISIBLE = "1";
     private static final long ROOT_PARENT_ID = 0L;
-    private static final String FEATURE_ENTERPRISE = "enterprise";
-    private static final String FEATURE_OUTFALL = "outfall";
-    private static final String FEATURE_EMERGENCY_POOL = "emergency_pool";
     private static final double EARTH_RADIUS_METERS = 6371000D;
 
     private final GisMapLayerMapper layerMapper;
@@ -58,8 +57,8 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
     @Override
     public List<GisMapLayerVo> queryLayers() {
         LambdaQueryWrapper<GisMapLayer> lqw = QueryBuilder.lambda(GisMapLayer.class)
-            .eq(GisMapLayer::getVisibleFlag, VISIBLE)
-            .eq(GisMapLayer::getStatus, ENABLED)
+            .eq(GisMapLayer::getVisibleFlag, GisFlagEnum.YES.getCode())
+            .eq(GisMapLayer::getStatus, GisCommonStatusEnum.ENABLED.getCode())
             .orderByAsc(GisMapLayer::getLayerCategory)
             .orderByAsc(GisMapLayer::getParentId)
             .orderByAsc(GisMapLayer::getLayerLevel)
@@ -93,8 +92,8 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
     @Override
     public List<GisMapLegendVo> queryLegends(List<String> layerCodes) {
         LambdaQueryWrapper<GisMapLegend> lqw = QueryBuilder.lambda(GisMapLegend.class)
-            .eq(GisMapLegend::getVisibleFlag, VISIBLE)
-            .eq(GisMapLegend::getStatus, ENABLED)
+            .eq(GisMapLegend::getVisibleFlag, GisFlagEnum.YES.getCode())
+            .eq(GisMapLegend::getStatus, GisCommonStatusEnum.ENABLED.getCode())
             .orderByAsc(GisMapLegend::getLayerCode)
             .orderByAsc(GisMapLegend::getSortOrder)
             .build();
@@ -106,12 +105,16 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
 
     @Override
     public GisPopupDetailVo queryPopupDetail(String featureType, Long businessId) {
-        return switch (featureType) {
-            case FEATURE_ENTERPRISE -> buildEnterprisePopup(businessId);
-            case FEATURE_OUTFALL -> buildOutfallPopup(businessId);
-            case FEATURE_EMERGENCY_POOL -> buildEmergencyPoolPopup(businessId);
-            default -> throw new ServiceException("不支持的GIS要素类型");
-        };
+        if (GisFeatureTypeEnum.ENTERPRISE.getCode().equals(featureType)) {
+            return buildEnterprisePopup(businessId);
+        }
+        if (GisFeatureTypeEnum.OUTFALL.getCode().equals(featureType)) {
+            return buildOutfallPopup(businessId);
+        }
+        if (GisFeatureTypeEnum.EMERGENCY_POOL.getCode().equals(featureType)) {
+            return buildEmergencyPoolPopup(businessId);
+        }
+        throw new ServiceException("不支持的GIS要素类型");
     }
 
     @Override
@@ -121,7 +124,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
             return List.of();
         }
         LambdaQueryWrapper<GisEmergencyPool> lqw = QueryBuilder.lambda(GisEmergencyPool.class)
-            .eq(GisEmergencyPool::getStatus, ENABLED)
+            .eq(GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode())
             .build();
         List<GisEmergencyPoolVo> pools = emergencyPoolMapper.selectVoList(lqw);
         return pools.stream()
@@ -149,7 +152,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
         if (enterprise == null) {
             throw new ServiceException("GIS企业不存在");
         }
-        GisPopupDetailVo detail = baseDetail(FEATURE_ENTERPRISE, enterpriseId, enterprise.getEnterpriseName(),
+        GisPopupDetailVo detail = baseDetail(GisFeatureTypeEnum.ENTERPRISE.getCode(), enterpriseId, enterprise.getEnterpriseName(),
             enterprise.getEnterpriseCode(), enterprise.getStatus(), enterprise.getAddress(),
             enterprise.getLongitude(), enterprise.getLatitude());
         detail.setBasicInfo(linkedMap(
@@ -179,7 +182,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
         if (outfall == null) {
             throw new ServiceException("GIS排口不存在");
         }
-        GisPopupDetailVo detail = baseDetail(FEATURE_OUTFALL, outfallId, outfall.getOutfallName(),
+        GisPopupDetailVo detail = baseDetail(GisFeatureTypeEnum.OUTFALL.getCode(), outfallId, outfall.getOutfallName(),
             outfall.getOutfallCode(), outfall.getStatus(), outfall.getDischargeDirection(),
             outfall.getLongitude(), outfall.getLatitude());
         detail.setBasicInfo(linkedMap(
@@ -208,7 +211,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
         if (pool == null) {
             throw new ServiceException("GIS应急池不存在");
         }
-        GisPopupDetailVo detail = baseDetail(FEATURE_EMERGENCY_POOL, poolId, pool.getPoolName(),
+        GisPopupDetailVo detail = baseDetail(GisFeatureTypeEnum.EMERGENCY_POOL.getCode(), poolId, pool.getPoolName(),
             pool.getPoolCode(), pool.getStatus(), pool.getLocationDesc(), pool.getLongitude(), pool.getLatitude());
         detail.setBasicInfo(linkedMap(
             "应急池类型", pool.getPoolType(),
@@ -230,26 +233,24 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
     }
 
     private Coordinate resolveCoordinate(String featureType, Long businessId) {
-        return switch (featureType) {
-            case FEATURE_ENTERPRISE -> {
-                GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(businessId);
-                yield enterprise == null ? null : new Coordinate(enterprise.getLongitude(), enterprise.getLatitude());
-            }
-            case FEATURE_OUTFALL -> {
-                GisEnterpriseOutfallVo outfall = outfallMapper.selectVoById(businessId);
-                yield outfall == null ? null : new Coordinate(outfall.getLongitude(), outfall.getLatitude());
-            }
-            case FEATURE_EMERGENCY_POOL -> {
-                GisEmergencyPoolVo pool = emergencyPoolMapper.selectVoById(businessId);
-                yield pool == null ? null : new Coordinate(pool.getLongitude(), pool.getLatitude());
-            }
-            default -> throw new ServiceException("不支持的GIS要素类型");
-        };
+        if (GisFeatureTypeEnum.ENTERPRISE.getCode().equals(featureType)) {
+            GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(businessId);
+            return enterprise == null ? null : new Coordinate(enterprise.getLongitude(), enterprise.getLatitude());
+        }
+        if (GisFeatureTypeEnum.OUTFALL.getCode().equals(featureType)) {
+            GisEnterpriseOutfallVo outfall = outfallMapper.selectVoById(businessId);
+            return outfall == null ? null : new Coordinate(outfall.getLongitude(), outfall.getLatitude());
+        }
+        if (GisFeatureTypeEnum.EMERGENCY_POOL.getCode().equals(featureType)) {
+            GisEmergencyPoolVo pool = emergencyPoolMapper.selectVoById(businessId);
+            return pool == null ? null : new Coordinate(pool.getLongitude(), pool.getLatitude());
+        }
+        throw new ServiceException("不支持的GIS要素类型");
     }
 
     private GisEmergencyFacilityVo toEmergencyFacility(GisEmergencyPoolVo pool, Coordinate source) {
         GisEmergencyFacilityVo facility = new GisEmergencyFacilityVo();
-        facility.setFacilityType(FEATURE_EMERGENCY_POOL);
+        facility.setFacilityType(GisFeatureTypeEnum.EMERGENCY_POOL.getCode());
         facility.setFacilityId(pool.getPoolId());
         facility.setFacilityCode(pool.getPoolCode());
         facility.setFacilityName(pool.getPoolName());
@@ -305,7 +306,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
     }
 
     private boolean isAvailable(GisEmergencyFacilityVo facility) {
-        return "available".equals(facility.getAvailableStatus());
+        return GisEmergencyPoolAvailableStatusEnum.AVAILABLE.getCode().equals(facility.getAvailableStatus());
     }
 
     private double distanceMeters(Double lng1, Double lat1, Double lng2, Double lat2) {

@@ -19,6 +19,7 @@ description: nanda-gis AI 编码规范、关键约束等
 5. Git提交信息后面的描述尽量使用中文，避免使用英文描述
 6. 所有数据库表的注释都需要添加中文注释，所有数据库表的字段注释都需要添加中文注释
 7. GIS模块的数据库小数字段除金额或需要高精度计算的字段外，其余应避免使用decimal类型，而应使用float或double类型。
+8. 所有的类型等带枚举性质的字段都需要创建对应的枚举类，枚举类命名以Enum结尾，枚举类的注释需要添加中文注释，枚举类的字段注释也需要添加中文注释。
 
 ## 当前进度
 
@@ -33,6 +34,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-15：GIS VO 审计时间格式修复已完成。企业、排口、应急池、资料归档 VO 的 `createTime/updateTime` 已从 `Date` 改为 `LocalDateTime`，复用公共 Jackson `yyyy-MM-dd HH:mm:ss` 序列化规则；新增 `GisVoDateTimeTypePolicyTest` 并通过。
 - 2026-06-15：GIS 基础展示后端方案 A 已完成。新增图层/图例配置表、实体、VO、Mapper、展示 Service 和 `/gis/map/layers`、`/gis/map/legends` 接口；新增弹窗聚合与关联应急设施接口，支持 `enterprise`、`outfall`、`emergency_pool` 三类要素；目标测试 `GisMapDisplayServiceImplTest` 4/4 通过。
 - 2026-06-15：GIS 专题图配置体系已完成。`gis_map_layer` 扩展父图层、树路径、层级、业务表名、接入状态字段；新增 `/gis/map/layer-tree` 返回专题图树；`gis.sql` 初始化需求列出的全部专题和图例，已接入专题通过 `implemented_flag` 标识；目标测试 `GisMapDisplayServiceImplTest` 5/5 通过。
+- 2026-06-15：GIS 枚举性质字段约束已落地。新增 `org.dromara.gis.enums` 枚举包，覆盖状态、是否标识、删除标志、坐标系、空间要素类型、图层分类、图例类型、应急池、排口、资料归档等枚举性质字段；服务层空间要素同步和地图展示硬编码改为枚举编码；新增 `GisEnumTypePolicyTest` 并通过。
 
 ## 已知问题
 
@@ -45,3 +47,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 接口返回给前端的审计时间字段应优先使用 `LocalDateTime`；公共 Jackson 只对 `LocalDateTime` 显式配置了 `yyyy-MM-dd HH:mm:ss` 序列化，VO 手工写成 `Date` 会回到 ISO offset 格式。
 - GIS 基础展示方案 A 当前只实现应急池作为关联应急设施来源，弹窗仅预留 `topology` tab，不计算真实上下游拓扑；后续设备、监测、预警、看板和完整拓扑应另起任务补齐。
 - 雨水管网、污水管网、小区管网、河道、闸门、泵站、监测设备、视频点位、用户标注等专题当前只有图层/图例配置，`implemented_flag=0`；必须等客户 Excel 字段或业务口径明确后再建业务表和空间要素同步逻辑。
+- 后续新增 GIS 类型、状态、分类、标识、范围、坐标系等带枚举性质字段时，必须先补 `org.dromara.gis.enums` 下对应枚举类或扩展既有枚举，再在业务代码中使用枚举 `getCode()`，避免新增局部硬编码常量。

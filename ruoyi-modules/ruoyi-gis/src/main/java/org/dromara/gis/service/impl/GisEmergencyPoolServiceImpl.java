@@ -12,6 +12,7 @@ import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.enums.GisFeatureTypeEnum;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.service.IGisEmergencyPoolService;
@@ -31,8 +32,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Service
 public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
-
-    private static final String FEATURE_TYPE_EMERGENCY_POOL = "emergency_pool";
 
     private final GisEmergencyPoolMapper poolMapper;
     private final GisEnterpriseMapper enterpriseMapper;
@@ -113,7 +112,7 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
         GisSpatialFeatureBo featureBo = new GisSpatialFeatureBo();
         featureBo.setDeptId(pool.getDeptId());
         featureBo.setEnterpriseId(pool.getEnterpriseId());
-        featureBo.setFeatureType(FEATURE_TYPE_EMERGENCY_POOL);
+        featureBo.setFeatureType(GisFeatureTypeEnum.EMERGENCY_POOL.getCode());
         featureBo.setBusinessId(pool.getPoolId());
         featureBo.setFeatureCode(pool.getPoolCode());
         featureBo.setFeatureName(pool.getPoolName());

@@ -12,6 +12,7 @@ import org.dromara.gis.domain.GisEnterpriseOutfall;
 import org.dromara.gis.domain.bo.GisEnterpriseOutfallBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseOutfallVo;
+import org.dromara.gis.enums.GisFeatureTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
 import org.dromara.gis.service.IGisEnterpriseOutfallService;
@@ -31,8 +32,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 @Service
 public class GisEnterpriseOutfallServiceImpl implements IGisEnterpriseOutfallService {
-
-    private static final String FEATURE_TYPE_OUTFALL = "outfall";
 
     private final GisEnterpriseOutfallMapper outfallMapper;
     private final GisEnterpriseMapper enterpriseMapper;
@@ -113,7 +112,7 @@ public class GisEnterpriseOutfallServiceImpl implements IGisEnterpriseOutfallSer
         GisSpatialFeatureBo featureBo = new GisSpatialFeatureBo();
         featureBo.setDeptId(outfall.getDeptId());
         featureBo.setEnterpriseId(outfall.getEnterpriseId());
-        featureBo.setFeatureType(FEATURE_TYPE_OUTFALL);
+        featureBo.setFeatureType(GisFeatureTypeEnum.OUTFALL.getCode());
         featureBo.setBusinessId(outfall.getOutfallId());
         featureBo.setFeatureCode(outfall.getOutfallCode());
         featureBo.setFeatureName(outfall.getOutfallName());
