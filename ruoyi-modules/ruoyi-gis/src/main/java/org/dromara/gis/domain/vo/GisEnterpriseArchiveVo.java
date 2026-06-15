@@ -8,7 +8,7 @@ import org.dromara.gis.domain.GisEnterpriseArchive;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * GIS企业资料归档视图对象 gis_enterprise_archive
@@ -102,7 +102,7 @@ public class GisEnterpriseArchiveVo implements Serializable {
     /**
      * 创建时间
      */
-    private Date createTime;
+    private LocalDateTime createTime;
 
     /**
      * 更新者
@@ -112,7 +112,7 @@ public class GisEnterpriseArchiveVo implements Serializable {
     /**
      * 更新时间
      */
-    private Date updateTime;
+    private LocalDateTime updateTime;
 
     /**
      * 备注

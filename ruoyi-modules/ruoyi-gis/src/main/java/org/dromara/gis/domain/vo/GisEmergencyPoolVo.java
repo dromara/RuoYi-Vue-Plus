@@ -9,7 +9,7 @@ import org.dromara.gis.domain.GisEmergencyPool;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDate;
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * GIS应急池视图对象 gis_emergency_pool
@@ -151,7 +151,7 @@ public class GisEmergencyPoolVo implements Serializable {
     /**
      * 创建时间
      */
-    private Date createTime;
+    private LocalDateTime createTime;
 
     /**
      * 更新者
@@ -161,7 +161,7 @@ public class GisEmergencyPoolVo implements Serializable {
     /**
      * 更新时间
      */
-    private Date updateTime;
+    private LocalDateTime updateTime;
 
     /**
      * 备注

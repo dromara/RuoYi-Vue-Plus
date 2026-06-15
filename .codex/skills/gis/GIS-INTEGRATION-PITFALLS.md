@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-06-15 GIS VO 审计时间 JSON 格式异常
+
+**现象：** GIS 后台管理接口返回的 `createTime`、`updateTime` 为 `2026-06-15T18:05:44.000+08:00` 这类 ISO offset 格式，而前端期望沿用仓库统一的 `yyyy-MM-dd HH:mm:ss` 格式。
+
+**根因：** 公共 `JacksonConfig` 已为 `LocalDateTime` 注册 `yyyy-MM-dd HH:mm:ss` 序列化器，但 GIS 企业、排口、应急池、资料归档 VO 的审计时间字段手工声明为 `java.util.Date`。实体基类 `BaseEntity` 中对应字段实际是 `LocalDateTime`，VO 类型偏差导致响应未走 `LocalDateTime` 的统一格式化规则。
+
+**解决方案：** 将四个 GIS VO 的 `createTime`、`updateTime` 从 `Date` 改为 `LocalDateTime`，不改全局 `Date` 序列化语义，避免影响其他模块历史字段。新增 `GisVoDateTimeTypePolicyTest` 约束 GIS VO 审计时间字段不得继续使用 `java.util.Date`。
+
+**相关文件：** `ruoyi-common/ruoyi-common-json/src/main/java/org/dromara/common/json/config/JacksonConfig.java`、`ruoyi-common/ruoyi-common-mybatis/src/main/java/org/dromara/common/mybatis/core/domain/BaseEntity.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseOutfallVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEmergencyPoolVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseArchiveVo.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisVoDateTimeTypePolicyTest.java`
+
 ## 2026-06-15 GIS 一期前端后台管理接入
 
 **现象：** 前端仓库原先只有 `views/gisControl/home/index.vue`，后端 `script/sql/gis.sql` 的 GIS 菜单却指向 `gis/enterprise/index`、`gis/outfall/index`、`gis/emergencyPool/index`、`gis/archive/index`。按后端一期接口补前端时，API 红灯测试首先报 `#/api/gis/enterprise`、`#/api/gis/outfall`、`#/api/gis/emergencyPool`、`#/api/gis/archive` 模块不存在。前端类型检查还会先被项目既有 `tsconfig` 的 TypeScript 6 `baseUrl` 废弃提示拦截；临时加 `--ignoreDeprecations 6.0` 后，仍会在既有地图、workflow、演示页和公共组件类型处失败。

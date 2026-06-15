@@ -9,7 +9,7 @@ import org.dromara.gis.domain.GisEnterprise;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDate;
-import java.util.Date;
+import java.time.LocalDateTime;
 
 /**
  * GIS企业信息视图对象 gis_enterprise
@@ -174,7 +174,7 @@ public class GisEnterpriseVo implements Serializable {
     /**
      * 创建时间
      */
-    private Date createTime;
+    private LocalDateTime createTime;
 
     /**
      * 更新者
@@ -184,7 +184,7 @@ public class GisEnterpriseVo implements Serializable {
     /**
      * 更新时间
      */
-    private Date updateTime;
+    private LocalDateTime updateTime;
 
     /**
      * 备注
