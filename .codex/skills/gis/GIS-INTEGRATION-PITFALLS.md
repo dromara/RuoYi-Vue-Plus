@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-06-15 GIS 一期前端后台管理接入
+
+**现象：** 前端仓库原先只有 `views/gisControl/home/index.vue`，后端 `script/sql/gis.sql` 的 GIS 菜单却指向 `gis/enterprise/index`、`gis/outfall/index`、`gis/emergencyPool/index`、`gis/archive/index`。按后端一期接口补前端时，API 红灯测试首先报 `#/api/gis/enterprise`、`#/api/gis/outfall`、`#/api/gis/emergencyPool`、`#/api/gis/archive` 模块不存在。前端类型检查还会先被项目既有 `tsconfig` 的 TypeScript 6 `baseUrl` 废弃提示拦截；临时加 `--ignoreDeprecations 6.0` 后，仍会在既有地图、workflow、演示页和公共组件类型处失败。
+
+**根因：** 后端一期已完成企业、排口、应急池、资料归档 CRUD 与空间要素接口，但前端尚未生成对应 API/types 和 Vben V5 页面。菜单组件路径沿用了早期 `gis/...` 设想，而前端真实业务目录是 `views/gisControl`。类型检查失败不是本次 GIS CRUD 页面引入，而是前端仓库已有 TypeScript 6 与 antdv-next 类型适配问题。
+
+**解决方案：** 新增 `apps/web-antd/src/api/gis/{enterprise,outfall,emergencyPool,archive}` API/types，新增 `apps/web-antd/src/views/gisControl/{enterprise,outfall,emergencyPool,archive}` 标准 Vben V5 管理页和抽屉表单；地图相关 API 和三维地图组件暂不改动。将 `script/sql/gis.sql` 中四个菜单组件路径同步改为 `gisControl/.../index`。使用 Vitest 覆盖四个 CRUD API 的后端路由映射，类型检查以“无新增 GIS 文件错误”为当前验收口径，既有类型错误后续单独处理。
+
+**相关文件：** `script/sql/gis.sql`、`apps/web-antd/src/api/gis/__tests__/gis-api.test.ts`、`apps/web-antd/src/api/gis/enterprise/index.ts`、`apps/web-antd/src/api/gis/outfall/index.ts`、`apps/web-antd/src/api/gis/emergencyPool/index.ts`、`apps/web-antd/src/api/gis/archive/index.ts`、`apps/web-antd/src/views/gisControl/enterprise/index.vue`、`apps/web-antd/src/views/gisControl/outfall/index.vue`、`apps/web-antd/src/views/gisControl/emergencyPool/index.vue`、`apps/web-antd/src/views/gisControl/archive/index.vue`
+
 ## 2026-06-12 一期最终验证与归档测试上下文顺序依赖
 
 **现象：** 运行 `mvn -pl ruoyi-modules/ruoyi-gis test` 只会触发依赖解析失败；改为 `-am` 后测试能启动，但在 `GisEnterpriseArchiveServiceImplTest` 中报 `cannot find converter from GisEnterpriseArchiveBo to GisEnterpriseArchive`。随后补齐测试上下文后，`ruoyi-admin -am compile` 在沙箱内又因 `~/.msp/incrementMark` 写入权限失败。

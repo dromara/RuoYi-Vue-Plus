@@ -29,6 +29,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-12：GIS 平台一期基础任务 8 已完成。新增地图要素查询和全局检索后端接口；地图要素查询支持要素类型、部门、企业、状态过滤，全局检索支持要素名称、编码、地址模糊匹配；目标测试 `GisSpatialFeatureQueryTest` 3/3 通过，`ruoyi-gis` 模块编译通过。
 - 2026-06-12：GIS 平台一期任务 9 已完成。完成最终验证与开发复盘记录；`ruoyi-gis` 目标测试 20/20 通过，`ruoyi-admin -am compile` 通过，reactor 中已包含 `ruoyi-gis`。
 - 2026-06-12：GIS decimal 类型策略已落地。企业、排口、应急池、统一空间要素中的非金额小数字段已由 `BigDecimal` / `decimal` 调整为 `Double` / `double`；新增策略测试覆盖 GIS 主代码不再引入 `BigDecimal`、GIS SQL 不再出现 `decimal`；目标测试组合 22/22 通过。
+- 2026-06-15：GIS 一期前端后台管理接入已完成。前端新增企业、排口、应急池、资料归档四套 Vben V5 API/types、列表页和抽屉表单；后端 `gis.sql` 菜单组件路径从 `gis/.../index` 同步为 `gisControl/.../index`；GIS API 路由单测 4/4 通过。
 
 ## 已知问题
 
@@ -37,3 +38,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - Mapstruct Plus 编译期增量缓存会写入 `~/.msp/incrementMark`，沙箱内 Maven 编译可能因用户目录不可写失败；遇到该错误时需要按权限流程在沙箱外运行验证命令。
 - GIS 最小 Spring 单测如果要对 `LambdaQueryWrapper#getSqlSegment()` 做断言，需要先通过 `TableInfoHelper.initTableInfo(...)` 初始化目标实体的 MyBatis-Plus 表元数据，否则会报 lambda cache 缺失。
 - GIS 服务单测使用 Mockito inline mock maker，沙箱内可能因 Byte Buddy 无法自附加 JVM agent 而加载 Spring 上下文失败；遇到 `Could not initialize inline Byte Buddy mock maker` 时按权限流程在沙箱外运行测试。
+- 前端 `@vben/web-antd` 全量 `typecheck` 当前会先被 TypeScript 6 `baseUrl` 废弃提示拦截；临时加 `--ignoreDeprecations 6.0` 后仍存在既有地图、workflow、演示页和公共组件类型错误。GIS 前端改动验收需结合目标 Vitest 和错误列表中是否出现新增 GIS 文件。
