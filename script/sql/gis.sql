@@ -216,6 +216,56 @@ create table gis_map_legend (
     key idx_gis_legend_status (status, visible_flag)
 ) engine=innodb comment = 'GIS地图图例配置表';
 
+create table gis_popup_config (
+    config_id          bigint(20)      not null                   comment '配置ID',
+    parent_id          bigint(20)      default 0                  comment '父配置ID',
+    tree_path          varchar(500)    default null               comment '树路径',
+    config_code        varchar(64)     not null                   comment '配置编码',
+    config_name        varchar(100)    not null                   comment '配置名称',
+    feature_type       varchar(40)     default null               comment '适用要素类型',
+    display_type       varchar(40)     not null                   comment '展示类型',
+    data_source        varchar(40)     default 'static'           comment '数据来源类型',
+    data_key           varchar(100)    default null               comment '数据键',
+    lazy_url           varchar(255)    default null               comment '懒加载接口',
+    default_visible    char(1)         default '1'                comment '是否默认显示（0否 1是）',
+    sort_order         int             default 0                  comment '排序',
+    status             char(1)         default '0'                comment '状态（0启用 1禁用）',
+    create_dept        bigint(20)      default null               comment '创建部门',
+    create_by          bigint(20)      default null               comment '创建者',
+    create_time        datetime                                   comment '创建时间',
+    update_by          bigint(20)      default null               comment '更新者',
+    update_time        datetime                                   comment '更新时间',
+    del_flag           char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark             varchar(500)    default null               comment '备注',
+    primary key (config_id),
+    unique key uk_gis_popup_config_code (feature_type, parent_id, config_code),
+    key idx_gis_popup_config_parent_id (parent_id),
+    key idx_gis_popup_config_feature_type (feature_type, status)
+) engine=innodb comment = 'GIS弹窗配置表';
+
+create table gis_topology_edge (
+    edge_id                 bigint(20)      not null               comment '拓扑边ID',
+    upstream_feature_type   varchar(40)     not null               comment '上游要素类型',
+    upstream_business_id    bigint(20)      not null               comment '上游业务ID',
+    downstream_feature_type varchar(40)     not null               comment '下游要素类型',
+    downstream_business_id  bigint(20)      not null               comment '下游业务ID',
+    relation_type           varchar(40)     not null               comment '关系类型',
+    sort_order              int             default 0              comment '排序',
+    status                  char(1)         default '0'            comment '状态（0启用 1禁用）',
+    create_dept             bigint(20)      default null           comment '创建部门',
+    create_by               bigint(20)      default null           comment '创建者',
+    create_time             datetime                               comment '创建时间',
+    update_by               bigint(20)      default null           comment '更新者',
+    update_time             datetime                               comment '更新时间',
+    del_flag                char(1)         default '0'            comment '删除标志（0代表存在 1代表删除）',
+    remark                  varchar(500)    default null           comment '备注',
+    primary key (edge_id),
+    unique key uk_gis_topology_edge_relation (upstream_feature_type, upstream_business_id, downstream_feature_type, downstream_business_id, relation_type),
+    key idx_gis_topology_edge_upstream (upstream_feature_type, upstream_business_id),
+    key idx_gis_topology_edge_downstream (downstream_feature_type, downstream_business_id),
+    key idx_gis_topology_edge_status (status)
+) engine=innodb comment = 'GIS上下游拓扑边表';
+
 -- ----------------------------
 -- GIS地图展示基础数据
 -- ----------------------------
@@ -279,6 +329,33 @@ insert into gis_map_legend values(1862400000000000622, 'public_emergency_pool', 
 insert into gis_map_legend values(1862400000000000623, 'monitoring_device', '监测设备', 'icon', 'activity', '#faad14', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '监测设备专题图例');
 insert into gis_map_legend values(1862400000000000624, 'video_point', '视频点位', 'icon', 'video', '#eb2f96', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '视频点位专题图例');
 insert into gis_map_legend values(1862400000000000625, 'user_annotation', '用户标注', 'icon', 'map-pin', '#8c8c8c', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注专题图例');
+
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003001, 0, '0', 'enterprise_popup', '企业弹窗', 'enterprise', 'tab', 'static', null, null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业弹窗根配置');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003002, 1862400000000003001, '0,1862400000000003001', 'basic', '基础信息', 'enterprise', 'group', 'basic_info', 'basic', null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业基础信息');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003003, 1862400000000003001, '0,1862400000000003001', 'outfalls', '排口信息', 'enterprise', 'lazy_table', 'lazy_url', 'outfalls', '/gis/enterprise/outfalls?enterpriseId={businessId}', '1', 10, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业排口信息');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003004, 1862400000000003001, '0,1862400000000003001', 'emergency_facilities', '关联设施', 'enterprise', 'lazy_table', 'lazy_url', 'emergencyFacilities', '/gis/popup/enterprise/{businessId}/emergency-facilities', '1', 20, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业关联应急设施');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003005, 1862400000000003001, '0,1862400000000003001', 'archives', '附件资料', 'enterprise', 'lazy_table', 'lazy_url', 'archives', '/gis/archive/list?enterpriseId={businessId}', '1', 30, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业附件资料');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003010, 0, '0', 'outfall_popup', '排口弹窗', 'outfall', 'tab', 'static', null, null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排口弹窗根配置');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003011, 1862400000000003010, '0,1862400000000003010', 'basic', '基础信息', 'outfall', 'group', 'basic_info', 'basic', null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排口基础信息');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003012, 1862400000000003010, '0,1862400000000003010', 'emergency_facilities', '关联设施', 'outfall', 'lazy_table', 'lazy_url', 'emergencyFacilities', '/gis/popup/outfall/{businessId}/emergency-facilities', '1', 20, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排口关联应急设施');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003013, 1862400000000003010, '0,1862400000000003010', 'topology', '上下游拓扑', 'outfall', 'topology', 'lazy_url', 'topology', '/gis/popup/outfall/{businessId}/topology', '1', 30, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排口上下游拓扑');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003014, 1862400000000003010, '0,1862400000000003010', 'archives', '附件资料', 'outfall', 'lazy_table', 'lazy_url', 'archives', '/gis/archive/list?targetType=outfall&targetId={businessId}', '1', 40, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排口附件资料');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003020, 0, '0', 'emergency_pool_popup', '应急池弹窗', 'emergency_pool', 'tab', 'static', null, null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池弹窗根配置');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003021, 1862400000000003020, '0,1862400000000003020', 'basic', '基础信息', 'emergency_pool', 'group', 'basic_info', 'basic', null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池基础信息');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003022, 1862400000000003020, '0,1862400000000003020', 'archives', '附件资料', 'emergency_pool', 'lazy_table', 'lazy_url', 'archives', '/gis/archive/list?targetType=emergency_pool&targetId={businessId}', '1', 10, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池附件资料');
 
 -- ----------------------------
 -- GIS菜单权限
