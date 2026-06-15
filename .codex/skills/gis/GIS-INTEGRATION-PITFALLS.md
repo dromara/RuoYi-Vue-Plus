@@ -132,3 +132,13 @@ GIS 经纬度、排口管径/高程、应急池容量/液位等字段不属于�
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo`
 - `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisDecimalTypePolicyTest.java`
 - `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl`
+
+## 2026-06-15 GIS 弹窗业务数据与拓扑维护
+
+**现象**：弹窗详情中“上下游拓扑”只有标签页，没有真实业务维护表和懒加载接口；新增弹窗配置和拓扑测试后，组合运行一度出现 `MapstructUtils` 找不到新增 converter。
+
+**根因**：基础展示阶段只实现了弹窗聚合和附近应急设施，拓扑边和弹窗配置树属于后续业务维护能力，未在首轮落表。测试失败来自 `MapstructUtils` 静态缓存 `Converter`，最先加载的最小 Spring 测试上下文未注册新增的弹窗配置、拓扑边 Mapstruct mapper。
+
+**解决方案**：新增 `gis_popup_config` 管理弹窗配置树，新增 `gis_topology_edge` 管理显式上下游边；弹窗主详情只返回 lazyUrl，配置树和拓扑详情由独立服务维护和查询。所有会初始化 `MapstructUtils` 的 GIS 最小 Spring 测试上下文同步注册新增 mapper，避免测试顺序依赖。
+
+**相关文件**：`script/sql/gis.sql`、`GisPopupConfigServiceImpl.java`、`GisTopologyEdgeServiceImpl.java`、`GisPopupController.java`、`GisMapDisplayServiceImpl.java`

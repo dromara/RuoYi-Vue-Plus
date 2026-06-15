@@ -20,6 +20,7 @@ description: nanda-gis AI 编码规范、关键约束等
 6. 所有数据库表的注释都需要添加中文注释，所有数据库表的字段注释都需要添加中文注释
 7. GIS模块的数据库小数字段除金额或需要高精度计算的字段外，其余应避免使用decimal类型，而应使用float或double类型。
 8. 所有的类型等带枚举性质的字段都需要创建对应的枚举类，枚举类命名以Enum结尾，枚举类的注释需要添加中文注释，枚举类的字段注释也需要添加中文注释。
+9. 设计文档和计划文档等需要用中文编写。
 
 ## 当前进度
 
@@ -35,6 +36,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-15：GIS 基础展示后端方案 A 已完成。新增图层/图例配置表、实体、VO、Mapper、展示 Service 和 `/gis/map/layers`、`/gis/map/legends` 接口；新增弹窗聚合与关联应急设施接口，支持 `enterprise`、`outfall`、`emergency_pool` 三类要素；目标测试 `GisMapDisplayServiceImplTest` 4/4 通过。
 - 2026-06-15：GIS 专题图配置体系已完成。`gis_map_layer` 扩展父图层、树路径、层级、业务表名、接入状态字段；新增 `/gis/map/layer-tree` 返回专题图树；`gis.sql` 初始化需求列出的全部专题和图例，已接入专题通过 `implemented_flag` 标识；目标测试 `GisMapDisplayServiceImplTest` 5/5 通过。
 - 2026-06-15：GIS 枚举性质字段约束已落地。新增 `org.dromara.gis.enums` 枚举包，覆盖状态、是否标识、删除标志、坐标系、空间要素类型、图层分类、图例类型、应急池、排口、资料归档等枚举性质字段；服务层空间要素同步和地图展示硬编码改为枚举编码；新增 `GisEnumTypePolicyTest` 并通过。
+- 2026-06-15：GIS 弹窗详情业务数据维护已完成。新增弹窗配置树和上下游拓扑边维护能力，弹窗详情接入业务数据配置与拓扑懒加载接口；目标测试 `GisPopupConfigServiceImplTest`、`GisTopologyEdgeServiceImplTest`、`GisMapDisplayServiceImplTest` 通过。
 
 ## 已知问题
 
@@ -42,6 +44,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - `MapstructUtils` 静态缓存 `Converter`，GIS 服务测试使用最小 Spring 上下文时需要注册当前 GIS 模块所有 Mapstruct mapper，避免多测试连续运行时出现转换器顺序依赖，尤其是归档转换器。
 - Mapstruct Plus 编译期增量缓存会写入 `~/.msp/incrementMark`，沙箱内 Maven 编译可能因用户目录不可写失败；遇到该错误时需要按权限流程在沙箱外运行验证命令。
 - GIS 最小 Spring 单测如果要对 `LambdaQueryWrapper#getSqlSegment()` 做断言，需要先通过 `TableInfoHelper.initTableInfo(...)` 初始化目标实体的 MyBatis-Plus 表元数据，否则会报 lambda cache 缺失。
+- GIS 新增 `@AutoMapper` BO/VO 后，需要同步补齐所有会初始化 `MapstructUtils` 的最小 Spring 测试上下文中的 mapper bean；`MapstructUtils` 静态缓存 converter，漏补会造成不同测试执行顺序下找不到 converter。
 - GIS 服务单测使用 Mockito inline mock maker，沙箱内可能因 Byte Buddy 无法自附加 JVM agent 而加载 Spring 上下文失败；遇到 `Could not initialize inline Byte Buddy mock maker` 时按权限流程在沙箱外运行测试。
 - 前端 `@vben/web-antd` 全量 `typecheck` 当前会先被 TypeScript 6 `baseUrl` 废弃提示拦截；临时加 `--ignoreDeprecations 6.0` 后仍存在既有地图、workflow、演示页和公共组件类型错误。GIS 前端改动验收需结合目标 Vitest 和错误列表中是否出现新增 GIS 文件。
 - GIS 接口返回给前端的审计时间字段应优先使用 `LocalDateTime`；公共 Jackson 只对 `LocalDateTime` 显式配置了 `yyyy-MM-dd HH:mm:ss` 序列化，VO 手工写成 `Date` 会回到 ISO offset 格式。
