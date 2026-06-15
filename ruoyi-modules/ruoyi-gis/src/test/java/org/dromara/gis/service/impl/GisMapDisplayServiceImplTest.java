@@ -9,10 +9,12 @@ import org.dromara.gis.domain.GisMapLayer;
 import org.dromara.gis.domain.GisMapLegend;
 import org.dromara.gis.domain.vo.GisEmergencyFacilityVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.domain.vo.GisEnterpriseOutfallVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapLegendVo;
 import org.dromara.gis.domain.vo.GisPopupDetailVo;
+import org.dromara.gis.domain.vo.GisPopupTabVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -183,6 +185,32 @@ class GisMapDisplayServiceImplTest {
             .extracting(GisEmergencyFacilityVo::getFacilityName)
             .containsExactly("近端应急池", "远端应急池", "不可用应急池");
         assertThat(result.get(0).getDistanceMeters()).isLessThan(result.get(1).getDistanceMeters());
+    }
+
+    @Test
+    void queryPopupDetailProvidesBusinessDataAndTopologyLazyUrls() {
+        GisEnterpriseOutfallVo outfall = new GisEnterpriseOutfallVo();
+        outfall.setOutfallId(9L);
+        outfall.setOutfallCode("OUT-009");
+        outfall.setOutfallName("九号排口");
+        outfall.setOutfallType("rain");
+        outfall.setLongitude(118.8D);
+        outfall.setLatitude(32.0D);
+        outfall.setStatus("0");
+        when(outfallMapper.selectVoById(9L)).thenReturn(outfall);
+
+        GisPopupDetailVo detail = service.queryPopupDetail("outfall", 9L);
+
+        assertThat(detail.getTabs())
+            .filteredOn(tab -> "businessData".equals(tab.getTabKey()))
+            .singleElement()
+            .extracting(GisPopupTabVo::getLazyUrl)
+            .isEqualTo("/gis/popup/config-tree?featureType=outfall");
+        assertThat(detail.getTabs())
+            .filteredOn(tab -> "topology".equals(tab.getTabKey()))
+            .singleElement()
+            .extracting(GisPopupTabVo::getLazyUrl)
+            .isEqualTo("/gis/popup/outfall/9/topology");
     }
 
     private GisMapLayerVo buildLayer(Long layerId, Long parentId, String layerCode, String layerName,
