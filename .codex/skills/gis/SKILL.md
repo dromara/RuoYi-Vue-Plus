@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-12：GIS decimal 类型策略已落地。企业、排口、应急池、统一空间要素中的非金额小数字段已由 `BigDecimal` / `decimal` 调整为 `Double` / `double`；新增策略测试覆盖 GIS 主代码不再引入 `BigDecimal`、GIS SQL 不再出现 `decimal`；目标测试组合 22/22 通过。
 - 2026-06-15：GIS 一期前端后台管理接入已完成。前端新增企业、排口、应急池、资料归档四套 Vben V5 API/types、列表页和抽屉表单；后端 `gis.sql` 菜单组件路径从 `gis/.../index` 同步为 `gisControl/.../index`；GIS API 路由单测 4/4 通过。
 - 2026-06-15：GIS VO 审计时间格式修复已完成。企业、排口、应急池、资料归档 VO 的 `createTime/updateTime` 已从 `Date` 改为 `LocalDateTime`，复用公共 Jackson `yyyy-MM-dd HH:mm:ss` 序列化规则；新增 `GisVoDateTimeTypePolicyTest` 并通过。
+- 2026-06-15：GIS 基础展示后端方案 A 已完成。新增图层/图例配置表、实体、VO、Mapper、展示 Service 和 `/gis/map/layers`、`/gis/map/legends` 接口；新增弹窗聚合与关联应急设施接口，支持 `enterprise`、`outfall`、`emergency_pool` 三类要素；目标测试 `GisMapDisplayServiceImplTest` 4/4 通过。
 
 ## 已知问题
 
@@ -41,3 +42,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 服务单测使用 Mockito inline mock maker，沙箱内可能因 Byte Buddy 无法自附加 JVM agent 而加载 Spring 上下文失败；遇到 `Could not initialize inline Byte Buddy mock maker` 时按权限流程在沙箱外运行测试。
 - 前端 `@vben/web-antd` 全量 `typecheck` 当前会先被 TypeScript 6 `baseUrl` 废弃提示拦截；临时加 `--ignoreDeprecations 6.0` 后仍存在既有地图、workflow、演示页和公共组件类型错误。GIS 前端改动验收需结合目标 Vitest 和错误列表中是否出现新增 GIS 文件。
 - GIS 接口返回给前端的审计时间字段应优先使用 `LocalDateTime`；公共 Jackson 只对 `LocalDateTime` 显式配置了 `yyyy-MM-dd HH:mm:ss` 序列化，VO 手工写成 `Date` 会回到 ISO offset 格式。
+- GIS 基础展示方案 A 当前只实现应急池作为关联应急设施来源，弹窗仅预留 `topology` tab，不计算真实上下游拓扑；后续设备、监测、预警、看板和完整拓扑应另起任务补齐。

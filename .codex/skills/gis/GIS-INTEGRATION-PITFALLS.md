@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-06-15 GIS 基础展示后端配置与弹窗聚合
+
+**现象：** GIS 地图展示需要图层、图例、点击弹窗和关联应急设施接口，但一期后端只有统一空间要素查询和企业/排口/应急池/资料归档 CRUD；如果前端直接硬编码图层和图例，后续新增设施类型会要求反复改前端地图配置。
+
+**根因：** 早期一期任务聚焦业务数据维护和空间要素同步，尚未沉淀地图展示元数据；弹窗详情也不能只依赖 `gis_spatial_feature`，因为排口数、应急池数、资料数和设施可用容量来自不同业务表。
+
+**解决方案：** 新增 `gis_map_layer`、`gis_map_legend` 两张配置表和基础种子数据，后端提供 `/gis/map/layers`、`/gis/map/legends` 配置接口；新增 `/gis/popup/{featureType}/{businessId}` 聚合企业、排口、应急池基础信息，新增 `/gis/popup/{featureType}/{businessId}/emergency-facilities` 按可用状态优先、距离升序返回附近应急池。本轮按方案 A 暂不改前端地图组件，不做设备、监测、预警、看板和完整拓扑。
+
+**相关文件：** `script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisMapLayer.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisMapLegend.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMapDisplayService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapDisplayServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPopupController.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapDisplayServiceImplTest.java`
+
 ## 2026-06-15 GIS VO 审计时间 JSON 格式异常
 
 **现象：** GIS 后台管理接口返回的 `createTime`、`updateTime` 为 `2026-06-15T18:05:44.000+08:00` 这类 ISO offset 格式，而前端期望沿用仓库统一的 `yyyy-MM-dd HH:mm:ss` 格式。

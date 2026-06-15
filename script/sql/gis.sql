@@ -162,6 +162,67 @@ create table gis_spatial_feature (
     key idx_gis_feature_code (feature_code)
 ) engine=innodb comment = 'GIS统一空间要素表';
 
+create table gis_map_layer (
+    layer_id           bigint(20)      not null                   comment '图层ID',
+    layer_code         varchar(64)     not null                   comment '图层编码',
+    layer_name         varchar(100)    not null                   comment '图层名称',
+    layer_category     varchar(40)     not null                   comment '图层分类',
+    feature_type       varchar(40)     default null               comment '关联要素类型',
+    icon               varchar(100)    default null               comment '图层图标',
+    default_visible    char(1)         default '1'                comment '是否默认显示（0否 1是）',
+    visible_flag       char(1)         default '1'                comment '是否在图层面板显示（0否 1是）',
+    min_zoom           int             default 3                  comment '最小缩放级别',
+    max_zoom           int             default 20                 comment '最大缩放级别',
+    sort_order         int             default 0                  comment '排序',
+    status             char(1)         default '0'                comment '状态（0启用 1禁用）',
+    create_dept        bigint(20)      default null               comment '创建部门',
+    create_by          bigint(20)      default null               comment '创建者',
+    create_time        datetime                                   comment '创建时间',
+    update_by          bigint(20)      default null               comment '更新者',
+    update_time        datetime                                   comment '更新时间',
+    del_flag           char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark             varchar(500)    default null               comment '备注',
+    primary key (layer_id),
+    unique key uk_gis_layer_code (layer_code),
+    key idx_gis_layer_category (layer_category),
+    key idx_gis_layer_status (status, visible_flag)
+) engine=innodb comment = 'GIS地图图层配置表';
+
+create table gis_map_legend (
+    legend_id          bigint(20)      not null                   comment '图例ID',
+    layer_code         varchar(64)     not null                   comment '图层编码',
+    legend_name        varchar(100)    not null                   comment '图例名称',
+    legend_type        varchar(40)     default 'icon'             comment '图例类型',
+    icon               varchar(100)    default null               comment '图例图标',
+    color              varchar(30)     default null               comment '图例颜色',
+    visible_flag       char(1)         default '1'                comment '是否显示（0否 1是）',
+    sort_order         int             default 0                  comment '排序',
+    status             char(1)         default '0'                comment '状态（0启用 1禁用）',
+    create_dept        bigint(20)      default null               comment '创建部门',
+    create_by          bigint(20)      default null               comment '创建者',
+    create_time        datetime                                   comment '创建时间',
+    update_by          bigint(20)      default null               comment '更新者',
+    update_time        datetime                                   comment '更新时间',
+    del_flag           char(1)         default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark             varchar(500)    default null               comment '备注',
+    primary key (legend_id),
+    key idx_gis_legend_layer_code (layer_code),
+    key idx_gis_legend_status (status, visible_flag)
+) engine=innodb comment = 'GIS地图图例配置表';
+
+-- ----------------------------
+-- GIS地图展示基础数据
+-- ----------------------------
+insert into gis_map_layer values(1862400000000000501, 'enterprise', '排水户', 'business', 'enterprise', 'building', '1', '1', 3, 20, 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排水户基础图层');
+insert into gis_map_layer values(1862400000000000502, 'outfall', '排口', 'facility', 'outfall', 'location', '1', '1', 5, 20, 2, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '企业排口基础图层');
+insert into gis_map_layer values(1862400000000000503, 'emergency_pool', '应急池', 'facility', 'emergency_pool', 'component', '1', '1', 5, 20, 3, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池基础图层');
+
+insert into gis_map_legend values(1862400000000000601, 'enterprise', '排水户', 'icon', 'building', '#1677ff', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排水户图例');
+insert into gis_map_legend values(1862400000000000602, 'outfall', '雨水排口', 'icon', 'location', '#36cfc9', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '雨水排口图例');
+insert into gis_map_legend values(1862400000000000603, 'outfall', '污水排口', 'icon', 'location', '#faad14', '1', 2, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '污水排口图例');
+insert into gis_map_legend values(1862400000000000604, 'emergency_pool', '可用应急池', 'icon', 'component', '#52c41a', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '可用应急池图例');
+insert into gis_map_legend values(1862400000000000605, 'emergency_pool', '不可用应急池', 'icon', 'component', '#ff4d4f', '1', 2, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '不可用应急池图例');
+
 -- ----------------------------
 -- GIS菜单权限
 -- ----------------------------
@@ -191,3 +252,4 @@ insert into sys_menu values(1862400000000000402, '归档新增', 186240000000000
 insert into sys_menu values(1862400000000000403, '归档修改', 1862400000000000400, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000404, '归档删除', 1862400000000000400, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000405, '归档导出', 1862400000000000400, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000501, '地图展示查询', 2065264435655626754, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:spatial:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
