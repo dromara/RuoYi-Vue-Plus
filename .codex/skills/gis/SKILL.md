@@ -37,6 +37,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-15：GIS 专题图配置体系已完成。`gis_map_layer` 扩展父图层、树路径、层级、业务表名、接入状态字段；新增 `/gis/map/layer-tree` 返回专题图树；`gis.sql` 初始化需求列出的全部专题和图例，已接入专题通过 `implemented_flag` 标识；目标测试 `GisMapDisplayServiceImplTest` 5/5 通过。
 - 2026-06-15：GIS 枚举性质字段约束已落地。新增 `org.dromara.gis.enums` 枚举包，覆盖状态、是否标识、删除标志、坐标系、空间要素类型、图层分类、图例类型、应急池、排口、资料归档等枚举性质字段；服务层空间要素同步和地图展示硬编码改为枚举编码；新增 `GisEnumTypePolicyTest` 并通过。
 - 2026-06-15：GIS 弹窗详情业务数据维护已完成。新增弹窗配置树和上下游拓扑边维护能力，弹窗详情接入业务数据配置与拓扑懒加载接口；目标测试 `GisPopupConfigServiceImplTest`、`GisTopologyEdgeServiceImplTest`、`GisMapDisplayServiceImplTest` 通过。
+- 2026-06-15：GIS 用户自定义标注后端闭环已完成。新增标注主数据、附件关系、处理记录三套维护能力，标注同步 `feature_type=user_annotation` 的统一空间要素，并接入弹窗详情；目标测试和 `ruoyi-gis` 编译通过。
 
 ## 已知问题
 
@@ -49,5 +50,5 @@ description: nanda-gis AI 编码规范、关键约束等
 - 前端 `@vben/web-antd` 全量 `typecheck` 当前会先被 TypeScript 6 `baseUrl` 废弃提示拦截；临时加 `--ignoreDeprecations 6.0` 后仍存在既有地图、workflow、演示页和公共组件类型错误。GIS 前端改动验收需结合目标 Vitest 和错误列表中是否出现新增 GIS 文件。
 - GIS 接口返回给前端的审计时间字段应优先使用 `LocalDateTime`；公共 Jackson 只对 `LocalDateTime` 显式配置了 `yyyy-MM-dd HH:mm:ss` 序列化，VO 手工写成 `Date` 会回到 ISO offset 格式。
 - GIS 基础展示方案 A 当前只实现应急池作为关联应急设施来源，弹窗仅预留 `topology` tab，不计算真实上下游拓扑；后续设备、监测、预警、看板和完整拓扑应另起任务补齐。
-- 雨水管网、污水管网、小区管网、河道、闸门、泵站、监测设备、视频点位、用户标注等专题当前只有图层/图例配置，`implemented_flag=0`；必须等客户 Excel 字段或业务口径明确后再建业务表和空间要素同步逻辑。
+- 雨水管网、污水管网、小区管网、河道、闸门、泵站、监测设备、视频点位等专题当前只有图层/图例配置，`implemented_flag=0`；必须等客户 Excel 字段或业务口径明确后再建业务表和空间要素同步逻辑。
 - 后续新增 GIS 类型、状态、分类、标识、范围、坐标系等带枚举性质字段时，必须先补 `org.dromara.gis.enums` 下对应枚举类或扩展既有枚举，再在业务代码中使用枚举 `getCode()`，避免新增局部硬编码常量。

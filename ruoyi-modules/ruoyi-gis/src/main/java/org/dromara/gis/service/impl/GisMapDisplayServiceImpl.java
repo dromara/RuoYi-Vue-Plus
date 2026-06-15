@@ -16,6 +16,7 @@ import org.dromara.gis.domain.vo.GisMapLegendVo;
 import org.dromara.gis.domain.vo.GisPopupDetailVo;
 import org.dromara.gis.domain.vo.GisPopupSummaryItemVo;
 import org.dromara.gis.domain.vo.GisPopupTabVo;
+import org.dromara.gis.domain.vo.GisUserMarkerVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisEmergencyPoolAvailableStatusEnum;
 import org.dromara.gis.enums.GisFeatureTypeEnum;
@@ -26,6 +27,7 @@ import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
 import org.dromara.gis.mapper.GisMapLayerMapper;
 import org.dromara.gis.mapper.GisMapLegendMapper;
+import org.dromara.gis.mapper.GisUserMarkerMapper;
 import org.dromara.gis.service.IGisMapDisplayService;
 import org.springframework.stereotype.Service;
 
@@ -53,6 +55,7 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
     private final GisEnterpriseOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisEnterpriseArchiveMapper archiveMapper;
+    private final GisUserMarkerMapper markerMapper;
 
     @Override
     public List<GisMapLayerVo> queryLayers() {
@@ -113,6 +116,9 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
         }
         if (GisFeatureTypeEnum.EMERGENCY_POOL.getCode().equals(featureType)) {
             return buildEmergencyPoolPopup(businessId);
+        }
+        if (GisFeatureTypeEnum.USER_ANNOTATION.getCode().equals(featureType)) {
+            return buildUserMarkerPopup(businessId);
         }
         throw new ServiceException("不支持的GIS要素类型");
     }
@@ -231,6 +237,33 @@ public class GisMapDisplayServiceImpl implements IGisMapDisplayService {
             tab("basic", "基础信息", null),
             tab("businessData", "业务数据", "/gis/popup/config-tree?featureType=emergency_pool"),
             tab("archives", "附件资料", "/gis/archive/list?targetType=emergency_pool&targetId=" + poolId)
+        ));
+        return detail;
+    }
+
+    private GisPopupDetailVo buildUserMarkerPopup(Long markerId) {
+        GisUserMarkerVo marker = markerMapper.selectVoById(markerId);
+        if (marker == null) {
+            throw new ServiceException("GIS用户标注不存在");
+        }
+        GisPopupDetailVo detail = baseDetail(GisFeatureTypeEnum.USER_ANNOTATION.getCode(), markerId, marker.getMarkerName(),
+            marker.getMarkerCode(), marker.getStatus(), marker.getLocationDesc(), marker.getLongitude(), marker.getLatitude());
+        detail.setBasicInfo(linkedMap(
+            "标注类型", marker.getMarkerType(),
+            "标注时间", marker.getMarkerTime(),
+            "位置描述", marker.getLocationDesc(),
+            "详细描述", marker.getDescription()
+        ));
+        detail.setSummaryItems(List.of(
+            summary("标注类型", marker.getMarkerType(), null, null),
+            summary("处理状态", marker.getStatus(), null, marker.getStatus()),
+            summary("可见范围", marker.getVisibleScope(), null, null)
+        ));
+        detail.setTabs(List.of(
+            tab("basic", "基础信息", null),
+            tab("attachments", "现场图片", "/gis/marker-attachment/list?markerId=" + markerId),
+            tab("handles", "处理记录", "/gis/marker-handle/list?markerId=" + markerId),
+            tab("related", "关联信息", null)
         ));
         return detail;
     }

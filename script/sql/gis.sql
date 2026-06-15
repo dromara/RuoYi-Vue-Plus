@@ -133,6 +133,77 @@ create table gis_enterprise_archive (
     key idx_gis_archive_oss_id (oss_id)
 ) engine=innodb comment = 'GIS企业资料归档表';
 
+create table gis_user_marker (
+    marker_id         bigint(20)    not null                   comment '标注ID',
+    dept_id           bigint(20)    not null                   comment '所属组织/园区ID',
+    enterprise_id     bigint(20)    default null               comment '所属企业ID',
+    marker_code       varchar(64)   not null                   comment '标注编号',
+    marker_name       varchar(100)  not null                   comment '标注名称',
+    marker_type       varchar(30)   not null                   comment '标注类型',
+    description       varchar(1000) default null               comment '详细描述',
+    location_desc     varchar(255)  default null               comment '位置描述',
+    longitude         double        not null                   comment '经度',
+    latitude          double        not null                   comment '纬度',
+    coordinate_system varchar(20)   default 'WGS84'            comment '坐标系',
+    visible_scope     varchar(30)   default 'self'             comment '可见范围',
+    marker_time       datetime      default null               comment '标注时间',
+    status            varchar(30)   default 'pending'          comment '处理状态',
+    create_dept       bigint(20)    default null               comment '创建部门',
+    create_by         bigint(20)    default null               comment '创建者',
+    create_time       datetime                                 comment '创建时间',
+    update_by         bigint(20)    default null               comment '更新者',
+    update_time       datetime                                 comment '更新时间',
+    del_flag          char(1)       default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark            varchar(500)  default null               comment '备注',
+    primary key (marker_id),
+    unique key uk_gis_marker_code (marker_code),
+    key idx_gis_marker_dept_id (dept_id),
+    key idx_gis_marker_enterprise_id (enterprise_id),
+    key idx_gis_marker_type_status (marker_type, status)
+) engine=innodb comment = 'GIS用户标注表';
+
+create table gis_marker_attachment (
+    attachment_id   bigint(20)   not null                   comment '附件ID',
+    marker_id       bigint(20)   not null                   comment '标注ID',
+    oss_id          bigint(20)   not null                   comment 'OSS文件ID',
+    attachment_type varchar(30)  not null                   comment '附件类型',
+    file_name       varchar(200) default null               comment '文件名称',
+    sort_order      int          default 0                  comment '排序',
+    status          char(1)      default '0'                comment '状态（0启用 1禁用）',
+    create_dept     bigint(20)   default null               comment '创建部门',
+    create_by       bigint(20)   default null               comment '创建者',
+    create_time     datetime                                comment '创建时间',
+    update_by       bigint(20)   default null               comment '更新者',
+    update_time     datetime                                comment '更新时间',
+    del_flag        char(1)      default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark          varchar(500) default null               comment '备注',
+    primary key (attachment_id),
+    key idx_gis_marker_attachment_marker_id (marker_id),
+    key idx_gis_marker_attachment_oss_id (oss_id)
+) engine=innodb comment = 'GIS标注附件表';
+
+create table gis_marker_handle (
+    handle_id      bigint(20)    not null                   comment '处理记录ID',
+    marker_id      bigint(20)    not null                   comment '标注ID',
+    handle_status  varchar(30)   not null                   comment '处理后状态',
+    handle_content varchar(1000) not null                   comment '处理内容',
+    handle_result  varchar(1000) default null               comment '处理结果',
+    handle_time    datetime      default null               comment '处理时间',
+    handler_id     bigint(20)    default null               comment '处理人ID',
+    handler_name   varchar(100)  default null               comment '处理人名称',
+    status         char(1)       default '0'                comment '状态（0启用 1禁用）',
+    create_dept    bigint(20)    default null               comment '创建部门',
+    create_by      bigint(20)    default null               comment '创建者',
+    create_time    datetime                                 comment '创建时间',
+    update_by      bigint(20)    default null               comment '更新者',
+    update_time    datetime                                 comment '更新时间',
+    del_flag       char(1)       default '0'                comment '删除标志（0代表存在 1代表删除）',
+    remark         varchar(500)  default null               comment '备注',
+    primary key (handle_id),
+    key idx_gis_marker_handle_marker_id (marker_id),
+    key idx_gis_marker_handle_status (handle_status)
+) engine=innodb comment = 'GIS标注处理记录表';
+
 create table gis_spatial_feature (
     feature_id          bigint(20)      not null                   comment '空间要素ID',
     dept_id             bigint(20)      not null                   comment '所属组织/园区ID',
@@ -306,7 +377,7 @@ values(1862400000000001017, 0, 'monitoring_device', '监测设备专题', 'monit
 insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
 values(1862400000000001018, 0, 'video_point', '视频点位专题', 'monitor', 'video_point', null, 'video', '0', '1', 5, 20, '0', 1, 11, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '视频点位专题图层，待视频点位模型接入');
 insert into gis_map_layer(layer_id, parent_id, layer_code, layer_name, layer_category, feature_type, business_table, icon, default_visible, visible_flag, min_zoom, max_zoom, tree_path, layer_level, sort_order, implemented_flag, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
-values(1862400000000001019, 0, 'user_annotation', '用户标注专题', 'annotation', 'user_annotation', null, 'map-pin', '0', '1', 3, 20, '0', 1, 12, '0', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注专题图层，待标注模型接入');
+values(1862400000000001019, 0, 'user_annotation', '用户标注专题', 'annotation', 'user_annotation', 'gis_user_marker', 'map-pin', '0', '1', 3, 20, '0', 1, 12, '1', '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注专题图层');
 
 insert into gis_map_legend values(1862400000000000601, 'enterprise', '排水户', 'icon', 'building', '#1677ff', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '排水户图例');
 insert into gis_map_legend values(1862400000000000602, 'outfall', '雨水排口', 'icon', 'location', '#36cfc9', '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '雨水排口图例');
@@ -356,6 +427,16 @@ insert into gis_popup_config(config_id, parent_id, tree_path, config_code, confi
 values(1862400000000003021, 1862400000000003020, '0,1862400000000003020', 'basic', '基础信息', 'emergency_pool', 'group', 'basic_info', 'basic', null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池基础信息');
 insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
 values(1862400000000003022, 1862400000000003020, '0,1862400000000003020', 'archives', '附件资料', 'emergency_pool', 'lazy_table', 'lazy_url', 'archives', '/gis/archive/list?targetType=emergency_pool&targetId={businessId}', '1', 10, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '应急池附件资料');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003030, 0, '0', 'user_annotation_popup', '用户标注弹窗', 'user_annotation', 'tab', 'static', null, null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注弹窗根配置');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003031, 1862400000000003030, '0,1862400000000003030', 'basic', '基础信息', 'user_annotation', 'group', 'basic_info', 'basic', null, '1', 1, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注基础信息');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003032, 1862400000000003030, '0,1862400000000003030', 'attachments', '现场图片', 'user_annotation', 'lazy_table', 'lazy_url', 'attachments', '/gis/marker-attachment/list?markerId={businessId}', '1', 10, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注现场附件');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003033, 1862400000000003030, '0,1862400000000003030', 'handles', '处理记录', 'user_annotation', 'lazy_table', 'lazy_url', 'handles', '/gis/marker-handle/list?markerId={businessId}', '1', 20, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注处理记录');
+insert into gis_popup_config(config_id, parent_id, tree_path, config_code, config_name, feature_type, display_type, data_source, data_key, lazy_url, default_visible, sort_order, status, create_dept, create_by, create_time, update_by, update_time, del_flag, remark)
+values(1862400000000003034, 1862400000000003030, '0,1862400000000003030', 'related', '关联信息', 'user_annotation', 'group', 'static', 'related', null, '1', 30, '0', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0', '用户标注关联信息');
 
 -- ----------------------------
 -- GIS菜单权限
@@ -365,6 +446,9 @@ insert into sys_menu values(1862400000000000100, '企业管理', 206526443565562
 insert into sys_menu values(1862400000000000200, '排口管理', 2065264435655626754, 2, 'outfall', 'gisControl/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'location', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口管理菜单');
 insert into sys_menu values(1862400000000000300, '应急池管理', 2065264435655626754, 3, 'emergencyPool', 'gisControl/emergencyPool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'component', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池管理菜单');
 insert into sys_menu values(1862400000000000400, '资料归档', 2065264435655626754, 4, 'archive', 'gisControl/archive/index', '', 'N', 'Y', 'C', '0', '0', 'gis:archive:list', 'documentation', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '资料归档菜单');
+insert into sys_menu values(1862400000000000600, '用户标注', 2065264435655626754, 5, 'marker', 'gisControl/marker/index', '', 'N', 'Y', 'C', '0', '0', 'gis:marker:list', 'map-pin', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '用户标注菜单');
+insert into sys_menu values(1862400000000000700, '标注附件', 1862400000000000600, 1, 'markerAttachment', '', '', 'N', 'Y', 'C', '0', '0', 'gis:markerAttachment:list', 'attachment', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '标注附件菜单');
+insert into sys_menu values(1862400000000000800, '处理记录', 1862400000000000600, 2, 'markerHandle', '', '', 'N', 'Y', 'C', '0', '0', 'gis:markerHandle:list', 'list', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '标注处理记录菜单');
 
 insert into sys_menu values(1862400000000000101, '企业查询', 1862400000000000100, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000102, '企业新增', 1862400000000000100, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -386,4 +470,16 @@ insert into sys_menu values(1862400000000000402, '归档新增', 186240000000000
 insert into sys_menu values(1862400000000000403, '归档修改', 1862400000000000400, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000404, '归档删除', 1862400000000000400, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1862400000000000405, '归档导出', 1862400000000000400, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:archive:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1862400000000000501, '地图展示查询', 2065264435655626754, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:spatial:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000601, '标注查询', 1862400000000000600, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000602, '标注新增', 1862400000000000600, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000603, '标注修改', 1862400000000000600, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000604, '标注删除', 1862400000000000600, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000605, '标注导出', 1862400000000000600, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000701, '附件查询', 1862400000000000700, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:markerAttachment:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000702, '附件新增', 1862400000000000700, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:markerAttachment:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000703, '附件修改', 1862400000000000700, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:markerAttachment:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000704, '附件删除', 1862400000000000700, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:markerAttachment:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000801, '处理查询', 1862400000000000800, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:markerHandle:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000802, '处理新增', 1862400000000000800, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:markerHandle:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000803, '处理删除', 1862400000000000800, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:markerHandle:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1862400000000000501, '地图展示查询', 2065264435655626754, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:spatial:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

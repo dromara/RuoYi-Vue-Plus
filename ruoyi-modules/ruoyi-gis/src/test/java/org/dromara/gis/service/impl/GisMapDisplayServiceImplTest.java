@@ -15,12 +15,14 @@ import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapLegendVo;
 import org.dromara.gis.domain.vo.GisPopupDetailVo;
 import org.dromara.gis.domain.vo.GisPopupTabVo;
+import org.dromara.gis.domain.vo.GisUserMarkerVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
 import org.dromara.gis.mapper.GisMapLayerMapper;
 import org.dromara.gis.mapper.GisMapLegendMapper;
+import org.dromara.gis.mapper.GisUserMarkerMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -68,6 +70,9 @@ class GisMapDisplayServiceImplTest {
     private GisEnterpriseArchiveMapper archiveMapper;
 
     @Autowired
+    private GisUserMarkerMapper markerMapper;
+
+    @Autowired
     private GisMapDisplayServiceImpl service;
 
     @BeforeEach
@@ -75,7 +80,7 @@ class GisMapDisplayServiceImplTest {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "gisMapLayerMapper"), GisMapLayer.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "gisMapLegendMapper"), GisMapLegend.class);
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "gisEmergencyPoolMapper"), GisEmergencyPool.class);
-        reset(layerMapper, legendMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper);
+        reset(layerMapper, legendMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, markerMapper);
     }
 
     @Test
@@ -213,6 +218,32 @@ class GisMapDisplayServiceImplTest {
             .isEqualTo("/gis/popup/outfall/9/topology");
     }
 
+    @Test
+    void queryPopupDetailReturnsUserAnnotationTabs() {
+        GisUserMarkerVo marker = new GisUserMarkerVo();
+        marker.setMarkerId(30L);
+        marker.setMarkerCode("MK-001");
+        marker.setMarkerName("巡查问题点");
+        marker.setMarkerType("problem");
+        marker.setStatus("pending");
+        marker.setVisibleScope("self");
+        marker.setLocationDesc("一号门东侧");
+        marker.setDescription("现场发现问题");
+        marker.setLongitude(118.796877D);
+        marker.setLatitude(32.060255D);
+        when(markerMapper.selectVoById(30L)).thenReturn(marker);
+
+        GisPopupDetailVo detail = service.queryPopupDetail("user_annotation", 30L);
+
+        assertThat(detail.getTitle()).isEqualTo("巡查问题点");
+        assertThat(detail.getTabs())
+            .extracting(GisPopupTabVo::getTabKey)
+            .containsExactly("basic", "attachments", "handles", "related");
+        assertThat(detail.getTabs())
+            .extracting(GisPopupTabVo::getLazyUrl)
+            .contains("/gis/marker-attachment/list?markerId=30", "/gis/marker-handle/list?markerId=30");
+    }
+
     private GisMapLayerVo buildLayer(Long layerId, Long parentId, String layerCode, String layerName,
                                      Integer layerLevel, Integer sortOrder, String implementedFlag) {
         GisMapLayerVo layer = new GisMapLayerVo();
@@ -274,15 +305,21 @@ class GisMapDisplayServiceImplTest {
         }
 
         @Bean
+        GisUserMarkerMapper markerMapper() {
+            return mock(GisUserMarkerMapper.class);
+        }
+
+        @Bean
         GisMapDisplayServiceImpl gisMapDisplayService(
             GisMapLayerMapper layerMapper,
             GisMapLegendMapper legendMapper,
             GisEnterpriseMapper enterpriseMapper,
             GisEnterpriseOutfallMapper outfallMapper,
             GisEmergencyPoolMapper emergencyPoolMapper,
-            GisEnterpriseArchiveMapper archiveMapper
+            GisEnterpriseArchiveMapper archiveMapper,
+            GisUserMarkerMapper markerMapper
         ) {
-            return new GisMapDisplayServiceImpl(layerMapper, legendMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper);
+            return new GisMapDisplayServiceImpl(layerMapper, legendMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, markerMapper);
         }
     }
 }

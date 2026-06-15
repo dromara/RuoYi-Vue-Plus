@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-06-15 GIS 用户标注后端闭环
+
+**现象**：用户标注专题最初只有图层和图例配置，地图检索和弹窗无法加载真实标注业务数据；新增标注服务测试后，组合运行还暴露出新增 Mapstruct mapper 未进入所有最小测试上下文时会产生 converter 顺序依赖。
+
+**根因**：用户标注需要主数据、附件关系、处理记录和统一空间要素同步协同落地，不能只依赖专题图层占位；同时 `MapstructUtils` 静态持有 `Converter`，新增 BO/VO 转换器后，任何会初始化该工具的最小 Spring 测试上下文都必须注册完整 mapper 集合。
+
+**解决方案**：新增 `gis_user_marker`、`gis_marker_attachment`、`gis_marker_handle` 三张表及后端维护服务，标注写入后同步 `feature_type=user_annotation` 空间要素，并接入弹窗详情；同步补齐用户标注、附件、处理记录六个 Mapstruct mapper 到相关 GIS 最小测试上下文。
+
+**相关文件**：`script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisUserMarkerController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisUserMarkerServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapDisplayServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisUserMarkerServiceImplTest.java`
+
 ## 2026-06-15 GIS 枚举性质字段约束落地
 
 **现象：** GIS 新增规范要求“所有的类型等带枚举性质的字段都需要创建对应的枚举类，枚举类的注释需要添加中文注释，枚举类的字段注释也需要添加中文注释”。此前 `feature_type`、`layer_category`、`legend_type`、`pool_type`、`available_status`、`outfall_type`、`discharge_type`、`target_type`、`archive_category`、`visible_scope`、`coordinate_system`、`status`、`del_flag`、`visible_flag` 等字段主要以字符串和局部常量表达，服务层还存在 `FEATURE_TYPE_*` 这类硬编码。
