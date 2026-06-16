@@ -53,3 +53,4 @@ nbdist/
 
 application-local.yml
 application-ga.yml
+.trae
