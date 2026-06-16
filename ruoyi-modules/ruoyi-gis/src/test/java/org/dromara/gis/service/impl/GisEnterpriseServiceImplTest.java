@@ -92,6 +92,19 @@ public class GisEnterpriseServiceImplTest {
     }
 
     @Test
+    public void insertByBoRejectsLongitudeWithoutLatitude() {
+        GisEnterpriseBo bo = buildBo();
+        bo.setLatitude(null);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("经纬度必须同时填写");
+
+        verify(enterpriseMapper, never()).insert(any(GisEnterprise.class));
+        verify(spatialFeatureService, never()).upsertByBusiness(any(GisSpatialFeatureBo.class));
+    }
+
+    @Test
     public void insertByBoWritesSpatialFeatureAfterInsert() {
         GisEnterpriseBo bo = buildBo();
         when(enterpriseMapper.existsByEnterpriseCode("ENT-001", null)).thenReturn(false);

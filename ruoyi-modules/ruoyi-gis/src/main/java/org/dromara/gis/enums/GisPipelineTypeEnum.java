@@ -1,0 +1,59 @@
+package org.dromara.gis.enums;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/**
+ * GIS管网类型枚举。
+ *
+ * @author Liu Hao
+ */
+@Getter
+@AllArgsConstructor
+public enum GisPipelineTypeEnum {
+
+    /**
+     * 雨水管网。
+     */
+    RAIN("RAIN", "雨水"),
+
+    /**
+     * 污水管网。
+     */
+    SEWAGE("SEWAGE", "污水"),
+
+    /**
+     * 合流管网。
+     */
+    COMBINED("COMBINED", "合流"),
+
+    /**
+     * 小区管网。
+     */
+    COMMUNITY("COMMUNITY", "小区");
+
+    /**
+     * 类型编码。
+     */
+    private final String code;
+
+    /**
+     * 类型说明。
+     */
+    private final String info;
+
+    /**
+     * 判断编码是否合法。
+     *
+     * @param code 类型编码
+     * @return true 表示合法
+     */
+    public static boolean isValid(String code) {
+        for (GisPipelineTypeEnum item : values()) {
+            if (item.getCode().equals(code)) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

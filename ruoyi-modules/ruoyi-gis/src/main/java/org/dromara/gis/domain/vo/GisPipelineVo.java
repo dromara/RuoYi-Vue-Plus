@@ -1,0 +1,128 @@
+package org.dromara.gis.domain.vo;
+
+import io.github.linpeilie.annotations.AutoMapper;
+import lombok.Data;
+import org.dromara.gis.domain.GisPipeline;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+/**
+ * 管网基础信息视图对象 gis_pipeline。
+ *
+ * @author Liu Hao
+ */
+@Data
+@AutoMapper(target = GisPipeline.class)
+public class GisPipelineVo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 管网ID。
+     */
+    private Long pipelineId;
+
+    /**
+     * 部门ID。
+     */
+    private Long deptId;
+
+    /**
+     * 管网编号。
+     */
+    private String pipelineCode;
+
+    /**
+     * 管网名称。
+     */
+    private String pipelineName;
+
+    /**
+     * 管网类型。
+     */
+    private String pipelineType;
+
+    /**
+     * 所属区域名称。
+     */
+    private String regionName;
+
+    /**
+     * 起点节点ID。
+     */
+    private Long startNodeId;
+
+    /**
+     * 终点节点ID。
+     */
+    private Long endNodeId;
+
+    /**
+     * 总长度。
+     */
+    private Double totalLength;
+
+    /**
+     * 管径。
+     */
+    private Double pipeDiameter;
+
+    /**
+     * 管材。
+     */
+    private String pipeMaterial;
+
+    /**
+     * 埋设深度。
+     */
+    private Double buriedDepth;
+
+    /**
+     * 流向描述。
+     */
+    private String flowDirection;
+
+    /**
+     * 管线JSON。
+     */
+    private String lineJson;
+
+    /**
+     * 建设时间。
+     */
+    private LocalDate constructionDate;
+
+    /**
+     * 竣工验收时间。
+     */
+    private LocalDate acceptanceDate;
+
+    /**
+     * 运维单位。
+     */
+    private String operationUnit;
+
+    /**
+     * 状态。
+     */
+    private String status;
+
+    /**
+     * 备注。
+     */
+    private String remark;
+
+    /**
+     * 创建时间。
+     */
+    private LocalDateTime createTime;
+
+    /**
+     * 更新时间。
+     */
+    private LocalDateTime updateTime;
+}

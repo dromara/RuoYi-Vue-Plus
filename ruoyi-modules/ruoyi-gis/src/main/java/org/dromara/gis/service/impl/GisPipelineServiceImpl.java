@@ -1,0 +1,170 @@
+package org.dromara.gis.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisPipeline;
+import org.dromara.gis.domain.bo.GisPipelineBo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.enums.GisPipelineTypeEnum;
+import org.dromara.gis.mapper.GisPipelineMapper;
+import org.dromara.gis.service.IGisPipelineService;
+import org.springframework.stereotype.Service;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * 管网基础信息Service业务层处理。
+ *
+ * @author Liu Hao
+ */
+@RequiredArgsConstructor
+@Service
+public class GisPipelineServiceImpl implements IGisPipelineService {
+
+    private final GisPipelineMapper pipelineMapper;
+
+    /**
+     * 查询管网基础信息。
+     *
+     * @param pipelineId 管网ID
+     * @return 管网基础信息
+     */
+    @Override
+    public GisPipelineVo queryById(Long pipelineId) {
+        return pipelineMapper.selectVoById(pipelineId);
+    }
+
+    /**
+     * 分页查询管网基础信息列表。
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return 管网基础信息分页列表
+     */
+    @Override
+    public PageResult<GisPipelineVo> queryPageList(GisPipelineBo bo, PageQuery pageQuery) {
+        Page<GisPipelineVo> result = pipelineMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /**
+     * 查询管网基础信息列表。
+     *
+     * @param bo 查询条件
+     * @return 管网基础信息列表
+     */
+    @Override
+    public List<GisPipelineVo> queryList(GisPipelineBo bo) {
+        return pipelineMapper.selectVoList(buildQueryWrapper(bo));
+    }
+
+    /**
+     * 构建管网查询条件。
+     *
+     * @param bo 查询条件
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<GisPipeline> buildQueryWrapper(GisPipelineBo bo) {
+        return Wrappers.lambdaQuery(GisPipeline.class)
+            .like(StringUtils.isNotBlank(bo.getPipelineName()), GisPipeline::getPipelineName, bo.getPipelineName())
+            .eq(StringUtils.isNotBlank(bo.getPipelineCode()), GisPipeline::getPipelineCode, bo.getPipelineCode())
+            .eq(StringUtils.isNotBlank(bo.getPipelineType()), GisPipeline::getPipelineType, bo.getPipelineType())
+            .eq(bo.getDeptId() != null, GisPipeline::getDeptId, bo.getDeptId())
+            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisPipeline::getRegionName, bo.getRegionName())
+            .eq(StringUtils.isNotBlank(bo.getStatus()), GisPipeline::getStatus, bo.getStatus())
+            .orderByAsc(GisPipeline::getPipelineId);
+    }
+
+    /**
+     * 新增管网基础信息。
+     *
+     * @param bo 管网基础信息
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean insertByBo(GisPipelineBo bo) {
+        GisPipeline add = MapstructUtils.convert(bo, GisPipeline.class);
+        validEntityBeforeSave(add);
+        boolean flag = pipelineMapper.insert(add) > 0;
+        if (flag) {
+            bo.setPipelineId(add.getPipelineId());
+        }
+        return flag;
+    }
+
+    /**
+     * 修改管网基础信息。
+     *
+     * @param bo 管网基础信息
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateByBo(GisPipelineBo bo) {
+        GisPipeline update = MapstructUtils.convert(bo, GisPipeline.class);
+        validEntityBeforeSave(update);
+        return pipelineMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 修改管网状态。
+     *
+     * @param pipelineId 管网ID
+     * @param status     状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long pipelineId, String status) {
+        GisValidationSupport.validStatus(status);
+        return pipelineMapper.lambda()
+            .set(GisPipeline::getStatus, status)
+            .eq(GisPipeline::getPipelineId, pipelineId)
+            .update();
+    }
+
+    /**
+     * 保存前校验管网基础信息。
+     *
+     * @param entity 管网基础信息
+     */
+    private void validEntityBeforeSave(GisPipeline entity) {
+        if (entity == null) {
+            throw new ServiceException("管网信息不能为空");
+        }
+        if (StringUtils.isBlank(entity.getPipelineCode())) {
+            throw new ServiceException("管网编号不能为空");
+        }
+        if (StringUtils.isBlank(entity.getPipelineName())) {
+            throw new ServiceException("管网名称不能为空");
+        }
+        if (pipelineMapper.existsByPipelineCode(entity.getPipelineCode(), entity.getPipelineId())) {
+            throw new ServiceException("管网编号已存在");
+        }
+        if (StringUtils.isNotBlank(entity.getPipelineType()) && !GisPipelineTypeEnum.isValid(entity.getPipelineType())) {
+            throw new ServiceException("管网类型不合法");
+        }
+        GisValidationSupport.validStatus(entity.getStatus());
+        GisValidationSupport.validNonNegative(entity.getTotalLength(), "管网长度");
+        GisValidationSupport.validNonNegative(entity.getPipeDiameter(), "管径");
+        GisValidationSupport.validNonNegative(entity.getBuriedDepth(), "埋设深度");
+    }
+
+    /**
+     * 校验并批量删除管网基础信息。
+     *
+     * @param ids     管网ID集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        return pipelineMapper.deleteByIds(ids) > 0;
+    }
+}

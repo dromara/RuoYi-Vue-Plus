@@ -1,0 +1,124 @@
+package org.dromara.gis.domain.bo;
+
+import io.github.linpeilie.annotations.AutoMapper;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+import org.dromara.common.core.validate.AddGroup;
+import org.dromara.common.core.validate.EditGroup;
+import org.dromara.gis.domain.GisPipeline;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDate;
+
+/**
+ * 管网基础信息业务对象 gis_pipeline。
+ *
+ * @author Liu Hao
+ */
+@Data
+@AutoMapper(target = GisPipeline.class, reverseConvertGenerate = false)
+public class GisPipelineBo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 管网ID。
+     */
+    @NotNull(message = "管网ID不能为空", groups = {EditGroup.class})
+    private Long pipelineId;
+
+    /**
+     * 部门ID。
+     */
+    private Long deptId;
+
+    /**
+     * 管网编号。
+     */
+    @NotBlank(message = "管网编号不能为空", groups = {AddGroup.class, EditGroup.class})
+    private String pipelineCode;
+
+    /**
+     * 管网名称。
+     */
+    @NotBlank(message = "管网名称不能为空", groups = {AddGroup.class, EditGroup.class})
+    private String pipelineName;
+
+    /**
+     * 管网类型。
+     */
+    private String pipelineType;
+
+    /**
+     * 所属区域名称。
+     */
+    private String regionName;
+
+    /**
+     * 起点节点ID。
+     */
+    private Long startNodeId;
+
+    /**
+     * 终点节点ID。
+     */
+    private Long endNodeId;
+
+    /**
+     * 总长度。
+     */
+    private Double totalLength;
+
+    /**
+     * 管径。
+     */
+    private Double pipeDiameter;
+
+    /**
+     * 管材。
+     */
+    private String pipeMaterial;
+
+    /**
+     * 埋设深度。
+     */
+    private Double buriedDepth;
+
+    /**
+     * 流向描述。
+     */
+    private String flowDirection;
+
+    /**
+     * 管线JSON。
+     */
+    private String lineJson;
+
+    /**
+     * 建设时间。
+     */
+    private LocalDate constructionDate;
+
+    /**
+     * 竣工验收时间。
+     */
+    private LocalDate acceptanceDate;
+
+    /**
+     * 运维单位。
+     */
+    private String operationUnit;
+
+    /**
+     * 状态。
+     */
+    private String status;
+
+    /**
+     * 备注。
+     */
+    private String remark;
+}

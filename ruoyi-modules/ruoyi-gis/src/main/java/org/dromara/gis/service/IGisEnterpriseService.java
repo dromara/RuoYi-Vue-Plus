@@ -1,0 +1,76 @@
+package org.dromara.gis.service;
+
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.bo.GisEnterpriseBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * 企业基础信息Service接口。
+ *
+ * @author Liu Hao
+ */
+public interface IGisEnterpriseService {
+
+    /**
+     * 查询企业基础信息。
+     *
+     * @param enterpriseId 企业ID
+     * @return 企业基础信息
+     */
+    GisEnterpriseVo queryById(Long enterpriseId);
+
+    /**
+     * 分页查询企业基础信息列表。
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return 企业基础信息分页列表
+     */
+    PageResult<GisEnterpriseVo> queryPageList(GisEnterpriseBo bo, PageQuery pageQuery);
+
+    /**
+     * 查询企业基础信息列表。
+     *
+     * @param bo 查询条件
+     * @return 企业基础信息列表
+     */
+    List<GisEnterpriseVo> queryList(GisEnterpriseBo bo);
+
+    /**
+     * 新增企业基础信息。
+     *
+     * @param bo 企业基础信息
+     * @return 是否新增成功
+     */
+    Boolean insertByBo(GisEnterpriseBo bo);
+
+    /**
+     * 修改企业基础信息。
+     *
+     * @param bo 企业基础信息
+     * @return 是否修改成功
+     */
+    Boolean updateByBo(GisEnterpriseBo bo);
+
+    /**
+     * 修改企业状态。
+     *
+     * @param enterpriseId 企业ID
+     * @param status       状态
+     * @return 是否修改成功
+     */
+    Boolean updateStatus(Long enterpriseId, String status);
+
+    /**
+     * 校验并批量删除企业基础信息。
+     *
+     * @param ids     企业ID集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+}

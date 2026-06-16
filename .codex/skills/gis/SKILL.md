@@ -15,13 +15,21 @@ description: nanda-gis AI 编码规范、关键约束等
     - 确保下次会话能从断点无缝继续
 2. 开发gis相关的业务时表的前缀为gis_
 3. GIS相关需求和开发需要再模块ruoyi-gis中进行
-4. 类注释需要添加@author注解-Liu Hao
+4. 所有类注释需要添加@author注解-Liu Hao，属性必须要使用JavaDoc注释，方法必须要使用JavaDoc注释
 5. Git提交信息后面的描述尽量使用中文，避免使用英文描述
 6. 所有数据库表的注释都需要添加中文注释，所有数据库表的字段注释都需要添加中文注释
-7. GIS模块的数据库小数字段除金额或需要高精度计算的字段外，其余应避免使用decimal类型，而应使用float或double类型。
+7. GIS模块的数据库小数字段除金额或需要高精度计算的字段外，其余应避免使用decimal类型，而应使用float或double类型；日期时间类型字段需要使用java.time.LocalDateTime类型，时间类型字段需要使用java.time.LocalTime类型，日期类型字段需要使用java.time.LocalDate类型。
 8. 所有的类型等带枚举性质的字段都需要创建对应的枚举类，枚举类命名以Enum结尾，枚举类的注释需要添加中文注释，枚举类的字段注释也需要添加中文注释。
-9. 设计文档和计划文档等需要用中文编写。
+9. 设计文档和计划文档等都需要用中文编写（包括但不限于需求文档、功能文档、接口文档等。如superpowers目录下的文档）。
+10. 项目使用JDK25版本，Maven测试也需要使用这个版本。
 
 ## 当前进度
 
+- 2026-06-16：GIS 一期第 1 步按方案 A 实现企业、河道、管网基础主数据后端闭环，包含三张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
+- 2026-06-16：企业基础信息新增/修改后同步统一空间要素；企业删除前校验排口、应急池、归档资料关联数量。
+- 2026-06-16：已将 `docs/superpowers/plans/2026-06-16-gis-phase1-basic-master-data.md` 整理为中文执行清单。
+
 ## 已知问题
+
+- 当前 `ruoyi-gis/src/test/java` 已存在多个后续阶段测试，引用地图展示、弹窗配置、拓扑、用户标注等本轮第 1 步范围外类；Maven 执行指定测试前仍会编译全部测试源码，因此本轮验收以主代码 `clean compile`、`git diff --check` 和 SQL 规则核查为准，不用补做后续阶段模块来通过全量测试。
+- MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
