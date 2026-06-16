@@ -14,6 +14,7 @@ import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineService;
 import org.springframework.stereotype.Service;
 
@@ -30,6 +31,7 @@ import java.util.List;
 public class GisPipelineServiceImpl implements IGisPipelineService {
 
     private final GisPipelineMapper pipelineMapper;
+    private final GisPipelineNodeMapper pipelineNodeMapper;
 
     /**
      * 查询管网基础信息。
@@ -165,6 +167,13 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (Boolean.TRUE.equals(isValid)) {
+            for (Long id : ids) {
+                if (pipelineNodeMapper.countByPipelineId(id) > 0) {
+                    throw new ServiceException("管网存在关联数据，不允许删除");
+                }
+            }
+        }
         return pipelineMapper.deleteByIds(ids) > 0;
     }
 }

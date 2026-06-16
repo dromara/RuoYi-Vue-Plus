@@ -9,3 +9,29 @@
 **解决方案**：本轮严格收敛到第 1 步，新增三张 `gis_` 主数据表和对应后端 CRUD 分层；补齐中文 SQL 注释、枚举、JavaDoc、企业关联删除校验和企业空间要素同步；验收以 `ruoyi-gis` 主代码 `clean compile`、`git diff --check` 和 SQL 规则核查为准，不为通过后续阶段测试而扩大实现范围。
 
 **相关文件**：`script/sql/gis.sql`、`docs/superpowers/plans/2026-06-16-gis-phase1-basic-master-data.md`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisEnterpriseController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisRiverController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPipelineController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisRiverServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineServiceImpl.java`
+
+## 2026-06-16 GIS 一期第 2 步关联数据
+
+**现象**：第 2 步实现统一排口时，第 1 步遗留了 `GisEnterpriseOutfallMapper` 预留接口，企业删除校验已经依赖该接口；如果继续新增 `GisOutfallMapper` 而不收敛旧接口，会形成“企业排口 Mapper”和“统一排口 Mapper”两套概念。
+
+**根因**：第 1 步为提前完成企业删除保护，先用预留 Mapper 表达未来排口关联数量；第 2 步正式落地 `gis_outfall` 后，真实表已经统一承载企业排口和河道排口，旧接口不再代表独立业务边界。
+
+**解决方案**：删除 `GisEnterpriseOutfallMapper`，新增真实 `GisOutfallMapper extends BaseMapperPlus<GisOutfall, GisOutfallVo>`，并提供 `countByEnterpriseId`、`countByRiverId`；企业服务改注入 `GisOutfallMapper`，河道删除保护也复用同一个 Mapper。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisOutfallMapper.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisRiverServiceImpl.java`
+
+**现象**：第 2 步目标测试第一次进入执行阶段后，服务测试里的 `MapstructUtils.convert(bo, Entity.class)` 抛出 `ConvertException: cannot find converter from ...Bo to ...`，连既有 `GisEnterpriseServiceImplTest` 也出现同类失败。
+
+**根因**：`MapstructUtils` 静态持有 `SpringUtils.getBean(Converter.class)` 返回的 MapStruct Plus `Converter`；最小化 Spring 测试上下文手工注册生成 Mapper 时，`SpringConverterFactory` 按 `BaseMapper<源类型, 目标类型>` 泛型查找转换器，测试上下文无法稳定暴露这些泛型转换器，导致 Converter 找不到 mapper。生产编译产物中的生成 Mapper 实际存在。
+
+**解决方案**：新增测试专用 `GisTestConverterFactory`，显式注册服务单测需要的 BO 到 Entity 转换器；服务测试继续通过真实生成 Mapper 转换对象，但不依赖 Spring 泛型查找机制。目标测试 27 个用例通过，GIS 模块 `clean compile` 通过。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisTestConverterFactory.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisOutfallServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+**现象**：第 2 步提交前执行 `clean test` 时，`GisEnterpriseServiceImplTest` 编译失败，报 `无法访问GisEnterpriseArchiveMapper，找不到GisEnterpriseArchiveMapper的类文件`；检查 `GisEnterpriseServiceImpl.class` 后发现 Lombok 生成的构造器签名把 `GisEnterpriseArchiveMapper` 和 `IGisSpatialFeatureService` 编成了未带包名的描述符。
+
+**根因**：该类使用 `@RequiredArgsConstructor` 生成构造器，在当前 Maven/注解处理环境中产出的构造器字节码签名异常，导致测试编译阶段解析 `new GisEnterpriseServiceImpl(...)` 时找不到默认包下的依赖类型。
+
+**解决方案**：移除 `GisEnterpriseServiceImpl` 上的 Lombok 构造器生成，改为显式编写带 JavaDoc 的构造器；重新执行指定 `clean test` 后 27 个目标测试通过。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`

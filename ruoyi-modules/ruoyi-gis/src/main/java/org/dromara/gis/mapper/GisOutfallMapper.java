@@ -1,0 +1,49 @@
+package org.dromara.gis.mapper;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
+import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.vo.GisOutfallVo;
+
+/**
+ * 排口信息Mapper接口。
+ *
+ * @author Liu Hao
+ */
+public interface GisOutfallMapper extends BaseMapperPlus<GisOutfall, GisOutfallVo> {
+
+    /**
+     * 判断排口编号是否存在。
+     *
+     * @param outfallCode 排口编号
+     * @param excludeId   排除的排口ID
+     * @return true 表示存在
+     */
+    default boolean existsByOutfallCode(String outfallCode, Long excludeId) {
+        return exists(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getOutfallCode, outfallCode)
+            .ne(excludeId != null, GisOutfall::getOutfallId, excludeId));
+    }
+
+    /**
+     * 按企业统计排口数量。
+     *
+     * @param enterpriseId 企业ID
+     * @return 排口数量
+     */
+    default Long countByEnterpriseId(Long enterpriseId) {
+        return selectCount(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getEnterpriseId, enterpriseId));
+    }
+
+    /**
+     * 按河道统计排口数量。
+     *
+     * @param riverId 河道ID
+     * @return 排口数量
+     */
+    default Long countByRiverId(Long riverId) {
+        return selectCount(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getRiverId, riverId));
+    }
+}

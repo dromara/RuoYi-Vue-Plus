@@ -4,13 +4,16 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
+import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapper;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapper;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
+import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
-import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
+import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisSpatialFeatureService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -47,7 +50,7 @@ public class GisEnterpriseServiceImplTest {
     private GisEnterpriseMapper enterpriseMapper;
 
     @Autowired
-    private GisEnterpriseOutfallMapper outfallMapper;
+    private GisOutfallMapper outfallMapper;
 
     @Autowired
     private GisEmergencyPoolMapper emergencyPoolMapper;
@@ -182,8 +185,8 @@ public class GisEnterpriseServiceImplTest {
         }
 
         @Bean
-        GisEnterpriseOutfallMapper outfallMapper() {
-            return mock(GisEnterpriseOutfallMapper.class);
+        GisOutfallMapper outfallMapper() {
+            return mock(GisOutfallMapper.class);
         }
 
         @Bean
@@ -204,7 +207,7 @@ public class GisEnterpriseServiceImplTest {
         @Bean
         GisEnterpriseServiceImpl gisEnterpriseService(
             GisEnterpriseMapper enterpriseMapper,
-            GisEnterpriseOutfallMapper outfallMapper,
+            GisOutfallMapper outfallMapper,
             GisEmergencyPoolMapper emergencyPoolMapper,
             GisEnterpriseArchiveMapper archiveMapper,
             IGisSpatialFeatureService spatialFeatureService
@@ -213,12 +216,12 @@ public class GisEnterpriseServiceImplTest {
         }
 
         @Bean
-        GisEnterpriseBoToGisEnterpriseMapperImpl gisEnterpriseBoToGisEnterpriseMapper() {
+        GisEnterpriseBoToGisEnterpriseMapper gisEnterpriseBoToGisEnterpriseMapper() {
             return new GisEnterpriseBoToGisEnterpriseMapperImpl();
         }
 
         @Bean
-        GisEnterpriseVoToGisEnterpriseMapperImpl gisEnterpriseVoToGisEnterpriseMapper() {
+        GisEnterpriseVoToGisEnterpriseMapper gisEnterpriseVoToGisEnterpriseMapper() {
             return new GisEnterpriseVoToGisEnterpriseMapperImpl();
         }
 
@@ -230,9 +233,7 @@ public class GisEnterpriseServiceImplTest {
 
         @Bean
         io.github.linpeilie.Converter converter(ApplicationContext applicationContext) {
-            return new io.github.linpeilie.Converter(
-                new io.github.linpeilie.mapstruct.SpringConverterFactory(applicationContext)
-            );
+            return new io.github.linpeilie.Converter(new GisTestConverterFactory());
         }
     }
 }

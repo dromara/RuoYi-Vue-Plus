@@ -1,0 +1,156 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapper;
+import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapperImpl;
+import org.dromara.gis.domain.vo.GisOutfallVoToGisOutfallMapper;
+import org.dromara.gis.domain.vo.GisOutfallVoToGisOutfallMapperImpl;
+import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.mapper.GisOutfallMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS排口服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisOutfallServiceImplTest.TestConfig.class)
+class GisOutfallServiceImplTest {
+
+    @Autowired
+    private GisOutfallMapper outfallMapper;
+
+    @Autowired
+    private GisOutfallServiceImpl service;
+
+    @BeforeEach
+    void resetMock() {
+        reset(outfallMapper);
+    }
+
+    @Test
+    void insertByBoRejectsDuplicateOutfallCode() {
+        GisOutfallBo bo = buildBo();
+        when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("排口编号已存在");
+
+        verify(outfallMapper, never()).insert(any(GisOutfall.class));
+    }
+
+    @Test
+    void insertByBoRejectsInvalidOutfallType() {
+        GisOutfallBo bo = buildBo();
+        bo.setOutfallType("UNKNOWN");
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("排口类型不合法");
+
+        verify(outfallMapper, never()).insert(any(GisOutfall.class));
+    }
+
+    @Test
+    void insertByBoRejectsLongitudeWithoutLatitude() {
+        GisOutfallBo bo = buildBo();
+        bo.setLatitude(null);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("经纬度必须同时填写");
+
+        verify(outfallMapper, never()).insert(any(GisOutfall.class));
+    }
+
+    @Test
+    void insertByBoWritesIdAfterInsert() {
+        GisOutfallBo bo = buildBo();
+        when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(false);
+        when(outfallMapper.insert(any(GisOutfall.class))).thenAnswer(invocation -> {
+            GisOutfall outfall = invocation.getArgument(0);
+            outfall.setOutfallId(11L);
+            return 1;
+        });
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        assertThat(bo.getOutfallId()).isEqualTo(11L);
+    }
+
+    private GisOutfallBo buildBo() {
+        GisOutfallBo bo = new GisOutfallBo();
+        bo.setDeptId(10L);
+        bo.setOutfallCode("OF-001");
+        bo.setOutfallName("测试排口");
+        bo.setEnterpriseId(1L);
+        bo.setRiverId(2L);
+        bo.setRegionName("江北新区");
+        bo.setOutfallType("RAIN");
+        bo.setDischargeType("CONTINUOUS");
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setPipeDiameter(800D);
+        bo.setDesignDischarge(1200D);
+        bo.setPermittedDischarge(1000D);
+        bo.setStatus("0");
+        return bo;
+    }
+
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisOutfallMapper outfallMapper() {
+            return mock(GisOutfallMapper.class);
+        }
+
+        @Bean
+        GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper) {
+            return new GisOutfallServiceImpl(outfallMapper);
+        }
+
+        @Bean
+        GisOutfallBoToGisOutfallMapper gisOutfallBoToGisOutfallMapper() {
+            return new GisOutfallBoToGisOutfallMapperImpl();
+        }
+
+        @Bean
+        GisOutfallVoToGisOutfallMapper gisOutfallVoToGisOutfallMapper() {
+            return new GisOutfallVoToGisOutfallMapperImpl();
+        }
+
+        @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        @Bean
+        io.github.linpeilie.Converter converter(ApplicationContext applicationContext) {
+            return new io.github.linpeilie.Converter(new GisTestConverterFactory());
+        }
+    }
+}

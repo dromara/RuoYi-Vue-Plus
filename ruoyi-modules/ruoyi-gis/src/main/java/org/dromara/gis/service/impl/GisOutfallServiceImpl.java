@@ -1,0 +1,179 @@
+package org.dromara.gis.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
+import org.dromara.gis.enums.GisOutfallTypeEnum;
+import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.service.IGisOutfallService;
+import org.springframework.stereotype.Service;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * 排口信息Service业务层处理。
+ *
+ * @author Liu Hao
+ */
+@RequiredArgsConstructor
+@Service
+public class GisOutfallServiceImpl implements IGisOutfallService {
+
+    private final GisOutfallMapper outfallMapper;
+
+    /**
+     * 查询排口信息。
+     *
+     * @param outfallId 排口ID
+     * @return 排口信息
+     */
+    @Override
+    public GisOutfallVo queryById(Long outfallId) {
+        return outfallMapper.selectVoById(outfallId);
+    }
+
+    /**
+     * 分页查询排口信息列表。
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return 排口信息分页列表
+     */
+    @Override
+    public PageResult<GisOutfallVo> queryPageList(GisOutfallBo bo, PageQuery pageQuery) {
+        Page<GisOutfallVo> result = outfallMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /**
+     * 查询排口信息列表。
+     *
+     * @param bo 查询条件
+     * @return 排口信息列表
+     */
+    @Override
+    public List<GisOutfallVo> queryList(GisOutfallBo bo) {
+        return outfallMapper.selectVoList(buildQueryWrapper(bo));
+    }
+
+    /**
+     * 构建排口查询条件。
+     *
+     * @param bo 查询条件
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<GisOutfall> buildQueryWrapper(GisOutfallBo bo) {
+        return Wrappers.lambdaQuery(GisOutfall.class)
+            .like(StringUtils.isNotBlank(bo.getOutfallName()), GisOutfall::getOutfallName, bo.getOutfallName())
+            .eq(StringUtils.isNotBlank(bo.getOutfallCode()), GisOutfall::getOutfallCode, bo.getOutfallCode())
+            .eq(bo.getEnterpriseId() != null, GisOutfall::getEnterpriseId, bo.getEnterpriseId())
+            .eq(bo.getRiverId() != null, GisOutfall::getRiverId, bo.getRiverId())
+            .eq(bo.getDeptId() != null, GisOutfall::getDeptId, bo.getDeptId())
+            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisOutfall::getRegionName, bo.getRegionName())
+            .eq(StringUtils.isNotBlank(bo.getOutfallType()), GisOutfall::getOutfallType, bo.getOutfallType())
+            .eq(StringUtils.isNotBlank(bo.getDischargeType()), GisOutfall::getDischargeType, bo.getDischargeType())
+            .eq(StringUtils.isNotBlank(bo.getStatus()), GisOutfall::getStatus, bo.getStatus())
+            .orderByAsc(GisOutfall::getOutfallId);
+    }
+
+    /**
+     * 新增排口信息。
+     *
+     * @param bo 排口信息
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean insertByBo(GisOutfallBo bo) {
+        GisOutfall add = MapstructUtils.convert(bo, GisOutfall.class);
+        validEntityBeforeSave(add);
+        boolean flag = outfallMapper.insert(add) > 0;
+        if (flag) {
+            bo.setOutfallId(add.getOutfallId());
+        }
+        return flag;
+    }
+
+    /**
+     * 修改排口信息。
+     *
+     * @param bo 排口信息
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateByBo(GisOutfallBo bo) {
+        GisOutfall update = MapstructUtils.convert(bo, GisOutfall.class);
+        validEntityBeforeSave(update);
+        return outfallMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 修改排口状态。
+     *
+     * @param outfallId 排口ID
+     * @param status    状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long outfallId, String status) {
+        GisValidationSupport.validStatus(status);
+        return outfallMapper.lambda()
+            .set(GisOutfall::getStatus, status)
+            .eq(GisOutfall::getOutfallId, outfallId)
+            .update();
+    }
+
+    /**
+     * 保存前校验排口信息。
+     *
+     * @param entity 排口信息
+     */
+    private void validEntityBeforeSave(GisOutfall entity) {
+        if (entity == null) {
+            throw new ServiceException("排口信息不能为空");
+        }
+        if (StringUtils.isBlank(entity.getOutfallCode())) {
+            throw new ServiceException("排口编号不能为空");
+        }
+        if (StringUtils.isBlank(entity.getOutfallName())) {
+            throw new ServiceException("排口名称不能为空");
+        }
+        if (outfallMapper.existsByOutfallCode(entity.getOutfallCode(), entity.getOutfallId())) {
+            throw new ServiceException("排口编号已存在");
+        }
+        if (StringUtils.isNotBlank(entity.getOutfallType()) && !GisOutfallTypeEnum.isValid(entity.getOutfallType())) {
+            throw new ServiceException("排口类型不合法");
+        }
+        if (StringUtils.isNotBlank(entity.getDischargeType()) && !GisOutfallDischargeTypeEnum.isValid(entity.getDischargeType())) {
+            throw new ServiceException("排放类型不合法");
+        }
+        GisValidationSupport.validStatus(entity.getStatus());
+        GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
+        GisValidationSupport.validNonNegative(entity.getPipeDiameter(), "管径");
+        GisValidationSupport.validNonNegative(entity.getPipeBottomElevation(), "管底高程");
+        GisValidationSupport.validNonNegative(entity.getDesignDischarge(), "设计排放量");
+        GisValidationSupport.validNonNegative(entity.getPermittedDischarge(), "许可排放量");
+    }
+
+    /**
+     * 校验并批量删除排口信息。
+     *
+     * @param ids     排口ID集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        return outfallMapper.deleteByIds(ids) > 0;
+    }
+}

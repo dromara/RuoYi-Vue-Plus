@@ -1,0 +1,105 @@
+package org.dromara.gis;
+
+import io.github.linpeilie.BaseCycleAvoidingMapper;
+import io.github.linpeilie.BaseMapMapper;
+import io.github.linpeilie.BaseMapper;
+import io.github.linpeilie.ConverterFactory;
+import org.dromara.gis.domain.GisEmergencyPool;
+import org.dromara.gis.domain.GisEnterprise;
+import org.dromara.gis.domain.GisHydraulicFacility;
+import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
+import org.dromara.gis.domain.bo.GisEmergencyPoolBoToGisEmergencyPoolMapperImpl;
+import org.dromara.gis.domain.bo.GisEnterpriseBo;
+import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
+import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
+import org.dromara.gis.domain.bo.GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl;
+import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapperImpl;
+import org.dromara.gis.domain.bo.GisPipelineNodeBo;
+import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapperImpl;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * GIS服务单元测试转换器工厂。
+ *
+ * @author Liu Hao
+ */
+public class GisTestConverterFactory implements ConverterFactory {
+
+    private final Map<String, BaseMapper<?, ?>> mapperMap = new HashMap<>();
+
+    /**
+     * 创建测试转换器工厂。
+     */
+    public GisTestConverterFactory() {
+        register(GisEnterpriseBo.class, GisEnterprise.class, new GisEnterpriseBoToGisEnterpriseMapperImpl());
+        register(GisOutfallBo.class, GisOutfall.class, new GisOutfallBoToGisOutfallMapperImpl());
+        register(GisEmergencyPoolBo.class, GisEmergencyPool.class, new GisEmergencyPoolBoToGisEmergencyPoolMapperImpl());
+        register(GisHydraulicFacilityBo.class, GisHydraulicFacility.class, new GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl());
+        register(GisPipelineNodeBo.class, GisPipelineNode.class, new GisPipelineNodeBoToGisPipelineNodeMapperImpl());
+    }
+
+    /**
+     * 获取普通转换器。
+     *
+     * @param sourceClass 源类型
+     * @param targetClass 目标类型
+     * @return 普通转换器
+     */
+    @SuppressWarnings("unchecked")
+    @Override
+    public <S, T> BaseMapper<S, T> getMapper(Class<S> sourceClass, Class<T> targetClass) {
+        return (BaseMapper<S, T>) mapperMap.get(key(sourceClass, targetClass));
+    }
+
+    /**
+     * 获取循环引用转换器。
+     *
+     * @param sourceClass 源类型
+     * @param targetClass 目标类型
+     * @return 循环引用转换器
+     */
+    @Override
+    public <S, T> BaseCycleAvoidingMapper<S, T> getCycleAvoidingMapper(Class<S> sourceClass, Class<T> targetClass) {
+        return null;
+    }
+
+    /**
+     * 获取Map转换器。
+     *
+     * @param sourceClass 源类型
+     * @return Map转换器
+     */
+    @Override
+    public <S> BaseMapMapper<S> getMapMapper(Class<S> sourceClass) {
+        return null;
+    }
+
+    /**
+     * 注册转换器。
+     *
+     * @param sourceClass 源类型
+     * @param targetClass 目标类型
+     * @param mapper      转换器
+     * @param <S>         源类型
+     * @param <T>         目标类型
+     */
+    private <S, T> void register(Class<S> sourceClass, Class<T> targetClass, BaseMapper<S, T> mapper) {
+        mapperMap.put(key(sourceClass, targetClass), mapper);
+    }
+
+    /**
+     * 构造转换器键。
+     *
+     * @param sourceClass 源类型
+     * @param targetClass 目标类型
+     * @return 转换器键
+     */
+    private String key(Class<?> sourceClass, Class<?> targetClass) {
+        return sourceClass.getName() + "->" + targetClass.getName();
+    }
+}

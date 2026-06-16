@@ -13,6 +13,8 @@ import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.bo.GisRiverBo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.enums.GisRiverLevelEnum;
+import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisRiverService;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,8 @@ import java.util.List;
 public class GisRiverServiceImpl implements IGisRiverService {
 
     private final GisRiverMapper riverMapper;
+    private final GisOutfallMapper outfallMapper;
+    private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
 
     /**
      * 查询河道基础信息。
@@ -164,6 +168,24 @@ public class GisRiverServiceImpl implements IGisRiverService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (Boolean.TRUE.equals(isValid)) {
+            for (Long id : ids) {
+                if (hasAssociatedData(id)) {
+                    throw new ServiceException("河道存在关联数据，不允许删除");
+                }
+            }
+        }
         return riverMapper.deleteByIds(ids) > 0;
+    }
+
+    /**
+     * 判断河道是否存在排口或水利设施等关联数据。
+     *
+     * @param riverId 河道ID
+     * @return true 表示存在关联数据
+     */
+    private boolean hasAssociatedData(Long riverId) {
+        return outfallMapper.countByRiverId(riverId) > 0
+            || hydraulicFacilityMapper.countByRiverId(riverId) > 0;
     }
 }

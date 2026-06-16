@@ -1,0 +1,155 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.bo.GisPipelineNodeBo;
+import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapper;
+import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapperImpl;
+import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapper;
+import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapperImpl;
+import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS排水节点服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisPipelineNodeServiceImplTest.TestConfig.class)
+class GisPipelineNodeServiceImplTest {
+
+    @Autowired
+    private GisPipelineNodeMapper pipelineNodeMapper;
+
+    @Autowired
+    private GisPipelineNodeServiceImpl service;
+
+    @BeforeEach
+    void resetMock() {
+        reset(pipelineNodeMapper);
+    }
+
+    @Test
+    void insertByBoRejectsDuplicateNodeCode() {
+        GisPipelineNodeBo bo = buildBo();
+        when(pipelineNodeMapper.existsByNodeCode("PN-001", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("排水节点编号已存在");
+
+        verify(pipelineNodeMapper, never()).insert(any(GisPipelineNode.class));
+    }
+
+    @Test
+    void insertByBoRejectsInvalidNodeType() {
+        GisPipelineNodeBo bo = buildBo();
+        bo.setNodeType("UNKNOWN");
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("排水节点类型不合法");
+
+        verify(pipelineNodeMapper, never()).insert(any(GisPipelineNode.class));
+    }
+
+    @Test
+    void insertByBoRejectsNegativeInletCount() {
+        GisPipelineNodeBo bo = buildBo();
+        bo.setInletCount(-1);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("接入管数量不能为负数");
+
+        verify(pipelineNodeMapper, never()).insert(any(GisPipelineNode.class));
+    }
+
+    @Test
+    void insertByBoWritesIdAfterInsert() {
+        GisPipelineNodeBo bo = buildBo();
+        when(pipelineNodeMapper.existsByNodeCode("PN-001", null)).thenReturn(false);
+        when(pipelineNodeMapper.insert(any(GisPipelineNode.class))).thenAnswer(invocation -> {
+            GisPipelineNode node = invocation.getArgument(0);
+            node.setNodeId(14L);
+            return 1;
+        });
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        assertThat(bo.getNodeId()).isEqualTo(14L);
+    }
+
+    private GisPipelineNodeBo buildBo() {
+        GisPipelineNodeBo bo = new GisPipelineNodeBo();
+        bo.setDeptId(10L);
+        bo.setNodeCode("PN-001");
+        bo.setNodeName("测试检查井");
+        bo.setNodeType("INSPECTION_WELL");
+        bo.setPipelineId(3L);
+        bo.setRegionName("江北新区");
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setWellDepth(3.5D);
+        bo.setPipeDiameter(600D);
+        bo.setInletCount(1);
+        bo.setOutletCount(1);
+        bo.setStatus("0");
+        return bo;
+    }
+
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisPipelineNodeMapper pipelineNodeMapper() {
+            return mock(GisPipelineNodeMapper.class);
+        }
+
+        @Bean
+        GisPipelineNodeServiceImpl gisPipelineNodeService(GisPipelineNodeMapper pipelineNodeMapper) {
+            return new GisPipelineNodeServiceImpl(pipelineNodeMapper);
+        }
+
+        @Bean
+        GisPipelineNodeBoToGisPipelineNodeMapper gisPipelineNodeBoToGisPipelineNodeMapper() {
+            return new GisPipelineNodeBoToGisPipelineNodeMapperImpl();
+        }
+
+        @Bean
+        GisPipelineNodeVoToGisPipelineNodeMapper gisPipelineNodeVoToGisPipelineNodeMapper() {
+            return new GisPipelineNodeVoToGisPipelineNodeMapperImpl();
+        }
+
+        @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        @Bean
+        io.github.linpeilie.Converter converter(ApplicationContext applicationContext) {
+            return new io.github.linpeilie.Converter(new GisTestConverterFactory());
+        }
+    }
+}

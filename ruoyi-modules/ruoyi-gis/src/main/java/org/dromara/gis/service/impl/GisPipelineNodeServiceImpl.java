@@ -1,0 +1,175 @@
+package org.dromara.gis.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.bo.GisPipelineNodeBo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
+import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.dromara.gis.service.IGisPipelineNodeService;
+import org.springframework.stereotype.Service;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * 排水节点Service业务层处理。
+ *
+ * @author Liu Hao
+ */
+@RequiredArgsConstructor
+@Service
+public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
+
+    private final GisPipelineNodeMapper pipelineNodeMapper;
+
+    /**
+     * 查询排水节点。
+     *
+     * @param nodeId 排水节点ID
+     * @return 排水节点
+     */
+    @Override
+    public GisPipelineNodeVo queryById(Long nodeId) {
+        return pipelineNodeMapper.selectVoById(nodeId);
+    }
+
+    /**
+     * 分页查询排水节点列表。
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return 排水节点分页列表
+     */
+    @Override
+    public PageResult<GisPipelineNodeVo> queryPageList(GisPipelineNodeBo bo, PageQuery pageQuery) {
+        Page<GisPipelineNodeVo> result = pipelineNodeMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /**
+     * 查询排水节点列表。
+     *
+     * @param bo 查询条件
+     * @return 排水节点列表
+     */
+    @Override
+    public List<GisPipelineNodeVo> queryList(GisPipelineNodeBo bo) {
+        return pipelineNodeMapper.selectVoList(buildQueryWrapper(bo));
+    }
+
+    /**
+     * 构建排水节点查询条件。
+     *
+     * @param bo 查询条件
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<GisPipelineNode> buildQueryWrapper(GisPipelineNodeBo bo) {
+        return Wrappers.lambdaQuery(GisPipelineNode.class)
+            .like(StringUtils.isNotBlank(bo.getNodeName()), GisPipelineNode::getNodeName, bo.getNodeName())
+            .eq(StringUtils.isNotBlank(bo.getNodeCode()), GisPipelineNode::getNodeCode, bo.getNodeCode())
+            .eq(StringUtils.isNotBlank(bo.getNodeType()), GisPipelineNode::getNodeType, bo.getNodeType())
+            .eq(bo.getPipelineId() != null, GisPipelineNode::getPipelineId, bo.getPipelineId())
+            .eq(bo.getDeptId() != null, GisPipelineNode::getDeptId, bo.getDeptId())
+            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisPipelineNode::getRegionName, bo.getRegionName())
+            .eq(StringUtils.isNotBlank(bo.getStatus()), GisPipelineNode::getStatus, bo.getStatus())
+            .orderByAsc(GisPipelineNode::getNodeId);
+    }
+
+    /**
+     * 新增排水节点。
+     *
+     * @param bo 排水节点
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean insertByBo(GisPipelineNodeBo bo) {
+        GisPipelineNode add = MapstructUtils.convert(bo, GisPipelineNode.class);
+        validEntityBeforeSave(add);
+        boolean flag = pipelineNodeMapper.insert(add) > 0;
+        if (flag) {
+            bo.setNodeId(add.getNodeId());
+        }
+        return flag;
+    }
+
+    /**
+     * 修改排水节点。
+     *
+     * @param bo 排水节点
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateByBo(GisPipelineNodeBo bo) {
+        GisPipelineNode update = MapstructUtils.convert(bo, GisPipelineNode.class);
+        validEntityBeforeSave(update);
+        return pipelineNodeMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 修改排水节点状态。
+     *
+     * @param nodeId 排水节点ID
+     * @param status 状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long nodeId, String status) {
+        GisValidationSupport.validStatus(status);
+        return pipelineNodeMapper.lambda()
+            .set(GisPipelineNode::getStatus, status)
+            .eq(GisPipelineNode::getNodeId, nodeId)
+            .update();
+    }
+
+    /**
+     * 保存前校验排水节点。
+     *
+     * @param entity 排水节点
+     */
+    private void validEntityBeforeSave(GisPipelineNode entity) {
+        if (entity == null) {
+            throw new ServiceException("排水节点信息不能为空");
+        }
+        if (StringUtils.isBlank(entity.getNodeCode())) {
+            throw new ServiceException("排水节点编号不能为空");
+        }
+        if (StringUtils.isBlank(entity.getNodeName())) {
+            throw new ServiceException("排水节点名称不能为空");
+        }
+        if (pipelineNodeMapper.existsByNodeCode(entity.getNodeCode(), entity.getNodeId())) {
+            throw new ServiceException("排水节点编号已存在");
+        }
+        if (StringUtils.isNotBlank(entity.getNodeType()) && !GisPipelineNodeTypeEnum.isValid(entity.getNodeType())) {
+            throw new ServiceException("排水节点类型不合法");
+        }
+        GisValidationSupport.validStatus(entity.getStatus());
+        GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
+        GisValidationSupport.validNonNegative(entity.getWellDepth(), "井深");
+        GisValidationSupport.validNonNegative(entity.getPipeDiameter(), "管径");
+        GisValidationSupport.validNonNegative(entity.getBottomElevation(), "井底高程");
+        GisValidationSupport.validNonNegative(entity.getGroundElevation(), "地面高程");
+        GisValidationSupport.validNonNegative(entity.getInletCount(), "接入管数量");
+        GisValidationSupport.validNonNegative(entity.getOutletCount(), "接出管数量");
+    }
+
+    /**
+     * 校验并批量删除排水节点。
+     *
+     * @param ids     排水节点ID集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        return pipelineNodeMapper.deleteByIds(ids) > 0;
+    }
+}

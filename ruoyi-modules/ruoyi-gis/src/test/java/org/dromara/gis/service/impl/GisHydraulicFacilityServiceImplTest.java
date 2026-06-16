@@ -1,0 +1,152 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.gis.domain.GisHydraulicFacility;
+import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
+import org.dromara.gis.domain.bo.GisHydraulicFacilityBoToGisHydraulicFacilityMapper;
+import org.dromara.gis.domain.bo.GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl;
+import org.dromara.gis.domain.vo.GisHydraulicFacilityVoToGisHydraulicFacilityMapper;
+import org.dromara.gis.domain.vo.GisHydraulicFacilityVoToGisHydraulicFacilityMapperImpl;
+import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS河道水利设施服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisHydraulicFacilityServiceImplTest.TestConfig.class)
+class GisHydraulicFacilityServiceImplTest {
+
+    @Autowired
+    private GisHydraulicFacilityMapper hydraulicFacilityMapper;
+
+    @Autowired
+    private GisHydraulicFacilityServiceImpl service;
+
+    @BeforeEach
+    void resetMock() {
+        reset(hydraulicFacilityMapper);
+    }
+
+    @Test
+    void insertByBoRejectsDuplicateFacilityCode() {
+        GisHydraulicFacilityBo bo = buildBo();
+        when(hydraulicFacilityMapper.existsByFacilityCode("HF-001", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("水利设施编号已存在");
+
+        verify(hydraulicFacilityMapper, never()).insert(any(GisHydraulicFacility.class));
+    }
+
+    @Test
+    void insertByBoRejectsInvalidFacilityType() {
+        GisHydraulicFacilityBo bo = buildBo();
+        bo.setFacilityType("UNKNOWN");
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("水利设施类型不合法");
+
+        verify(hydraulicFacilityMapper, never()).insert(any(GisHydraulicFacility.class));
+    }
+
+    @Test
+    void insertByBoRejectsLongitudeWithoutLatitude() {
+        GisHydraulicFacilityBo bo = buildBo();
+        bo.setLatitude(null);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("经纬度必须同时填写");
+
+        verify(hydraulicFacilityMapper, never()).insert(any(GisHydraulicFacility.class));
+    }
+
+    @Test
+    void insertByBoWritesIdAfterInsert() {
+        GisHydraulicFacilityBo bo = buildBo();
+        when(hydraulicFacilityMapper.existsByFacilityCode("HF-001", null)).thenReturn(false);
+        when(hydraulicFacilityMapper.insert(any(GisHydraulicFacility.class))).thenAnswer(invocation -> {
+            GisHydraulicFacility facility = invocation.getArgument(0);
+            facility.setFacilityId(13L);
+            return 1;
+        });
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        assertThat(bo.getFacilityId()).isEqualTo(13L);
+    }
+
+    private GisHydraulicFacilityBo buildBo() {
+        GisHydraulicFacilityBo bo = new GisHydraulicFacilityBo();
+        bo.setDeptId(10L);
+        bo.setFacilityCode("HF-001");
+        bo.setFacilityName("测试闸门");
+        bo.setFacilityType("GATE");
+        bo.setRiverId(2L);
+        bo.setRegionName("江北新区");
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setControlSupported("1");
+        bo.setStatus("0");
+        return bo;
+    }
+
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisHydraulicFacilityMapper hydraulicFacilityMapper() {
+            return mock(GisHydraulicFacilityMapper.class);
+        }
+
+        @Bean
+        GisHydraulicFacilityServiceImpl gisHydraulicFacilityService(GisHydraulicFacilityMapper hydraulicFacilityMapper) {
+            return new GisHydraulicFacilityServiceImpl(hydraulicFacilityMapper);
+        }
+
+        @Bean
+        GisHydraulicFacilityBoToGisHydraulicFacilityMapper gisHydraulicFacilityBoToGisHydraulicFacilityMapper() {
+            return new GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl();
+        }
+
+        @Bean
+        GisHydraulicFacilityVoToGisHydraulicFacilityMapper gisHydraulicFacilityVoToGisHydraulicFacilityMapper() {
+            return new GisHydraulicFacilityVoToGisHydraulicFacilityMapperImpl();
+        }
+
+        @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        @Bean
+        io.github.linpeilie.Converter converter(ApplicationContext applicationContext) {
+            return new io.github.linpeilie.Converter(new GisTestConverterFactory());
+        }
+    }
+}

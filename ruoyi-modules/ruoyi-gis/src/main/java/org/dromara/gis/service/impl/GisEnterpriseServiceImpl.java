@@ -3,7 +3,6 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -16,7 +15,7 @@ import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
-import org.dromara.gis.mapper.GisEnterpriseOutfallMapper;
+import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisEnterpriseService;
 import org.dromara.gis.service.IGisSpatialFeatureService;
 import org.springframework.stereotype.Service;
@@ -29,15 +28,37 @@ import java.util.List;
  *
  * @author Liu Hao
  */
-@RequiredArgsConstructor
 @Service
 public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
 
     private final GisEnterpriseMapper enterpriseMapper;
-    private final GisEnterpriseOutfallMapper outfallMapper;
+    private final GisOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisEnterpriseArchiveMapper archiveMapper;
     private final IGisSpatialFeatureService spatialFeatureService;
+
+    /**
+     * 构造企业基础信息服务。
+     *
+     * @param enterpriseMapper     企业Mapper
+     * @param outfallMapper        排口Mapper
+     * @param emergencyPoolMapper  应急池Mapper
+     * @param archiveMapper        企业归档资料Mapper
+     * @param spatialFeatureService 空间要素服务
+     */
+    public GisEnterpriseServiceImpl(
+        GisEnterpriseMapper enterpriseMapper,
+        GisOutfallMapper outfallMapper,
+        GisEmergencyPoolMapper emergencyPoolMapper,
+        GisEnterpriseArchiveMapper archiveMapper,
+        IGisSpatialFeatureService spatialFeatureService
+    ) {
+        this.enterpriseMapper = enterpriseMapper;
+        this.outfallMapper = outfallMapper;
+        this.emergencyPoolMapper = emergencyPoolMapper;
+        this.archiveMapper = archiveMapper;
+        this.spatialFeatureService = spatialFeatureService;
+    }
 
     /**
      * 查询企业基础信息。

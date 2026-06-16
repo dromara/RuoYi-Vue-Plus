@@ -44,14 +44,26 @@ final class GisValidationSupport {
     }
 
     /**
-     * 校验数值不能小于0。
+     * 校验数值不能为负数。
      *
      * @param value     数值
      * @param fieldName 字段名称
      */
     static void validNonNegative(Double value, String fieldName) {
         if (value != null && value < 0D) {
-            throw new ServiceException(fieldName + "不能小于0");
+            throw new ServiceException(fieldName + "不能为负数");
+        }
+    }
+
+    /**
+     * 校验整数不能为负数。
+     *
+     * @param value     整数
+     * @param fieldName 字段名称
+     */
+    static void validNonNegative(Integer value, String fieldName) {
+        if (value != null && value < 0) {
+            throw new ServiceException(fieldName + "不能为负数");
         }
     }
 }
