@@ -1,9 +1,11 @@
 package org.dromara.gis.service;
 
 import cn.hutool.core.collection.CollUtil;
+import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.excel.core.ExcelResult;
+import org.dromara.gis.enums.GisImportResultStatusEnum;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,14 +17,19 @@ import java.util.function.Function;
  *
  * @author Liu Hao
  */
+@RequiredArgsConstructor
 @Service
 public class GisExcelImportService {
 
     private static final String NL = "\n";
 
+    private final GisAuditLogService auditLogService;
+
     /**
      * 导入Excel解析结果。
      *
+     * @param importType  导入类型
+     * @param fileName    文件名称
      * @param excelResult Excel解析结果
      * @param importer    单行导入函数
      * @param rowLabel    行标识函数
@@ -30,16 +37,27 @@ public class GisExcelImportService {
      * @return 导入回执
      */
     @Transactional(rollbackFor = Exception.class)
-    public <T> String importData(ExcelResult<T> excelResult, Function<T, Boolean> importer, Function<T, String> rowLabel) {
+    public <T> String importData(
+        String importType,
+        String fileName,
+        ExcelResult<T> excelResult,
+        Function<T, Boolean> importer,
+        Function<T, String> rowLabel
+    ) {
         if (excelResult == null) {
+            auditLogService.recordImport(importType, fileName, 0, 0, 0, GisImportResultStatusEnum.FAIL.getCode(), "导入数据不能为空");
             throw new ServiceException("导入数据不能为空");
         }
         List<String> readErrors = excelResult.getErrorList();
         if (CollUtil.isNotEmpty(readErrors)) {
-            throw new ServiceException("读取失败，错误如下：" + NL + StringUtils.join(readErrors, NL));
+            int totalCount = CollUtil.emptyIfNull(excelResult.getList()).size();
+            String message = "读取失败，错误如下：" + NL + StringUtils.join(readErrors, NL);
+            auditLogService.recordImport(importType, fileName, totalCount, 0, readErrors.size(), GisImportResultStatusEnum.FAIL.getCode(), message);
+            throw new ServiceException(message);
         }
         List<T> rows = excelResult.getList();
         if (CollUtil.isEmpty(rows)) {
+            auditLogService.recordImport(importType, fileName, 0, 0, 0, GisImportResultStatusEnum.FAIL.getCode(), "导入数据不能为空");
             throw new ServiceException("导入数据不能为空");
         }
 
@@ -60,9 +78,13 @@ public class GisExcelImportService {
         }
         if (failureNum > 0) {
             failureMsg.insert(0, "很抱歉，导入失败！共 " + failureNum + " 条数据未写入，错误如下：");
-            throw new ServiceException(failureMsg.toString());
+            String message = failureMsg.toString();
+            auditLogService.recordImport(importType, fileName, rows.size(), 0, failureNum, GisImportResultStatusEnum.FAIL.getCode(), message);
+            throw new ServiceException(message);
         }
-        return "恭喜您，数据已全部导入成功！共 " + rows.size() + " 条";
+        String message = "恭喜您，数据已全部导入成功！共 " + rows.size() + " 条";
+        auditLogService.recordImport(importType, fileName, rows.size(), rows.size(), 0, GisImportResultStatusEnum.SUCCESS.getCode(), message);
+        return message;
     }
 
     /**

@@ -17,6 +17,9 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisDeviceBindService;
 import org.springframework.http.MediaType;
@@ -40,6 +43,7 @@ public class GisDeviceBindController extends BaseController {
 
     private final IGisDeviceBindService deviceBindService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询设备点位绑定关系列表。
@@ -62,6 +66,7 @@ public class GisDeviceBindController extends BaseController {
     public void export(GisDeviceBindBo bo, HttpServletResponse response) {
         List<GisDeviceBindVo> list = deviceBindService.queryList(bo);
         ExcelBuilder.of(list, GisDeviceBindVo.class).sheetName("设备点位绑定关系").toResponse(response);
+        auditLogService.recordExport("device-bind", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出设备点位绑定关系");
     }
 
     /**
@@ -88,7 +93,7 @@ public class GisDeviceBindController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, deviceBindService::insertByBo, this::deviceBindLabel));
+        return R.ok(excelImportService.importData("device-bind", file.getOriginalFilename(), result, deviceBindService::insertByBo, this::deviceBindLabel));
     }
 
     /**
@@ -110,7 +115,12 @@ public class GisDeviceBindController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisDeviceBindBo bo) {
-        return toAjax(deviceBindService.insertByBo(bo));
+        Boolean result = deviceBindService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("device-bind", bo.getBindId(), GisChangeOperationTypeEnum.INSERT,
+                null, deviceBindService.queryById(bo.getBindId()), "新增设备点位绑定关系");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -122,7 +132,17 @@ public class GisDeviceBindController extends BaseController {
     @Log(title = "设备点位绑定关系", businessType = BusinessType.DELETE)
     @DeleteMapping("/{bindIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] bindIds) {
-        return toAjax(deviceBindService.unbindByIds(List.of(bindIds)));
+        List<GisDeviceBindVo> beforeList = List.of(bindIds).stream().map(deviceBindService::queryById).toList();
+        Boolean result = deviceBindService.unbindByIds(List.of(bindIds));
+        if (Boolean.TRUE.equals(result)) {
+            for (GisDeviceBindVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("device-bind", before.getBindId(), GisChangeOperationTypeEnum.DELETE,
+                        before, deviceBindService.queryById(before.getBindId()), "解除设备点位绑定关系");
+                }
+            }
+        }
+        return toAjax(result);
     }
 
     /**

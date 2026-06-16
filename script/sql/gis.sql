@@ -312,3 +312,84 @@ create table gis_device_bind
     key idx_gis_device_bind_target (target_type, target_id),
     key idx_gis_device_bind_status (bind_status)
 ) comment = 'GIS设备点位绑定关系表';
+
+-- ----------------------------
+-- GIS 导入日志表
+-- ----------------------------
+drop table if exists gis_import_log;
+create table gis_import_log
+(
+    import_log_id  bigint        not null comment '导入日志ID',
+    import_type    varchar(64)   not null comment '导入类型',
+    file_name      varchar(255)  null comment '文件名称',
+    total_count    int           not null default 0 comment '总条数',
+    success_count  int           not null default 0 comment '成功条数',
+    fail_count     int           not null default 0 comment '失败条数',
+    error_file_url varchar(500)  null comment '错误清单文件地址',
+    import_user_id bigint        null comment '导入人ID',
+    import_time    datetime      null comment '导入时间',
+    result_status  varchar(32)   not null comment '导入结果状态',
+    remark         varchar(2000) null comment '备注',
+    create_dept    bigint        null comment '创建部门',
+    create_by      bigint        null comment '创建者',
+    create_time    datetime      null comment '创建时间',
+    update_by      bigint        null comment '更新者',
+    update_time    datetime      null comment '更新时间',
+    primary key (import_log_id),
+    key idx_gis_import_log_type (import_type),
+    key idx_gis_import_log_user_time (import_user_id, import_time),
+    key idx_gis_import_log_status (result_status)
+) comment = 'GIS导入日志表';
+
+-- ----------------------------
+-- GIS 导出日志表
+-- ----------------------------
+drop table if exists gis_export_log;
+create table gis_export_log
+(
+    export_log_id   bigint        not null comment '导出日志ID',
+    export_type     varchar(64)   not null comment '导出类型',
+    export_condition text         null comment '导出条件',
+    export_count    int           not null default 0 comment '导出条数',
+    file_url        varchar(500)  null comment '文件地址',
+    export_user_id  bigint        null comment '导出人ID',
+    export_time     datetime      null comment '导出时间',
+    result_status   varchar(32)   not null comment '导出结果状态',
+    remark          varchar(2000) null comment '备注',
+    create_dept     bigint        null comment '创建部门',
+    create_by       bigint        null comment '创建者',
+    create_time     datetime      null comment '创建时间',
+    update_by       bigint        null comment '更新者',
+    update_time     datetime      null comment '更新时间',
+    primary key (export_log_id),
+    key idx_gis_export_log_type (export_type),
+    key idx_gis_export_log_user_time (export_user_id, export_time),
+    key idx_gis_export_log_status (result_status)
+) comment = 'GIS导出日志表';
+
+-- ----------------------------
+-- GIS 业务变更日志表
+-- ----------------------------
+drop table if exists gis_change_log;
+create table gis_change_log
+(
+    change_log_id    bigint        not null comment '变更日志ID',
+    biz_type         varchar(64)   not null comment '业务对象类型',
+    biz_id           bigint        null comment '业务对象ID',
+    operation_type   varchar(32)   not null comment '操作类型',
+    before_content   longtext      null comment '变更前内容',
+    after_content    longtext      null comment '变更后内容',
+    operation_user_id bigint       null comment '操作人ID',
+    operation_time   datetime      null comment '操作时间',
+    operation_ip     varchar(128)  null comment '操作IP',
+    remark           varchar(500)  null comment '备注',
+    create_dept      bigint        null comment '创建部门',
+    create_by        bigint        null comment '创建者',
+    create_time      datetime      null comment '创建时间',
+    update_by        bigint        null comment '更新者',
+    update_time      datetime      null comment '更新时间',
+    primary key (change_log_id),
+    key idx_gis_change_log_biz (biz_type, biz_id),
+    key idx_gis_change_log_operation (operation_type),
+    key idx_gis_change_log_user_time (operation_user_id, operation_time)
+) comment = 'GIS业务变更日志表';

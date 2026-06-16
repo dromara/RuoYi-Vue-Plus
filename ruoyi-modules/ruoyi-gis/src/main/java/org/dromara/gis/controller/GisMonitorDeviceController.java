@@ -19,6 +19,10 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisDeviceBindService;
 import org.dromara.gis.service.IGisMonitorDeviceService;
@@ -44,6 +48,7 @@ public class GisMonitorDeviceController extends BaseController {
     private final IGisMonitorDeviceService monitorDeviceService;
     private final IGisDeviceBindService deviceBindService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询监测设备列表。
@@ -66,6 +71,7 @@ public class GisMonitorDeviceController extends BaseController {
     public void export(GisMonitorDeviceBo bo, HttpServletResponse response) {
         List<GisMonitorDeviceVo> list = monitorDeviceService.queryList(bo);
         ExcelBuilder.of(list, GisMonitorDeviceVo.class).sheetName("监测设备").toResponse(response);
+        auditLogService.recordExport("monitor-device", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出监测设备");
     }
 
     /**
@@ -92,7 +98,7 @@ public class GisMonitorDeviceController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, monitorDeviceService::insertByBo, GisMonitorDeviceBo::getDeviceCode));
+        return R.ok(excelImportService.importData("monitor-device", file.getOriginalFilename(), result, monitorDeviceService::insertByBo, GisMonitorDeviceBo::getDeviceCode));
     }
 
     /**
@@ -114,7 +120,12 @@ public class GisMonitorDeviceController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisMonitorDeviceBo bo) {
-        return toAjax(monitorDeviceService.insertByBo(bo));
+        Boolean result = monitorDeviceService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("monitor-device", bo.getDeviceId(), GisChangeOperationTypeEnum.INSERT,
+                null, monitorDeviceService.queryById(bo.getDeviceId()), "新增监测设备");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -125,7 +136,13 @@ public class GisMonitorDeviceController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisMonitorDeviceBo bo) {
-        return toAjax(monitorDeviceService.updateByBo(bo));
+        GisMonitorDeviceVo before = monitorDeviceService.queryById(bo.getDeviceId());
+        Boolean result = monitorDeviceService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("monitor-device", bo.getDeviceId(), GisChangeOperationTypeEnum.UPDATE,
+                before, monitorDeviceService.queryById(bo.getDeviceId()), "修改监测设备");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -135,7 +152,15 @@ public class GisMonitorDeviceController extends BaseController {
     @Log(title = "监测设备", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisMonitorDeviceBo bo) {
-        return toAjax(monitorDeviceService.updateStatus(bo.getDeviceId(), bo.getStatus()));
+        GisMonitorDeviceVo before = monitorDeviceService.queryById(bo.getDeviceId());
+        Boolean result = monitorDeviceService.updateStatus(bo.getDeviceId(), bo.getStatus());
+        if (Boolean.TRUE.equals(result)) {
+            GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
+                ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
+            auditLogService.recordChange("monitor-device", bo.getDeviceId(), operationType,
+                before, monitorDeviceService.queryById(bo.getDeviceId()), "修改监测设备状态");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -147,7 +172,17 @@ public class GisMonitorDeviceController extends BaseController {
     @Log(title = "监测设备", businessType = BusinessType.DELETE)
     @DeleteMapping("/{deviceIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] deviceIds) {
-        return toAjax(monitorDeviceService.deleteWithValidByIds(List.of(deviceIds), true));
+        List<GisMonitorDeviceVo> beforeList = List.of(deviceIds).stream().map(monitorDeviceService::queryById).toList();
+        Boolean result = monitorDeviceService.deleteWithValidByIds(List.of(deviceIds), true);
+        if (Boolean.TRUE.equals(result)) {
+            for (GisMonitorDeviceVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("monitor-device", before.getDeviceId(), GisChangeOperationTypeEnum.DELETE,
+                        before, null, "删除监测设备");
+                }
+            }
+        }
+        return toAjax(result);
     }
 
     /**

@@ -18,6 +18,10 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisEnterpriseService;
 import org.springframework.http.MediaType;
@@ -49,6 +53,7 @@ public class GisEnterpriseController extends BaseController {
 
     private final IGisEnterpriseService enterpriseService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询企业基础信息列表。
@@ -71,6 +76,7 @@ public class GisEnterpriseController extends BaseController {
     public void export(GisEnterpriseBo bo, HttpServletResponse response) {
         List<GisEnterpriseVo> list = enterpriseService.queryList(bo);
         ExcelBuilder.of(list, GisEnterpriseVo.class).sheetName("企业基础信息").toResponse(response);
+        auditLogService.recordExport("enterprise", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出企业基础信息");
     }
 
     /**
@@ -97,7 +103,7 @@ public class GisEnterpriseController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, enterpriseService::insertByBo, GisEnterpriseBo::getEnterpriseCode));
+        return R.ok(excelImportService.importData("enterprise", file.getOriginalFilename(), result, enterpriseService::insertByBo, GisEnterpriseBo::getEnterpriseCode));
     }
 
     /**
@@ -119,7 +125,12 @@ public class GisEnterpriseController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisEnterpriseBo bo) {
-        return toAjax(enterpriseService.insertByBo(bo));
+        Boolean result = enterpriseService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("enterprise", bo.getEnterpriseId(), GisChangeOperationTypeEnum.INSERT,
+                null, enterpriseService.queryById(bo.getEnterpriseId()), "新增企业基础信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -130,7 +141,13 @@ public class GisEnterpriseController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisEnterpriseBo bo) {
-        return toAjax(enterpriseService.updateByBo(bo));
+        GisEnterpriseVo before = enterpriseService.queryById(bo.getEnterpriseId());
+        Boolean result = enterpriseService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("enterprise", bo.getEnterpriseId(), GisChangeOperationTypeEnum.UPDATE,
+                before, enterpriseService.queryById(bo.getEnterpriseId()), "修改企业基础信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -140,7 +157,15 @@ public class GisEnterpriseController extends BaseController {
     @Log(title = "企业基础信息", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisEnterpriseBo bo) {
-        return toAjax(enterpriseService.updateStatus(bo.getEnterpriseId(), bo.getStatus()));
+        GisEnterpriseVo before = enterpriseService.queryById(bo.getEnterpriseId());
+        Boolean result = enterpriseService.updateStatus(bo.getEnterpriseId(), bo.getStatus());
+        if (Boolean.TRUE.equals(result)) {
+            GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
+                ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
+            auditLogService.recordChange("enterprise", bo.getEnterpriseId(), operationType,
+                before, enterpriseService.queryById(bo.getEnterpriseId()), "修改企业状态");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -152,6 +177,16 @@ public class GisEnterpriseController extends BaseController {
     @Log(title = "企业基础信息", businessType = BusinessType.DELETE)
     @DeleteMapping("/{enterpriseIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] enterpriseIds) {
-        return toAjax(enterpriseService.deleteWithValidByIds(List.of(enterpriseIds), true));
+        List<GisEnterpriseVo> beforeList = List.of(enterpriseIds).stream().map(enterpriseService::queryById).toList();
+        Boolean result = enterpriseService.deleteWithValidByIds(List.of(enterpriseIds), true);
+        if (Boolean.TRUE.equals(result)) {
+            for (GisEnterpriseVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("enterprise", before.getEnterpriseId(), GisChangeOperationTypeEnum.DELETE,
+                        before, null, "删除企业基础信息");
+                }
+            }
+        }
+        return toAjax(result);
     }
 }

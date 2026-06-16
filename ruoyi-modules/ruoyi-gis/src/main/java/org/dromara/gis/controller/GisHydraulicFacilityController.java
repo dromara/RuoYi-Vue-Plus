@@ -18,6 +18,10 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisHydraulicFacilityService;
 import org.springframework.http.MediaType;
@@ -41,6 +45,7 @@ public class GisHydraulicFacilityController extends BaseController {
 
     private final IGisHydraulicFacilityService hydraulicFacilityService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询河道水利设施列表。
@@ -63,6 +68,7 @@ public class GisHydraulicFacilityController extends BaseController {
     public void export(GisHydraulicFacilityBo bo, HttpServletResponse response) {
         List<GisHydraulicFacilityVo> list = hydraulicFacilityService.queryList(bo);
         ExcelBuilder.of(list, GisHydraulicFacilityVo.class).sheetName("河道水利设施").toResponse(response);
+        auditLogService.recordExport("hydraulicFacility", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出河道水利设施");
     }
 
     /**
@@ -89,7 +95,7 @@ public class GisHydraulicFacilityController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, hydraulicFacilityService::insertByBo, GisHydraulicFacilityBo::getFacilityCode));
+        return R.ok(excelImportService.importData("hydraulicFacility", file.getOriginalFilename(), result, hydraulicFacilityService::insertByBo, GisHydraulicFacilityBo::getFacilityCode));
     }
 
     /**
@@ -111,7 +117,12 @@ public class GisHydraulicFacilityController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisHydraulicFacilityBo bo) {
-        return toAjax(hydraulicFacilityService.insertByBo(bo));
+        Boolean result = hydraulicFacilityService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("hydraulicFacility", bo.getFacilityId(), GisChangeOperationTypeEnum.INSERT,
+                null, hydraulicFacilityService.queryById(bo.getFacilityId()), "新增河道水利设施");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -122,7 +133,13 @@ public class GisHydraulicFacilityController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisHydraulicFacilityBo bo) {
-        return toAjax(hydraulicFacilityService.updateByBo(bo));
+        GisHydraulicFacilityVo before = hydraulicFacilityService.queryById(bo.getFacilityId());
+        Boolean result = hydraulicFacilityService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("hydraulicFacility", bo.getFacilityId(), GisChangeOperationTypeEnum.UPDATE,
+                before, hydraulicFacilityService.queryById(bo.getFacilityId()), "修改河道水利设施");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -132,7 +149,15 @@ public class GisHydraulicFacilityController extends BaseController {
     @Log(title = "河道水利设施", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisHydraulicFacilityBo bo) {
-        return toAjax(hydraulicFacilityService.updateStatus(bo.getFacilityId(), bo.getStatus()));
+        GisHydraulicFacilityVo before = hydraulicFacilityService.queryById(bo.getFacilityId());
+        Boolean result = hydraulicFacilityService.updateStatus(bo.getFacilityId(), bo.getStatus());
+        if (Boolean.TRUE.equals(result)) {
+            GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
+                ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
+            auditLogService.recordChange("hydraulicFacility", bo.getFacilityId(), operationType,
+                before, hydraulicFacilityService.queryById(bo.getFacilityId()), "修改河道水利设施状态");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -144,6 +169,16 @@ public class GisHydraulicFacilityController extends BaseController {
     @Log(title = "河道水利设施", businessType = BusinessType.DELETE)
     @DeleteMapping("/{facilityIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] facilityIds) {
-        return toAjax(hydraulicFacilityService.deleteWithValidByIds(List.of(facilityIds), true));
+        List<GisHydraulicFacilityVo> beforeList = List.of(facilityIds).stream().map(hydraulicFacilityService::queryById).toList();
+        Boolean result = hydraulicFacilityService.deleteWithValidByIds(List.of(facilityIds), true);
+        if (Boolean.TRUE.equals(result)) {
+            for (GisHydraulicFacilityVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("hydraulicFacility", before.getFacilityId(), GisChangeOperationTypeEnum.DELETE,
+                        before, null, "删除河道水利设施");
+                }
+            }
+        }
+        return toAjax(result);
     }
 }

@@ -18,6 +18,10 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisEmergencyPoolService;
 import org.springframework.http.MediaType;
@@ -41,6 +45,7 @@ public class GisEmergencyPoolController extends BaseController {
 
     private final IGisEmergencyPoolService emergencyPoolService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询应急池信息列表。
@@ -63,6 +68,7 @@ public class GisEmergencyPoolController extends BaseController {
     public void export(GisEmergencyPoolBo bo, HttpServletResponse response) {
         List<GisEmergencyPoolVo> list = emergencyPoolService.queryList(bo);
         ExcelBuilder.of(list, GisEmergencyPoolVo.class).sheetName("应急池信息").toResponse(response);
+        auditLogService.recordExport("emergencyPool", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出应急池信息");
     }
 
     /**
@@ -89,7 +95,7 @@ public class GisEmergencyPoolController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, emergencyPoolService::insertByBo, GisEmergencyPoolBo::getPoolCode));
+        return R.ok(excelImportService.importData("emergencyPool", file.getOriginalFilename(), result, emergencyPoolService::insertByBo, GisEmergencyPoolBo::getPoolCode));
     }
 
     /**
@@ -111,7 +117,12 @@ public class GisEmergencyPoolController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisEmergencyPoolBo bo) {
-        return toAjax(emergencyPoolService.insertByBo(bo));
+        Boolean result = emergencyPoolService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("emergencyPool", bo.getPoolId(), GisChangeOperationTypeEnum.INSERT,
+                null, emergencyPoolService.queryById(bo.getPoolId()), "新增应急池信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -122,7 +133,13 @@ public class GisEmergencyPoolController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisEmergencyPoolBo bo) {
-        return toAjax(emergencyPoolService.updateByBo(bo));
+        GisEmergencyPoolVo before = emergencyPoolService.queryById(bo.getPoolId());
+        Boolean result = emergencyPoolService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("emergencyPool", bo.getPoolId(), GisChangeOperationTypeEnum.UPDATE,
+                before, emergencyPoolService.queryById(bo.getPoolId()), "修改应急池信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -132,7 +149,15 @@ public class GisEmergencyPoolController extends BaseController {
     @Log(title = "应急池信息", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisEmergencyPoolBo bo) {
-        return toAjax(emergencyPoolService.updateStatus(bo.getPoolId(), bo.getStatus()));
+        GisEmergencyPoolVo before = emergencyPoolService.queryById(bo.getPoolId());
+        Boolean result = emergencyPoolService.updateStatus(bo.getPoolId(), bo.getStatus());
+        if (Boolean.TRUE.equals(result)) {
+            GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
+                ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
+            auditLogService.recordChange("emergencyPool", bo.getPoolId(), operationType,
+                before, emergencyPoolService.queryById(bo.getPoolId()), "修改应急池状态");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -144,6 +169,16 @@ public class GisEmergencyPoolController extends BaseController {
     @Log(title = "应急池信息", businessType = BusinessType.DELETE)
     @DeleteMapping("/{poolIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] poolIds) {
-        return toAjax(emergencyPoolService.deleteWithValidByIds(List.of(poolIds), true));
+        List<GisEmergencyPoolVo> beforeList = List.of(poolIds).stream().map(emergencyPoolService::queryById).toList();
+        Boolean result = emergencyPoolService.deleteWithValidByIds(List.of(poolIds), true);
+        if (Boolean.TRUE.equals(result)) {
+            for (GisEmergencyPoolVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("emergencyPool", before.getPoolId(), GisChangeOperationTypeEnum.DELETE,
+                        before, null, "删除应急池信息");
+                }
+            }
+        }
+        return toAjax(result);
     }
 }

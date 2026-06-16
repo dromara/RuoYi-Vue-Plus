@@ -34,6 +34,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-16：GIS 一期第 3 步完成监测设备与设备绑定后端闭环，包含 `gis_monitor_device`、`gis_device_bind` 两张表 SQL、5 个设备相关枚举、Entity/BO/VO/Mapper/Service/Controller、设备分页/列表/详情/新增/修改/状态修改/逻辑删除、绑定分页/列表/详情/新增/解除、按设备和按业务点位查询。
 - 2026-06-16：设备删除前校验启用绑定，企业删除前追加企业目标启用设备绑定校验；设备绑定解除保留历史记录并更新 `bind_status` 与 `unbind_time`。
 - 2026-06-16：GIS 一期第 4 步完成 9 类已落地核心要素的 Excel 模板、导入和导出后端入口，统一路径为 `GET /template`、`POST /import`、`POST /export`，新增 `GisExcelImportService` 聚合解析错误和业务写入错误，导入写入复用各业务服务 `insertByBo` 校验链路。
+- 2026-06-16：GIS 一期第 5 步完成业务变更日志、导入日志和导出日志后端闭环，包含 `gis_import_log`、`gis_export_log`、`gis_change_log` 三张表 SQL、3 个日志枚举、Entity/BO/VO/Mapper/Service/Controller、日志分页/详情接口、`GisAuditLogService` 统一写入，以及 9 类核心要素新增/修改/状态/删除、导入和导出日志接入。
 
 ## 已知问题
 
@@ -41,4 +42,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
 - 最小化 Spring 单元测试上下文中，`MapstructUtils` 静态持有的 `Converter` 可能无法通过 `SpringConverterFactory` 泛型查找到生成 Mapper；GIS 服务单测已新增 `GisTestConverterFactory` 显式注册 BO 到 Entity 转换器。
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。
-- GIS 一期第 4 步暂不实现 `gis_import_log`、`gis_export_log`、导入错误清单下载和确认导入流程；这些属于第 5 步导入导出日志与审计闭环，当前同步导入失败会直接抛出聚合错误并回滚事务。
+- GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。

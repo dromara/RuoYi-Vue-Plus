@@ -18,6 +18,10 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisRiverBo;
 import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisRiverService;
 import org.springframework.http.MediaType;
@@ -41,6 +45,7 @@ public class GisRiverController extends BaseController {
 
     private final IGisRiverService riverService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询河道基础信息列表。
@@ -63,6 +68,7 @@ public class GisRiverController extends BaseController {
     public void export(GisRiverBo bo, HttpServletResponse response) {
         List<GisRiverVo> list = riverService.queryList(bo);
         ExcelBuilder.of(list, GisRiverVo.class).sheetName("河道基础信息").toResponse(response);
+        auditLogService.recordExport("river", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出河道基础信息");
     }
 
     /**
@@ -89,7 +95,7 @@ public class GisRiverController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, riverService::insertByBo, GisRiverBo::getRiverCode));
+        return R.ok(excelImportService.importData("river", file.getOriginalFilename(), result, riverService::insertByBo, GisRiverBo::getRiverCode));
     }
 
     /**
@@ -111,7 +117,12 @@ public class GisRiverController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisRiverBo bo) {
-        return toAjax(riverService.insertByBo(bo));
+        Boolean result = riverService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("river", bo.getRiverId(), GisChangeOperationTypeEnum.INSERT,
+                null, riverService.queryById(bo.getRiverId()), "新增河道基础信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -122,7 +133,13 @@ public class GisRiverController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisRiverBo bo) {
-        return toAjax(riverService.updateByBo(bo));
+        GisRiverVo before = riverService.queryById(bo.getRiverId());
+        Boolean result = riverService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("river", bo.getRiverId(), GisChangeOperationTypeEnum.UPDATE,
+                before, riverService.queryById(bo.getRiverId()), "修改河道基础信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -132,7 +149,15 @@ public class GisRiverController extends BaseController {
     @Log(title = "河道基础信息", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisRiverBo bo) {
-        return toAjax(riverService.updateStatus(bo.getRiverId(), bo.getStatus()));
+        GisRiverVo before = riverService.queryById(bo.getRiverId());
+        Boolean result = riverService.updateStatus(bo.getRiverId(), bo.getStatus());
+        if (Boolean.TRUE.equals(result)) {
+            GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
+                ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
+            auditLogService.recordChange("river", bo.getRiverId(), operationType,
+                before, riverService.queryById(bo.getRiverId()), "修改河道状态");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -144,6 +169,16 @@ public class GisRiverController extends BaseController {
     @Log(title = "河道基础信息", businessType = BusinessType.DELETE)
     @DeleteMapping("/{riverIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] riverIds) {
-        return toAjax(riverService.deleteWithValidByIds(List.of(riverIds), true));
+        List<GisRiverVo> beforeList = List.of(riverIds).stream().map(riverService::queryById).toList();
+        Boolean result = riverService.deleteWithValidByIds(List.of(riverIds), true);
+        if (Boolean.TRUE.equals(result)) {
+            for (GisRiverVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("river", before.getRiverId(), GisChangeOperationTypeEnum.DELETE,
+                        before, null, "删除河道基础信息");
+                }
+            }
+        }
+        return toAjax(result);
     }
 }

@@ -18,6 +18,10 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisOutfallService;
 import org.springframework.http.MediaType;
@@ -41,6 +45,7 @@ public class GisOutfallController extends BaseController {
 
     private final IGisOutfallService outfallService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询排口信息列表。
@@ -63,6 +68,7 @@ public class GisOutfallController extends BaseController {
     public void export(GisOutfallBo bo, HttpServletResponse response) {
         List<GisOutfallVo> list = outfallService.queryList(bo);
         ExcelBuilder.of(list, GisOutfallVo.class).sheetName("排口信息").toResponse(response);
+        auditLogService.recordExport("outfall", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出排口信息");
     }
 
     /**
@@ -89,7 +95,7 @@ public class GisOutfallController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, outfallService::insertByBo, GisOutfallBo::getOutfallCode));
+        return R.ok(excelImportService.importData("outfall", file.getOriginalFilename(), result, outfallService::insertByBo, GisOutfallBo::getOutfallCode));
     }
 
     /**
@@ -111,7 +117,12 @@ public class GisOutfallController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisOutfallBo bo) {
-        return toAjax(outfallService.insertByBo(bo));
+        Boolean result = outfallService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("outfall", bo.getOutfallId(), GisChangeOperationTypeEnum.INSERT,
+                null, outfallService.queryById(bo.getOutfallId()), "新增排口信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -122,7 +133,13 @@ public class GisOutfallController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisOutfallBo bo) {
-        return toAjax(outfallService.updateByBo(bo));
+        GisOutfallVo before = outfallService.queryById(bo.getOutfallId());
+        Boolean result = outfallService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("outfall", bo.getOutfallId(), GisChangeOperationTypeEnum.UPDATE,
+                before, outfallService.queryById(bo.getOutfallId()), "修改排口信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -132,7 +149,15 @@ public class GisOutfallController extends BaseController {
     @Log(title = "排口信息", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisOutfallBo bo) {
-        return toAjax(outfallService.updateStatus(bo.getOutfallId(), bo.getStatus()));
+        GisOutfallVo before = outfallService.queryById(bo.getOutfallId());
+        Boolean result = outfallService.updateStatus(bo.getOutfallId(), bo.getStatus());
+        if (Boolean.TRUE.equals(result)) {
+            GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
+                ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
+            auditLogService.recordChange("outfall", bo.getOutfallId(), operationType,
+                before, outfallService.queryById(bo.getOutfallId()), "修改排口状态");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -144,6 +169,16 @@ public class GisOutfallController extends BaseController {
     @Log(title = "排口信息", businessType = BusinessType.DELETE)
     @DeleteMapping("/{outfallIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] outfallIds) {
-        return toAjax(outfallService.deleteWithValidByIds(List.of(outfallIds), true));
+        List<GisOutfallVo> beforeList = List.of(outfallIds).stream().map(outfallService::queryById).toList();
+        Boolean result = outfallService.deleteWithValidByIds(List.of(outfallIds), true);
+        if (Boolean.TRUE.equals(result)) {
+            for (GisOutfallVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("outfall", before.getOutfallId(), GisChangeOperationTypeEnum.DELETE,
+                        before, null, "删除排口信息");
+                }
+            }
+        }
+        return toAjax(result);
     }
 }

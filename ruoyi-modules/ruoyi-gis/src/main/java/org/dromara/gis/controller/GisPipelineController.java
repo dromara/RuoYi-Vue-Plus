@@ -18,6 +18,10 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisPipelineService;
 import org.springframework.http.MediaType;
@@ -41,6 +45,7 @@ public class GisPipelineController extends BaseController {
 
     private final IGisPipelineService pipelineService;
     private final GisExcelImportService excelImportService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询管网基础信息列表。
@@ -63,6 +68,7 @@ public class GisPipelineController extends BaseController {
     public void export(GisPipelineBo bo, HttpServletResponse response) {
         List<GisPipelineVo> list = pipelineService.queryList(bo);
         ExcelBuilder.of(list, GisPipelineVo.class).sheetName("管网基础信息").toResponse(response);
+        auditLogService.recordExport("pipeline", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出管网基础信息");
     }
 
     /**
@@ -89,7 +95,7 @@ public class GisPipelineController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData(result, pipelineService::insertByBo, GisPipelineBo::getPipelineCode));
+        return R.ok(excelImportService.importData("pipeline", file.getOriginalFilename(), result, pipelineService::insertByBo, GisPipelineBo::getPipelineCode));
     }
 
     /**
@@ -111,7 +117,12 @@ public class GisPipelineController extends BaseController {
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisPipelineBo bo) {
-        return toAjax(pipelineService.insertByBo(bo));
+        Boolean result = pipelineService.insertByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("pipeline", bo.getPipelineId(), GisChangeOperationTypeEnum.INSERT,
+                null, pipelineService.queryById(bo.getPipelineId()), "新增管网基础信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -122,7 +133,13 @@ public class GisPipelineController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisPipelineBo bo) {
-        return toAjax(pipelineService.updateByBo(bo));
+        GisPipelineVo before = pipelineService.queryById(bo.getPipelineId());
+        Boolean result = pipelineService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange("pipeline", bo.getPipelineId(), GisChangeOperationTypeEnum.UPDATE,
+                before, pipelineService.queryById(bo.getPipelineId()), "修改管网基础信息");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -132,7 +149,15 @@ public class GisPipelineController extends BaseController {
     @Log(title = "管网基础信息", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisPipelineBo bo) {
-        return toAjax(pipelineService.updateStatus(bo.getPipelineId(), bo.getStatus()));
+        GisPipelineVo before = pipelineService.queryById(bo.getPipelineId());
+        Boolean result = pipelineService.updateStatus(bo.getPipelineId(), bo.getStatus());
+        if (Boolean.TRUE.equals(result)) {
+            GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
+                ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
+            auditLogService.recordChange("pipeline", bo.getPipelineId(), operationType,
+                before, pipelineService.queryById(bo.getPipelineId()), "修改管网状态");
+        }
+        return toAjax(result);
     }
 
     /**
@@ -144,6 +169,16 @@ public class GisPipelineController extends BaseController {
     @Log(title = "管网基础信息", businessType = BusinessType.DELETE)
     @DeleteMapping("/{pipelineIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] pipelineIds) {
-        return toAjax(pipelineService.deleteWithValidByIds(List.of(pipelineIds), true));
+        List<GisPipelineVo> beforeList = List.of(pipelineIds).stream().map(pipelineService::queryById).toList();
+        Boolean result = pipelineService.deleteWithValidByIds(List.of(pipelineIds), true);
+        if (Boolean.TRUE.equals(result)) {
+            for (GisPipelineVo before : beforeList) {
+                if (before != null) {
+                    auditLogService.recordChange("pipeline", before.getPipelineId(), GisChangeOperationTypeEnum.DELETE,
+                        before, null, "删除管网基础信息");
+                }
+            }
+        }
+        return toAjax(result);
     }
 }

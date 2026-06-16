@@ -71,3 +71,21 @@
 **解决方案**：立即用 `rg` 和 `git diff` 抽查发现异常，再用定向替换恢复为 `@ExcelProperty(...)`；后续批量替换注解时应使用 `\@` 或单引号/脚本变量安全构造，并在编译前用 `rg -n "^\s*\(value ="` 扫描残留。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisEnterpriseBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseVo.java`
+
+## 2026-06-16 GIS 一期第 5 步日志审计
+
+**现象**：第 5 步需要导入失败也记录 `gis_import_log`，但导入服务本身使用事务回滚业务写入；如果日志写入与导入业务处于同一个事务，失败日志会随导入异常一起回滚。
+
+**根因**：第 4 步 `GisExcelImportService#importData` 通过抛出 `ServiceException` 聚合失败并触发事务回滚，适合保证业务数据一致性，但不适合直接在同一事务内保存失败审计记录。
+
+**解决方案**：新增 `GisAuditLogService`，导入、导出、业务变更日志写入统一使用 `Propagation.REQUIRES_NEW` 独立事务；`GisExcelImportService` 在解析失败、空数据、业务失败和全部成功四类路径中都调用审计服务记录导入结果。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/GisAuditLogService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/GisExcelImportService.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/GisExcelImportServiceTest.java`
+
+**现象**：业务变更日志要求记录新增、编辑、删除、启用、禁用的 before/after 内容；如果直接把日志逻辑塞进 9 个业务 Service，会导致大量已有服务单测构造器和依赖配置一起扩散修改。
+
+**根因**：当前 GIS 业务 Service 大多保持单表 CRUD 与校验职责，测试里直接构造 Service 并 mock Mapper；给每个 Service 注入审计依赖会扩大变更面，且部分 Service 已因 Lombok 构造器问题存在显式构造器维护成本。
+
+**解决方案**：第 5 步将业务变更日志编排放在 Controller 层：写操作前后调用既有 `queryById` 获取快照，成功后通过 `GisAuditLogService` 写日志；这样复用已有读写接口，不改业务 Service 构造器和单测上下文。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisEnterpriseController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisOutfallController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisDeviceBindController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/GisAuditLogService.java`
