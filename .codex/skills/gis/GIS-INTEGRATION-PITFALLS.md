@@ -53,3 +53,21 @@
 **解决方案**：在企业服务中显式注入 `GisDeviceBindMapper`，`hasAssociatedData` 追加 `ENTERPRISE` 目标类型的有效绑定计数；`GisEnterpriseServiceImplTest` 同步新增 mock Bean 和删除保护用例。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisDeviceBindMapper.java`
+
+## 2026-06-16 GIS 一期第 4 步 Excel 导入导出
+
+**现象**：第 4 步需要给 9 类已落地要素补 Excel 模板、导入和导出入口，但导入导出日志、错误清单下载和确认导入流程属于后续第 5 步及增强范围；如果一次性混做，会把批量维护能力和审计闭环耦合在一起。
+
+**根因**：一期需求把“Excel 导入导出”和“导入导出日志”拆成连续两个交付步骤；当前 `ruoyi-gis` 已具备单行 `insertByBo` 校验链路，但尚未落 `gis_import_log`、`gis_export_log` 等审计表，不能在第四步伪造半成品日志。
+
+**解决方案**：本步先补 `GET /template`、`POST /import`、`POST /export` 同步接口，导入解析后统一进入 `GisExcelImportService`，逐行复用业务服务 `insertByBo` 并聚合错误；导出继续复用 `queryList` 和 `ExcelBuilder`。日志与错误清单下载保留到第 5 步。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/GisExcelImportService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisEnterpriseController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisOutfallController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisEmergencyPoolController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisRiverController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisHydraulicFacilityController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPipelineController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPipelineNodeController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMonitorDeviceController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisDeviceBindController.java`
+
+**现象**：批量为 BO/VO 补 `@ExcelProperty` 时，第一次 Perl 机械替换把 `@ExcelProperty` 中的 `@ExcelProperty` 误当成 Perl 数组变量，导致字段上出现非法的 `(value = "...")` 片段。
+
+**根因**：Perl 双引号替换串会解释 `@name` 数组变量；机械化批量改写 Java 注解时如果没有转义 `@`，会生成不可编译代码。
+
+**解决方案**：立即用 `rg` 和 `git diff` 抽查发现异常，再用定向替换恢复为 `@ExcelProperty(...)`；后续批量替换注解时应使用 `\@` 或单引号/脚本变量安全构造，并在编译前用 `rg -n "^\s*\(value ="` 扫描残留。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisEnterpriseBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseVo.java`

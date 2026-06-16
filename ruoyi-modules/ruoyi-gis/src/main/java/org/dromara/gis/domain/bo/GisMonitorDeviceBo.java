@@ -4,6 +4,7 @@ import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.gis.domain.GisMonitorDevice;
@@ -28,93 +29,111 @@ public class GisMonitorDeviceBo implements Serializable {
     /**
      * 设备ID。
      */
+    @ExcelProperty(value = "设备ID")
     @NotNull(message = "设备ID不能为空", groups = {EditGroup.class})
     private Long deviceId;
 
     /**
      * 部门ID。
      */
+    @ExcelProperty(value = "部门ID")
     private Long deptId;
 
     /**
      * 设备编号。
      */
+    @ExcelProperty(value = "设备编号")
     @NotBlank(message = "设备编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceCode;
 
     /**
      * 设备名称。
      */
+    @ExcelProperty(value = "设备名称")
     @NotBlank(message = "设备名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceName;
 
     /**
      * 设备类型。
      */
+    @ExcelProperty(value = "设备类型")
     private String deviceType;
 
     /**
      * 设备品牌。
      */
+    @ExcelProperty(value = "设备品牌")
     private String deviceBrand;
 
     /**
      * 设备型号。
      */
+    @ExcelProperty(value = "设备型号")
     private String deviceModel;
 
     /**
      * 协议类型。
      */
+    @ExcelProperty(value = "协议类型")
     private String protocolType;
 
     /**
      * 所属区域或园区ID。
      */
+    @ExcelProperty(value = "所属区域或园区ID")
     private Long regionId;
 
     /**
      * 安装位置。
      */
+    @ExcelProperty(value = "安装位置")
     private String installLocation;
 
     /**
      * 经度。
      */
+    @ExcelProperty(value = "经度")
     private Double longitude;
 
     /**
      * 纬度。
      */
+    @ExcelProperty(value = "纬度")
     private Double latitude;
 
     /**
      * 安装日期。
      */
+    @ExcelProperty(value = "安装日期")
     private LocalDate installDate;
 
     /**
      * 运维单位。
      */
+    @ExcelProperty(value = "运维单位")
     private String operationUnit;
 
     /**
      * 健康状态。
      */
+    @ExcelProperty(value = "健康状态")
     private String healthStatus;
 
     /**
      * 最新采集时间。
      */
+    @ExcelProperty(value = "最新采集时间")
     private LocalDateTime lastCollectTime;
 
     /**
      * 状态。
      */
+    @ExcelProperty(value = "状态")
     private String status;
 
     /**
      * 备注。
      */
+    @ExcelProperty(value = "备注")
     private String remark;
 }

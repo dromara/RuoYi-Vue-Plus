@@ -1,6 +1,7 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,8 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.core.ExcelResult;
+import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -15,10 +18,14 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisEmergencyPoolService;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -33,6 +40,7 @@ import java.util.List;
 public class GisEmergencyPoolController extends BaseController {
 
     private final IGisEmergencyPoolService emergencyPoolService;
+    private final GisExcelImportService excelImportService;
 
     /**
      * 查询应急池信息列表。
@@ -41,6 +49,47 @@ public class GisEmergencyPoolController extends BaseController {
     @GetMapping("/list")
     public R<PageResult<GisEmergencyPoolVo>> list(GisEmergencyPoolBo bo, PageQuery pageQuery) {
         return R.ok(emergencyPoolService.queryPageList(bo, pageQuery));
+    }
+
+    /**
+     * 导出应急池信息列表。
+     *
+     * @param bo       查询条件
+     * @param response HTTP响应
+     */
+    @SaCheckPermission("gis:emergencyPool:export")
+    @Log(title = "应急池信息", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(GisEmergencyPoolBo bo, HttpServletResponse response) {
+        List<GisEmergencyPoolVo> list = emergencyPoolService.queryList(bo);
+        ExcelBuilder.of(list, GisEmergencyPoolVo.class).sheetName("应急池信息").toResponse(response);
+    }
+
+    /**
+     * 下载应急池信息导入模板。
+     *
+     * @param response HTTP响应
+     */
+    @SaCheckPermission("gis:emergencyPool:import")
+    @GetMapping("/template")
+    public void template(HttpServletResponse response) {
+        ExcelBuilder.of(new ArrayList<>(), GisEmergencyPoolBo.class).sheetName("应急池信息").toResponse(response);
+    }
+
+    /**
+     * 导入应急池信息。
+     *
+     * @param file 导入文件
+     */
+    @SaCheckPermission("gis:emergencyPool:import")
+    @Log(title = "应急池信息", businessType = BusinessType.IMPORT)
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
+        ExcelResult<GisEmergencyPoolBo> result = ExcelBuilder.read(file.getInputStream(), GisEmergencyPoolBo.class)
+            .validate(false)
+            .failFast(false)
+            .doRead();
+        return R.ok(excelImportService.importData(result, emergencyPoolService::insertByBo, GisEmergencyPoolBo::getPoolCode));
     }
 
     /**

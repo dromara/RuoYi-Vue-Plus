@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.gis.domain.GisDeviceBind;
 
 import java.io.Serial;
@@ -23,40 +24,48 @@ public class GisDeviceBindVo implements Serializable {
     /**
      * 绑定ID。
      */
+    @ExcelProperty(value = "绑定ID")
     private Long bindId;
 
     /**
      * 设备ID。
      */
+    @ExcelProperty(value = "设备ID")
     private Long deviceId;
 
     /**
      * 绑定对象类型。
      */
+    @ExcelProperty(value = "绑定对象类型")
     private String targetType;
 
     /**
      * 绑定对象ID。
      */
+    @ExcelProperty(value = "绑定对象ID")
     private Long targetId;
 
     /**
      * 绑定状态。
      */
+    @ExcelProperty(value = "绑定状态")
     private String bindStatus;
 
     /**
      * 绑定时间。
      */
+    @ExcelProperty(value = "绑定时间")
     private LocalDateTime bindTime;
 
     /**
      * 解绑时间。
      */
+    @ExcelProperty(value = "解绑时间")
     private LocalDateTime unbindTime;
 
     /**
      * 备注。
      */
+    @ExcelProperty(value = "备注")
     private String remark;
 }

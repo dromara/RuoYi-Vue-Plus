@@ -3,6 +3,7 @@ package org.dromara.gis.domain.bo;
 import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.gis.domain.GisDeviceBind;
 
@@ -25,43 +26,51 @@ public class GisDeviceBindBo implements Serializable {
     /**
      * 绑定ID。
      */
+    @ExcelProperty(value = "绑定ID")
     private Long bindId;
 
     /**
      * 设备ID。
      */
+    @ExcelProperty(value = "设备ID")
     @NotNull(message = "设备ID不能为空", groups = {AddGroup.class})
     private Long deviceId;
 
     /**
      * 绑定对象类型。
      */
+    @ExcelProperty(value = "绑定对象类型")
     @NotNull(message = "绑定对象类型不能为空", groups = {AddGroup.class})
     private String targetType;
 
     /**
      * 绑定对象ID。
      */
+    @ExcelProperty(value = "绑定对象ID")
     @NotNull(message = "绑定对象ID不能为空", groups = {AddGroup.class})
     private Long targetId;
 
     /**
      * 绑定状态。
      */
+    @ExcelProperty(value = "绑定状态")
     private String bindStatus;
 
     /**
      * 绑定时间。
      */
+    @ExcelProperty(value = "绑定时间")
     private LocalDateTime bindTime;
 
     /**
      * 解绑时间。
      */
+    @ExcelProperty(value = "解绑时间")
     private LocalDateTime unbindTime;
 
     /**
      * 备注。
      */
+    @ExcelProperty(value = "备注")
     private String remark;
 }

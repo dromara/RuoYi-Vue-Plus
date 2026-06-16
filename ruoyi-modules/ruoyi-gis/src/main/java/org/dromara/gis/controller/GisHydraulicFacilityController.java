@@ -1,6 +1,7 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,8 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.core.ExcelResult;
+import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -15,10 +18,14 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
+import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisHydraulicFacilityService;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -33,6 +40,7 @@ import java.util.List;
 public class GisHydraulicFacilityController extends BaseController {
 
     private final IGisHydraulicFacilityService hydraulicFacilityService;
+    private final GisExcelImportService excelImportService;
 
     /**
      * 查询河道水利设施列表。
@@ -41,6 +49,47 @@ public class GisHydraulicFacilityController extends BaseController {
     @GetMapping("/list")
     public R<PageResult<GisHydraulicFacilityVo>> list(GisHydraulicFacilityBo bo, PageQuery pageQuery) {
         return R.ok(hydraulicFacilityService.queryPageList(bo, pageQuery));
+    }
+
+    /**
+     * 导出河道水利设施列表。
+     *
+     * @param bo       查询条件
+     * @param response HTTP响应
+     */
+    @SaCheckPermission("gis:hydraulicFacility:export")
+    @Log(title = "河道水利设施", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(GisHydraulicFacilityBo bo, HttpServletResponse response) {
+        List<GisHydraulicFacilityVo> list = hydraulicFacilityService.queryList(bo);
+        ExcelBuilder.of(list, GisHydraulicFacilityVo.class).sheetName("河道水利设施").toResponse(response);
+    }
+
+    /**
+     * 下载河道水利设施导入模板。
+     *
+     * @param response HTTP响应
+     */
+    @SaCheckPermission("gis:hydraulicFacility:import")
+    @GetMapping("/template")
+    public void template(HttpServletResponse response) {
+        ExcelBuilder.of(new ArrayList<>(), GisHydraulicFacilityBo.class).sheetName("河道水利设施").toResponse(response);
+    }
+
+    /**
+     * 导入河道水利设施。
+     *
+     * @param file 导入文件
+     */
+    @SaCheckPermission("gis:hydraulicFacility:import")
+    @Log(title = "河道水利设施", businessType = BusinessType.IMPORT)
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
+        ExcelResult<GisHydraulicFacilityBo> result = ExcelBuilder.read(file.getInputStream(), GisHydraulicFacilityBo.class)
+            .validate(false)
+            .failFast(false)
+            .doRead();
+        return R.ok(excelImportService.importData(result, hydraulicFacilityService::insertByBo, GisHydraulicFacilityBo::getFacilityCode));
     }
 
     /**

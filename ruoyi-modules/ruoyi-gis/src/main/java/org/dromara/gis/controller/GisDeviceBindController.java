@@ -1,12 +1,15 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.AddGroup;
+import org.dromara.common.excel.core.ExcelResult;
+import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -14,10 +17,14 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
+import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisDeviceBindService;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -32,6 +39,7 @@ import java.util.List;
 public class GisDeviceBindController extends BaseController {
 
     private final IGisDeviceBindService deviceBindService;
+    private final GisExcelImportService excelImportService;
 
     /**
      * 查询设备点位绑定关系列表。
@@ -40,6 +48,47 @@ public class GisDeviceBindController extends BaseController {
     @GetMapping("/list")
     public R<PageResult<GisDeviceBindVo>> list(GisDeviceBindBo bo, PageQuery pageQuery) {
         return R.ok(deviceBindService.queryPageList(bo, pageQuery));
+    }
+
+    /**
+     * 导出设备点位绑定关系列表。
+     *
+     * @param bo       查询条件
+     * @param response HTTP响应
+     */
+    @SaCheckPermission("gis:device-bind:export")
+    @Log(title = "设备点位绑定关系", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(GisDeviceBindBo bo, HttpServletResponse response) {
+        List<GisDeviceBindVo> list = deviceBindService.queryList(bo);
+        ExcelBuilder.of(list, GisDeviceBindVo.class).sheetName("设备点位绑定关系").toResponse(response);
+    }
+
+    /**
+     * 下载设备点位绑定关系导入模板。
+     *
+     * @param response HTTP响应
+     */
+    @SaCheckPermission("gis:device-bind:import")
+    @GetMapping("/template")
+    public void template(HttpServletResponse response) {
+        ExcelBuilder.of(new ArrayList<>(), GisDeviceBindBo.class).sheetName("设备点位绑定关系").toResponse(response);
+    }
+
+    /**
+     * 导入设备点位绑定关系。
+     *
+     * @param file 导入文件
+     */
+    @SaCheckPermission("gis:device-bind:import")
+    @Log(title = "设备点位绑定关系", businessType = BusinessType.IMPORT)
+    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
+        ExcelResult<GisDeviceBindBo> result = ExcelBuilder.read(file.getInputStream(), GisDeviceBindBo.class)
+            .validate(false)
+            .failFast(false)
+            .doRead();
+        return R.ok(excelImportService.importData(result, deviceBindService::insertByBo, this::deviceBindLabel));
     }
 
     /**
@@ -100,5 +149,15 @@ public class GisDeviceBindController extends BaseController {
         @NotNull(message = "绑定对象ID不能为空") Long targetId
     ) {
         return R.ok(deviceBindService.queryByTarget(targetType, targetId));
+    }
+
+    /**
+     * 构建设备绑定导入行标识。
+     *
+     * @param bo 绑定导入行
+     * @return 行标识
+     */
+    private String deviceBindLabel(GisDeviceBindBo bo) {
+        return bo.getDeviceId() + "-" + bo.getTargetType() + "-" + bo.getTargetId();
     }
 }
