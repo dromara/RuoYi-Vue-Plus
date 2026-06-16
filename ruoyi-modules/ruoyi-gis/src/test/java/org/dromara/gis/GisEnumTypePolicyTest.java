@@ -1,6 +1,11 @@
 package org.dromara.gis;
 
 import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisDeviceBindStatusEnum;
+import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
+import org.dromara.gis.enums.GisDeviceProtocolTypeEnum;
+import org.dromara.gis.enums.GisDeviceTypeEnum;
 import org.dromara.gis.enums.GisEmergencyPoolAvailableStatusEnum;
 import org.dromara.gis.enums.GisEmergencyPoolOwnerTypeEnum;
 import org.dromara.gis.enums.GisHydraulicFacilityTypeEnum;
@@ -36,6 +41,11 @@ class GisEnumTypePolicyTest {
         assertEnumContract(GisEmergencyPoolAvailableStatusEnum.class);
         assertEnumContract(GisHydraulicFacilityTypeEnum.class);
         assertEnumContract(GisPipelineNodeTypeEnum.class);
+        assertEnumContract(GisDeviceTypeEnum.class);
+        assertEnumContract(GisDeviceProtocolTypeEnum.class);
+        assertEnumContract(GisDeviceHealthStatusEnum.class);
+        assertEnumContract(GisDeviceBindTargetTypeEnum.class);
+        assertEnumContract(GisDeviceBindStatusEnum.class);
     }
 
     @Test

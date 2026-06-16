@@ -1,0 +1,76 @@
+package org.dromara.gis.service;
+
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * 监测设备Service接口。
+ *
+ * @author Liu Hao
+ */
+public interface IGisMonitorDeviceService {
+
+    /**
+     * 查询监测设备。
+     *
+     * @param deviceId 设备ID
+     * @return 监测设备
+     */
+    GisMonitorDeviceVo queryById(Long deviceId);
+
+    /**
+     * 分页查询监测设备列表。
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return 监测设备分页列表
+     */
+    PageResult<GisMonitorDeviceVo> queryPageList(GisMonitorDeviceBo bo, PageQuery pageQuery);
+
+    /**
+     * 查询监测设备列表。
+     *
+     * @param bo 查询条件
+     * @return 监测设备列表
+     */
+    List<GisMonitorDeviceVo> queryList(GisMonitorDeviceBo bo);
+
+    /**
+     * 新增监测设备。
+     *
+     * @param bo 监测设备
+     * @return 是否新增成功
+     */
+    Boolean insertByBo(GisMonitorDeviceBo bo);
+
+    /**
+     * 修改监测设备。
+     *
+     * @param bo 监测设备
+     * @return 是否修改成功
+     */
+    Boolean updateByBo(GisMonitorDeviceBo bo);
+
+    /**
+     * 修改监测设备状态。
+     *
+     * @param deviceId 设备ID
+     * @param status   状态
+     * @return 是否修改成功
+     */
+    Boolean updateStatus(Long deviceId, String status);
+
+    /**
+     * 校验并批量删除监测设备。
+     *
+     * @param ids     设备ID集合
+     * @param isValid 是否进行有效性校验
+     * @return 是否删除成功
+     */
+    Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+}

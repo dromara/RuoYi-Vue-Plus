@@ -249,3 +249,66 @@ create table gis_pipeline_node
     unique key uk_gis_pipeline_node_code (node_code),
     key idx_gis_pipeline_node_pipeline_id (pipeline_id)
 ) comment = 'GIS排水节点表';
+
+-- ----------------------------
+-- GIS 监测设备表
+-- ----------------------------
+drop table if exists gis_monitor_device;
+create table gis_monitor_device
+(
+    device_id         bigint       not null comment '设备ID',
+    dept_id           bigint       null comment '部门ID',
+    device_code       varchar(64)  not null comment '设备编号',
+    device_name       varchar(128) not null comment '设备名称',
+    device_type       varchar(32)  null comment '设备类型',
+    device_brand      varchar(64)  null comment '设备品牌',
+    device_model      varchar(64)  null comment '设备型号',
+    protocol_type     varchar(32)  null comment '协议类型',
+    region_id         bigint       null comment '所属区域或园区ID',
+    install_location  varchar(255) null comment '安装位置',
+    longitude         double       null comment '经度',
+    latitude          double       null comment '纬度',
+    install_date      date         null comment '安装日期',
+    operation_unit    varchar(128) null comment '运维单位',
+    health_status     varchar(32)  null comment '健康状态',
+    last_collect_time datetime     null comment '最新采集时间',
+    status            char(1)      not null default '0' comment '状态，0启用，1禁用',
+    remark            varchar(500) null comment '备注',
+    create_dept       bigint       null comment '创建部门',
+    create_by         bigint       null comment '创建者',
+    create_time       datetime     null comment '创建时间',
+    update_by         bigint       null comment '更新者',
+    update_time       datetime     null comment '更新时间',
+    del_flag          char(1)      not null default '0' comment '删除标志，0存在，1删除',
+    primary key (device_id),
+    unique key uk_gis_monitor_device_code (device_code),
+    key idx_gis_monitor_device_type (device_type),
+    key idx_gis_monitor_device_region_id (region_id),
+    key idx_gis_monitor_device_health_status (health_status)
+) comment = 'GIS监测设备表';
+
+-- ----------------------------
+-- GIS 设备点位绑定关系表
+-- ----------------------------
+drop table if exists gis_device_bind;
+create table gis_device_bind
+(
+    bind_id       bigint       not null comment '绑定ID',
+    device_id     bigint       not null comment '设备ID',
+    target_type   varchar(32)  not null comment '绑定对象类型',
+    target_id     bigint       not null comment '绑定对象ID',
+    bind_status   char(1)      not null default '0' comment '绑定状态，0启用，1解除',
+    bind_time     datetime     null comment '绑定时间',
+    unbind_time   datetime     null comment '解绑时间',
+    remark        varchar(500) null comment '备注',
+    create_dept   bigint       null comment '创建部门',
+    create_by     bigint       null comment '创建者',
+    create_time   datetime     null comment '创建时间',
+    update_by     bigint       null comment '更新者',
+    update_time   datetime     null comment '更新时间',
+    del_flag      char(1)      not null default '0' comment '删除标志，0存在，1删除',
+    primary key (bind_id),
+    key idx_gis_device_bind_device_id (device_id),
+    key idx_gis_device_bind_target (target_type, target_id),
+    key idx_gis_device_bind_status (bind_status)
+) comment = 'GIS设备点位绑定关系表';

@@ -35,3 +35,21 @@
 **解决方案**：移除 `GisEnterpriseServiceImpl` 上的 Lombok 构造器生成，改为显式编写带 JavaDoc 的构造器；重新执行指定 `clean test` 后 27 个目标测试通过。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+## 2026-06-16 GIS 一期第 3 步监测设备与设备绑定
+
+**现象**：第 3 步先写服务测试和枚举策略测试后，目标测试在 `ruoyi-gis` 的 `testCompile` 阶段失败，报 `GisMonitorDevice`、`GisDeviceBind`、设备相关枚举、Mapper 和 Service 类不存在。
+
+**根因**：这是本步 TDD 的预期 RED 状态；第 1、2 步尚未实现监测设备和设备绑定生产分层，新增测试先明确了设备编号唯一、设备枚举、坐标成对、有效绑定删除保护、重复绑定禁止和解除绑定状态更新等行为。
+
+**解决方案**：新增 `gis_monitor_device`、`gis_device_bind` 两张表，补齐设备类型、协议类型、健康状态、绑定对象类型、绑定状态枚举，以及 Entity/BO/VO/Mapper/Service/Controller；重新运行目标测试后 18 个用例通过。
+
+**相关文件**：`script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMonitorDeviceServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisDeviceBindServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMonitorDeviceServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisDeviceBindServiceImplTest.java`
+
+**现象**：第 3 步需要让企业删除前校验“企业目标的启用设备绑定”，但 `GisEnterpriseServiceImpl` 已因第 2 步 Lombok 构造器字节码问题改为显式构造器。
+
+**根因**：显式构造器规避了 Lombok 构造器签名异常，但也意味着后续新增依赖时必须同步更新字段、JavaDoc、构造器参数和单测配置；只加字段或只加测试 Bean 都会导致编译或 Spring 测试上下文失败。
+
+**解决方案**：在企业服务中显式注入 `GisDeviceBindMapper`，`hasAssociatedData` 追加 `ENTERPRISE` 目标类型的有效绑定计数；`GisEnterpriseServiceImplTest` 同步新增 mock Bean 和删除保护用例。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisDeviceBindMapper.java`

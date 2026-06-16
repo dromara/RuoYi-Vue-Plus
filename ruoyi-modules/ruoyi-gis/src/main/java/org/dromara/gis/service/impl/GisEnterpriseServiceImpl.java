@@ -12,6 +12,8 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -35,6 +37,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private final GisOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisEnterpriseArchiveMapper archiveMapper;
+    private final GisDeviceBindMapper deviceBindMapper;
     private final IGisSpatialFeatureService spatialFeatureService;
 
     /**
@@ -44,6 +47,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
      * @param outfallMapper        排口Mapper
      * @param emergencyPoolMapper  应急池Mapper
      * @param archiveMapper        企业归档资料Mapper
+     * @param deviceBindMapper     设备绑定Mapper
      * @param spatialFeatureService 空间要素服务
      */
     public GisEnterpriseServiceImpl(
@@ -51,12 +55,14 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         GisOutfallMapper outfallMapper,
         GisEmergencyPoolMapper emergencyPoolMapper,
         GisEnterpriseArchiveMapper archiveMapper,
+        GisDeviceBindMapper deviceBindMapper,
         IGisSpatialFeatureService spatialFeatureService
     ) {
         this.enterpriseMapper = enterpriseMapper;
         this.outfallMapper = outfallMapper;
         this.emergencyPoolMapper = emergencyPoolMapper;
         this.archiveMapper = archiveMapper;
+        this.deviceBindMapper = deviceBindMapper;
         this.spatialFeatureService = spatialFeatureService;
     }
 
@@ -244,6 +250,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private boolean hasAssociatedData(Long enterpriseId) {
         return outfallMapper.countByEnterpriseId(enterpriseId) > 0
             || emergencyPoolMapper.countByEnterpriseId(enterpriseId) > 0
-            || archiveMapper.countByEnterpriseId(enterpriseId) > 0;
+            || archiveMapper.countByEnterpriseId(enterpriseId) > 0
+            || deviceBindMapper.countEnabledByTarget(GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(), enterpriseId) > 0;
     }
 }

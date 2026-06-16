@@ -10,6 +10,7 @@ import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapper;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -59,6 +60,9 @@ public class GisEnterpriseServiceImplTest {
     private GisEnterpriseArchiveMapper archiveMapper;
 
     @Autowired
+    private GisDeviceBindMapper deviceBindMapper;
+
+    @Autowired
     private IGisSpatialFeatureService spatialFeatureService;
 
     @Autowired
@@ -66,7 +70,7 @@ public class GisEnterpriseServiceImplTest {
 
     @BeforeEach
     public void resetMock() {
-        reset(enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, spatialFeatureService);
+        reset(enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, deviceBindMapper, spatialFeatureService);
     }
 
     @Test
@@ -158,6 +162,20 @@ public class GisEnterpriseServiceImplTest {
         verify(enterpriseMapper, never()).deleteByIds(any());
     }
 
+    @Test
+    public void deleteWithValidByIdsRejectsDeviceBindAssociatedEnterprise() {
+        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(archiveMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(deviceBindMapper.countEnabledByTarget("ENTERPRISE", 1L)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("企业存在关联数据，不允许删除");
+
+        verify(enterpriseMapper, never()).deleteByIds(any());
+    }
+
     private GisEnterpriseBo buildBo() {
         GisEnterpriseBo bo = new GisEnterpriseBo();
         bo.setDeptId(10L);
@@ -200,6 +218,11 @@ public class GisEnterpriseServiceImplTest {
         }
 
         @Bean
+        GisDeviceBindMapper deviceBindMapper() {
+            return mock(GisDeviceBindMapper.class);
+        }
+
+        @Bean
         IGisSpatialFeatureService spatialFeatureService() {
             return mock(IGisSpatialFeatureService.class);
         }
@@ -210,9 +233,17 @@ public class GisEnterpriseServiceImplTest {
             GisOutfallMapper outfallMapper,
             GisEmergencyPoolMapper emergencyPoolMapper,
             GisEnterpriseArchiveMapper archiveMapper,
+            GisDeviceBindMapper deviceBindMapper,
             IGisSpatialFeatureService spatialFeatureService
         ) {
-            return new GisEnterpriseServiceImpl(enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, spatialFeatureService);
+            return new GisEnterpriseServiceImpl(
+                enterpriseMapper,
+                outfallMapper,
+                emergencyPoolMapper,
+                archiveMapper,
+                deviceBindMapper,
+                spatialFeatureService
+            );
         }
 
         @Bean

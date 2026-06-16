@@ -6,15 +6,21 @@ import io.github.linpeilie.BaseMapper;
 import io.github.linpeilie.ConverterFactory;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
+import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisHydraulicFacility;
+import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.bo.GisDeviceBindBo;
+import org.dromara.gis.domain.bo.GisDeviceBindBoToGisDeviceBindMapperImpl;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBoToGisEmergencyPoolMapperImpl;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBoToGisMonitorDeviceMapperImpl;
 import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapperImpl;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
@@ -41,6 +47,8 @@ public class GisTestConverterFactory implements ConverterFactory {
         register(GisEmergencyPoolBo.class, GisEmergencyPool.class, new GisEmergencyPoolBoToGisEmergencyPoolMapperImpl());
         register(GisHydraulicFacilityBo.class, GisHydraulicFacility.class, new GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl());
         register(GisPipelineNodeBo.class, GisPipelineNode.class, new GisPipelineNodeBoToGisPipelineNodeMapperImpl());
+        register(GisMonitorDeviceBo.class, GisMonitorDevice.class, new GisMonitorDeviceBoToGisMonitorDeviceMapperImpl());
+        register(GisDeviceBindBo.class, GisDeviceBind.class, new GisDeviceBindBoToGisDeviceBindMapperImpl());
     }
 
     /**

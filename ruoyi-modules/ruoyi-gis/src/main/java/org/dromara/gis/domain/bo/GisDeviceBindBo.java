@@ -1,0 +1,67 @@
+package org.dromara.gis.domain.bo;
+
+import io.github.linpeilie.annotations.AutoMapper;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+import org.dromara.common.core.validate.AddGroup;
+import org.dromara.gis.domain.GisDeviceBind;
+
+import java.io.Serial;
+import java.io.Serializable;
+import java.time.LocalDateTime;
+
+/**
+ * 设备点位绑定关系业务对象 gis_device_bind。
+ *
+ * @author Liu Hao
+ */
+@Data
+@AutoMapper(target = GisDeviceBind.class, reverseConvertGenerate = false)
+public class GisDeviceBindBo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 绑定ID。
+     */
+    private Long bindId;
+
+    /**
+     * 设备ID。
+     */
+    @NotNull(message = "设备ID不能为空", groups = {AddGroup.class})
+    private Long deviceId;
+
+    /**
+     * 绑定对象类型。
+     */
+    @NotNull(message = "绑定对象类型不能为空", groups = {AddGroup.class})
+    private String targetType;
+
+    /**
+     * 绑定对象ID。
+     */
+    @NotNull(message = "绑定对象ID不能为空", groups = {AddGroup.class})
+    private Long targetId;
+
+    /**
+     * 绑定状态。
+     */
+    private String bindStatus;
+
+    /**
+     * 绑定时间。
+     */
+    private LocalDateTime bindTime;
+
+    /**
+     * 解绑时间。
+     */
+    private LocalDateTime unbindTime;
+
+    /**
+     * 备注。
+     */
+    private String remark;
+}

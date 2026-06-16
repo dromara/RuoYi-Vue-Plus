@@ -1,0 +1,180 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBoToGisMonitorDeviceMapper;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBoToGisMonitorDeviceMapperImpl;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapper;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapperImpl;
+import org.dromara.gis.mapper.GisDeviceBindMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import java.time.LocalDate;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS监测设备服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisMonitorDeviceServiceImplTest.TestConfig.class)
+class GisMonitorDeviceServiceImplTest {
+
+    @Autowired
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+
+    @Autowired
+    private GisDeviceBindMapper deviceBindMapper;
+
+    @Autowired
+    private GisMonitorDeviceServiceImpl service;
+
+    @BeforeEach
+    void resetMock() {
+        reset(monitorDeviceMapper, deviceBindMapper);
+    }
+
+    @Test
+    void insertByBoRejectsDuplicateDeviceCode() {
+        GisMonitorDeviceBo bo = buildBo();
+        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备编号已存在");
+
+        verify(monitorDeviceMapper, never()).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoRejectsInvalidDeviceType() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceType("UNKNOWN");
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备类型不合法");
+
+        verify(monitorDeviceMapper, never()).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoRejectsLongitudeWithoutLatitude() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setLatitude(null);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("经纬度必须同时填写");
+
+        verify(monitorDeviceMapper, never()).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoWritesIdAfterInsert() {
+        GisMonitorDeviceBo bo = buildBo();
+        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", null)).thenReturn(false);
+        when(monitorDeviceMapper.insert(any(GisMonitorDevice.class))).thenAnswer(invocation -> {
+            GisMonitorDevice device = invocation.getArgument(0);
+            device.setDeviceId(21L);
+            return 1;
+        });
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        assertThat(bo.getDeviceId()).isEqualTo(21L);
+    }
+
+    @Test
+    void deleteWithValidByIdsRejectsDeviceWithEnabledBind() {
+        when(deviceBindMapper.countEnabledByDeviceId(21L)).thenReturn(1L);
+
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(21L), true))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备存在有效绑定，不允许删除");
+
+        verify(monitorDeviceMapper, never()).deleteByIds(any());
+    }
+
+    private GisMonitorDeviceBo buildBo() {
+        GisMonitorDeviceBo bo = new GisMonitorDeviceBo();
+        bo.setDeptId(10L);
+        bo.setDeviceCode("DEV-001");
+        bo.setDeviceName("测试流量仪");
+        bo.setDeviceType("FLOW");
+        bo.setDeviceBrand("测试品牌");
+        bo.setDeviceModel("FM-100");
+        bo.setProtocolType("MQTT");
+        bo.setRegionId(100L);
+        bo.setInstallLocation("一号排口");
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setInstallDate(LocalDate.of(2026, 6, 16));
+        bo.setOperationUnit("测试运维单位");
+        bo.setHealthStatus("ONLINE");
+        bo.setStatus("0");
+        return bo;
+    }
+
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisMonitorDeviceMapper monitorDeviceMapper() {
+            return mock(GisMonitorDeviceMapper.class);
+        }
+
+        @Bean
+        GisDeviceBindMapper deviceBindMapper() {
+            return mock(GisDeviceBindMapper.class);
+        }
+
+        @Bean
+        GisMonitorDeviceServiceImpl gisMonitorDeviceService(GisMonitorDeviceMapper monitorDeviceMapper, GisDeviceBindMapper deviceBindMapper) {
+            return new GisMonitorDeviceServiceImpl(monitorDeviceMapper, deviceBindMapper);
+        }
+
+        @Bean
+        GisMonitorDeviceBoToGisMonitorDeviceMapper gisMonitorDeviceBoToGisMonitorDeviceMapper() {
+            return new GisMonitorDeviceBoToGisMonitorDeviceMapperImpl();
+        }
+
+        @Bean
+        GisMonitorDeviceVoToGisMonitorDeviceMapper gisMonitorDeviceVoToGisMonitorDeviceMapper() {
+            return new GisMonitorDeviceVoToGisMonitorDeviceMapperImpl();
+        }
+
+        @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        @Bean
+        io.github.linpeilie.Converter converter(ApplicationContext applicationContext) {
+            return new io.github.linpeilie.Converter(new GisTestConverterFactory());
+        }
+    }
+}
