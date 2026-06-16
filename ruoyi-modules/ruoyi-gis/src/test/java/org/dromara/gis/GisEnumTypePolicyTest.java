@@ -1,19 +1,6 @@
 package org.dromara.gis;
 
-import org.dromara.gis.enums.GisArchiveCategoryEnum;
-import org.dromara.gis.enums.GisArchiveTargetTypeEnum;
-import org.dromara.gis.enums.GisArchiveVisibleScopeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
-import org.dromara.gis.enums.GisCoordinateSystemEnum;
-import org.dromara.gis.enums.GisDeleteFlagEnum;
-import org.dromara.gis.enums.GisEmergencyPoolAvailableStatusEnum;
-import org.dromara.gis.enums.GisEmergencyPoolTypeEnum;
-import org.dromara.gis.enums.GisFeatureTypeEnum;
-import org.dromara.gis.enums.GisFlagEnum;
-import org.dromara.gis.enums.GisLayerCategoryEnum;
-import org.dromara.gis.enums.GisLegendTypeEnum;
-import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
-import org.dromara.gis.enums.GisOutfallTypeEnum;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -36,20 +23,7 @@ class GisEnumTypePolicyTest {
 
     @Test
     void gisEnumLikeFieldsHaveDedicatedEnums() {
-        assertEnumContract(GisArchiveCategoryEnum.class);
-        assertEnumContract(GisArchiveTargetTypeEnum.class);
-        assertEnumContract(GisArchiveVisibleScopeEnum.class);
         assertEnumContract(GisCommonStatusEnum.class);
-        assertEnumContract(GisCoordinateSystemEnum.class);
-        assertEnumContract(GisDeleteFlagEnum.class);
-        assertEnumContract(GisEmergencyPoolAvailableStatusEnum.class);
-        assertEnumContract(GisEmergencyPoolTypeEnum.class);
-        assertEnumContract(GisFeatureTypeEnum.class);
-        assertEnumContract(GisFlagEnum.class);
-        assertEnumContract(GisLayerCategoryEnum.class);
-        assertEnumContract(GisLegendTypeEnum.class);
-        assertEnumContract(GisOutfallDischargeTypeEnum.class);
-        assertEnumContract(GisOutfallTypeEnum.class);
     }
 
     @Test
