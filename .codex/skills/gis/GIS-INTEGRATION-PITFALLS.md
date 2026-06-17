@@ -249,3 +249,13 @@
 **解决方案**：扩展 `action-column.test.ts` 静态读取各业务 `index.vue`，断言非基础动作不再出现在直接 `action-button` 中，并要求页面存在 `moreMenuItems` 和 `Dropdown`；各页面复用企业管理的 `Dropdown` 悬停菜单模式，原动作函数只迁移入口。设备绑定的“解除绑定”改为更多菜单项，点击后用 `window.modal.confirm` 保留二次确认。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/index.vue`、各页面同目录 `data.tsx`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`
+
+## 关联选择器资源化扩展与设备绑定动态目标选择
+
+**现象**：企业/河道选择器继续扩展会把每类资源的 API、字段、检索条件和展示列都堆到通用组件中；设备绑定 `targetId` 还需要随 `targetType` 切换目标资源。
+
+**根因**：原实现只面向企业和河道，资源差异与弹窗交互混在同一个模块里；设备绑定目标类型是业务枚举，不适合在页面 schema 中散落复杂条件。
+
+**解决方案**：拆出 `relation-resources.ts` 管理资源配置，通用选择器只消费抽象资源；新增 `GisDeviceBindTargetSelector` 根据 `targetType` 动态映射资源，不支持的 `MEASURE_POINT` 保持禁用提示；后端为查询区数组字段补齐 `IN` 查询。
+
+**相关文件**：`relation-resources.ts`、`relation-selector.vue`、`device-bind-target-selector.vue`、`device-bind/data.tsx`、`pipeline-node/data.tsx`、`GisPipelineNodeBo.java`、`GisDeviceBindBo.java`、`GisPipelineNodeServiceImpl.java`、`GisDeviceBindServiceImpl.java`
