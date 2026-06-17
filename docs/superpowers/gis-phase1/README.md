@@ -21,6 +21,7 @@
 | 后端设计 | [关联数据设计](../specs/2026-06-16-gis-phase1-associated-data-design.md) | 排口、应急池、水利设施、排水节点 |
 | 后端设计 | [设备与绑定设计](../specs/2026-06-16-gis-phase1-monitor-device-bind-design.md) | 监测设备、设备绑定 |
 | 前端设计 | [前端后台管理界面设计](../specs/2026-06-17-gis-phase1-frontend-design.md) | 一期后台管理前端 |
+| 前后端设计 | [关联选择器扩展设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) | 关联选择器资源配置拆分、管网/设备/排口/应急池/水利设施/排水节点选择器、查询多选后端支持 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 | 后端计划 | [基础主数据计划](../plans/2026-06-16-gis-phase1-basic-master-data.md) | 第 1 步后端任务 |
 | 后端计划 | [关联数据计划](../plans/2026-06-16-gis-phase1-associated-data.md) | 第 2 步后端任务 |
@@ -72,6 +73,7 @@
 | 日志审计 | 业务变更日志接入 | 9 类新增、修改、状态变更、删除/解除绑定写变更日志 | [计划 Task 4](../plans/2026-06-16-gis-phase1-audit-logs.md#task-4业务变更日志接入) | `43dd867b2` | 审计服务测试、路由核对 | ✅ 已完成 |
 | 日志审计 | 第 5 步测试与验证 | 日志服务测试、导入服务测试、主代码编译和路由核对 | [计划 Task 5](../plans/2026-06-16-gis-phase1-audit-logs.md#task-5测试与验证) | `43dd867b2` | `Tests run: 5`、`BUILD SUCCESS` | ✅ 已完成 |
 | 后端配置 | 菜单和字典初始化 SQL | 在 `script/sql/gis.sql` 补齐 GIS 一期动态菜单、按钮权限和 17 组系统字典数据 | [菜单和字典 SQL 计划](../plans/2026-06-17-gis-phase1-menu-dict-sql.md) | 待提交 | SQL 静态核对 | 🔄 进行中 |
+| 关联查询 | 关联对象查询多选扩展 | 为排水节点和设备绑定补齐查询专用数组字段，按 `pipelineIds`、`deviceIds`、`targetIds` 支持 `IN` 查询；已有企业/河道数组查询保持不回退 | [设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) / [GIS-CHANGE-0016](../GIS-DESIGN-CHANGES.md) | 待提交 | 待实施 | ❌ 未开始 |
 
 ## 前端任务台账
 
@@ -82,6 +84,7 @@
 | 共享能力 | GIS 列渲染工具 | 封装状态、枚举、经纬度、JSON 摘要等表格渲染 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | GIS 路径 typecheck 过滤无新增错误 | ✅ 已完成 |
 | 共享能力 | GIS 字典数据接入 | GIS 本地枚举导出改为引用后端系统字典；表单下拉、列表和详情枚举展示统一使用字典数据 | [GIS-CHANGE-0009](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__` 通过；全量 typecheck 仍受既有基线问题阻塞 | ✅ 已完成 |
 | 共享能力 | GIS 关联对象选择器 | 企业、河道 ID 统一通过弹窗检索选择，组件支持单选/多选、完整行返回、按 ID/行对象回显、输入框内联 `x` 清空、点击行勾选、状态 Tag 展示；查询栏企业/河道支持多选数组查询，新增/编辑弹窗保持单选 | [设计](../specs/2026-06-17-gis-relation-selector-design.md) / [计划](../plans/2026-06-17-gis-relation-selector.md) / [GIS-CHANGE-0010](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0011](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0012](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0013](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__` 通过；`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标后端单测被既有抽象类测试编译问题阻塞 | ✅ 已完成 |
+| 共享能力 | GIS 关联选择器资源化扩展 | 拆分企业/河道资源差异到独立配置，新增管网、设备、排口、应急池、水利设施、排水节点选择器能力；设备绑定目标选择使用动态组件并随 `targetType` 切换 | [设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) / [GIS-CHANGE-0016](../GIS-DESIGN-CHANGES.md) | 待提交 | 待实施 | ❌ 未开始 |
 | 共享能力 | 模板下载和导入上传 | 封装模板下载、Excel 导入上传，复用现有请求链路 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
 | 共享能力 | 通用导入 Modal | 支持模板下载、单文件上传、导入成功刷新列表 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
 | API | 9 类核心要素 API 和类型 | 企业、排口、应急池、河道、水利设施、管网、排水节点、监测设备、设备绑定 API 与类型 | [计划 Task 3](../plans/2026-06-17-gis-phase1-frontend.md#task-3-9-类核心要素-api-和类型) | `be67e474` | `/gis/` 路由静态核对 | ✅ 已完成 |
