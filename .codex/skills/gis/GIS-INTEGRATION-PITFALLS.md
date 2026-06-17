@@ -109,3 +109,13 @@
 **解决方案**：新增 `docs/superpowers/GIS-DESIGN-CHANGES.md` 作为 GIS 全局设计变更记录，所有阶段、所有模块的设计变更统一追加到该文档；`docs/superpowers/gis-phase1/README.md` 保留为一期任务状态、验收和待确认事项台账，并链接全局变更文档。`SKILL.md` 同步改为两层约束：全局设计变更进全局文档，阶段状态进阶段 README。
 
 **相关文件**：`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`、`.codex/skills/gis/SKILL.md`
+
+## 2026-06-17 GIS 一期菜单和字典 SQL
+
+**现象**：GIS 一期前端页面、API 和权限码已经完成，但目标环境如果只执行 GIS 业务表 SQL，后台动态菜单不可见，前端本地枚举也无法通过后端系统字典统一维护。
+
+**根因**：一期前后端开发先落业务表、接口和 Vben 页面，动态菜单、按钮权限和系统字典属于 `sys_menu`、`sys_dict_type`、`sys_dict_data` 初始化配置，不会随业务 CRUD 自动生成；同时 GIS 权限前缀存在驼峰、短横线两类命名，不能凭文件名手写猜测。
+
+**解决方案**：在 `script/sql/gis.sql` 追加 GIS 一期菜单和字典初始化段。菜单组件路径以 `nanda-gis-web/apps/web-antd/src/views/gisControl/README.md` 为准，权限码以 `ruoyi-gis` Controller 的 `@SaCheckPermission` 和前端 `v-access:code` 为准，字典值以 GIS Java 枚举 code/info 和前端共享选项为准；脚本只提供菜单/字典数据，目标环境的具体角色授权仍需按业务角色分配菜单。
+
+**相关文件**：`script/sql/gis.sql`、`docs/superpowers/plans/2026-06-17-gis-phase1-menu-dict-sql.md`、`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`

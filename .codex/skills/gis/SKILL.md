@@ -39,6 +39,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-16：GIS 一期第 5 步完成业务变更日志、导入日志和导出日志后端闭环，包含 `gis_import_log`、`gis_export_log`、`gis_change_log` 三张表 SQL、3 个日志枚举、Entity/BO/VO/Mapper/Service/Controller、日志分页/详情接口、`GisAuditLogService` 统一写入，以及 9 类核心要素新增/修改/状态/删除、导入和导出日志接入。
 - 2026-06-17：GIS 一期前端后台页面在 `nanda-gis-web` 完成，包含 GIS 共享枚举/导入/日志详情能力、9 类核心要素 API 和页面、3 类日志 API 和页面、设备绑定页面、关联查看入口和动态菜单组件路径 README；前端提交范围为 `apps/web-antd/src/api/gis` 与 `apps/web-antd/src/views/gisControl`。
 - 2026-06-17：GIS 全局设计变更记录已建立于 `docs/superpowers/GIS-DESIGN-CHANGES.md`，所有阶段、所有模块的设计变更统一在此维护；GIS 一期阶段台账位于 `docs/superpowers/gis-phase1/README.md`，用于维护一期任务状态、待确认事项和验收记录。
+- 2026-06-17：GIS 一期后端配置 SQL 补齐动态菜单、按钮权限和 17 组系统字典初始化数据；菜单组件路径对齐 `nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`，权限码对齐 `ruoyi-gis` Controller 和前端 `v-access:code`，字典值对齐 GIS Java 枚举和前端本地选项。
 
 ## 已知问题
 
@@ -49,3 +50,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。
 - `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。GIS 前端验收需同时运行 GIS 路径过滤 typecheck、共享枚举单测和 `pnpm build:antd`。
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
+- GIS 菜单 SQL 当前只初始化 `sys_menu` 和 GIS 字典，不默认写入 `sys_role_menu`；目标环境执行脚本后仍需按实际业务角色在角色管理中分配 GIS 菜单权限。

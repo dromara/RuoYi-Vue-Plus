@@ -393,3 +393,234 @@ create table gis_change_log
     key idx_gis_change_log_operation (operation_type),
     key idx_gis_change_log_user_time (operation_user_id, operation_time)
 ) comment = 'GIS业务变更日志表';
+
+-- ----------------------------
+-- GIS 一期前端菜单初始化数据
+-- 依赖 sys_menu 表已由基础脚本创建。
+-- ----------------------------
+delete from sys_role_menu where menu_id between 1762500000000000000 and 1762500000000000999;
+delete from sys_menu where menu_id between 1762500000000000000 and 1762500000000000999;
+
+insert into sys_menu values(1762500000000000100, '基础数据', 2065264435655626754, 2, 'master-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'database', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS基础数据目录');
+insert into sys_menu values(1762500000000000200, '关联数据', 2065264435655626754, 3, 'associated-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'tree', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS关联数据目录');
+insert into sys_menu values(1762500000000000300, '设备管理', 2065264435655626754, 4, 'device', null, '', 'N', 'Y', 'M', '0', '0', '', 'monitor', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备管理目录');
+insert into sys_menu values(1762500000000000400, '日志审计', 2065264435655626754, 5, 'audit-log', null, '', 'N', 'Y', 'M', '0', '0', '', 'log', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS日志审计目录');
+
+insert into sys_menu values(1762500000000000110, '企业管理', 1762500000000000100, 1, 'enterprise', 'gisControl/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'build', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS企业管理菜单');
+insert into sys_menu values(1762500000000000120, '河道管理', 1762500000000000100, 2, 'river', 'gisControl/river/index', '', 'N', 'Y', 'C', '0', '0', 'gis:river:list', 'guide', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道管理菜单');
+insert into sys_menu values(1762500000000000130, '管网管理', 1762500000000000100, 3, 'pipeline', 'gisControl/pipeline/index', '', 'N', 'Y', 'C', '0', '0', 'gis:pipeline:list', 'tree-table', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管理菜单');
+
+insert into sys_menu values(1762500000000000210, '排口管理', 1762500000000000200, 1, 'outfall', 'gisControl/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'form', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口管理菜单');
+insert into sys_menu values(1762500000000000220, '应急池管理', 1762500000000000200, 2, 'emergency-pool', 'gisControl/emergency-pool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'dict', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池管理菜单');
+insert into sys_menu values(1762500000000000230, '水利设施管理', 1762500000000000200, 3, 'hydraulic-facility', 'gisControl/hydraulic-facility/index', '', 'N', 'Y', 'C', '0', '0', 'gis:hydraulicFacility:list', 'component', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS水利设施管理菜单');
+insert into sys_menu values(1762500000000000240, '排水节点管理', 1762500000000000200, 4, 'pipeline-node', 'gisControl/pipeline-node/index', '', 'N', 'Y', 'C', '0', '0', 'gis:pipelineNode:list', 'tree', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水节点管理菜单');
+
+insert into sys_menu values(1762500000000000310, '监测设备管理', 1762500000000000300, 1, 'monitor-device', 'gisControl/monitor-device/index', '', 'N', 'Y', 'C', '0', '0', 'gis:monitor-device:list', 'online', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测设备管理菜单');
+insert into sys_menu values(1762500000000000320, '设备绑定管理', 1762500000000000300, 2, 'device-bind', 'gisControl/device-bind/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-bind:list', 'peoples', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备绑定管理菜单');
+
+insert into sys_menu values(1762500000000000410, '导入日志', 1762500000000000400, 1, 'import-log', 'gisControl/import-log/index', '', 'N', 'Y', 'C', '0', '0', 'gis:import-log:list', 'upload', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导入日志菜单');
+insert into sys_menu values(1762500000000000420, '导出日志', 1762500000000000400, 2, 'export-log', 'gisControl/export-log/index', '', 'N', 'Y', 'C', '0', '0', 'gis:export-log:list', 'download', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导出日志菜单');
+insert into sys_menu values(1762500000000000430, '变更日志', 1762500000000000400, 3, 'change-log', 'gisControl/change-log/index', '', 'N', 'Y', 'C', '0', '0', 'gis:change-log:list', 'form', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS变更日志菜单');
+
+insert into sys_menu values(1762500000000000111, '企业查询', 1762500000000000110, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000112, '企业新增', 1762500000000000110, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000113, '企业修改', 1762500000000000110, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000114, '企业状态', 1762500000000000110, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000115, '企业删除', 1762500000000000110, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000116, '企业导入', 1762500000000000110, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000117, '企业导出', 1762500000000000110, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000121, '河道查询', 1762500000000000120, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000122, '河道新增', 1762500000000000120, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000123, '河道修改', 1762500000000000120, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000124, '河道状态', 1762500000000000120, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000125, '河道删除', 1762500000000000120, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000126, '河道导入', 1762500000000000120, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000127, '河道导出', 1762500000000000120, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000131, '管网查询', 1762500000000000130, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000132, '管网新增', 1762500000000000130, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000133, '管网修改', 1762500000000000130, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000134, '管网状态', 1762500000000000130, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000135, '管网删除', 1762500000000000130, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000136, '管网导入', 1762500000000000130, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000137, '管网导出', 1762500000000000130, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000211, '排口查询', 1762500000000000210, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000212, '排口新增', 1762500000000000210, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000213, '排口修改', 1762500000000000210, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000214, '排口状态', 1762500000000000210, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000215, '排口删除', 1762500000000000210, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000216, '排口导入', 1762500000000000210, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000217, '排口导出', 1762500000000000210, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000221, '应急池查询', 1762500000000000220, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000222, '应急池新增', 1762500000000000220, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000223, '应急池修改', 1762500000000000220, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000224, '应急池状态', 1762500000000000220, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000225, '应急池删除', 1762500000000000220, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000226, '应急池导入', 1762500000000000220, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000227, '应急池导出', 1762500000000000220, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000231, '水利设施查询', 1762500000000000230, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:hydraulicFacility:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000232, '水利设施新增', 1762500000000000230, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:hydraulicFacility:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000233, '水利设施修改', 1762500000000000230, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:hydraulicFacility:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000234, '水利设施状态', 1762500000000000230, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:hydraulicFacility:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000235, '水利设施删除', 1762500000000000230, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:hydraulicFacility:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000236, '水利设施导入', 1762500000000000230, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:hydraulicFacility:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000237, '水利设施导出', 1762500000000000230, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:hydraulicFacility:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000241, '排水节点查询', 1762500000000000240, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipelineNode:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000242, '排水节点新增', 1762500000000000240, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipelineNode:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000243, '排水节点修改', 1762500000000000240, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipelineNode:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000244, '排水节点状态', 1762500000000000240, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipelineNode:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000245, '排水节点删除', 1762500000000000240, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipelineNode:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000246, '排水节点导入', 1762500000000000240, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipelineNode:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000247, '排水节点导出', 1762500000000000240, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipelineNode:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000311, '监测设备查询', 1762500000000000310, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-device:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000312, '监测设备新增', 1762500000000000310, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-device:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000313, '监测设备修改', 1762500000000000310, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-device:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000314, '监测设备状态', 1762500000000000310, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-device:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000315, '监测设备删除', 1762500000000000310, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-device:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000316, '监测设备导入', 1762500000000000310, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-device:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000317, '监测设备导出', 1762500000000000310, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-device:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000321, '设备绑定查询', 1762500000000000320, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000322, '设备绑定新增', 1762500000000000320, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000323, '设备绑定解除', 1762500000000000320, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000324, '设备绑定导入', 1762500000000000320, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000325, '设备绑定导出', 1762500000000000320, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000431, '变更日志查询', 1762500000000000430, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:change-log:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+-- ----------------------------
+-- GIS 一期前端字典初始化数据
+-- 依赖 sys_dict_type、sys_dict_data 表已由基础脚本创建。
+-- ----------------------------
+delete from sys_dict_data where dict_type in (
+    'gis_common_status',
+    'gis_river_level',
+    'gis_pipeline_type',
+    'gis_outfall_type',
+    'gis_outfall_discharge_type',
+    'gis_emergency_pool_owner_type',
+    'gis_emergency_pool_available_status',
+    'gis_hydraulic_facility_type',
+    'gis_pipeline_node_type',
+    'gis_device_type',
+    'gis_device_protocol_type',
+    'gis_device_health_status',
+    'gis_device_bind_target_type',
+    'gis_device_bind_status',
+    'gis_import_result_status',
+    'gis_export_result_status',
+    'gis_change_operation_type'
+);
+delete from sys_dict_type where dict_type in (
+    'gis_common_status',
+    'gis_river_level',
+    'gis_pipeline_type',
+    'gis_outfall_type',
+    'gis_outfall_discharge_type',
+    'gis_emergency_pool_owner_type',
+    'gis_emergency_pool_available_status',
+    'gis_hydraulic_facility_type',
+    'gis_pipeline_node_type',
+    'gis_device_type',
+    'gis_device_protocol_type',
+    'gis_device_health_status',
+    'gis_device_bind_target_type',
+    'gis_device_bind_status',
+    'gis_import_result_status',
+    'gis_export_result_status',
+    'gis_change_operation_type'
+);
+
+insert into sys_dict_type values(1762510000000000001, 'GIS通用状态', 'gis_common_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用业务状态');
+insert into sys_dict_type values(1762510000000000002, 'GIS河道等级', 'gis_river_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道等级');
+insert into sys_dict_type values(1762510000000000003, 'GIS管网类型', 'gis_pipeline_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网类型');
+insert into sys_dict_type values(1762510000000000004, 'GIS排口类型', 'gis_outfall_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口类型');
+insert into sys_dict_type values(1762510000000000005, 'GIS排放类型', 'gis_outfall_discharge_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口排放类型');
+insert into sys_dict_type values(1762510000000000006, 'GIS应急池归属类型', 'gis_emergency_pool_owner_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池归属类型');
+insert into sys_dict_type values(1762510000000000007, 'GIS应急池可用状态', 'gis_emergency_pool_available_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池可用状态');
+insert into sys_dict_type values(1762510000000000008, 'GIS水利设施类型', 'gis_hydraulic_facility_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道水利设施类型');
+insert into sys_dict_type values(1762510000000000009, 'GIS排水节点类型', 'gis_pipeline_node_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水节点类型');
+insert into sys_dict_type values(1762510000000000010, 'GIS监测设备类型', 'gis_device_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测设备类型');
+insert into sys_dict_type values(1762510000000000011, 'GIS设备协议类型', 'gis_device_protocol_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备协议类型');
+insert into sys_dict_type values(1762510000000000012, 'GIS设备健康状态', 'gis_device_health_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备健康状态');
+insert into sys_dict_type values(1762510000000000013, 'GIS设备绑定对象类型', 'gis_device_bind_target_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备绑定对象类型');
+insert into sys_dict_type values(1762510000000000014, 'GIS设备绑定状态', 'gis_device_bind_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备绑定状态');
+insert into sys_dict_type values(1762510000000000015, 'GIS导入结果状态', 'gis_import_result_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导入结果状态');
+insert into sys_dict_type values(1762510000000000016, 'GIS导出结果状态', 'gis_export_result_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导出结果状态');
+insert into sys_dict_type values(1762510000000000017, 'GIS变更操作类型', 'gis_change_operation_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS业务变更操作类型');
+
+insert into sys_dict_data values(1762520000000000001, 1, '启用', '0', 'gis_common_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
+insert into sys_dict_data values(1762520000000000002, 2, '禁用', '1', 'gis_common_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
+insert into sys_dict_data values(1762520000000000011, 1, '主干河道', 'MAIN', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '主干河道');
+insert into sys_dict_data values(1762520000000000012, 2, '支流河道', 'BRANCH', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '支流河道');
+insert into sys_dict_data values(1762520000000000013, 3, '内河', 'INTERNAL', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '内河');
+insert into sys_dict_data values(1762520000000000014, 4, '其他', 'OTHER', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他');
+insert into sys_dict_data values(1762520000000000021, 1, '雨水', 'RAIN', 'gis_pipeline_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨水管网');
+insert into sys_dict_data values(1762520000000000022, 2, '污水', 'SEWAGE', 'gis_pipeline_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '污水管网');
+insert into sys_dict_data values(1762520000000000023, 3, '合流', 'COMBINED', 'gis_pipeline_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '合流管网');
+insert into sys_dict_data values(1762520000000000024, 4, '小区', 'COMMUNITY', 'gis_pipeline_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '小区管网');
+insert into sys_dict_data values(1762520000000000031, 1, '雨水', 'RAIN', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨水排口');
+insert into sys_dict_data values(1762520000000000032, 2, '污水', 'SEWAGE', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '污水排口');
+insert into sys_dict_data values(1762520000000000033, 3, '合流', 'COMBINED', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '合流排口');
+insert into sys_dict_data values(1762520000000000034, 4, '应急', 'EMERGENCY', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急排口');
+insert into sys_dict_data values(1762520000000000041, 1, '连续', 'CONTINUOUS', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '连续排放');
+insert into sys_dict_data values(1762520000000000042, 2, '间歇', 'INTERMITTENT', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '间歇排放');
+insert into sys_dict_data values(1762520000000000043, 3, '应急', 'EMERGENCY', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急排放');
+insert into sys_dict_data values(1762520000000000051, 1, '企业', 'ENTERPRISE', 'gis_emergency_pool_owner_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业应急池');
+insert into sys_dict_data values(1762520000000000052, 2, '公共', 'PUBLIC', 'gis_emergency_pool_owner_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公共应急池');
+insert into sys_dict_data values(1762520000000000061, 1, '可用', 'AVAILABLE', 'gis_emergency_pool_available_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '可用');
+insert into sys_dict_data values(1762520000000000062, 2, '已满', 'FULL', 'gis_emergency_pool_available_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已满');
+insert into sys_dict_data values(1762520000000000063, 3, '维修中', 'MAINTENANCE', 'gis_emergency_pool_available_status', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '维修中');
+insert into sys_dict_data values(1762520000000000064, 4, '禁用', 'DISABLED', 'gis_emergency_pool_available_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
+insert into sys_dict_data values(1762520000000000071, 1, '闸门', 'GATE', 'gis_hydraulic_facility_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '闸门');
+insert into sys_dict_data values(1762520000000000072, 2, '泵站', 'PUMP_STATION', 'gis_hydraulic_facility_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '泵站');
+insert into sys_dict_data values(1762520000000000073, 3, '其他', 'OTHER', 'gis_hydraulic_facility_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他设施');
+insert into sys_dict_data values(1762520000000000081, 1, '检查井', 'INSPECTION_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '检查井');
+insert into sys_dict_data values(1762520000000000082, 2, '雨水井', 'RAIN_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨水井');
+insert into sys_dict_data values(1762520000000000083, 3, '污水井', 'SEWAGE_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '污水井');
+insert into sys_dict_data values(1762520000000000084, 4, '其他', 'OTHER', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他节点');
+insert into sys_dict_data values(1762520000000000091, 1, '流量仪', 'FLOW', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '流量仪');
+insert into sys_dict_data values(1762520000000000092, 2, '水质仪', 'WATER_QUALITY', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '水质仪');
+insert into sys_dict_data values(1762520000000000093, 3, '液位计', 'LEVEL', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '液位计');
+insert into sys_dict_data values(1762520000000000094, 4, '雨量计', 'RAINFALL', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨量计');
+insert into sys_dict_data values(1762520000000000095, 5, '视频', 'VIDEO', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '视频设备');
+insert into sys_dict_data values(1762520000000000096, 6, '泵站设备', 'PUMP_STATION', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '泵站设备');
+insert into sys_dict_data values(1762520000000000097, 7, '闸门设备', 'GATE', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '闸门设备');
+insert into sys_dict_data values(1762520000000000098, 8, '其他', 'OTHER', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他设备');
+insert into sys_dict_data values(1762520000000000101, 1, 'HTTP', 'HTTP', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTP协议');
+insert into sys_dict_data values(1762520000000000102, 2, 'MQTT', 'MQTT', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'MQTT协议');
+insert into sys_dict_data values(1762520000000000103, 3, 'Modbus', 'MODBUS', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus协议');
+insert into sys_dict_data values(1762520000000000104, 4, 'WebSocket', 'WEBSOCKET', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'WebSocket协议');
+insert into sys_dict_data values(1762520000000000105, 5, 'GB28181', 'GB28181', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GB28181协议');
+insert into sys_dict_data values(1762520000000000106, 6, '其他', 'OTHER', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他协议');
+insert into sys_dict_data values(1762520000000000111, 1, '在线', 'ONLINE', 'gis_device_health_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '在线');
+insert into sys_dict_data values(1762520000000000112, 2, '离线', 'OFFLINE', 'gis_device_health_status', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '离线');
+insert into sys_dict_data values(1762520000000000113, 3, '异常', 'ABNORMAL', 'gis_device_health_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '异常');
+insert into sys_dict_data values(1762520000000000114, 4, '故障', 'FAULT', 'gis_device_health_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '故障');
+insert into sys_dict_data values(1762520000000000121, 1, '企业', 'ENTERPRISE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业');
+insert into sys_dict_data values(1762520000000000122, 2, '排口', 'OUTFALL', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
+insert into sys_dict_data values(1762520000000000123, 3, '应急池', 'EMERGENCY_POOL', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池');
+insert into sys_dict_data values(1762520000000000124, 4, '河道', 'RIVER', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道');
+insert into sys_dict_data values(1762520000000000125, 5, '水利设施', 'HYDRAULIC_FACILITY', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '水利设施');
+insert into sys_dict_data values(1762520000000000126, 6, '管网', 'PIPELINE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网');
+insert into sys_dict_data values(1762520000000000127, 7, '排水节点', 'PIPELINE_NODE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水节点');
+insert into sys_dict_data values(1762520000000000128, 8, '实测点', 'MEASURE_POINT', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '实测点');
+insert into sys_dict_data values(1762520000000000131, 1, '启用', '0', 'gis_device_bind_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
+insert into sys_dict_data values(1762520000000000132, 2, '解除', '1', 'gis_device_bind_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解除');
+insert into sys_dict_data values(1762520000000000141, 1, '成功', 'SUCCESS', 'gis_import_result_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导入成功');
+insert into sys_dict_data values(1762520000000000142, 2, '失败', 'FAIL', 'gis_import_result_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导入失败');
+insert into sys_dict_data values(1762520000000000151, 1, '成功', 'SUCCESS', 'gis_export_result_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导出成功');
+insert into sys_dict_data values(1762520000000000152, 2, '失败', 'FAIL', 'gis_export_result_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导出失败');
+insert into sys_dict_data values(1762520000000000161, 1, '新增', 'INSERT', 'gis_change_operation_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '新增');
+insert into sys_dict_data values(1762520000000000162, 2, '修改', 'UPDATE', 'gis_change_operation_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '修改');
+insert into sys_dict_data values(1762520000000000163, 3, '删除', 'DELETE', 'gis_change_operation_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '删除');
+insert into sys_dict_data values(1762520000000000164, 4, '启用', 'ENABLE', 'gis_change_operation_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
+insert into sys_dict_data values(1762520000000000165, 5, '禁用', 'DISABLE', 'gis_change_operation_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
+insert into sys_dict_data values(1762520000000000166, 6, '导入', 'IMPORT', 'gis_change_operation_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导入');
+insert into sys_dict_data values(1762520000000000167, 7, '导出', 'EXPORT', 'gis_change_operation_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导出');
