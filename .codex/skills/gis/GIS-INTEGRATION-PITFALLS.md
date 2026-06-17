@@ -89,3 +89,13 @@
 **解决方案**：第 5 步将业务变更日志编排放在 Controller 层：写操作前后调用既有 `queryById` 获取快照，成功后通过 `GisAuditLogService` 写日志；这样复用已有读写接口，不改业务 Service 构造器和单测上下文。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisEnterpriseController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisOutfallController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisDeviceBindController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/GisAuditLogService.java`
+
+## 2026-06-17 GIS 一期前端后台页面
+
+**现象**：GIS 一期后端完成 9 类核心要素、导入导出和 3 类日志接口后，前端仓库仍缺少对应 Vben V5 后台管理页面和 API 模块；动态菜单即使配置权限，也没有可加载的页面组件。
+
+**根因**：前后端仓库分离，后端一期计划不会自动生成 `nanda-gis-web` 的 Vben V5 页面；同时 GIS 后端接口包含驼峰路径、短横线路径和只读日志接口，不能直接套用旧 RuoYi Element 页面或生成模板的 `/changeStatus` 等默认约定。
+
+**解决方案**：在 `nanda-gis-web` 按 Vben Admin V5 模式补齐 GIS 前端能力：新增共享枚举/渲染/导入/日志详情组件，封装 9 类核心要素和 3 类日志 API，落地企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定、导入日志、导出日志、变更日志页面；状态接口统一调用后端 `/status`，设备绑定不伪造编辑/状态接口，导入/导出日志只用列表行数据展示详情，变更日志调用真实详情接口。验证时 `pnpm -F @vben/web-antd run typecheck` 受仓库 `baseUrl` TS5101 基线阻塞，已用 `vue-tsc --ignoreDeprecations 6.0` 过滤确认 GIS 新增路径无类型错误，并执行 `pnpm build:antd` 构建通过。
+
+**相关文件**：`apps/web-antd/src/api/gis`、`apps/web-antd/src/views/gisControl`、`apps/web-antd/src/views/gisControl/README.md`、`apps/web-antd/src/views/gisControl/_shared/options.ts`、`apps/web-antd/src/views/gisControl/_shared/import-modal.vue`、`apps/web-antd/src/views/gisControl/_shared/log-detail-modal.vue`

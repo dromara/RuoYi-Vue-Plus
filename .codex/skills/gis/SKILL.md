@@ -35,6 +35,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-16：设备删除前校验启用绑定，企业删除前追加企业目标启用设备绑定校验；设备绑定解除保留历史记录并更新 `bind_status` 与 `unbind_time`。
 - 2026-06-16：GIS 一期第 4 步完成 9 类已落地核心要素的 Excel 模板、导入和导出后端入口，统一路径为 `GET /template`、`POST /import`、`POST /export`，新增 `GisExcelImportService` 聚合解析错误和业务写入错误，导入写入复用各业务服务 `insertByBo` 校验链路。
 - 2026-06-16：GIS 一期第 5 步完成业务变更日志、导入日志和导出日志后端闭环，包含 `gis_import_log`、`gis_export_log`、`gis_change_log` 三张表 SQL、3 个日志枚举、Entity/BO/VO/Mapper/Service/Controller、日志分页/详情接口、`GisAuditLogService` 统一写入，以及 9 类核心要素新增/修改/状态/删除、导入和导出日志接入。
+- 2026-06-17：GIS 一期前端后台页面在 `nanda-gis-web` 完成，包含 GIS 共享枚举/导入/日志详情能力、9 类核心要素 API 和页面、3 类日志 API 和页面、设备绑定页面、关联查看入口和动态菜单组件路径 README；前端提交范围为 `apps/web-antd/src/api/gis` 与 `apps/web-antd/src/views/gisControl`。
 
 ## 已知问题
 
@@ -43,3 +44,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - 最小化 Spring 单元测试上下文中，`MapstructUtils` 静态持有的 `Converter` 可能无法通过 `SpringConverterFactory` 泛型查找到生成 Mapper；GIS 服务单测已新增 `GisTestConverterFactory` 显式注册 BO 到 Entity 转换器。
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。
+- `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。GIS 前端验收需同时运行 GIS 路径过滤 typecheck、共享枚举单测和 `pnpm build:antd`。
