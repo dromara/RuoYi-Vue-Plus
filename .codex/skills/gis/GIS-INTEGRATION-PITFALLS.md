@@ -239,3 +239,13 @@
 **解决方案**：扩展 `action-column.test.ts`，先断言所有通用状态业务的 `status` 列必须使用命名插槽并观察 7 个页面失败；随后将 7 个页面统一改为状态列 `ApiSwitch`，使用 `EnableStatus.Enable/Disable` 提交现有 `changeStatus` 接口，权限仍用各自 `gis:*:status`，操作列移除启用/禁用按钮。设备绑定解除绑定不是通用启停状态，不纳入本次范围。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/index.vue`、各页面同目录 `data.tsx`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`
+
+## 2026-06-18 GIS 操作列更多菜单收敛
+
+**现象**：除企业管理外，河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定仍把查看关联、绑定设备、查看绑定、变更日志、解除绑定等非基础动作平铺在操作列。
+
+**根因**：状态列切换收敛后，操作列仍残留早期补齐关联入口时的平铺按钮；不同页面按钮数量不同，导致操作列宽度和交互不一致。设备绑定的解除绑定虽然是危险动作，但用户要求除详情、编辑、删除外都进入“更多”，因此不能继续作为直接操作按钮。
+
+**解决方案**：扩展 `action-column.test.ts` 静态读取各业务 `index.vue`，断言非基础动作不再出现在直接 `action-button` 中，并要求页面存在 `moreMenuItems` 和 `Dropdown`；各页面复用企业管理的 `Dropdown` 悬停菜单模式，原动作函数只迁移入口。设备绑定的“解除绑定”改为更多菜单项，点击后用 `window.modal.confirm` 保留二次确认。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/index.vue`、各页面同目录 `data.tsx`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`
