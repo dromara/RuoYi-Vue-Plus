@@ -80,6 +80,7 @@
 | 准备 | 前端写入权限和模式核对 | 核对 `nanda-gis-web` 状态、Vben V5 页面模式、导入导出工具和动态路由约束 | [设计](../specs/2026-06-17-gis-phase1-frontend-design.md) / [计划 Task 1](../plans/2026-06-17-gis-phase1-frontend.md#task-1-前端写入权限和现有模式核对) | 无独立提交 | 仓库状态和模式核对 | ✅ 已完成 |
 | 共享能力 | GIS 枚举选项 | 定义通用状态、业务枚举、日志枚举和 value-to-label 工具 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | `options.test.ts` 2 个测试通过 | ✅ 已完成 |
 | 共享能力 | GIS 列渲染工具 | 封装状态、枚举、经纬度、JSON 摘要等表格渲染 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | GIS 路径 typecheck 过滤无新增错误 | ✅ 已完成 |
+| 共享能力 | GIS 字典数据接入 | GIS 本地枚举导出改为引用后端系统字典；表单下拉、列表和详情枚举展示统一使用字典数据 | [GIS-CHANGE-0009](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__` 通过；全量 typecheck 仍受既有基线问题阻塞 | ✅ 已完成 |
 | 共享能力 | 模板下载和导入上传 | 封装模板下载、Excel 导入上传，复用现有请求链路 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
 | 共享能力 | 通用导入 Modal | 支持模板下载、单文件上传、导入成功刷新列表 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
 | API | 9 类核心要素 API 和类型 | 企业、排口、应急池、河道、水利设施、管网、排水节点、监测设备、设备绑定 API 与类型 | [计划 Task 3](../plans/2026-06-17-gis-phase1-frontend.md#task-3-9-类核心要素-api-和类型) | `be67e474` | `/gis/` 路由静态核对 | ✅ 已完成 |
@@ -138,6 +139,7 @@
 | 2026-06-17 | 前端 | GIS 详情页独立拆分 | 企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定改为独立详情弹窗 | `pnpm vitest apps/web-antd/src/views/gisControl/_shared/__tests__ --run`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0` | ✅ 通过 | GIS 共享单测通过；全量 typecheck 仅剩项目既有基线错误 |
 | 2026-06-17 | 后端 | 企业空间要素范围收口 | `git diff --check`、目标测试、主代码编译 | ⚠️ 有限制 | 已移除企业保存链路里的历史空间要素同步；目标测试仍被既有抽象类测试编译问题阻塞 |
 | 2026-06-17 | 前端 | 企业操作列交互收敛 | 状态列插槽、操作列宽度、更多菜单静态核对 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0` | ⚠️ 有限制 | 单测 13 个通过；全量 typecheck 未出现企业页面新增错误，但仍被 map_3d、tree-select-panel、workflow、演示目录等既有基线问题阻塞 |
+| 2026-06-17 | 前端 | GIS 字典数据接入 | 共享 options 字典来源、GIS 渲染和字典枚举常量核对 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0`、`git -C nanda-gis-web diff --check` | ⚠️ 有限制 | GIS 共享单测 4 个文件、21 个测试通过；diff 空白检查通过；全量 typecheck 仅剩项目既有基线错误 |
 
 ## 后续维护模板
 

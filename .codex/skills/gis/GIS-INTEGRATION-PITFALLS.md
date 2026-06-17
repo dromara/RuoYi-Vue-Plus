@@ -159,3 +159,13 @@
 **解决方案**：企业 `status` 列改为命名插槽并在页面中接入 `ApiSwitch`，状态权限通过 `hasAccessByCodes(['gis:enterprise:status'])` 控制；操作列保留详情、编辑、删除，将排口、应急池、变更日志放入 Ant Design Vue `Dropdown`，使用 `trigger=['hover']` 和 `bottomRight` 实现鼠标悬停展开；新增操作列单测约束企业状态插槽和紧凑宽度。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`
+
+## 2026-06-17 GIS 一期前端字典数据接入
+
+**现象**：后端 `script/sql/gis.sql` 已生成 17 组 GIS 系统字典，但前端搜索表单、业务表单、列表列和详情弹窗仍通过 `_shared/options.ts` 中的本地数组维护枚举选项。
+
+**根因**：前端页面先于后端菜单/字典初始化 SQL 完成，当时为了页面可用临时维护本地枚举；后端字典补齐后，如果继续保留本地数组，会造成标签、颜色、默认项和后端配置分裂。
+
+**解决方案**：在 `DictEnum` 中补齐 17 个 GIS 字典类型；保留 `gisCommonStatusOptions` 等同名导出以减少页面改动，但其值统一改为 `getDictOptions(DictEnum.GIS_*)`；`renderGisOption` 改用系统 `DictTag` 渲染，继承后端字典 `listClass` 样式；测试中 mock `getDictOptions`，避免导入表格列配置时依赖 Pinia 实例。
+
+**相关文件**：`nanda-gis-web/packages/constants/src/dict-enum.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/options.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/render.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`
