@@ -10,6 +10,7 @@ import org.dromara.gis.domain.GisDeviceBind;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 设备点位绑定关系业务对象 gis_device_bind。
@@ -37,6 +38,11 @@ public class GisDeviceBindBo implements Serializable {
     private Long deviceId;
 
     /**
+     * 设备ID列表。
+     */
+    private List<Long> deviceIds;
+
+    /**
      * 绑定对象类型。
      */
     @ExcelProperty(value = "绑定对象类型")
@@ -49,6 +55,11 @@ public class GisDeviceBindBo implements Serializable {
     @ExcelProperty(value = "绑定对象ID")
     @NotNull(message = "绑定对象ID不能为空", groups = {AddGroup.class})
     private Long targetId;
+
+    /**
+     * 绑定对象ID列表。
+     */
+    private List<Long> targetIds;
 
     /**
      * 绑定状态。

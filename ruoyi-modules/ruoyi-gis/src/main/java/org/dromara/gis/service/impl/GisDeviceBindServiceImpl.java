@@ -105,8 +105,12 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
     private LambdaQueryWrapper<GisDeviceBind> buildQueryWrapper(GisDeviceBindBo bo) {
         return Wrappers.lambdaQuery(GisDeviceBind.class)
             .eq(bo.getDeviceId() != null, GisDeviceBind::getDeviceId, bo.getDeviceId())
+            .in(bo.getDeviceId() == null && bo.getDeviceIds() != null && !bo.getDeviceIds().isEmpty(),
+                GisDeviceBind::getDeviceId, bo.getDeviceIds())
             .eq(StringUtils.isNotBlank(bo.getTargetType()), GisDeviceBind::getTargetType, bo.getTargetType())
             .eq(bo.getTargetId() != null, GisDeviceBind::getTargetId, bo.getTargetId())
+            .in(bo.getTargetId() == null && bo.getTargetIds() != null && !bo.getTargetIds().isEmpty(),
+                GisDeviceBind::getTargetId, bo.getTargetIds())
             .eq(StringUtils.isNotBlank(bo.getBindStatus()), GisDeviceBind::getBindStatus, bo.getBindStatus())
             .orderByAsc(GisDeviceBind::getBindId);
     }

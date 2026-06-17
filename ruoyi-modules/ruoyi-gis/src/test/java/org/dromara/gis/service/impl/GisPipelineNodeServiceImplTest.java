@@ -19,6 +19,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -99,6 +101,16 @@ class GisPipelineNodeServiceImplTest {
 
         assertThat(result).isTrue();
         assertThat(bo.getNodeId()).isEqualTo(14L);
+    }
+
+    @Test
+    void queryListSupportsPipelineIdsWhenSinglePipelineIdIsEmpty() {
+        GisPipelineNodeBo bo = new GisPipelineNodeBo();
+        bo.setPipelineIds(List.of(3L, 4L));
+
+        service.queryList(bo);
+
+        verify(pipelineNodeMapper).selectVoList(any());
     }
 
     private GisPipelineNodeBo buildBo() {

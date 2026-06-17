@@ -109,6 +109,18 @@ class GisDeviceBindServiceImplTest {
         verify(deviceBindMapper).unbindByIds(any(), any(LocalDateTime.class));
     }
 
+    @Test
+    void queryListSupportsDeviceIdsAndTargetIdsWhenSingleIdsAreEmpty() {
+        GisDeviceBindBo bo = new GisDeviceBindBo();
+        bo.setDeviceIds(List.of(21L, 22L));
+        bo.setTargetType("OUTFALL");
+        bo.setTargetIds(List.of(11L, 12L));
+
+        service.queryList(bo);
+
+        verify(deviceBindMapper).selectVoList(any());
+    }
+
     private GisDeviceBindBo buildBo() {
         GisDeviceBindBo bo = new GisDeviceBindBo();
         bo.setDeviceId(21L);
