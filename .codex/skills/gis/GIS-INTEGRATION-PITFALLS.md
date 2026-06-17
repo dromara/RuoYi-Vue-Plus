@@ -169,3 +169,53 @@
 **解决方案**：在 `DictEnum` 中补齐 17 个 GIS 字典类型；保留 `gisCommonStatusOptions` 等同名导出以减少页面改动，但其值统一改为 `getDictOptions(DictEnum.GIS_*)`；`renderGisOption` 改用系统 `DictTag` 渲染，继承后端字典 `listClass` 样式；测试中 mock `getDictOptions`，避免导入表格列配置时依赖 Pinia 实例。
 
 **相关文件**：`nanda-gis-web/packages/constants/src/dict-enum.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/options.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/render.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`
+
+## 2026-06-17 GIS 企业/河道弹窗选择器
+
+**现象**：排口、应急池、水利设施的搜索区和新增/编辑弹窗仍要求用户直接输入企业 ID 或河道 ID；用户明确要求改为弹窗选择，并且选择器要组件化，支持企业/河道检索、单选/多选、返回完整行对象和后续回显。
+
+**根因**：前端一期早期按后端字段快速生成表单，直接把 `enterpriseId`、`riverId` 做成 `InputNumber`；此方式只满足接口提交，不满足业务用户按名称/编号查找主数据的操作习惯，也没有为后续其他关联字段预留通用回显和完整对象返回能力。
+
+**解决方案**：新增 `_shared/relation-selector.ts` 和 `_shared/relation-selector.vue`，通过 `target='enterprise' | 'river'` 切换资源配置，复用现有企业/河道列表和详情接口；组件注册为 Vben 表单组件 `GisRelationSelector`，支持 `multiple` 参数、`update:value`、`update:selectedRows` 和 `change` 事件。回显优先使用传入行对象，其次按 ID 调详情接口补齐，查不到时显示 ID，保证旧数据仍能提交。排口、应急池、水利设施的查询 schema 和弹窗 schema 已统一替换为该组件。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`、`nanda-gis-web/apps/web-antd/src/adapter/component/index.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/data.tsx`
+
+## 2026-06-17 GIS 关联选择器确认交互
+
+**现象**：企业/河道选择弹窗打开后，用户反馈“点击企业后还是无法选择，也没有选择框，需要有 checkbox 选择框，也需要有确定和取消按钮”。此前单选场景没有展示 checkbox，且一度改成点击行立即回填，仍不符合用户对“勾选后确认”的操作预期。
+
+**根因**：组件最初只在 `multiple=true` 时启用 Ant Design Vue Table 的 `rowSelection`，单选时依赖行点击或行内动作，缺少 checkbox 视觉反馈；后续单选立即回填又和用户明确要求的“确定/取消”流程冲突。
+
+**解决方案**：表格始终启用 `rowSelection`，默认展示 checkbox；单选模式通过 `getGisRelationSelectedKeys(false, nextKeys, previousKeys)` 将勾选结果收敛为最多一个 key；单选/多选都保留 Modal 默认“确定/取消”，确定时统一 `emit update:value`、`update:selectedRows`、`change`，取消不回填。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`
+
+## 2026-06-17 GIS 关联选择器打开和清空方式
+
+**现象**：用户要求点击弹窗需要通过配置决定是否点击输入框也弹出；默认只能点击“选择”按钮弹出。同时清空不应做成独立按钮，而应在输入框后面显示 `x` 清除。
+
+**根因**：选择器初版把输入框点击和“选择”按钮点击都绑定为打开弹窗，并额外渲染了“清空”按钮；这种交互扩大了误触范围，也和 Ant Design 输入框内置 `allowClear` 的清空模式不一致。
+
+**解决方案**：新增 `openOnInputClick` 组件参数，默认 `false`，只有显式为 `true` 时点击输入框才打开弹窗；保留“选择”按钮作为默认打开入口。删除独立“清空”按钮，清除入口最终改为输入框内部右侧 `x`，避免只读输入框 `allowClear` 渲染不稳定。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`
+
+## 2026-06-17 GIS 关联选择器清除图标和行点击选择
+
+**现象**：用户反馈关联选择器输入框后面仍看不到清除 `x`，并要求弹窗内点击企业/河道所在行即可选择。
+
+**根因**：只读输入框使用派生 `value` 时，Ant Design Vue 的 `allowClear` 在当前封装里渲染不稳定；同时行点击最初按旧 Ant Design Vue 习惯绑定为 `custom-row`，但当前项目使用的 `antdv-next` Table 从 `onRow` 读取行事件，导致行点击回调未触发；checkbox 单元格点击还需要避免冒泡后二次反选。
+
+**解决方案**：新增 `isGisRelationClearVisible`、`getGisRelationRowClickKeys` 和 `on-row` 绑定回归测试；组件改为在输入框内部右侧渲染明确的 `x` 清除入口，并在点击时阻止冒泡；表格行点击改用 `:on-row="customRow"` 绑定，通过 helper 切换临时选中 key，checkbox 区域点击由 `rowSelection` 自己处理，不再触发行点击二次反选。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`
+
+## 2026-06-17 GIS 关联选择器状态 Tag 展示
+
+**现象**：关联选择器弹窗中的企业/河道状态列仍按纯文本展示，用户要求使用 Tag 渲染，正常为绿色、禁用为灰色。
+
+**根因**：选择器弹窗列配置最初只复用 `getGisOptionLabel` 输出字典文本，没有复用列表页的状态标签展示；`getDictOptions` 是异步填充数组，弹窗首次渲染时可能还没有字典项，导致标签文本回退为 `0/1`。后续仅在 columns 上增加 `customRender` 仍没有生效，因为当前 `antdv-next` Table 主要通过 `bodyCell` 插槽链路覆盖单元格。
+
+**解决方案**：新增 `getGisRelationStatusTagColor` 和 `getGisRelationStatusLabel`，固定将 `0` 显示为绿色“正常”，`1` 显示为灰色“禁用”；弹窗状态列移除 columns `customRender`，改用 Table `#bodyCell` 插槽在 `column.dataIndex === 'status'` 时返回 Ant Design `Tag`，并保留非状态列默认渲染。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`

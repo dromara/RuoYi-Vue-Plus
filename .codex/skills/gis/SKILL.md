@@ -45,6 +45,11 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-17：GIS 一期前端将企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定的查看页拆分为独立详情弹窗文件，详情风格统一参考登录日志 `Descriptions` 组件；列表“详情”入口已改为打开独立只读弹窗，原编辑弹窗仅保留新增/编辑职责。
 - 2026-06-17：GIS 一期企业管理列表操作列完成收敛；企业状态列参考角色管理改为 `ApiSwitch` 状态栏，排口、应急池、变更日志合并到悬停展开的“更多”菜单，操作列宽度从 400 收敛到 240。
 - 2026-06-17：GIS 一期前端本地枚举切换为后端系统字典数据；`DictEnum` 补齐 17 个 GIS 字典类型，`_shared/options` 同名导出改为 `getDictOptions(DictEnum.GIS_*)`，列表和详情枚举展示复用系统 `DictTag`。
+- 2026-06-17：GIS 一期前端新增 `GisRelationSelector` 关联对象选择器，企业/河道 ID 支持弹窗检索选择、单选/多选、完整行对象返回和按 ID/行对象回显；排口、应急池、水利设施搜索区与新增/编辑弹窗已接入。
+- 2026-06-17：GIS 关联对象选择器交互修正为单选/多选均显示表格 checkbox，并保留弹窗“确定/取消”；单选内部只保留一个勾选项。
+- 2026-06-17：GIS 关联对象选择器新增 `openOnInputClick` 配置，默认仅“选择”按钮打开弹窗；已选值通过输入框内联 `x` 清空，不再显示独立清空按钮。
+- 2026-06-17：GIS 关联对象选择器清除和行点击修正完成；清除入口改为输入框内联 `x`，点击表格行可切换 checkbox 临时选中状态，点击 checkbox 本身不会被行点击二次反选。
+- 2026-06-17：GIS 关联对象选择器弹窗状态列改为 Tag 展示，状态 `0` 固定显示绿色“正常”，状态 `1` 固定显示灰色“禁用”，不依赖异步字典数组。
 
 ## 已知问题
 
@@ -59,3 +64,9 @@ description: nanda-gis AI 编码规范、关键约束等
 - `GisSpatialFeatureService` 属于历史遗留，不纳入 GIS 一期；企业、河道、管网等一期主数据不要在保存链路中调用 `IGisSpatialFeatureService`，避免触发 MyBatis `Invalid bound statement`。
 - 当前目标测试会被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；该问题与企业空间要素同步收口无关。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。
+- GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
+- `GisRelationSelector` 单选/多选都应显示表格 checkbox，并通过 Modal 的“确定/取消”完成提交或放弃；单选通过 `getGisRelationSelectedKeys(false, ...)` 保证只保留一个勾选项。
+- `GisRelationSelector` 默认不要点击输入框打开弹窗，除非显式传 `openOnInputClick: true`；清空交互应使用输入框内联 `x`，不要额外放一个“清空”按钮。
+- `GisRelationSelector` 的已选清除入口不要依赖只读输入框的 `allowClear` 渲染；当前实现使用输入框内联 `x` 覆盖展示，点击清除时需要 `stopPropagation`，避免在 `openOnInputClick=true` 时同时打开弹窗。
+- `antdv-next` 的 Table 行点击回调使用 `on-row`/`onRow` 属性，不使用旧 Ant Design Vue 常见的 `custom-row`；GIS 关联选择器点击行选择必须绑定 `:on-row="customRow"`。
+- `GisRelationSelector` 弹窗状态列应使用 Table 的 `#bodyCell` 插槽渲染 Tag；GIS 通用状态 `0` 固定显示绿色“正常”，`1` 固定显示灰色“禁用”，不要依赖异步字典即时值或列 `customRender` 导致退回 `0/1`。
