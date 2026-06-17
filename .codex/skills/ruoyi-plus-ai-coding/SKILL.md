@@ -48,7 +48,8 @@ description: 在仓库内按代码生成器模板、项目 reference 文档和�
 使用本 skill 时，先按任务类型读取适用 reference，不一次性展开所有文档：
 
 - 后端 Java、Mapper、Service、Controller、BO、VO、Entity、权限、查询、公共模块或 JavaDoc 任务，先读 [references/backend.md](references/backend.md)。
-- 前端 Vue、TypeScript、api、types 或页面任务，先读 [references/frontend.md](references/frontend.md)。
+
+[//]: # (- 前端 Vue、TypeScript、api、types 或页面任务，先读 [references/frontend.md]&#40;references/frontend.md&#41;。)
 - 不确定任务边界、需要标准调用方式或需要对照典型场景时，再读 [references/examples.md](references/examples.md)。
 
 reference 用来约束实现方式和自检范围；发生冲突时，仍以当前模块真实代码和实际调用点为准。
