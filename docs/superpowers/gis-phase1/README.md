@@ -1,0 +1,170 @@
+# GIS 一期进度与变更台账
+
+> 本文档是 GIS 一期的持续维护入口，用于区分后端进度、前端进度、临时变更、设计决策、待确认事项和验收记录。  
+> 详细设计和实施步骤仍保留在 `docs/superpowers/specs` 与 `docs/superpowers/plans`，本页只做可视化台账和索引。
+
+## 使用规则
+
+- 每次新增、调整或撤销需求时，先在“变更记录”追加一条记录。
+- 每次完成一个可验收任务时，同步更新“后端任务台账”或“前端任务台账”的状态、提交和验证结果。
+- 每次出现影响实现方向的取舍时，追加到“设计决策记录”。
+- 每次有依赖外部配置、菜单、部署、联调或产品确认的问题时，追加到“待确认事项”。
+- 状态统一使用：✅ 已完成、🔄 进行中、⏸️ 暂缓、⚠️ 有限制、❌ 未开始。
+
+## 文档索引
+
+| 类型 | 文档 | 说明 |
+| --- | --- | --- |
+| 后端设计 | [基础主数据设计](../specs/2026-06-16-gis-phase1-basic-master-data-design.md) | 企业、河道、管网 |
+| 后端设计 | [关联数据设计](../specs/2026-06-16-gis-phase1-associated-data-design.md) | 排口、应急池、水利设施、排水节点 |
+| 后端设计 | [设备与绑定设计](../specs/2026-06-16-gis-phase1-monitor-device-bind-design.md) | 监测设备、设备绑定 |
+| 前端设计 | [前端后台管理界面设计](../specs/2026-06-17-gis-phase1-frontend-design.md) | 一期后台管理前端 |
+| 后端计划 | [基础主数据计划](../plans/2026-06-16-gis-phase1-basic-master-data.md) | 第 1 步后端任务 |
+| 后端计划 | [关联数据计划](../plans/2026-06-16-gis-phase1-associated-data.md) | 第 2 步后端任务 |
+| 后端计划 | [设备与绑定计划](../plans/2026-06-16-gis-phase1-monitor-device-bind.md) | 第 3 步后端任务 |
+| 后端计划 | [导入导出计划](../plans/2026-06-16-gis-phase1-excel-import-export.md) | 第 4 步后端任务 |
+| 后端计划 | [日志审计计划](../plans/2026-06-16-gis-phase1-audit-logs.md) | 第 5 步后端任务 |
+| 后端计划 | [权限验收计划](../plans/2026-06-17-gis-phase1-permission-acceptance.md) | 一期权限验收 |
+| 前端计划 | [前端后台管理计划](../plans/2026-06-17-gis-phase1-frontend.md) | 一期前端任务 |
+
+## 总体状态
+
+| 方向 | 状态 | 当前结论 | 主要限制 |
+| --- | --- | --- | --- |
+| 后端 | ✅ 已完成 | 9 类核心要素、导入导出、三类日志和审计闭环已落地 | 导入错误清单下载、预校验确认、异步导入、导出文件持久化暂缓 |
+| 前端 | ✅ 已完成 | 12 类后台页面、GIS API、共享导入、日志详情和关联入口已落地 | 菜单可见性依赖后端动态菜单配置 |
+| 联调 | ⚠️ 有限制 | 接口路径和权限已按后端 Controller 对齐 | 仍需在目标环境确认菜单、权限和真实数据 |
+| 验收 | ⚠️ 有限制 | 前端构建通过，GIS 路径 typecheck 过滤无新增错误 | 前端全量 typecheck 存在项目既有基线问题 |
+
+## 后端任务台账
+
+| 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 基础主数据 | 基础 SQL | 新增 `gis_enterprise`、`gis_river`、`gis_pipeline` 三张表，补齐中文注释、索引、逻辑删除字段 | [设计](../specs/2026-06-16-gis-phase1-basic-master-data-design.md) / [计划 Task 1](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-1建立-gis-基础主数据-sql) | `ec7b50692` | SQL 类型策略检查、主模块编译 | ✅ 已完成 |
+| 基础主数据 | 基础枚举 | 新增通用状态、河道等级、管网类型枚举 | [计划 Task 2](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-2补齐基础枚举) | `ec7b50692` | `GisEnumTypePolicyTest` | ✅ 已完成 |
+| 基础主数据 | 企业 CRUD 闭环 | 企业分页、列表、详情、新增、修改、状态、删除保护、空间要素同步 | [计划 Task 3](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-3实现企业基础信息闭环) | `ec7b50692` | `GisEnterpriseServiceImplTest`、主模块编译 | ✅ 已完成 |
+| 基础主数据 | 河道 CRUD 闭环 | 河道分页、列表、详情、新增、修改、状态、删除保护 | [计划 Task 4](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-4实现河道基础信息闭环) | `ec7b50692` | `GisRiverServiceImplTest`、主模块编译 | ✅ 已完成 |
+| 基础主数据 | 管网 CRUD 闭环 | 管网页面所需后端分页、列表、详情、新增、修改、状态、删除保护 | [计划 Task 5](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-5实现管网基础信息闭环) | `ec7b50692` | `GisPipelineServiceImplTest`、主模块编译 | ✅ 已完成 |
+| 基础主数据 | 第 1 步交付复盘 | diff 检查、SQL 类型检查、编译验证、GIS 复盘更新 | [计划 Task 6](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-6验证文档和提交) | `ec7b50692` | `git diff --check`、`mvn ... compile` | ✅ 已完成 |
+| 关联数据 | 关联数据测试先行 | 补充排口、应急池、水利设施、排水节点和删除保护测试 | [设计](../specs/2026-06-16-gis-phase1-associated-data-design.md) / [计划 Task 1](../plans/2026-06-16-gis-phase1-associated-data.md#task-1测试先行) | `c05829380` | 目标测试红绿验证 | ✅ 已完成 |
+| 关联数据 | 排口 CRUD 闭环 | 排口 SQL、枚举、分层代码、业务校验和 Controller | [计划 Task 2](../plans/2026-06-16-gis-phase1-associated-data.md#task-2实现排口后端闭环) | `c05829380` | `GisOutfallServiceImplTest` | ✅ 已完成 |
+| 关联数据 | 应急池 CRUD 闭环 | 应急池 SQL、枚举、分层代码、企业归属校验和 Controller | [计划 Task 3](../plans/2026-06-16-gis-phase1-associated-data.md#task-3实现应急池后端闭环) | `c05829380` | `GisEmergencyPoolServiceImplTest` | ✅ 已完成 |
+| 关联数据 | 水利设施 CRUD 闭环 | 河道水利设施 SQL、枚举、分层代码、业务校验和 Controller | [计划 Task 4](../plans/2026-06-16-gis-phase1-associated-data.md#task-4实现河道水利设施后端闭环) | `c05829380` | `GisHydraulicFacilityServiceImplTest` | ✅ 已完成 |
+| 关联数据 | 排水节点 CRUD 闭环 | 排水节点 SQL、枚举、分层代码、业务校验和 Controller | [计划 Task 5](../plans/2026-06-16-gis-phase1-associated-data.md#task-5实现排水节点后端闭环) | `c05829380` | `GisPipelineNodeServiceImplTest` | ✅ 已完成 |
+| 关联数据 | 主数据删除保护强化 | 企业、河道、管网删除前校验真实关联数据 | [计划 Task 6](../plans/2026-06-16-gis-phase1-associated-data.md#task-6强化主数据删除保护) | `c05829380` | 主数据删除保护测试 | ✅ 已完成 |
+| 关联数据 | 第 2 步交付复盘 | diff 检查、SQL 类型检查、目标测试、编译、GIS 复盘更新 | [计划 Task 7](../plans/2026-06-16-gis-phase1-associated-data.md#task-7最终验证复盘和提交) | `c05829380` | `git diff --check`、目标测试、主模块编译 | ✅ 已完成 |
+| 设备与绑定 | 设备绑定测试先行 | 新增监测设备、设备绑定服务测试和枚举策略测试 | [设计](../specs/2026-06-16-gis-phase1-monitor-device-bind-design.md) / [计划 Task 1](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-1测试先行) | `b1c19e03f` | 目标测试红绿验证 | ✅ 已完成 |
+| 设备与绑定 | SQL、枚举和分层代码 | 新增 `gis_monitor_device`、`gis_device_bind`，补齐设备相关枚举和标准分层 | [计划 Task 2](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-2sql枚举和分层代码) | `b1c19e03f` | 编译和枚举策略测试 | ✅ 已完成 |
+| 设备与绑定 | 业务规则与删除保护 | 设备唯一性、坐标、枚举校验，绑定重复校验，解除绑定，删除保护 | [计划 Task 3](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-3业务规则与删除保护) | `b1c19e03f` | `GisMonitorDeviceServiceImplTest`、`GisDeviceBindServiceImplTest` | ✅ 已完成 |
+| 设备与绑定 | 第 3 步交付复盘 | 目标测试、主模块编译、diff 和 SQL 类型检查、GIS 复盘更新 | [计划 Task 4](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-4验证与复盘) | `b1c19e03f` | 目标测试、主模块编译 | ✅ 已完成 |
+| 导入导出 | 9 类要素导出接口 | 9 个 Controller 增加 `POST /export` | [计划 Task 1](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-1补齐-9-类要素导出接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
+| 导入导出 | 9 类模板下载接口 | 9 个 Controller 增加 `GET /template`，BO 补 Excel 表头 | [计划 Task 2](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-2补齐-9-类要素模板下载接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
+| 导入导出 | 9 类导入接口 | 9 个 Controller 增加 `POST /import`，统一调用导入服务 | [计划 Task 3](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-3补齐-9-类要素导入接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
+| 导入导出 | VO 导出字段注解 | 9 类 VO 补齐 `@ExcelProperty`，统一空间要素不纳入本步 | [计划 Task 4](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-4补齐-vo-导出字段注解) | `cf366b15d` | `GisSpatialFeature` diff 核对无输出 | ✅ 已完成 |
+| 导入导出 | 导入服务测试 | 覆盖成功导入、解析错误短路、业务错误聚合 | [计划 Task 5](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-5补齐导入服务测试) | `cf366b15d` | `GisExcelImportServiceTest` | ✅ 已完成 |
+| 导入导出 | 第 4 步交付复盘 | 主代码编译、diff 检查、状态核对、GIS 复盘更新 | [计划 Task 6](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-6复盘与交付验证) | `cf366b15d` | `mvn ... compile`、`git diff --check` | ✅ 已完成 |
+| 日志审计 | 日志表与枚举 | 新增导入日志、导出日志、变更日志三张表和 3 个枚举 | [计划 Task 1](../plans/2026-06-16-gis-phase1-audit-logs.md#task-1日志表与枚举) | `43dd867b2` | 编译和 SQL 核对 | ✅ 已完成 |
+| 日志审计 | 日志查询分层 | 三类日志 Entity、BO、VO、Mapper、Service、Controller | [计划 Task 2](../plans/2026-06-16-gis-phase1-audit-logs.md#task-2日志查询分层) | `43dd867b2` | 日志列表和详情接口核对 | ✅ 已完成 |
+| 日志审计 | 导入导出日志接入 | 导入成功/失败和 9 类导出操作写日志 | [计划 Task 3](../plans/2026-06-16-gis-phase1-audit-logs.md#task-3导入导出日志接入) | `43dd867b2` | `GisExcelImportServiceTest`、`GisAuditLogServiceTest` | ✅ 已完成 |
+| 日志审计 | 业务变更日志接入 | 9 类新增、修改、状态变更、删除/解除绑定写变更日志 | [计划 Task 4](../plans/2026-06-16-gis-phase1-audit-logs.md#task-4业务变更日志接入) | `43dd867b2` | 审计服务测试、路由核对 | ✅ 已完成 |
+| 日志审计 | 第 5 步测试与验证 | 日志服务测试、导入服务测试、主代码编译和路由核对 | [计划 Task 5](../plans/2026-06-16-gis-phase1-audit-logs.md#task-5测试与验证) | `43dd867b2` | `Tests run: 5`、`BUILD SUCCESS` | ✅ 已完成 |
+
+## 前端任务台账
+
+| 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 准备 | 前端写入权限和模式核对 | 核对 `nanda-gis-web` 状态、Vben V5 页面模式、导入导出工具和动态路由约束 | [设计](../specs/2026-06-17-gis-phase1-frontend-design.md) / [计划 Task 1](../plans/2026-06-17-gis-phase1-frontend.md#task-1-前端写入权限和现有模式核对) | 无独立提交 | 仓库状态和模式核对 | ✅ 已完成 |
+| 共享能力 | GIS 枚举选项 | 定义通用状态、业务枚举、日志枚举和 value-to-label 工具 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | `options.test.ts` 2 个测试通过 | ✅ 已完成 |
+| 共享能力 | GIS 列渲染工具 | 封装状态、枚举、经纬度、JSON 摘要等表格渲染 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | GIS 路径 typecheck 过滤无新增错误 | ✅ 已完成 |
+| 共享能力 | 模板下载和导入上传 | 封装模板下载、Excel 导入上传，复用现有请求链路 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
+| 共享能力 | 通用导入 Modal | 支持模板下载、单文件上传、导入成功刷新列表 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
+| API | 9 类核心要素 API 和类型 | 企业、排口、应急池、河道、水利设施、管网、排水节点、监测设备、设备绑定 API 与类型 | [计划 Task 3](../plans/2026-06-17-gis-phase1-frontend.md#task-3-9-类核心要素-api-和类型) | `be67e474` | `/gis/` 路由静态核对 | ✅ 已完成 |
+| 页面 | 企业页面 | 企业列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、关联查看 | [计划 Task 4](../plans/2026-06-17-gis-phase1-frontend.md#task-4-基础主数据页面) | `8171c983` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 河道页面 | 河道列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、关联查看 | [计划 Task 4](../plans/2026-06-17-gis-phase1-frontend.md#task-4-基础主数据页面) | `8171c983` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 管网页面 | 管网列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、关联查看 | [计划 Task 4](../plans/2026-06-17-gis-phase1-frontend.md#task-4-基础主数据页面) | `8171c983` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 排口页面 | 排口列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 应急池页面 | 应急池列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 水利设施页面 | 水利设施列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 排水节点页面 | 排水节点列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 监测设备页面 | 监测设备列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、查看绑定 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) | `c173a4d0` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 设备绑定页面 | 设备绑定列表、搜索、新增绑定、解除绑定、按设备/业务点位查看绑定 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) | `c173a4d0` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 日志 | 日志 API 和类型 | 导入日志、导出日志、变更日志 API 和类型；只封装后端已提供的列表/详情 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | `/gis/import-log`、`/gis/export-log`、`/gis/change-log` 静态核对 | ✅ 已完成 |
+| 日志 | 导入日志页面 | 导入日志列表、筛选和详情展示 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | 前端构建通过 | ✅ 已完成 |
+| 日志 | 导出日志页面 | 导出日志列表、筛选和详情展示 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | 前端构建通过 | ✅ 已完成 |
+| 日志 | 变更日志页面 | 变更日志列表、筛选和 before/after 详情展示 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | 前端构建通过 | ✅ 已完成 |
+| 入口 | 关联查看入口 | 企业、河道、管网、监测设备和点位页面补齐关联查看入口 | [计划 Task 8](../plans/2026-06-17-gis-phase1-frontend.md#task-8-关联入口收口和动态路由路径核对) | `d97a93d3` | 关联入口文案静态核对 | ✅ 已完成 |
+| 入口 | 动态菜单组件路径 README | 记录后端菜单可配置的 GIS 组件路径 | [计划 Task 8](../plans/2026-06-17-gis-phase1-frontend.md#task-8-关联入口收口和动态路由路径核对) | `d97a93d3` | README 已生成 | ✅ 已完成 |
+| 交付 | 前端端到端静态验收 | GIS API、权限码、页面文件、构建和复盘核对 | [计划 Task 9](../plans/2026-06-17-gis-phase1-frontend.md#task-9-端到端静态验收和-gis-复盘) | `32ead2da5` | `pnpm build:antd` 通过；GIS 路径 typecheck 过滤无新增错误 | ✅ 已完成 |
+
+## 变更记录
+
+> 所有临时需求、范围调整、设计变更都追加在这里。不要覆盖历史记录。
+
+| 日期 | 来源 | 变更类型 | 变更内容 | 影响范围 | 处理结果 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-06-17 | 用户 | 文档结构调整 | 前端设计文档放在后端仓库，用户不易发现；需要更直观地区分后端进度和前端进度 | 文档组织 | 新增本台账，按后端、前端、验收分区索引 | ✅ 已处理 |
+| 2026-06-17 | 用户 | 粒度调整 | 进度不应只写大模块，需要细化到具体任务 | 文档组织 | 后端和前端任务台账拆到可验收任务级别 | ✅ 已处理 |
+| 2026-06-17 | 用户 | 变更治理 | 用户可能随时提出设计变动，需要有持续维护的记录位置 | 文档组织 | 新增“变更记录”“设计决策记录”“待确认事项”三类长期维护区 | ✅ 已处理 |
+
+## 设计决策记录
+
+| 日期 | 决策 | 原因 | 影响范围 | 后续触发条件 |
+| --- | --- | --- | --- | --- |
+| 2026-06-17 | 前端使用 Vben Admin V5 当前模式，不采用旧版 RuoYi Element 写法 | 保持 `nanda-gis-web` 技术栈一致，避免引入两套页面风格 | 全部 GIS 前端页面 | 若项目统一切换 UI 栈，再重新设计 |
+| 2026-06-17 | 前端不修改公共请求封装、Vben 适配层、`packages/*` 和锁文件 | 降低一期后台页面的影响面 | 前端实现范围 | 只有公共能力确实无法满足时，单独立项 |
+| 2026-06-17 | GIS 前端枚举先本地维护 | 一期后端未提供完整系统字典配置，页面需要一次可用 | 前端搜索、表单、表格渲染 | 后端字典补齐后可替换为字典接口 |
+| 2026-06-17 | 设备绑定前端不伪造编辑和状态接口 | 后端只提供绑定新增、查询和解除语义，前端不制造不存在的能力 | 设备绑定页面 | 后端新增编辑/状态接口后再补 |
+| 2026-06-17 | 关联查看先使用提示或筛选入口，不新增后端聚合接口 | 一期后端已有列表接口，避免扩大接口范围 | 企业、河道、管网、设备、点位页面 | 后续需要弹窗聚合列表时单独设计 |
+| 2026-06-17 | 日志页面只做只读列表和详情 | 后端日志 Controller 当前只提供列表/详情 | 导入日志、导出日志、变更日志 | 后端新增日志导出/清理接口后再补 |
+
+## 待确认事项
+
+| 编号 | 事项 | 影响 | 负责人 | 当前处理建议 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| GIS-P1-Q001 | 后端动态菜单是否已配置 GIS 前端组件路径 | 页面文件存在但菜单可能不可见 | 后端/运维 | 按 `nanda-gis-web/apps/web-antd/src/views/gisControl/README.md` 配置菜单组件路径 | ⚠️ 待环境确认 |
+| GIS-P1-Q002 | 目标环境角色权限是否包含 `gis:*` 权限码 | 按钮和页面操作可见性 | 后端/运维 | 使用前端权限码静态核对结果和后端 Controller 权限统一校验 | ⚠️ 待环境确认 |
+| GIS-P1-Q003 | 前端全量 typecheck 基线问题是否单独治理 | 影响 CI 是否能直接使用全量 typecheck | 前端 | GIS 路径过滤无新增错误；基线问题另起任务 | ⚠️ 待单独处理 |
+| GIS-P1-Q004 | 导入错误清单下载、预校验确认、异步导入是否进入后续阶段 | 影响导入体验和大文件处理 | 产品/后端/前端 | 当前一期暂缓，后续独立设计 | ⏸️ 暂缓 |
+| GIS-P1-Q005 | 导出文件是否需要持久化到 OSS 并支持日志回溯下载 | 影响导出日志中的文件地址可用性 | 产品/后端 | 当前只记录同步导出行为，文件持久化后续设计 | ⏸️ 暂缓 |
+
+## 验收记录
+
+| 日期 | 方向 | 验收项 | 命令或方式 | 结果 | 说明 |
+| --- | --- | --- | --- | --- | --- |
+| 2026-06-16 | 后端 | 基础主数据编译 | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests clean compile` | ✅ 通过 | 第 1 步主代码编译验证 |
+| 2026-06-16 | 后端 | 关联数据编译 | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests clean compile` | ✅ 通过 | 第 2 步主代码编译验证 |
+| 2026-06-16 | 后端 | 设备与绑定编译 | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 通过 | 第 3 步主代码编译验证 |
+| 2026-06-16 | 后端 | 导入导出服务测试 | `GisExcelImportServiceTest` | ✅ 通过 | 3 个测试通过 |
+| 2026-06-16 | 后端 | 日志审计服务测试 | `GisExcelImportServiceTest,GisAuditLogServiceTest` | ✅ 通过 | 5 个测试通过 |
+| 2026-06-17 | 前端 | GIS 枚举单测 | `pnpm test:unit apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts` | ✅ 通过 | 1 个文件、2 个测试通过 |
+| 2026-06-17 | 前端 | GIS 路径类型检查 | `vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0` 后过滤 GIS 路径 | ✅ 通过 | `src/views/gisControl` 和 `src/api/gis` 无错误输出 |
+| 2026-06-17 | 前端 | 前端全量 typecheck | `pnpm -F @vben/web-antd run typecheck` | ⚠️ 有限制 | 受项目既有 `tsconfig.json baseUrl TS5101` 等基线问题影响 |
+| 2026-06-17 | 前端 | 前端构建 | `pnpm build:antd` | ✅ 通过 | 11/11 Turbo 任务成功，生成 `apps/web-antd/dist.zip` |
+| 2026-06-17 | 前端 | GIS API 静态核对 | `rg "/gis/" apps/web-antd/src/api/gis` | ✅ 通过 | GIS API 路由存在 |
+| 2026-06-17 | 前端 | GIS 权限码静态核对 | `rg "v-access:code=\\['gis:" apps/web-antd/src/views/gisControl` | ✅ 通过 | GIS 页面权限码存在 |
+
+## 后续维护模板
+
+### 新增变更记录模板
+
+```md
+| YYYY-MM-DD | 用户/产品/开发 | 新增/调整/撤销/延期 | 变更内容 | 影响范围 | 处理结果 | 状态 |
+```
+
+### 新增任务台账模板
+
+```md
+| 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
+```
+
+### 新增设计决策模板
+
+```md
+| YYYY-MM-DD | 决策内容 | 决策原因 | 影响范围 | 后续触发条件 |
+```
+
+### 新增待确认事项模板
+
+```md
+| 编号 | 事项 | 影响 | 负责人 | 当前处理建议 | 状态 |
+```
