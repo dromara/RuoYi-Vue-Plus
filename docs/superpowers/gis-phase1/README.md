@@ -99,6 +99,7 @@
 | 入口 | 关联查看入口 | 企业、河道、管网、监测设备和点位页面补齐关联查看入口 | [计划 Task 8](../plans/2026-06-17-gis-phase1-frontend.md#task-8-关联入口收口和动态路由路径核对) | `d97a93d3` | 关联入口文案静态核对 | ✅ 已完成 |
 | 入口 | 动态菜单组件路径 README | 记录后端菜单可配置的 GIS 组件路径 | [计划 Task 8](../plans/2026-06-17-gis-phase1-frontend.md#task-8-关联入口收口和动态路由路径核对) | `d97a93d3` | README 已生成 | ✅ 已完成 |
 | 交付 | 前端端到端静态验收 | GIS API、权限码、页面文件、构建和复盘核对 | [计划 Task 9](../plans/2026-06-17-gis-phase1-frontend.md#task-9-端到端静态验收和-gis-复盘) | `32ead2da5` | `pnpm build:antd` 通过；GIS 路径 typecheck 过滤无新增错误 | ✅ 已完成 |
+| 交互优化 | 企业操作列收敛 | 企业状态参考角色管理改为状态栏开关；排口、应急池、变更日志合并到悬停展开的“更多”菜单 | [GIS-CHANGE-0008](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` 通过；全量 typecheck 仍受既有基线问题阻塞 | ✅ 已完成 |
 
 ## 一期执行决策记录
 
@@ -136,6 +137,7 @@
 | 2026-06-17 | 前端 | GIS 权限码静态核对 | `rg "v-access:code=\\['gis:" apps/web-antd/src/views/gisControl` | ✅ 通过 | GIS 页面权限码存在 |
 | 2026-06-17 | 前端 | GIS 详情页独立拆分 | 企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定改为独立详情弹窗 | `pnpm vitest apps/web-antd/src/views/gisControl/_shared/__tests__ --run`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0` | ✅ 通过 | GIS 共享单测通过；全量 typecheck 仅剩项目既有基线错误 |
 | 2026-06-17 | 后端 | 企业空间要素范围收口 | `git diff --check`、目标测试、主代码编译 | ⚠️ 有限制 | 已移除企业保存链路里的历史空间要素同步；目标测试仍被既有抽象类测试编译问题阻塞 |
+| 2026-06-17 | 前端 | 企业操作列交互收敛 | 状态列插槽、操作列宽度、更多菜单静态核对 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0` | ⚠️ 有限制 | 单测 13 个通过；全量 typecheck 未出现企业页面新增错误，但仍被 map_3d、tree-select-panel、workflow、演示目录等既有基线问题阻塞 |
 
 ## 后续维护模板
 

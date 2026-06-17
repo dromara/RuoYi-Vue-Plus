@@ -149,3 +149,13 @@
 **解决方案**：为企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定新增独立 `*-detail-modal.vue`，详情页统一用 `Descriptions` 展示；原 `*-modal.vue` 只保留新增/编辑职责，列表页“详情”按钮切换到独立详情弹窗。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/detail.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/river-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/outfall-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/device-bind-detail-modal.vue`
+
+## 2026-06-17 GIS 一期企业操作列收敛
+
+**现象**：企业管理列表操作列同时平铺详情、编辑、禁用/启用、排口、应急池、变更日志、删除，列宽达到 400；用户希望禁用/启用参考角色管理状态栏展示，排口、应急池、变更日志组合到“更多”，鼠标聚焦自动展开。
+
+**根因**：企业列表早期为快速补齐关联入口，把状态切换和关联入口都放在 action 插槽内；VxeGrid 操作列虽然关闭了整格 tooltip，但平铺按钮仍占用过多横向空间，不符合系统已有角色/用户管理中“状态列 + 更多菜单”的交互模式。
+
+**解决方案**：企业 `status` 列改为命名插槽并在页面中接入 `ApiSwitch`，状态权限通过 `hasAccessByCodes(['gis:enterprise:status'])` 控制；操作列保留详情、编辑、删除，将排口、应急池、变更日志放入 Ant Design Vue `Dropdown`，使用 `trigger=['hover']` 和 `bottomRight` 实现鼠标悬停展开；新增操作列单测约束企业状态插槽和紧凑宽度。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`
