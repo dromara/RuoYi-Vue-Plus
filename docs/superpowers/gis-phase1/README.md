@@ -45,7 +45,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | 基础主数据 | 基础 SQL | 新增 `gis_enterprise`、`gis_river`、`gis_pipeline` 三张表，补齐中文注释、索引、逻辑删除字段 | [设计](../specs/2026-06-16-gis-phase1-basic-master-data-design.md) / [计划 Task 1](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-1建立-gis-基础主数据-sql) | `ec7b50692` | SQL 类型策略检查、主模块编译 | ✅ 已完成 |
 | 基础主数据 | 基础枚举 | 新增通用状态、河道等级、管网类型枚举 | [计划 Task 2](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-2补齐基础枚举) | `ec7b50692` | `GisEnumTypePolicyTest` | ✅ 已完成 |
-| 基础主数据 | 企业 CRUD 闭环 | 企业分页、列表、详情、新增、修改、状态、删除保护、空间要素同步 | [计划 Task 3](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-3实现企业基础信息闭环) | `ec7b50692` | `GisEnterpriseServiceImplTest`、主模块编译 | ✅ 已完成 |
+| 基础主数据 | 企业 CRUD 闭环 | 企业分页、列表、详情、新增、修改、状态、删除保护，历史空间要素同步已从一期收口移除 | [计划 Task 3](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-3实现企业基础信息闭环) | `ec7b50692` | `GisEnterpriseServiceImplTest`、主模块编译 | ✅ 已完成 |
 | 基础主数据 | 河道 CRUD 闭环 | 河道分页、列表、详情、新增、修改、状态、删除保护 | [计划 Task 4](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-4实现河道基础信息闭环) | `ec7b50692` | `GisRiverServiceImplTest`、主模块编译 | ✅ 已完成 |
 | 基础主数据 | 管网 CRUD 闭环 | 管网页面所需后端分页、列表、详情、新增、修改、状态、删除保护 | [计划 Task 5](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-5实现管网基础信息闭环) | `ec7b50692` | `GisPipelineServiceImplTest`、主模块编译 | ✅ 已完成 |
 | 基础主数据 | 第 1 步交付复盘 | diff 检查、SQL 类型检查、编译验证、GIS 复盘更新 | [计划 Task 6](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-6验证文档和提交) | `ec7b50692` | `git diff --check`、`mvn ... compile` | ✅ 已完成 |
@@ -134,6 +134,7 @@
 | 2026-06-17 | 前端 | 前端构建 | `pnpm build:antd` | ✅ 通过 | 11/11 Turbo 任务成功，生成 `apps/web-antd/dist.zip` |
 | 2026-06-17 | 前端 | GIS API 静态核对 | `rg "/gis/" apps/web-antd/src/api/gis` | ✅ 通过 | GIS API 路由存在 |
 | 2026-06-17 | 前端 | GIS 权限码静态核对 | `rg "v-access:code=\\['gis:" apps/web-antd/src/views/gisControl` | ✅ 通过 | GIS 页面权限码存在 |
+| 2026-06-17 | 后端 | 企业空间要素范围收口 | `git diff --check`、目标测试、主代码编译 | ⚠️ 有限制 | 已移除企业保存链路里的历史空间要素同步；目标测试仍被既有抽象类测试编译问题阻塞 |
 
 ## 后续维护模板
 

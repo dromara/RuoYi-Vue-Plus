@@ -29,7 +29,7 @@ description: nanda-gis AI 编码规范、关键约束等
 ## 当前进度
 
 - 2026-06-16：GIS 一期第 1 步按方案 A 实现企业、河道、管网基础主数据后端闭环，包含三张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
-- 2026-06-16：企业基础信息新增/修改后同步统一空间要素；企业删除前校验排口、应急池、归档资料关联数量。
+- 2026-06-16：企业基础信息新增/修改完成主数据写入和校验；企业删除前校验排口、应急池、归档资料关联数量。
 - 2026-06-16：已将 `docs/superpowers/plans/2026-06-16-gis-phase1-basic-master-data.md` 整理为中文执行清单。
 - 2026-06-16：GIS 一期第 2 步完成排口、应急池、河道水利设施、排水节点四类关联数据后端闭环，包含四张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
 - 2026-06-16：删除第 1 步遗留的 `GisEnterpriseOutfallMapper` 预留接口，统一改用真实 `GisOutfallMapper`；企业删除前校验排口/应急池/归档资料，河道删除前校验排口/水利设施，管网删除前校验排水节点。
@@ -40,6 +40,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-17：GIS 一期前端后台页面在 `nanda-gis-web` 完成，包含 GIS 共享枚举/导入/日志详情能力、9 类核心要素 API 和页面、3 类日志 API 和页面、设备绑定页面、关联查看入口和动态菜单组件路径 README；前端提交范围为 `apps/web-antd/src/api/gis` 与 `apps/web-antd/src/views/gisControl`。
 - 2026-06-17：GIS 全局设计变更记录已建立于 `docs/superpowers/GIS-DESIGN-CHANGES.md`，所有阶段、所有模块的设计变更统一在此维护；GIS 一期阶段台账位于 `docs/superpowers/gis-phase1/README.md`，用于维护一期任务状态、待确认事项和验收记录。
 - 2026-06-17：GIS 一期后端配置 SQL 补齐动态菜单、按钮权限和 17 组系统字典初始化数据；菜单组件路径对齐 `nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`，权限码对齐 `ruoyi-gis` Controller 和前端 `v-access:code`，字典值对齐 GIS Java 枚举和前端本地选项。
+- 2026-06-17：GIS 一期企业新增/修改链路移除历史空间要素同步，`IGisSpatialFeatureService` 不再作为 MyBatis Mapper 扫描；统一空间要素能力确认不属于一期范围。
 
 ## 已知问题
 
@@ -51,3 +52,5 @@ description: nanda-gis AI 编码规范、关键约束等
 - `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。GIS 前端验收需同时运行 GIS 路径过滤 typecheck、共享枚举单测和 `pnpm build:antd`。
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
 - GIS 菜单 SQL 当前只初始化 `sys_menu` 和 GIS 字典，不默认写入 `sys_role_menu`；目标环境执行脚本后仍需按实际业务角色在角色管理中分配 GIS 菜单权限。
+- `GisSpatialFeatureService` 属于历史遗留，不纳入 GIS 一期；企业、河道、管网等一期主数据不要在保存链路中调用 `IGisSpatialFeatureService`，避免触发 MyBatis `Invalid bound statement`。
+- 当前目标测试会被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；该问题与企业空间要素同步收口无关。

@@ -12,7 +12,6 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
-import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
@@ -21,7 +20,6 @@ import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisEnterpriseService;
-import org.dromara.gis.service.IGisSpatialFeatureService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -42,7 +40,6 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisEnterpriseArchiveMapper archiveMapper;
     private final GisDeviceBindMapper deviceBindMapper;
-    private final IGisSpatialFeatureService spatialFeatureService;
 
     /**
      * 查询企业基础信息。
@@ -107,12 +104,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     public Boolean insertByBo(GisEnterpriseBo bo) {
         GisEnterprise add = MapstructUtils.convert(bo, GisEnterprise.class);
         validEntityBeforeSave(add);
-        boolean flag = enterpriseMapper.insert(add) > 0;
-        if (flag) {
-            bo.setEnterpriseId(add.getEnterpriseId());
-            upsertSpatialFeature(add);
-        }
-        return flag;
+        return enterpriseMapper.insert(add) > 0;
     }
 
     /**
@@ -125,11 +117,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     public Boolean updateByBo(GisEnterpriseBo bo) {
         GisEnterprise update = MapstructUtils.convert(bo, GisEnterprise.class);
         validEntityBeforeSave(update);
-        boolean flag = enterpriseMapper.updateById(update) > 0;
-        if (flag) {
-            upsertSpatialFeature(update);
-        }
-        return flag;
+        return enterpriseMapper.updateById(update) > 0;
     }
 
     /**
@@ -172,32 +160,6 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         }
         GisValidationSupport.validStatus(entity.getStatus());
         GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
-    }
-
-    /**
-     * 将企业基础信息同步为统一空间要素。
-     *
-     * @param enterprise 企业基础信息
-     */
-    private void upsertSpatialFeature(GisEnterprise enterprise) {
-        if (enterprise.getEnterpriseId() == null) {
-            return;
-        }
-        GisSpatialFeatureBo featureBo = new GisSpatialFeatureBo();
-        featureBo.setDeptId(enterprise.getDeptId());
-        featureBo.setEnterpriseId(enterprise.getEnterpriseId());
-        featureBo.setFeatureType("enterprise");
-        featureBo.setBusinessId(enterprise.getEnterpriseId());
-        featureBo.setFeatureCode(enterprise.getEnterpriseCode());
-        featureBo.setFeatureName(enterprise.getEnterpriseName());
-        featureBo.setAddress(enterprise.getAddress());
-        featureBo.setLongitude(enterprise.getLongitude());
-        featureBo.setLatitude(enterprise.getLatitude());
-        featureBo.setCoordinateSystem(enterprise.getCoordinateSystem());
-        featureBo.setGeometryJson(enterprise.getBoundaryJson());
-        featureBo.setStatus(enterprise.getStatus());
-        featureBo.setRemark(enterprise.getRemark());
-        spatialFeatureService.upsertByBusiness(featureBo);
     }
 
     /**

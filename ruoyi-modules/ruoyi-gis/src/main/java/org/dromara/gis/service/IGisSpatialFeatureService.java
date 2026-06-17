@@ -1,6 +1,5 @@
 package org.dromara.gis.service;
 
-import org.apache.ibatis.annotations.Mapper;
 import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 
 /**
@@ -8,7 +7,6 @@ import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
  *
  * @author Liu Hao
  */
-@Mapper
 public interface IGisSpatialFeatureService {
 
     /**

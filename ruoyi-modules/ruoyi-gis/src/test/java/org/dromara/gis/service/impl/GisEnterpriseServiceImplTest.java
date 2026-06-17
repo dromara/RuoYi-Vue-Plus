@@ -6,7 +6,6 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapper;
 import org.dromara.gis.domain.bo.GisEnterpriseBoToGisEnterpriseMapperImpl;
-import org.dromara.gis.domain.bo.GisSpatialFeatureBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapper;
 import org.dromara.gis.domain.vo.GisEnterpriseVoToGisEnterpriseMapperImpl;
 import org.dromara.gis.GisTestConverterFactory;
@@ -15,11 +14,9 @@ import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
-import org.dromara.gis.service.IGisSpatialFeatureService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -63,14 +60,11 @@ public class GisEnterpriseServiceImplTest {
     private GisDeviceBindMapper deviceBindMapper;
 
     @Autowired
-    private IGisSpatialFeatureService spatialFeatureService;
-
-    @Autowired
     private GisEnterpriseServiceImpl service;
 
     @BeforeEach
     public void resetMock() {
-        reset(enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, deviceBindMapper, spatialFeatureService);
+        reset(enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, deviceBindMapper);
     }
 
     @Test
@@ -83,7 +77,6 @@ public class GisEnterpriseServiceImplTest {
             .hasMessage("企业编号已存在");
 
         verify(enterpriseMapper, never()).insert(any(GisEnterprise.class));
-        verify(spatialFeatureService, never()).upsertByBusiness(any(GisSpatialFeatureBo.class));
     }
 
     @Test
@@ -96,11 +89,10 @@ public class GisEnterpriseServiceImplTest {
             .hasMessage("经纬度必须同时填写");
 
         verify(enterpriseMapper, never()).insert(any(GisEnterprise.class));
-        verify(spatialFeatureService, never()).upsertByBusiness(any(GisSpatialFeatureBo.class));
     }
 
     @Test
-    public void insertByBoWritesSpatialFeatureAfterInsert() {
+    public void insertByBoDoesNotSynchronizeSpatialFeatureInPhaseOne() {
         GisEnterpriseBo bo = buildBo();
         when(enterpriseMapper.existsByEnterpriseCode("ENT-001", null)).thenReturn(false);
         when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
@@ -109,21 +101,10 @@ public class GisEnterpriseServiceImplTest {
             enterprise.setEnterpriseId(1L);
             return 1;
         });
-        when(spatialFeatureService.upsertByBusiness(any(GisSpatialFeatureBo.class))).thenReturn(true);
 
         Boolean result = service.insertByBo(bo);
 
         assertThat(result).isTrue();
-        ArgumentCaptor<GisSpatialFeatureBo> captor = ArgumentCaptor.forClass(GisSpatialFeatureBo.class);
-        verify(spatialFeatureService).upsertByBusiness(captor.capture());
-        GisSpatialFeatureBo featureBo = captor.getValue();
-        assertThat(featureBo.getFeatureType()).isEqualTo("enterprise");
-        assertThat(featureBo.getBusinessId()).isEqualTo(1L);
-        assertThat(featureBo.getFeatureCode()).isEqualTo("ENT-001");
-        assertThat(featureBo.getFeatureName()).isEqualTo("南京测试企业");
-        assertThat(featureBo.getLongitude()).isEqualTo(118.796877D);
-        assertThat(featureBo.getLatitude()).isEqualTo(32.060255D);
-        assertThat(featureBo.getGeometryJson()).contains("Polygon");
     }
 
     @Test
@@ -223,26 +204,19 @@ public class GisEnterpriseServiceImplTest {
         }
 
         @Bean
-        IGisSpatialFeatureService spatialFeatureService() {
-            return mock(IGisSpatialFeatureService.class);
-        }
-
-        @Bean
         GisEnterpriseServiceImpl gisEnterpriseService(
             GisEnterpriseMapper enterpriseMapper,
             GisOutfallMapper outfallMapper,
             GisEmergencyPoolMapper emergencyPoolMapper,
             GisEnterpriseArchiveMapper archiveMapper,
-            GisDeviceBindMapper deviceBindMapper,
-            IGisSpatialFeatureService spatialFeatureService
+            GisDeviceBindMapper deviceBindMapper
         ) {
             return new GisEnterpriseServiceImpl(
                 enterpriseMapper,
                 outfallMapper,
                 emergencyPoolMapper,
                 archiveMapper,
-                deviceBindMapper,
-                spatialFeatureService
+                deviceBindMapper
             );
         }
 

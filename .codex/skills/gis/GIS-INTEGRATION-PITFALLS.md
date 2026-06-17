@@ -119,3 +119,13 @@
 **解决方案**：在 `script/sql/gis.sql` 追加 GIS 一期菜单和字典初始化段。菜单组件路径以 `nanda-gis-web/apps/web-antd/src/views/gisControl/README.md` 为准，权限码以 `ruoyi-gis` Controller 的 `@SaCheckPermission` 和前端 `v-access:code` 为准，字典值以 GIS Java 枚举 code/info 和前端共享选项为准；脚本只提供菜单/字典数据，目标环境的具体角色授权仍需按业务角色分配菜单。
 
 **相关文件**：`script/sql/gis.sql`、`docs/superpowers/plans/2026-06-17-gis-phase1-menu-dict-sql.md`、`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`
+
+## 2026-06-17 企业新增报错 Invalid bound statement
+
+**现象**：新增企业信息时报 `Invalid bound statement (not found): org.dromara.gis.service.IGisSpatialFeatureService.upsertByBusiness`。
+
+**根因**：`IGisSpatialFeatureService` 是历史遗留接口，却被标成了 `@Mapper`，被 MyBatis 扫成了 Mapper 代理；企业新增/修改又在保存后调用 `upsertByBusiness(...)`，于是 MyBatis 按接口方法名去找 statement，最终找不到对应 SQL 映射。
+
+**解决方案**：确认空间要素同步不属于一期后，移除 `IGisSpatialFeatureService` 上的 `@Mapper`，并从 `GisEnterpriseServiceImpl` 的新增/修改链路中删除历史空间要素同步逻辑；企业保存只保留主数据写入和原有校验。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisSpatialFeatureService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`

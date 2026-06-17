@@ -4,7 +4,7 @@
 
 **Goal:** 按方案 A 完成 GIS 一期第 1 步后端闭环，覆盖企业、河道、管网三类基础主数据。
 
-**Architecture:** 在 `ruoyi-modules/ruoyi-gis` 内按 RuoYi-Plus 标准 CRUD 分层实现 SQL、枚举、Entity、BO、VO、Mapper、Service、Controller。业务校验集中在 Service，Controller 只负责权限、参数校验、日志、防重复提交和返回包装；企业坐标同步统一空间要素。
+**Architecture:** 在 `ruoyi-modules/ruoyi-gis` 内按 RuoYi-Plus 标准 CRUD 分层实现 SQL、枚举、Entity、BO、VO、Mapper、Service、Controller。业务校验集中在 Service，Controller 只负责权限、参数校验、日志、防重复提交和返回包装；企业坐标同步统一空间要素原为第 1 步计划内容，已在 2026-06-17 按 `GIS-CHANGE-0006` 收口移除。
 
 **Tech Stack:** Java 25、Spring Boot、MyBatis-Plus、MapStruct Plus、RuoYi common modules、JUnit 5、Mockito、MySQL DDL。
 
@@ -21,7 +21,7 @@
 - ✅ 新增管网基础信息 Entity、BO、VO、Mapper、Service、Controller。
 - ✅ 企业新增/修改校验企业编号唯一、统一社会信用代码唯一、状态合法、经纬度成对填写且范围合法。
 - ✅ 企业删除前校验排口、应急池、归档资料关联数量。
-- ✅ 企业新增/修改后同步统一空间要素。
+- ✅ 企业新增/修改完成主数据写入和校验；历史空间要素同步已在 2026-06-17 收口移除。
 - ✅ 河道新增/修改校验河道编号唯一、状态合法、河道等级合法、长度和流域面积非负。
 - ✅ 管网新增/修改校验管网编号唯一、状态合法、管网类型合法、总长度/管径/埋深非负。
 - ✅ 控制器补齐列表、详情、新增、修改、状态修改、删除接口，并添加权限、日志和防重复提交注解。
@@ -50,7 +50,7 @@
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEnterpriseVo.java`：企业返回对象。
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisEnterpriseMapper.java`：企业 Mapper 和唯一性查询。
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisEnterpriseService.java`：企业服务接口。
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`：企业业务校验、CRUD、状态修改、删除保护和空间要素同步。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`：企业业务校验、CRUD、状态修改和删除保护；历史空间要素同步已从一期移除。
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisEnterpriseController.java`：企业后台接口。
 
 ### 河道基础信息
@@ -76,7 +76,7 @@
 ### 共享能力与测试
 
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisSpatialFeatureBo.java`：统一空间要素入参对象。
-- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisSpatialFeatureService.java`：统一空间要素同步接口。
+- `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisSpatialFeatureService.java`：历史遗留统一空间要素接口，不纳入 GIS 一期。
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisValidationSupport.java`：坐标、非负数、枚举等通用校验。
 - `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisDecimalTypePolicyTest.java`：SQL 和 Java 小数字段类型策略检查。
 - `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisEnumTypePolicyTest.java`：枚举命名与结构策略检查。
@@ -161,7 +161,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home
 -  ✅ Step 4：创建企业 VO，使用 `@AutoMapper(target = GisEnterprise.class)` 并补齐返回字段。
 -  ✅ Step 5：创建企业 Mapper，继承 `BaseMapperPlus<GisEnterprise, GisEnterpriseVo>`，提供按编号、统一社会信用代码查重的默认方法。
 -  ✅ Step 6：创建企业 Service 接口，提供分页、列表、详情、新增、修改、删除、状态修改方法。
--  ✅ Step 7：创建企业 ServiceImpl，完成唯一性、状态、坐标校验，新增/修改后调用 `IGisSpatialFeatureService` 同步空间要素，删除前校验排口、应急池和归档资料关联。
+-  ✅ Step 7：创建企业 ServiceImpl，完成唯一性、状态、坐标校验和删除前排口、应急池、归档资料关联校验；历史空间要素同步已在 2026-06-17 从一期收口移除。
 -  ✅ Step 8：创建企业 Controller，路径为 `/gis/enterprise`，补齐 `list`、`getInfo`、`add`、`edit`、`changeStatus`、`remove` 接口和权限标识。
 -  ✅ Step 9：运行企业服务目标测试。
 
@@ -287,7 +287,7 @@ git commit -m "feat: 完成 GIS 一期基础主数据后端闭环"
 - ✅ Entity、BO、VO、Mapper、Service、Controller 分层完整，路径位于 `ruoyi-modules/ruoyi-gis`。
 - ✅ 权限标识、日志、防重复提交、逻辑删除和状态接口与 RuoYi-Plus 既有风格一致。
 - ✅ 企业、河道、管网的唯一性、枚举、坐标和非负数校验已闭环。
-- ✅ 企业新增/修改后同步统一空间要素。
+- ✅ 企业新增/修改完成主数据写入和校验；历史空间要素同步已在 2026-06-17 从一期收口移除。
 - ✅ 删除保护已预留并接入已存在关联 Mapper。
 - ✅ 文档和复盘符合 GIS 项目规范。
 
