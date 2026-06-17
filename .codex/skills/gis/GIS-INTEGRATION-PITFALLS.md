@@ -219,3 +219,13 @@
 **解决方案**：新增 `getGisRelationStatusTagColor` 和 `getGisRelationStatusLabel`，固定将 `0` 显示为绿色“正常”，`1` 显示为灰色“禁用”；弹窗状态列移除 columns `customRender`，改用 Table `#bodyCell` 插槽在 `column.dataIndex === 'status'` 时返回 Ant Design `Tag`，并保留非状态列默认渲染。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`
+
+## 2026-06-17 GIS 查询栏企业/河道多选查询
+
+**现象**：查询栏中的企业和河道选择器虽然配置了 `multiple: true`，但仍使用 `enterpriseId`、`riverId` 单值字段名；后端 BO 也只有单值 ID 字段，导致多选数组无法形成有效查询条件。
+
+**根因**：组件层支持单选/多选，但查询表单参数和新增/编辑表单参数混用了同一组单值字段；后端查询 wrapper 只按 `eq` 处理单个 ID，没有接收数组参数并转换为 `IN` 条件。
+
+**解决方案**：查询栏统一使用 `enterpriseIds`、`riverIds` 复数字段提交数组；新增/编辑弹窗继续使用 `enterpriseId`、`riverId` 单值字段。后端 `GisOutfallBo`、`GisEmergencyPoolBo`、`GisHydraulicFacilityBo` 增加查询专用 List 字段，Service 在单值 ID 为空且列表非空时追加 `IN` 条件。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/data.tsx`、`nanda-gis-web/apps/web-antd/src/api/gis/outfall/model.d.ts`、`nanda-gis-web/apps/web-antd/src/api/gis/emergency-pool/model.d.ts`、`nanda-gis-web/apps/web-antd/src/api/gis/hydraulic-facility/model.d.ts`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisOutfallBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisEmergencyPoolBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisHydraulicFacilityBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisOutfallServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEmergencyPoolServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisHydraulicFacilityServiceImpl.java`

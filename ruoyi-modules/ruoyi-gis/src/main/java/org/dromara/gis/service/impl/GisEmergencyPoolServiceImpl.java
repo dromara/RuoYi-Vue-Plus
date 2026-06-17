@@ -79,6 +79,8 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
             .eq(StringUtils.isNotBlank(bo.getPoolCode()), GisEmergencyPool::getPoolCode, bo.getPoolCode())
             .eq(StringUtils.isNotBlank(bo.getPoolOwnerType()), GisEmergencyPool::getPoolOwnerType, bo.getPoolOwnerType())
             .eq(bo.getEnterpriseId() != null, GisEmergencyPool::getEnterpriseId, bo.getEnterpriseId())
+            .in(bo.getEnterpriseId() == null && bo.getEnterpriseIds() != null && !bo.getEnterpriseIds().isEmpty(),
+                GisEmergencyPool::getEnterpriseId, bo.getEnterpriseIds())
             .eq(bo.getDeptId() != null, GisEmergencyPool::getDeptId, bo.getDeptId())
             .eq(StringUtils.isNotBlank(bo.getRegionName()), GisEmergencyPool::getRegionName, bo.getRegionName())
             .eq(StringUtils.isNotBlank(bo.getAvailableStatus()), GisEmergencyPool::getAvailableStatus, bo.getAvailableStatus())

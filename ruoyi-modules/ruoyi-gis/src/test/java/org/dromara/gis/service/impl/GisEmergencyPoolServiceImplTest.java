@@ -19,9 +19,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -99,6 +102,19 @@ class GisEmergencyPoolServiceImplTest {
 
         assertThat(result).isTrue();
         assertThat(bo.getPoolId()).isEqualTo(12L);
+    }
+
+    @Test
+    void queryListSupportsMultipleEnterpriseIds() {
+        GisEmergencyPoolBo bo = new GisEmergencyPoolBo();
+        bo.setEnterpriseIds(List.of(1L, 2L));
+
+        service.queryList(bo);
+
+        var wrapperCaptor = forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
+        verify(emergencyPoolMapper).selectVoList(wrapperCaptor.capture());
+        String sqlSegment = wrapperCaptor.getValue().getCustomSqlSegment();
+        assertThat(sqlSegment).contains("enterprise_id IN");
     }
 
     private GisEmergencyPoolBo buildBo() {

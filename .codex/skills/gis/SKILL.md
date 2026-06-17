@@ -50,6 +50,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-17：GIS 关联对象选择器新增 `openOnInputClick` 配置，默认仅“选择”按钮打开弹窗；已选值通过输入框内联 `x` 清空，不再显示独立清空按钮。
 - 2026-06-17：GIS 关联对象选择器清除和行点击修正完成；清除入口改为输入框内联 `x`，点击表格行可切换 checkbox 临时选中状态，点击 checkbox 本身不会被行点击二次反选。
 - 2026-06-17：GIS 关联对象选择器弹窗状态列改为 Tag 展示，状态 `0` 固定显示绿色“正常”，状态 `1` 固定显示灰色“禁用”，不依赖异步字典数组。
+- 2026-06-17：GIS 排口、应急池、水利设施查询栏的企业/河道选择改为多选查询；前端查询字段使用 `enterpriseIds`、`riverIds` 数组参数，后端 BO 增加查询专用列表字段并通过 `IN` 条件过滤，新增/编辑弹窗继续使用单值 `enterpriseId`、`riverId`。
 
 ## 已知问题
 
@@ -70,3 +71,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - `GisRelationSelector` 的已选清除入口不要依赖只读输入框的 `allowClear` 渲染；当前实现使用输入框内联 `x` 覆盖展示，点击清除时需要 `stopPropagation`，避免在 `openOnInputClick=true` 时同时打开弹窗。
 - `antdv-next` 的 Table 行点击回调使用 `on-row`/`onRow` 属性，不使用旧 Ant Design Vue 常见的 `custom-row`；GIS 关联选择器点击行选择必须绑定 `:on-row="customRow"`。
 - `GisRelationSelector` 弹窗状态列应使用 Table 的 `#bodyCell` 插槽渲染 Tag；GIS 通用状态 `0` 固定显示绿色“正常”，`1` 固定显示灰色“禁用”，不要依赖异步字典即时值或列 `customRender` 导致退回 `0/1`。
+- GIS 查询栏如果使用 `GisRelationSelector` 多选，字段名不要继续沿用单值 `enterpriseId`、`riverId`；应提交 `enterpriseIds`、`riverIds` 数组参数，并在后端 BO/Service 中配套查询专用 List 字段和 `IN` 条件，否则前端多选会落到单值字段导致查询无效。

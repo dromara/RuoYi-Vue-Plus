@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisHydraulicFacility;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 河道水利设施业务对象 gis_hydraulic_facility。
@@ -62,6 +63,11 @@ public class GisHydraulicFacilityBo implements Serializable {
      */
     @ExcelProperty(value = "所属河道ID")
     private Long riverId;
+
+    /**
+     * 所属河道ID列表。
+     */
+    private List<Long> riverIds;
 
     /**
      * 所属区域名称。

@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisOutfall;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 排口信息业务对象 gis_outfall。
@@ -58,10 +59,20 @@ public class GisOutfallBo implements Serializable {
     private Long enterpriseId;
 
     /**
+     * 所属企业ID列表。
+     */
+    private List<Long> enterpriseIds;
+
+    /**
      * 接入河道ID。
      */
     @ExcelProperty(value = "接入河道ID")
     private Long riverId;
+
+    /**
+     * 接入河道ID列表。
+     */
+    private List<Long> riverIds;
 
     /**
      * 所属区域名称。

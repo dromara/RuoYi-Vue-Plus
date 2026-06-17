@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisEmergencyPool;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 应急池信息业务对象 gis_emergency_pool。
@@ -62,6 +63,11 @@ public class GisEmergencyPoolBo implements Serializable {
      */
     @ExcelProperty(value = "所属企业ID")
     private Long enterpriseId;
+
+    /**
+     * 所属企业ID列表。
+     */
+    private List<Long> enterpriseIds;
 
     /**
      * 所属区域名称。
