@@ -41,6 +41,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-17：GIS 全局设计变更记录已建立于 `docs/superpowers/GIS-DESIGN-CHANGES.md`，所有阶段、所有模块的设计变更统一在此维护；GIS 一期阶段台账位于 `docs/superpowers/gis-phase1/README.md`，用于维护一期任务状态、待确认事项和验收记录。
 - 2026-06-17：GIS 一期后端配置 SQL 补齐动态菜单、按钮权限和 17 组系统字典初始化数据；菜单组件路径对齐 `nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`，权限码对齐 `ruoyi-gis` Controller 和前端 `v-access:code`，字典值对齐 GIS Java 枚举和前端本地选项。
 - 2026-06-17：GIS 一期企业新增/修改链路移除历史空间要素同步，`IGisSpatialFeatureService` 不再作为 MyBatis Mapper 扫描；统一空间要素能力确认不属于一期范围。
+- 2026-06-17：GIS 一期前端修复操作列整格 tooltip 和详情弹窗可编辑问题；`nanda-gis-web` 所有 GIS 操作列显式关闭 `showOverflow`，业务详情弹窗统一使用只读表单并隐藏 footer。
+- 2026-06-17：GIS 一期前端将企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定的查看页拆分为独立详情弹窗文件，详情风格统一参考登录日志 `Descriptions` 组件；列表“详情”入口已改为打开独立只读弹窗，原编辑弹窗仅保留新增/编辑职责。
 
 ## 已知问题
 
@@ -49,8 +51,9 @@ description: nanda-gis AI 编码规范、关键约束等
 - 最小化 Spring 单元测试上下文中，`MapstructUtils` 静态持有的 `Converter` 可能无法通过 `SpringConverterFactory` 泛型查找到生成 Mapper；GIS 服务单测已新增 `GisTestConverterFactory` 显式注册 BO 到 Entity 转换器。
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。
-- `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。GIS 前端验收需同时运行 GIS 路径过滤 typecheck、共享枚举单测和 `pnpm build:antd`。
+- `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。本轮操作列/详情修复复现同一基线，GIS 前端验收需同时运行 GIS 相关单测和必要的路径核对。
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
 - GIS 菜单 SQL 当前只初始化 `sys_menu` 和 GIS 字典，不默认写入 `sys_role_menu`；目标环境执行脚本后仍需按实际业务角色在角色管理中分配 GIS 菜单权限。
 - `GisSpatialFeatureService` 属于历史遗留，不纳入 GIS 一期；企业、河道、管网等一期主数据不要在保存链路中调用 `IGisSpatialFeatureService`，避免触发 MyBatis `Invalid bound statement`。
 - 当前目标测试会被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；该问题与企业空间要素同步收口无关。
+- GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。

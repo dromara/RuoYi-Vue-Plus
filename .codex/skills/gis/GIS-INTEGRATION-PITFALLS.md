@@ -100,6 +100,16 @@
 
 **相关文件**：`apps/web-antd/src/api/gis`、`apps/web-antd/src/views/gisControl`、`apps/web-antd/src/views/gisControl/README.md`、`apps/web-antd/src/views/gisControl/_shared/options.ts`、`apps/web-antd/src/views/gisControl/_shared/import-modal.vue`、`apps/web-antd/src/views/gisControl/_shared/log-detail-modal.vue`
 
+## 2026-06-17 GIS 一期前端操作列与详情只读修复
+
+**现象**：企业列表操作列鼠标移入时，提示内容会把同一单元格内的“详情、编辑、禁用、查看排口、查看应急池、变更日志、删除”等所有操作文案一起显示；企业详情弹窗仍可编辑，且详情模式保留“取消/确定”按钮语义。检查后发现 GIS 其他核心要素页和日志页也都有操作列，多个业务弹窗复用同一详情模式。
+
+**根因**：`nanda-gis-web` 的 VxeGrid 全局配置开启了 `showOverflow: true`，操作列没有显式关闭单元格溢出提示，导致操作列被当作整格内容展示 tooltip；GIS 弹窗只用 `mode === 'view'` 改标题和拦截提交，没有同步禁用表单控件，也没有隐藏 Modal footer。
+
+**解决方案**：为 GIS 下所有 `action` 列显式设置 `showOverflow: false`，新增操作列回归测试覆盖 9 类核心要素、设备绑定和 3 类日志页面；新增 `modal-mode` 共享工具，在详情模式下统一设置表单禁用并隐藏 footer，新增模式状态单测，并在企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定弹窗打开时应用该状态。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/modal-mode.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/modal-mode.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/*/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/*/*-modal.vue`
+
 ## 2026-06-17 GIS 全局设计变更记录
 
 **现象**：GIS 进入持续维护后，需求变更和设计调整不一定明确属于某一期；如果只记录在 `gis-phase1/README.md` 这类阶段台账中，跨阶段设计历史仍然会分散，后续二期或全局调整难以回溯。
@@ -129,3 +139,13 @@
 **解决方案**：确认空间要素同步不属于一期后，移除 `IGisSpatialFeatureService` 上的 `@Mapper`，并从 `GisEnterpriseServiceImpl` 的新增/修改链路中删除历史空间要素同步逻辑；企业保存只保留主数据写入和原有校验。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisSpatialFeatureService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+## 2026-06-17 GIS 一期前端详情页独立拆分
+
+**现象**：GIS 一期前端最初把“详情”直接挂在新增/编辑弹窗里，通过 `mode='view'` 控制只读状态；需求变更后要求查看页面必须单独新建文件，且视觉风格参考登录日志的 `Descriptions` 详情组件。
+
+**根因**：把查看逻辑和表单编辑逻辑放进同一个弹窗，会让详情页职责不纯，容易继续复用可编辑表单和 footer 行为；同时多个页面共享同一模式分支，后续需求变化时容易漏改某些业务页。
+
+**解决方案**：为企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定新增独立 `*-detail-modal.vue`，详情页统一用 `Descriptions` 展示；原 `*-modal.vue` 只保留新增/编辑职责，列表页“详情”按钮切换到独立详情弹窗。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/detail.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/river-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/outfall-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/device-bind-detail-modal.vue`

@@ -35,7 +35,7 @@
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
 | 后端 | ✅ 已完成 | 9 类核心要素、导入导出、三类日志和审计闭环已落地 | 导入错误清单下载、预校验确认、异步导入、导出文件持久化暂缓 |
-| 前端 | ✅ 已完成 | 12 类后台页面、GIS API、共享导入、日志详情和关联入口已落地 | 需在目标环境执行 GIS 菜单 SQL 并给业务角色授权 |
+| 前端 | ✅ 已完成 | 12 类后台页面、GIS API、共享导入、独立详情弹窗、日志详情和关联入口已落地 | 需在目标环境执行 GIS 菜单 SQL 并给业务角色授权 |
 | 联调 | ⚠️ 有限制 | 接口路径、权限和菜单初始化 SQL 已按后端 Controller 对齐 | 仍需在目标环境确认脚本执行、角色授权和真实数据 |
 | 验收 | ⚠️ 有限制 | 前端构建通过，GIS 路径 typecheck 过滤无新增错误 | 前端全量 typecheck 存在项目既有基线问题 |
 
@@ -134,6 +134,7 @@
 | 2026-06-17 | 前端 | 前端构建 | `pnpm build:antd` | ✅ 通过 | 11/11 Turbo 任务成功，生成 `apps/web-antd/dist.zip` |
 | 2026-06-17 | 前端 | GIS API 静态核对 | `rg "/gis/" apps/web-antd/src/api/gis` | ✅ 通过 | GIS API 路由存在 |
 | 2026-06-17 | 前端 | GIS 权限码静态核对 | `rg "v-access:code=\\['gis:" apps/web-antd/src/views/gisControl` | ✅ 通过 | GIS 页面权限码存在 |
+| 2026-06-17 | 前端 | GIS 详情页独立拆分 | 企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定改为独立详情弹窗 | `pnpm vitest apps/web-antd/src/views/gisControl/_shared/__tests__ --run`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0` | ✅ 通过 | GIS 共享单测通过；全量 typecheck 仅剩项目既有基线错误 |
 | 2026-06-17 | 后端 | 企业空间要素范围收口 | `git diff --check`、目标测试、主代码编译 | ⚠️ 有限制 | 已移除企业保存链路里的历史空间要素同步；目标测试仍被既有抽象类测试编译问题阻塞 |
 
 ## 后续维护模板
