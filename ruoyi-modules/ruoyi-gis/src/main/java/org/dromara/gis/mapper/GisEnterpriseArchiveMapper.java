@@ -1,10 +1,13 @@
 package org.dromara.gis.mapper;
 
+import org.apache.ibatis.annotations.Mapper;
+
 /**
  * 企业资料归档Mapper接口预留。
  *
  * @author Liu Hao
  */
+@Mapper
 public interface GisEnterpriseArchiveMapper {
 
     /**

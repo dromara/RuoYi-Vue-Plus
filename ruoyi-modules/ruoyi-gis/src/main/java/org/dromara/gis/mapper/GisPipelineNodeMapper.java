@@ -1,6 +1,7 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -10,6 +11,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
  *
  * @author Liu Hao
  */
+@Mapper
 public interface GisPipelineNodeMapper extends BaseMapperPlus<GisPipelineNode, GisPipelineNodeVo> {
 
     /**

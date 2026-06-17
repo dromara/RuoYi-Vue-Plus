@@ -1,6 +1,7 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.vo.GisRiverVo;
@@ -10,6 +11,7 @@ import org.dromara.gis.domain.vo.GisRiverVo;
  *
  * @author Liu Hao
  */
+@Mapper
 public interface GisRiverMapper extends BaseMapperPlus<GisRiver, GisRiverVo> {
 
     /**

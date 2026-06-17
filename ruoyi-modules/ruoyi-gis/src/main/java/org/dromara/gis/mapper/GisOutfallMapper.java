@@ -1,6 +1,7 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.vo.GisOutfallVo;
@@ -10,6 +11,7 @@ import org.dromara.gis.domain.vo.GisOutfallVo;
  *
  * @author Liu Hao
  */
+@Mapper
 public interface GisOutfallMapper extends BaseMapperPlus<GisOutfall, GisOutfallVo> {
 
     /**

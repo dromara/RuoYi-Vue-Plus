@@ -1,6 +1,7 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
@@ -10,6 +11,7 @@ import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
  *
  * @author Liu Hao
  */
+@Mapper
 public interface GisEmergencyPoolMapper extends BaseMapperPlus<GisEmergencyPool, GisEmergencyPoolVo> {
 
     /**

@@ -1,6 +1,7 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
@@ -10,6 +11,7 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
  *
  * @author Liu Hao
  */
+@Mapper
 public interface GisHydraulicFacilityMapper extends BaseMapperPlus<GisHydraulicFacility, GisHydraulicFacilityVo> {
 
     /**

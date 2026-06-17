@@ -3,6 +3,8 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -30,7 +32,9 @@ import java.util.List;
  *
  * @author Liu Hao
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
 
     private final GisEnterpriseMapper enterpriseMapper;
@@ -39,32 +43,6 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private final GisEnterpriseArchiveMapper archiveMapper;
     private final GisDeviceBindMapper deviceBindMapper;
     private final IGisSpatialFeatureService spatialFeatureService;
-
-    /**
-     * 构造企业基础信息服务。
-     *
-     * @param enterpriseMapper     企业Mapper
-     * @param outfallMapper        排口Mapper
-     * @param emergencyPoolMapper  应急池Mapper
-     * @param archiveMapper        企业归档资料Mapper
-     * @param deviceBindMapper     设备绑定Mapper
-     * @param spatialFeatureService 空间要素服务
-     */
-    public GisEnterpriseServiceImpl(
-        GisEnterpriseMapper enterpriseMapper,
-        GisOutfallMapper outfallMapper,
-        GisEmergencyPoolMapper emergencyPoolMapper,
-        GisEnterpriseArchiveMapper archiveMapper,
-        GisDeviceBindMapper deviceBindMapper,
-        IGisSpatialFeatureService spatialFeatureService
-    ) {
-        this.enterpriseMapper = enterpriseMapper;
-        this.outfallMapper = outfallMapper;
-        this.emergencyPoolMapper = emergencyPoolMapper;
-        this.archiveMapper = archiveMapper;
-        this.deviceBindMapper = deviceBindMapper;
-        this.spatialFeatureService = spatialFeatureService;
-    }
 
     /**
      * 查询企业基础信息。
