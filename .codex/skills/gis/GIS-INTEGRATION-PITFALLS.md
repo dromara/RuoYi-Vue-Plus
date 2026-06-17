@@ -229,3 +229,13 @@
 **解决方案**：查询栏统一使用 `enterpriseIds`、`riverIds` 复数字段提交数组；新增/编辑弹窗继续使用 `enterpriseId`、`riverId` 单值字段。后端 `GisOutfallBo`、`GisEmergencyPoolBo`、`GisHydraulicFacilityBo` 增加查询专用 List 字段，Service 在单值 ID 为空且列表非空时追加 `IN` 条件。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/data.tsx`、`nanda-gis-web/apps/web-antd/src/api/gis/outfall/model.d.ts`、`nanda-gis-web/apps/web-antd/src/api/gis/emergency-pool/model.d.ts`、`nanda-gis-web/apps/web-antd/src/api/gis/hydraulic-facility/model.d.ts`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisOutfallBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisEmergencyPoolBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisHydraulicFacilityBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisOutfallServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEmergencyPoolServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisHydraulicFacilityServiceImpl.java`
+
+## 2026-06-17 GIS 通用状态列切换统一
+
+**现象**：企业管理已按角色管理模式在状态列用 `ApiSwitch` 切换状态，但河道、管网、排口、应急池、水利设施、排水节点、监测设备仍在操作列平铺“启用/禁用”按钮。
+
+**根因**：GIS 前端页面分批生成和修正，企业操作列先单独完成收敛，其余页面仍保留早期快速生成的状态 `Popconfirm` 按钮；这会造成同一类状态修改入口不一致，也让操作列宽度难以收敛。
+
+**解决方案**：扩展 `action-column.test.ts`，先断言所有通用状态业务的 `status` 列必须使用命名插槽并观察 7 个页面失败；随后将 7 个页面统一改为状态列 `ApiSwitch`，使用 `EnableStatus.Enable/Disable` 提交现有 `changeStatus` 接口，权限仍用各自 `gis:*:status`，操作列移除启用/禁用按钮。设备绑定解除绑定不是通用启停状态，不纳入本次范围。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/index.vue`、各页面同目录 `data.tsx`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`

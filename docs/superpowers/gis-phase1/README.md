@@ -102,6 +102,7 @@
 | 入口 | 动态菜单组件路径 README | 记录后端菜单可配置的 GIS 组件路径 | [计划 Task 8](../plans/2026-06-17-gis-phase1-frontend.md#task-8-关联入口收口和动态路由路径核对) | `d97a93d3` | README 已生成 | ✅ 已完成 |
 | 交付 | 前端端到端静态验收 | GIS API、权限码、页面文件、构建和复盘核对 | [计划 Task 9](../plans/2026-06-17-gis-phase1-frontend.md#task-9-端到端静态验收和-gis-复盘) | `32ead2da5` | `pnpm build:antd` 通过；GIS 路径 typecheck 过滤无新增错误 | ✅ 已完成 |
 | 交互优化 | 企业操作列收敛 | 企业状态参考角色管理改为状态栏开关；排口、应急池、变更日志合并到悬停展开的“更多”菜单 | [GIS-CHANGE-0008](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` 通过；全量 typecheck 仍受既有基线问题阻塞 | ✅ 已完成 |
+| 交互优化 | 通用状态列切换统一 | 河道、管网、排口、应急池、水利设施、排水节点、监测设备状态修改参考企业管理，移到状态列 `ApiSwitch`，操作列移除启用/禁用 | [GIS-CHANGE-0014](../GIS-DESIGN-CHANGES.md) / [设计](../specs/2026-06-17-gis-status-column-switch-design.md) / [计划](../plans/2026-06-17-gis-status-column-switch.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` 通过；GIS 路径 typecheck 过滤无输出；两个仓库 `git diff --check` 通过 | ✅ 已完成 |
 
 ## 一期执行决策记录
 
@@ -147,6 +148,7 @@
 | 2026-06-17 | 前端 | GIS 关联选择器清除与行点击修正 | 输入框内联 `x` 明确可见；点击表格行可切换 checkbox 临时选中状态，点击 checkbox 不触发行点击二次反选 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl\|src/api/gis\|src/adapter/component"` | ✅ 通过 | GIS 共享单测 5 个文件、31 个测试通过；行点击绑定已从 `custom-row` 修正为 `on-row`；GIS/适配器路径 typecheck 过滤无输出 |
 | 2026-06-17 | 前端 | GIS 关联选择器状态 Tag 展示 | 弹窗列表状态列使用 `#bodyCell` 插槽渲染 Tag，`0` 固定显示绿色“正常”，`1` 固定显示灰色“禁用” | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl\|src/api/gis\|src/adapter/component"` | ✅ 通过 | GIS 共享单测 5 个文件、34 个测试通过；GIS/适配器路径 typecheck 过滤无输出 |
 | 2026-06-17 | 前后端 | GIS 查询栏企业/河道多选 | 排口、应急池、水利设施查询栏企业/河道使用多选数组参数，后端按 `IN` 查询 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__`、`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`、目标后端单测命令 | ⚠️ 有限制 | GIS 共享单测 6 个文件、36 个测试通过；后端主代码编译通过；目标后端单测已消除多选字段编译错误，但仍被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化问题阻塞 |
+| 2026-06-17 | 前端 | GIS 通用状态列切换 | 河道、管网、排口、应急池、水利设施、排水节点、监测设备状态修改移到状态列 `ApiSwitch`，操作列移除启用/禁用 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl\|src/api/gis\|src/adapter/component"`、`git diff --check` | ✅ 通过 | 状态列单测先红后绿，最终 1 个文件、20 个测试通过；GIS 路径 typecheck 过滤无输出；`nanda-gis` 和 `nanda-gis-web` 空白检查均通过 |
 
 ## 后续维护模板
 
