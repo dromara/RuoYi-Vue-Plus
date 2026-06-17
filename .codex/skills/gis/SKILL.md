@@ -23,6 +23,8 @@ description: nanda-gis AI 编码规范、关键约束等
 8. 所有的类型等带枚举性质的字段都需要创建对应的枚举类，枚举类命名以Enum结尾，枚举类的注释需要添加中文注释，枚举类的字段注释也需要添加中文注释。
 9. 接到需求后，需要先根据需求进行功能分析设计规格文档和计划文档，执行清单和任务清单使用✅和❌表示是否完成，包含任务进度标注等；规格文档和计划文档等都需要用中文编写（包括但不限于需求文档、功能文档、接口文档等。如superpowers目录下的文档）。
 10. 项目使用JDK25版本，Maven测试也需要使用这个版本。
+11. GIS 系统所有设计变更必须统一记录到 `docs/superpowers/GIS-DESIGN-CHANGES.md`，包括不限于需求变更、设计调整、延期、范围收口、撤销、跨阶段决策和验收口径变化；任何设计变动都不能只停留在聊天记录、提交信息或某一期局部 README 中。
+12. GIS 各阶段的任务状态、待确认事项和验收记录维护在 `docs/superpowers/gis-phase-期数/README.md` 台账中，例如一期为 `docs/superpowers/gis-phase1/README.md`；如果对应阶段目录不存在，需要先创建。阶段台账必须链接全局设计变更文档，但不能替代全局设计变更记录。
 
 ## 当前进度
 
@@ -36,6 +38,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-16：GIS 一期第 4 步完成 9 类已落地核心要素的 Excel 模板、导入和导出后端入口，统一路径为 `GET /template`、`POST /import`、`POST /export`，新增 `GisExcelImportService` 聚合解析错误和业务写入错误，导入写入复用各业务服务 `insertByBo` 校验链路。
 - 2026-06-16：GIS 一期第 5 步完成业务变更日志、导入日志和导出日志后端闭环，包含 `gis_import_log`、`gis_export_log`、`gis_change_log` 三张表 SQL、3 个日志枚举、Entity/BO/VO/Mapper/Service/Controller、日志分页/详情接口、`GisAuditLogService` 统一写入，以及 9 类核心要素新增/修改/状态/删除、导入和导出日志接入。
 - 2026-06-17：GIS 一期前端后台页面在 `nanda-gis-web` 完成，包含 GIS 共享枚举/导入/日志详情能力、9 类核心要素 API 和页面、3 类日志 API 和页面、设备绑定页面、关联查看入口和动态菜单组件路径 README；前端提交范围为 `apps/web-antd/src/api/gis` 与 `apps/web-antd/src/views/gisControl`。
+- 2026-06-17：GIS 全局设计变更记录已建立于 `docs/superpowers/GIS-DESIGN-CHANGES.md`，所有阶段、所有模块的设计变更统一在此维护；GIS 一期阶段台账位于 `docs/superpowers/gis-phase1/README.md`，用于维护一期任务状态、待确认事项和验收记录。
 
 ## 已知问题
 
@@ -45,3 +48,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。
 - `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。GIS 前端验收需同时运行 GIS 路径过滤 typecheck、共享枚举单测和 `pnpm build:antd`。
+- GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
