@@ -1,4 +1,4 @@
-package org.dromara.gis.service;
+package org.dromara.gis.service.impl;
 
 import cn.dev33.satoken.exception.NotLoginException;
 import lombok.RequiredArgsConstructor;
@@ -11,6 +11,7 @@ import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.mapper.GisChangeLogMapper;
 import org.dromara.gis.mapper.GisExportLogMapper;
 import org.dromara.gis.mapper.GisImportLogMapper;
+import org.dromara.gis.service.GisAuditLogService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,7 @@ import java.time.LocalDateTime;
  */
 @RequiredArgsConstructor
 @Service
-public class GisAuditLogService {
+public class GisAuditLogServiceImpl implements GisAuditLogService {
 
     private final GisImportLogMapper importLogMapper;
     private final GisExportLogMapper exportLogMapper;
@@ -43,6 +44,7 @@ public class GisAuditLogService {
      * @param resultStatus 结果状态
      * @param remark       备注
      */
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void recordImport(
         String importType,
@@ -75,6 +77,7 @@ public class GisAuditLogService {
      * @param resultStatus    结果状态
      * @param remark          备注
      */
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void recordExport(String exportType, Object exportCondition, int exportCount, String resultStatus, String remark) {
         GisExportLog log = new GisExportLog();
@@ -98,6 +101,7 @@ public class GisAuditLogService {
      * @param afterContent  变更后内容
      * @param remark        备注
      */
+    @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void recordChange(
         String bizType,

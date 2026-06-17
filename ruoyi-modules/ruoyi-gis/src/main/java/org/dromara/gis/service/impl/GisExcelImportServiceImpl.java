@@ -1,4 +1,4 @@
-package org.dromara.gis.service;
+package org.dromara.gis.service.impl;
 
 import cn.hutool.core.collection.CollUtil;
 import lombok.RequiredArgsConstructor;
@@ -6,6 +6,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.excel.core.ExcelResult;
 import org.dromara.gis.enums.GisImportResultStatusEnum;
+import org.dromara.gis.service.GisExcelImportService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,11 +20,11 @@ import java.util.function.Function;
  */
 @RequiredArgsConstructor
 @Service
-public class GisExcelImportService {
+public class GisExcelImportServiceImpl implements GisExcelImportService {
 
     private static final String NL = "\n";
 
-    private final GisAuditLogService auditLogService;
+    private final GisAuditLogServiceImpl auditLogService;
 
     /**
      * 导入Excel解析结果。
@@ -36,6 +37,7 @@ public class GisExcelImportService {
      * @param <T>         导入行类型
      * @return 导入回执
      */
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public <T> String importData(
         String importType,

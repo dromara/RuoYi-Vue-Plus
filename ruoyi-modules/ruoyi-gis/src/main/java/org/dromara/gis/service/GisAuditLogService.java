@@ -1,36 +1,16 @@
 package org.dromara.gis.service;
 
-import cn.dev33.satoken.exception.NotLoginException;
-import lombok.RequiredArgsConstructor;
-import org.dromara.common.core.utils.ServletUtils;
-import org.dromara.common.satoken.utils.LoginHelper;
-import org.dromara.gis.domain.GisChangeLog;
-import org.dromara.gis.domain.GisExportLog;
-import org.dromara.gis.domain.GisImportLog;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
-import org.dromara.gis.mapper.GisChangeLogMapper;
-import org.dromara.gis.mapper.GisExportLogMapper;
-import org.dromara.gis.mapper.GisImportLogMapper;
-import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import tools.jackson.databind.json.JsonMapper;
-
-import java.time.LocalDateTime;
 
 /**
  * GIS审计日志服务。
  *
  * @author Liu Hao
  */
-@RequiredArgsConstructor
-@Service
-public class GisAuditLogService {
+public interface GisAuditLogService {
 
-    private final GisImportLogMapper importLogMapper;
-    private final GisExportLogMapper exportLogMapper;
-    private final GisChangeLogMapper changeLogMapper;
-    private final JsonMapper jsonMapper;
 
     /**
      * 记录导入日志。
@@ -44,7 +24,7 @@ public class GisAuditLogService {
      * @param remark       备注
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
-    public void recordImport(
+    void recordImport(
         String importType,
         String fileName,
         int totalCount,
@@ -52,20 +32,7 @@ public class GisAuditLogService {
         int failCount,
         String resultStatus,
         String remark
-    ) {
-        GisImportLog log = new GisImportLog();
-        log.setImportType(importType);
-        log.setFileName(fileName);
-        log.setTotalCount(totalCount);
-        log.setSuccessCount(successCount);
-        log.setFailCount(failCount);
-        log.setImportUserId(currentUserId());
-        log.setImportTime(LocalDateTime.now());
-        log.setResultStatus(resultStatus);
-        log.setRemark(remark);
-        importLogMapper.insert(log);
-    }
-
+    );
     /**
      * 记录导出日志。
      *
@@ -76,17 +43,7 @@ public class GisAuditLogService {
      * @param remark          备注
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
-    public void recordExport(String exportType, Object exportCondition, int exportCount, String resultStatus, String remark) {
-        GisExportLog log = new GisExportLog();
-        log.setExportType(exportType);
-        log.setExportCondition(toJson(exportCondition));
-        log.setExportCount(exportCount);
-        log.setExportUserId(currentUserId());
-        log.setExportTime(LocalDateTime.now());
-        log.setResultStatus(resultStatus);
-        log.setRemark(remark);
-        exportLogMapper.insert(log);
-    }
+    void recordExport(String exportType, Object exportCondition, int exportCount, String resultStatus, String remark);
 
     /**
      * 记录业务变更日志。
@@ -106,49 +63,5 @@ public class GisAuditLogService {
         Object beforeContent,
         Object afterContent,
         String remark
-    ) {
-        GisChangeLog log = new GisChangeLog();
-        log.setBizType(bizType);
-        log.setBizId(bizId);
-        log.setOperationType(operationType.getCode());
-        log.setBeforeContent(toJson(beforeContent));
-        log.setAfterContent(toJson(afterContent));
-        log.setOperationUserId(currentUserId());
-        log.setOperationTime(LocalDateTime.now());
-        log.setOperationIp(currentIp());
-        log.setRemark(remark);
-        changeLogMapper.insert(log);
-    }
-
-    /**
-     * 转换JSON内容。
-     *
-     * @param content 内容
-     * @return JSON字符串
-     */
-    private String toJson(Object content) {
-        return content == null ? null : jsonMapper.writeValueAsString(content);
-    }
-
-    /**
-     * 获取当前用户ID。
-     *
-     * @return 用户ID
-     */
-    private Long currentUserId() {
-        try {
-            return LoginHelper.getUserId();
-        } catch (NotLoginException e) {
-            return null;
-        }
-    }
-
-    /**
-     * 获取当前请求IP。
-     *
-     * @return 请求IP
-     */
-    private String currentIp() {
-        return ServletUtils.getRequest() == null ? null : ServletUtils.getClientIP();
-    }
+    );
 }
