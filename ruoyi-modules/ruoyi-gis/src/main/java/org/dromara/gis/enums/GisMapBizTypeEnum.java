@@ -1,0 +1,69 @@
+package org.dromara.gis.enums;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+/**
+ * GIS地图业务对象类型枚举。
+ *
+ * @author Liu Hao
+ */
+@Getter
+@AllArgsConstructor
+public enum GisMapBizTypeEnum {
+
+    /**
+     * 企业。
+     */
+    ENTERPRISE("ENTERPRISE", "enterprise", "企业"),
+
+    /**
+     * 排口。
+     */
+    OUTFALL("OUTFALL", "outfall", "排口"),
+
+    /**
+     * 应急池。
+     */
+    EMERGENCY_POOL("EMERGENCY_POOL", "emergency_pool", "应急池"),
+
+    /**
+     * 河道。
+     */
+    RIVER("RIVER", "river", "河道"),
+
+    /**
+     * 河道水利设施。
+     */
+    HYDRAULIC_FACILITY("HYDRAULIC_FACILITY", "hydraulic_facility", "河道水利设施"),
+
+    /**
+     * 管网。
+     */
+    PIPELINE("PIPELINE", "pipeline", "管网"),
+
+    /**
+     * 排水节点。
+     */
+    PIPELINE_NODE("PIPELINE_NODE", "pipeline_node", "排水节点"),
+
+    /**
+     * 监测设备。
+     */
+    MONITOR_DEVICE("MONITOR_DEVICE", "monitor_device", "监测设备");
+
+    /**
+     * 编码。
+     */
+    private final String code;
+
+    /**
+     * 默认图层编码。
+     */
+    private final String layerCode;
+
+    /**
+     * 描述。
+     */
+    private final String info;
+}
