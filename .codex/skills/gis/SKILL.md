@@ -58,6 +58,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-18：GIS 前端列表和详情关联字段已从 ID 展示切换为名称展示，缺关联对象时回退 ID；后端 Excel 导出同样输出关联名称字段，导入模板和导入解析继续使用 ID 字段。
 - 2026-06-18：修复排口等关联对象导出时报 `Can not find 'Converter' support class GisEnterpriseVo` 的问题；所有仅用于接口响应的嵌套关联对象字段已显式 `@ExcelIgnore`，避免 Excel 扫描 VO 对象字段。
 - 2026-06-18：GIS 二期第 1 步地图底座首轮完成，后端图层配置、用户偏好、地图配置、图层数据接口和 GIS 一张图菜单权限落地；前端 `nanda-gis-web` 已完成 GIS 一张图页面、图层面板、图例、基础摘要和图层偏好保存。
+- 2026-06-18：GIS 二期第 2 步地图检索与定位完成，后端新增 `/gis/map/search` 全要素关键词检索接口，前端 GIS 一张图新增搜索面板、分组结果、点击定位、高亮和基础摘要联动。
 
 ## 已知问题
 
@@ -73,6 +74,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 当前目标测试会被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；该问题与企业空间要素同步收口无关。
 - GIS 二期第 1 步后端目标测试仍会被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；当前已用 `ruoyi-gis` 主代码 compile、`git diff --check` 和前端 GIS Vitest 作为首轮验收依据。
 - GIS 二期第 1 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误，但本轮新增/修改的 `src/views/gisControl` 与 `src/api/gis` 没有新增类型错误输出；不要声称前端全量 typecheck 已通过。
+- GIS 二期第 2 步后端目标测试仍会被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；验收需同时记录主代码 compile 结果，不要为地图检索扩大修复无关测试基线。
+- GIS 二期第 2 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误；当前搜索面板已改用 `antdv-next` 和 `@antdv-next/icons`，不要再直接从 `ant-design-vue` 或 `@ant-design/icons-vue` 导入组件。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。
 - GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
 - `GisRelationSelector` 单选/多选都应显示表格 checkbox，并通过 Modal 的“确定/取消”完成提交或放弃；单选通过 `getGisRelationSelectedKeys(false, ...)` 保证只保留一个勾选项。

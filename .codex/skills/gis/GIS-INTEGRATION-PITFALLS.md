@@ -299,3 +299,23 @@
 **解决方案**：二期首轮收敛为地图底座、底图接入、图层配置、用户偏好、一期 8 类业务对象图层数据接口和 GIS 一张图展示；后端新增 `/gis/map/config`、`/gis/map/layers`、`/gis/map/layer-data`、`/gis/map/layer-preference`，前端复用现有 `map_3d_globe` / Mars3D 能力，不新增地图依赖。目标环境 token、默认中心点、正射影像服务和真实坐标质量继续作为待确认项。
 
 **相关文件**：`docs/superpowers/gis-phase2/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapLayerConfigController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`nanda-gis-web/apps/web-antd/src/api/gis/map/index.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/use-gis-map-layers.ts`
+
+## 二期地图检索与定位首轮开发
+
+**现象**：地图底座已能展示图层，但用户无法通过关键词快速找到企业、排口、河道、管网、节点或设备；如果前端分别调用 8 类业务接口，会重复业务字段差异和权限边界。
+
+**根因**：第 1 步只解决地图要素展示，没有提供搜索结果协议；一期业务对象名称、编号和空间字段各不相同，需要后端统一聚合后才能稳定复用。
+
+**解决方案**：新增 `/gis/map/search` 后端聚合检索接口，按业务类型返回统一分组结果和 `located` 状态；前端新增搜索面板和 composable，点击结果后定位、高亮并联动基础摘要。缺坐标结果保留展示但禁用定位，作为数据治理提示。
+
+**相关文件**：`GisMapController.java`、`GisMapServiceImpl.java`、`GisMapSearchBo.java`、`GisMapSearchResultVo.java`、`nanda-gis-web/apps/web-antd/src/api/gis/map/index.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/components/map-search-panel.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/use-gis-map-search.ts`
+
+## 二期地图搜索面板类型导入兼容
+
+**现象**：前端 GIS 单测通过后，过滤 typecheck 仍输出 `src/views/gisControl/home/components/map-search-panel.vue` 中 `ant-design-vue` 和 `@ant-design/icons-vue` 模块类型无法解析，以及 `InputSearch` 旧插槽 `enterButton` 不存在的问题。
+
+**根因**：当前前端项目使用 `antdv-next` 和 `@antdv-next/icons` 作为 Ant Design Vue 适配入口，直接从 `ant-design-vue`、`@ant-design/icons-vue` 导入会绕开项目依赖和类型声明；同时 `antdv-next` 的 `InputSearch` 类型暴露 `searchIcon` 插槽，不支持旧的 `enterButton` 插槽签名。
+
+**解决方案**：搜索面板改用 `antdv-next` 导入 `InputSearch`、`Empty`、`Spin`、`Tag`，改用 `@antdv-next/icons` 导入 `SearchOutlined`，并将搜索图标插槽切换为 `#searchIcon`；过滤 typecheck 重新确认仅剩既有 `src/components/map/map_3d/data.tsx` 基线错误。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/home/components/map-search-panel.vue`、`nanda-gis-web/apps/web-antd/types/global-components.d.ts`、`nanda-gis-web/apps/web-antd/src/views/workflow/task/taskWaiting.vue`

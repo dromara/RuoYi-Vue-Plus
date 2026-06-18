@@ -1,6 +1,6 @@
 # GIS Phase2 Map Search Location Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 建成 GIS 二期第 2 步地图全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动。
 
@@ -94,7 +94,7 @@
 - Produces: `GisMapSearchResultVo search(GisMapSearchBo bo)` on `IGisMapService`.
 - Produces: `GisMapSearchItemVo` with `featureId`、`bizType`、`bizId`、`layerCode`、`name`、`code`、`status`、`longitude`、`latitude`、`geometryType`、`geometry`、`located`、`summary`.
 
-- [ ] **Step 1: Add failing service tests**
+- [x] **Step 1: Add failing service tests**
 
 Add these tests to `GisMapServiceImplTest` before the helper methods:
 
@@ -176,7 +176,7 @@ import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 ```
 
-- [ ] **Step 2: Run tests and verify RED**
+- [x] **Step 2: Run tests and verify RED**
 
 Run:
 
@@ -186,7 +186,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home
 
 Expected: FAIL at compile because `GisMapSearchBo`、`GisMapSearchResultVo` or `service.search(...)` does not exist.
 
-- [ ] **Step 3: Create search BO**
+- [x] **Step 3: Create search BO**
 
 Create `GisMapSearchBo.java`:
 
@@ -227,7 +227,7 @@ public class GisMapSearchBo {
 }
 ```
 
-- [ ] **Step 4: Create search VO classes**
+- [x] **Step 4: Create search VO classes**
 
 Create `GisMapSearchItemVo.java`:
 
@@ -386,7 +386,7 @@ public class GisMapSearchResultVo {
 }
 ```
 
-- [ ] **Step 5: Extend service interface**
+- [x] **Step 5: Extend service interface**
 
 Modify `IGisMapService.java` imports and method:
 
@@ -407,7 +407,7 @@ Add:
 GisMapSearchResultVo search(GisMapSearchBo bo);
 ```
 
-- [ ] **Step 6: Implement minimal backend search**
+- [x] **Step 6: Implement minimal backend search**
 
 Modify `GisMapServiceImpl.java`.
 
@@ -625,13 +625,13 @@ searchMonitorDevices:
   assembler: GisMapFeatureAssembler.fromMonitorDeviceOrNull(item, GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode())
 ```
 
-- [ ] **Step 7: Run service tests and verify GREEN or documented baseline block**
+- [x] **Step 7: Run service tests and verify GREEN or documented baseline block**
 
 Run the same command as Step 2.
 
 Expected: `GisMapServiceImplTest` passes if test compilation reaches execution. If Maven fails before running due to existing `GisAuditLogServiceTest` / `GisExcelImportServiceTest` abstract-class baseline, record the exact two compiler errors and run `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` as main verification.
 
-- [ ] **Step 8: Commit backend service search**
+- [x] **Step 8: Commit backend service search**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisMapSearchBo.java \
@@ -657,7 +657,7 @@ git commit -m "feat: 实现GIS地图全要素检索服务"
 - Consumes: `IGisMapService#search(GisMapSearchBo)`.
 - Produces: `GET /gis/map/search` with permission `gis:map:query`.
 
-- [ ] **Step 1: Write failing policy test**
+- [x] **Step 1: Write failing policy test**
 
 Create `GisMapSearchPolicyTest.java`:
 
@@ -704,7 +704,7 @@ class GisMapSearchPolicyTest {
 }
 ```
 
-- [ ] **Step 2: Run policy test and verify RED**
+- [x] **Step 2: Run policy test and verify RED**
 
 Run:
 
@@ -714,7 +714,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home
 
 Expected: FAIL because `GisMapController#search` does not exist.
 
-- [ ] **Step 3: Add controller endpoint**
+- [x] **Step 3: Add controller endpoint**
 
 Modify `GisMapController.java` imports:
 
@@ -738,13 +738,13 @@ public R<GisMapSearchResultVo> search(GisMapSearchBo bo) {
 }
 ```
 
-- [ ] **Step 4: Run policy test and verify GREEN or documented baseline block**
+- [x] **Step 4: Run policy test and verify GREEN or documented baseline block**
 
 Run the command from Step 2 again.
 
 Expected: policy assertions pass if Maven reaches test execution. If the existing abstract test baseline blocks test compile, record it and use compile verification.
 
-- [ ] **Step 5: Run backend compile**
+- [x] **Step 5: Run backend compile**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
@@ -752,7 +752,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home
 
 Expected: `BUILD SUCCESS`.
 
-- [ ] **Step 6: Commit backend API**
+- [x] **Step 6: Commit backend API**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java \
@@ -775,7 +775,7 @@ git commit -m "feat: 新增GIS地图检索接口"
 - Consumes: backend `GET /gis/map/search`.
 - Produces: `getGisMapSearch(params: GisMapSearchQuery)` and `useGisMapSearch()`.
 
-- [ ] **Step 1: Write failing API test**
+- [x] **Step 1: Write failing API test**
 
 Modify `map-api.test.ts` to import `getGisMapSearch` and assert:
 
@@ -784,7 +784,7 @@ expect(typeof getGisMapSearch).toBe('function');
 expect(source).toContain('/gis/map/search');
 ```
 
-- [ ] **Step 2: Write failing composable test**
+- [x] **Step 2: Write failing composable test**
 
 Create `map-search-composable.test.ts`:
 
@@ -844,7 +844,7 @@ describe('useGisMapSearch', () => {
 });
 ```
 
-- [ ] **Step 3: Run frontend tests and verify RED**
+- [x] **Step 3: Run frontend tests and verify RED**
 
 ```bash
 pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-api.test.ts apps/web-antd/src/views/gisControl/home/__tests__/map-search-composable.test.ts
@@ -852,7 +852,7 @@ pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-api.
 
 Expected: FAIL because `getGisMapSearch` and `use-gis-map-search.ts` do not exist.
 
-- [ ] **Step 4: Add frontend search types**
+- [x] **Step 4: Add frontend search types**
 
 Add to `model.d.ts`:
 
@@ -882,7 +882,7 @@ export interface GisMapSearchResultVO {
 }
 ```
 
-- [ ] **Step 5: Add API function**
+- [x] **Step 5: Add API function**
 
 Modify imports and enum in `index.ts`:
 
@@ -907,7 +907,7 @@ export function getGisMapSearch(params: GisMapSearchQuery) {
 }
 ```
 
-- [ ] **Step 6: Add search composable**
+- [x] **Step 6: Add search composable**
 
 Create `use-gis-map-search.ts`:
 
@@ -976,7 +976,7 @@ export function useGisMapSearch() {
 }
 ```
 
-- [ ] **Step 7: Run frontend API/composable tests and verify GREEN**
+- [x] **Step 7: Run frontend API/composable tests and verify GREEN**
 
 ```bash
 pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-api.test.ts apps/web-antd/src/views/gisControl/home/__tests__/map-search-composable.test.ts
@@ -984,7 +984,7 @@ pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-api.
 
 Expected: both test files pass.
 
-- [ ] **Step 8: Commit frontend API/composable**
+- [x] **Step 8: Commit frontend API/composable**
 
 ```bash
 git add apps/web-antd/src/api/gis/map/model.d.ts \
@@ -1008,7 +1008,7 @@ git commit -m "feat: 新增GIS地图检索前端接口"
 - Consumes: `useGisMapSearch()` and `GisMapSearchItemVO`.
 - Produces: UI event `select` with `GisMapSearchItemVO` and map helpers `locateSearchItem(item)`、`clearSearchHighlight()`.
 
-- [ ] **Step 1: Write failing source assertion test**
+- [x] **Step 1: Write failing source assertion test**
 
 Create `map-search-panel.test.ts`:
 
@@ -1046,7 +1046,7 @@ describe('map search panel source', () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify RED**
+- [x] **Step 2: Run test and verify RED**
 
 ```bash
 pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-search-panel.test.ts
@@ -1054,7 +1054,7 @@ pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-sear
 
 Expected: FAIL because `map-search-panel.vue` does not exist and `index.vue` is not wired.
 
-- [ ] **Step 3: Create search panel component**
+- [x] **Step 3: Create search panel component**
 
 Create `map-search-panel.vue`:
 
@@ -1195,7 +1195,7 @@ function onSearch(value: string) {
 </style>
 ```
 
-- [ ] **Step 4: Wire panel into home page**
+- [x] **Step 4: Wire panel into home page**
 
 Modify `index.vue` imports:
 
@@ -1273,7 +1273,7 @@ Add panel in template before `LayerPanel`:
 />
 ```
 
-- [ ] **Step 5: Run frontend search panel tests and verify GREEN**
+- [x] **Step 5: Run frontend search panel tests and verify GREEN**
 
 ```bash
 pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-search-panel.test.ts apps/web-antd/src/views/gisControl/home/__tests__/map-search-composable.test.ts
@@ -1281,7 +1281,7 @@ pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__/map-sear
 
 Expected: both test files pass.
 
-- [ ] **Step 6: Run all GIS home tests**
+- [x] **Step 6: Run all GIS home tests**
 
 ```bash
 pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__
@@ -1289,7 +1289,7 @@ pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web
 
 Expected: GIS-related tests pass.
 
-- [ ] **Step 7: Commit frontend search UI**
+- [x] **Step 7: Commit frontend search UI**
 
 ```bash
 git add apps/web-antd/src/views/gisControl/home/components/map-search-panel.vue \
@@ -1311,7 +1311,7 @@ git commit -m "feat: 实现GIS地图检索定位交互"
 - Consumes: backend and frontend commits from Tasks 1-4.
 - Produces: updated phase ledger, progress memory, and four-section retrospective.
 
-- [ ] **Step 1: Run backend compile**
+- [x] **Step 1: Run backend compile**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
@@ -1319,7 +1319,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home
 
 Expected: `BUILD SUCCESS`.
 
-- [ ] **Step 2: Run backend target tests and record baseline if blocked**
+- [x] **Step 2: Run backend target tests and record baseline if blocked**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test
@@ -1327,7 +1327,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home
 
 Expected: either target tests pass, or Maven fails in `testCompile` with the known existing `GisAuditLogServiceTest` and `GisExcelImportServiceTest` abstract-class errors. Do not fix unrelated baseline in this task.
 
-- [ ] **Step 3: Run frontend GIS tests**
+- [x] **Step 3: Run frontend GIS tests**
 
 ```bash
 pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__
@@ -1335,7 +1335,7 @@ pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web
 
 Expected: GIS-related tests pass.
 
-- [ ] **Step 4: Run frontend filtered typecheck**
+- [x] **Step 4: Run frontend filtered typecheck**
 
 ```bash
 pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 | rg "src/views/gisControl|src/api/gis|src/components/map"
@@ -1343,7 +1343,7 @@ pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations
 
 Expected: no `src/views/gisControl` or `src/api/gis` new errors. Existing `src/components/map/map_3d/data.tsx` baseline may remain.
 
-- [ ] **Step 5: Run diff whitespace checks**
+- [x] **Step 5: Run diff whitespace checks**
 
 Backend:
 
@@ -1359,11 +1359,11 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check
 
 Expected: no output.
 
-- [ ] **Step 6: Update phase ledger**
+- [x] **Step 6: Update phase ledger**
 
 In `docs/superpowers/gis-phase2/README.md`, update the `检索定位` row with backend and frontend commit hashes and verification summaries. Add validation records for backend compile, backend target-test baseline, frontend Vitest, filtered typecheck, and diff checks.
 
-- [ ] **Step 7: Update GIS skill progress**
+- [x] **Step 7: Update GIS skill progress**
 
 Append to `.codex/skills/gis/SKILL.md` current progress:
 
@@ -1377,7 +1377,7 @@ Append known issues only if still true:
 - GIS 二期第 2 步后端目标测试仍可能被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；验收需同时记录主代码 compile 结果。
 ```
 
-- [ ] **Step 8: Append retrospective**
+- [x] **Step 8: Append retrospective**
 
 Append to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 
@@ -1393,14 +1393,14 @@ Append to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 **相关文件**：`GisMapController.java`、`GisMapServiceImpl.java`、`GisMapSearchBo.java`、`GisMapSearchResultVo.java`、`apps/web-antd/src/api/gis/map/index.ts`、`apps/web-antd/src/views/gisControl/home/components/map-search-panel.vue`、`apps/web-antd/src/views/gisControl/home/use-gis-map-search.ts`
 ```
 
-- [ ] **Step 9: Commit final documentation**
+- [x] **Step 9: Commit final documentation**
 
 ```bash
 git add docs/superpowers/gis-phase2/README.md .codex/skills/gis/SKILL.md .codex/skills/gis/GIS-INTEGRATION-PITFALLS.md
 git commit -m "docs: 更新GIS二期地图检索验收记录"
 ```
 
-- [ ] **Step 10: Request review**
+- [x] **Step 10: Request review**
 
 Use the requesting-code-review workflow. Include:
 

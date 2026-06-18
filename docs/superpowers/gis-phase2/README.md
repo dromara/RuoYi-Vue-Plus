@@ -27,10 +27,10 @@
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | ✅ 已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口和 GIS 一张图菜单权限 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
-| 前端 | ✅ 已完成 | 已完成 GIS 一张图页面、图层面板、图例、基础摘要面板、图层数据加载和偏好保存 | 前端写入在相邻仓库 `nanda-gis-web`，全量 typecheck 存在既有基线问题 |
-| 联调 | ⚠️ 待确认 | 首轮前后端接口和页面已落地，待目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token 和底图网络访问 |
-| 验收 | ✅ 已完成 | 第 1 步首轮开发完成，验收口径为地图初始化、图层开关、一期业务图层展示和偏好保存 | 移动标注、检索、完整弹窗、测量、收藏和周边设施不纳入第 1 步 |
+| 后端 | ✅ 已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限和 `/gis/map/search` 全要素检索接口 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
+| 前端 | ✅ 已完成 | 已完成 GIS 一张图页面、图层面板、图例、基础摘要面板、图层数据加载、偏好保存、搜索面板、分组结果、点击定位和高亮联动 | 前端写入在相邻仓库 `nanda-gis-web`，全量 typecheck 存在既有基线问题 |
+| 联调 | ⚠️ 待确认 | 地图底座和检索定位前后端接口已落地，待目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
+| 验收 | ✅ 已完成 | 第 1 步地图底座和第 2 步地图检索定位已完成首轮开发；第 2 步验收口径为关键词检索、分组展示、点击定位、高亮和基础摘要联动 | 完整弹窗、高级筛选、收藏、测量、周边设施、拓扑和移动标注不纳入第 2 步 |
 
 ## 任务台账
 
@@ -42,7 +42,9 @@
 | 地图底座 | 前端 GIS 一张图页面 | 新增地图页、底图接入、图层面板、图例、基础点击摘要和偏好保存 | [计划 Task 5-6](../plans/2026-06-18-gis-phase2-map-foundation.md) | `58950dd97`、`fe851fb07` | GIS 相关 Vitest 通过；过滤 typecheck 无 `src/views/gisControl` 或 `src/api/gis` 新增错误 | ✅ 已完成 |
 | 地图底座 | 菜单权限和联调验收 | 补齐 GIS 一张图菜单 SQL、`gis:map:query`、`gis:map:preference` 权限码；本步只初始化 `gisControl/home/index` 可见菜单，图层配置维护页菜单随后续前端页面补齐 | [计划 Task 4](../plans/2026-06-18-gis-phase2-map-foundation.md) | `f82d3a9fd` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；后端目标测试受既有抽象测试基线阻塞；前端 GIS 相关 Vitest 通过 | ✅ 已完成 |
 | 检索定位 | 第 2 步设计 | 确认二期第 2 步范围为地图全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动，不包含完整弹窗、高级筛选、收藏、测量和移动标注 | [设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | `b07c5fc05` | 文档自检 | ✅ 已完成 |
-| 检索定位 | 第 2 步实施计划 | 拆分后端检索服务、后端接口策略、前端检索 API 与 composable、前端搜索面板定位高亮、最终验证和复盘 | [计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 待实施 | 计划自检 | 🔄 进行中 |
+| 检索定位 | 第 2 步实施计划 | 拆分后端检索服务、后端接口策略、前端检索 API 与 composable、前端搜索面板定位高亮、最终验证和复盘 | [计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | `33968537d` | 计划自检 | ✅ 已完成 |
+| 检索定位 | 后端地图全要素检索 | 新增 `/gis/map/search`，覆盖一期 8 类地图业务对象，按业务类型分组返回名称、编号、状态、坐标、图层编码、基础摘要和 `located` 状态 | [计划 Task 1-2](../plans/2026-06-18-gis-phase2-map-search-location.md) | `263b7a720`、`6c108200b` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化 testCompile 基线阻塞 | ✅ 已完成 |
+| 检索定位 | 前端搜索面板和定位联动 | 新增地图检索 API、搜索 composable、搜索面板、分组结果、缺坐标提示、点击定位、临时高亮和基础摘要联动 | [计划 Task 3-4](../plans/2026-06-18-gis-phase2-map-search-location.md) | `ca36abf6b`、`6e8437a79`、`a75abba83` | GIS 相关 Vitest 13 files / 86 tests passed；过滤 typecheck 仅剩既有 `src/components/map/map_3d/data.tsx` 基线，无 `src/views/gisControl` 或 `src/api/gis` 新错误 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
@@ -71,6 +73,11 @@
 | 2026-06-18 | 前端 | GIS 一张图相关单测 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__` | ✅ 已完成 | `11 passed`、`82 passed` |
 | 2026-06-18 | 前端 | GIS 相关路径类型检查过滤 | `pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl|src/api/gis|src/components/map"` | ⚠️ 待确认 | 仅剩既有 `src/components/map/map_3d/data.tsx` 基线错误，无 `src/views/gisControl` 或 `src/api/gis` 新增错误 |
 | 2026-06-18 | 代码规范 | 前后端 diff 空白检查 | `git diff --check` | ✅ 已完成 | 后端 worktree 和前端仓库均无输出 |
+| 2026-06-18 | 后端 | GIS 地图检索主代码编译 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 已完成 | `BUILD SUCCESS` |
+| 2026-06-18 | 后端 | GIS 地图检索目标测试 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ⚠️ 既有基线阻塞 | 失败于 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化 `testCompile` 基线，本步不扩大修复范围 |
+| 2026-06-18 | 前端 | GIS 检索定位相关单测 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__` | ✅ 已完成 | `13 files / 86 tests passed` |
+| 2026-06-18 | 前端 | GIS 检索定位路径类型检查过滤 | `pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl|src/api/gis|src/components/map"` | ⚠️ 既有基线保留 | 仅输出既有 `src/components/map/map_3d/data.tsx` 错误；已修复搜索面板直接导入 `ant-design-vue` 导致的 `src/views/gisControl` 新错误 |
+| 2026-06-18 | 代码规范 | GIS 检索定位前后端 diff 空白检查 | `git diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check` | ✅ 已完成 | 后端 worktree 和前端仓库均无输出 |
 
 ## 后续维护模板
 
