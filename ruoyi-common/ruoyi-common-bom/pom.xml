@@ -14,7 +14,7 @@
     </description>
 
     <properties>
-        <revision>6.0.0</revision>
+        <revision>5.5.3</revision>
     </properties>
 
     <dependencyManagement>
