@@ -1,12 +1,15 @@
 package org.dromara.gis.service.impl;
 
+import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -29,6 +32,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -170,6 +174,72 @@ class GisMapServiceImplTest {
         assertThat(data.getFirst().getFeatures().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
         assertThat(data.getFirst().getTotal()).isEqualTo(1L);
         assertThat(data.getFirst().getTruncated()).isFalse();
+    }
+
+    @Test
+    void searchGroupsEnabledEnterpriseResultsAndMarksLocated() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        enterprise.setEnterpriseName("测试企业");
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enterprise));
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("测试");
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getKeyword()).isEqualTo("测试");
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups()).hasSize(1);
+        assertThat(result.getGroups().getFirst().getBizType()).isEqualTo("ENTERPRISE");
+        assertThat(result.getGroups().getFirst().getItems()).hasSize(1);
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getLocated()).isTrue();
+    }
+
+    @Test
+    void searchReturnsUnlocatedResultWhenCoordinateMissing() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(2L);
+        enterprise.setEnterpriseCode("ENT-002");
+        enterprise.setEnterpriseName("缺坐标企业");
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enterprise));
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("缺坐标");
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getLocated()).isFalse();
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getName()).isEqualTo("缺坐标企业");
+    }
+
+    @Test
+    void searchRejectsBlankKeyword() {
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword(" ");
+
+        assertThatThrownBy(() -> service.search(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("检索关键词不能为空");
     }
 
     private GisMapLayerConfigVo layer(String layerCode, String defaultVisible) {

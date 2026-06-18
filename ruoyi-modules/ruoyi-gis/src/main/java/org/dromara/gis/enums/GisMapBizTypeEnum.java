@@ -3,6 +3,9 @@ package org.dromara.gis.enums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.Arrays;
+import java.util.Optional;
+
 /**
  * GIS地图业务对象类型枚举。
  *
@@ -66,4 +69,16 @@ public enum GisMapBizTypeEnum {
      * 描述。
      */
     private final String info;
+
+    /**
+     * 根据编码查询业务类型。
+     *
+     * @param code 编码
+     * @return 业务类型
+     */
+    public static Optional<GisMapBizTypeEnum> fromCode(String code) {
+        return Arrays.stream(values())
+            .filter(item -> item.code.equals(code))
+            .findFirst();
+    }
 }

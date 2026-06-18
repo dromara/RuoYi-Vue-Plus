@@ -17,12 +17,16 @@ import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisMapBaseLayerVo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
 import org.dromara.gis.domain.vo.GisMapFeatureVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
+import org.dromara.gis.domain.vo.GisMapSearchItemVo;
+import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
@@ -48,6 +52,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -61,6 +66,8 @@ import java.util.stream.Collectors;
 public class GisMapServiceImpl implements IGisMapService {
 
     private static final int MAX_FEATURES_PER_LAYER = 1000;
+    private static final int DEFAULT_SEARCH_LIMIT = 50;
+    private static final int MAX_SEARCH_LIMIT = 100;
 
     private final GisMapLayerConfigMapper layerConfigMapper;
     private final GisUserLayerPreferenceMapper preferenceMapper;
@@ -132,6 +139,43 @@ public class GisMapServiceImpl implements IGisMapService {
             List<GisMapFeatureVo> features = queryLayerFeatures(layer, query);
             result.add(toLayerData(layerCode, features));
         }
+        return result;
+    }
+
+    /**
+     * 检索地图要素。
+     *
+     * @param bo 检索条件
+     * @return 检索结果
+     */
+    @Override
+    public GisMapSearchResultVo search(GisMapSearchBo bo) {
+        GisMapSearchBo query = bo == null ? new GisMapSearchBo() : bo;
+        String keyword = StringUtils.trim(query.getKeyword());
+        if (StringUtils.isBlank(keyword)) {
+            throw new ServiceException("检索关键词不能为空");
+        }
+        int limit = normalizeSearchLimit(query.getLimit());
+        boolean includeDisabled = Boolean.TRUE.equals(query.getIncludeDisabled());
+        Set<String> bizTypes = query.getBizTypes() == null || query.getBizTypes().isEmpty()
+            ? Set.of()
+            : query.getBizTypes().stream()
+                .filter(StringUtils::isNotBlank)
+                .collect(Collectors.toSet());
+        List<GisMapSearchItemVo> items = new ArrayList<>();
+        addIfSupported(items, GisMapBizTypeEnum.ENTERPRISE, bizTypes, () -> searchEnterprises(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.OUTFALL, bizTypes, () -> searchOutfalls(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.EMERGENCY_POOL, bizTypes, () -> searchEmergencyPools(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.RIVER, bizTypes, () -> searchRivers(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.HYDRAULIC_FACILITY, bizTypes, () -> searchHydraulicFacilities(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.PIPELINE, bizTypes, () -> searchPipelines(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.PIPELINE_NODE, bizTypes, () -> searchPipelineNodes(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.MONITOR_DEVICE, bizTypes, () -> searchMonitorDevices(keyword, includeDisabled));
+        List<GisMapSearchItemVo> capped = items.size() > limit ? items.subList(0, limit) : items;
+        GisMapSearchResultVo result = new GisMapSearchResultVo();
+        result.setKeyword(keyword);
+        result.setTotal((long) capped.size());
+        result.setGroups(groupSearchItems(capped));
         return result;
     }
 
@@ -231,6 +275,206 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
+     * 查询企业检索结果。
+     */
+    private List<GisMapSearchItemVo> searchEnterprises(String keyword, boolean includeDisabled) {
+        return enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
+                .eq(!includeDisabled, GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getEnterpriseName(), item.getEnterpriseCode(), item.getAddress()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromEnterpriseOrNull(item, GisMapBizTypeEnum.ENTERPRISE.getLayerCode()),
+                GisMapBizTypeEnum.ENTERPRISE,
+                item.getEnterpriseId(),
+                GisMapBizTypeEnum.ENTERPRISE.getLayerCode(),
+                item.getEnterpriseName(),
+                item.getEnterpriseCode(),
+                item.getStatus(),
+                item.getLongitude(),
+                item.getLatitude(),
+                GisMapGeometryTypeEnum.POINT.getCode(),
+                null,
+                searchSummary("企业名称", item.getEnterpriseName(), "企业编号", item.getEnterpriseCode())
+            ))
+            .toList();
+    }
+
+    /**
+     * 查询排口检索结果。
+     */
+    private List<GisMapSearchItemVo> searchOutfalls(String keyword, boolean includeDisabled) {
+        return outfallMapper.selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
+                .eq(!includeDisabled, GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getOutfallName(), item.getOutfallCode()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromOutfallOrNull(item, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
+                GisMapBizTypeEnum.OUTFALL,
+                item.getOutfallId(),
+                GisMapBizTypeEnum.OUTFALL.getLayerCode(),
+                item.getOutfallName(),
+                item.getOutfallCode(),
+                item.getStatus(),
+                item.getLongitude(),
+                item.getLatitude(),
+                GisMapGeometryTypeEnum.POINT.getCode(),
+                null,
+                searchSummary("排口名称", item.getOutfallName(), "排口编号", item.getOutfallCode())
+            ))
+            .toList();
+    }
+
+    /**
+     * 查询应急池检索结果。
+     */
+    private List<GisMapSearchItemVo> searchEmergencyPools(String keyword, boolean includeDisabled) {
+        return emergencyPoolMapper.selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
+                .eq(!includeDisabled, GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getPoolName(), item.getPoolCode()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromEmergencyPoolOrNull(item, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode()),
+                GisMapBizTypeEnum.EMERGENCY_POOL,
+                item.getPoolId(),
+                GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode(),
+                item.getPoolName(),
+                item.getPoolCode(),
+                item.getStatus(),
+                item.getLongitude(),
+                item.getLatitude(),
+                GisMapGeometryTypeEnum.POINT.getCode(),
+                null,
+                searchSummary("应急池名称", item.getPoolName(), "应急池编号", item.getPoolCode())
+            ))
+            .toList();
+    }
+
+    /**
+     * 查询河道检索结果。
+     */
+    private List<GisMapSearchItemVo> searchRivers(String keyword, boolean includeDisabled) {
+        return riverMapper.selectVoList(Wrappers.lambdaQuery(GisRiver.class)
+                .eq(!includeDisabled, GisRiver::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getRiverName(), item.getRiverCode()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromRiverOrNull(item, GisMapBizTypeEnum.RIVER.getLayerCode()),
+                GisMapBizTypeEnum.RIVER,
+                item.getRiverId(),
+                GisMapBizTypeEnum.RIVER.getLayerCode(),
+                item.getRiverName(),
+                item.getRiverCode(),
+                item.getStatus(),
+                null,
+                null,
+                GisMapGeometryTypeEnum.LINE.getCode(),
+                item.getCenterlineJson(),
+                searchSummary("河道名称", item.getRiverName(), "河道编号", item.getRiverCode())
+            ))
+            .toList();
+    }
+
+    /**
+     * 查询水利设施检索结果。
+     */
+    private List<GisMapSearchItemVo> searchHydraulicFacilities(String keyword, boolean includeDisabled) {
+        return hydraulicFacilityMapper.selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
+                .eq(!includeDisabled, GisHydraulicFacility::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getFacilityName(), item.getFacilityCode()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromHydraulicFacilityOrNull(item, GisMapBizTypeEnum.HYDRAULIC_FACILITY.getLayerCode()),
+                GisMapBizTypeEnum.HYDRAULIC_FACILITY,
+                item.getFacilityId(),
+                GisMapBizTypeEnum.HYDRAULIC_FACILITY.getLayerCode(),
+                item.getFacilityName(),
+                item.getFacilityCode(),
+                item.getStatus(),
+                item.getLongitude(),
+                item.getLatitude(),
+                GisMapGeometryTypeEnum.POINT.getCode(),
+                null,
+                searchSummary("设施名称", item.getFacilityName(), "设施编号", item.getFacilityCode())
+            ))
+            .toList();
+    }
+
+    /**
+     * 查询管网检索结果。
+     */
+    private List<GisMapSearchItemVo> searchPipelines(String keyword, boolean includeDisabled) {
+        return pipelineMapper.selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
+                .eq(!includeDisabled, GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getPipelineName(), item.getPipelineCode()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromPipelineOrNull(item, GisMapBizTypeEnum.PIPELINE.getLayerCode()),
+                GisMapBizTypeEnum.PIPELINE,
+                item.getPipelineId(),
+                GisMapBizTypeEnum.PIPELINE.getLayerCode(),
+                item.getPipelineName(),
+                item.getPipelineCode(),
+                item.getStatus(),
+                null,
+                null,
+                GisMapGeometryTypeEnum.LINE.getCode(),
+                item.getLineJson(),
+                searchSummary("管网名称", item.getPipelineName(), "管网编号", item.getPipelineCode())
+            ))
+            .toList();
+    }
+
+    /**
+     * 查询排水节点检索结果。
+     */
+    private List<GisMapSearchItemVo> searchPipelineNodes(String keyword, boolean includeDisabled) {
+        return pipelineNodeMapper.selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
+                .eq(!includeDisabled, GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getNodeName(), item.getNodeCode()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromPipelineNodeOrNull(item, GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode()),
+                GisMapBizTypeEnum.PIPELINE_NODE,
+                item.getNodeId(),
+                GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode(),
+                item.getNodeName(),
+                item.getNodeCode(),
+                item.getStatus(),
+                item.getLongitude(),
+                item.getLatitude(),
+                GisMapGeometryTypeEnum.POINT.getCode(),
+                null,
+                searchSummary("节点名称", item.getNodeName(), "节点编号", item.getNodeCode())
+            ))
+            .toList();
+    }
+
+    /**
+     * 查询监测设备检索结果。
+     */
+    private List<GisMapSearchItemVo> searchMonitorDevices(String keyword, boolean includeDisabled) {
+        return monitorDeviceMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+                .eq(!includeDisabled, GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getDeviceName(), item.getDeviceCode()))
+            .map(item -> toSearchItem(
+                GisMapFeatureAssembler.fromMonitorDeviceOrNull(item, GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode()),
+                GisMapBizTypeEnum.MONITOR_DEVICE,
+                item.getDeviceId(),
+                GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode(),
+                item.getDeviceName(),
+                item.getDeviceCode(),
+                item.getStatus(),
+                item.getLongitude(),
+                item.getLatitude(),
+                GisMapGeometryTypeEnum.POINT.getCode(),
+                null,
+                searchSummary("设备名称", item.getDeviceName(), "设备编号", item.getDeviceCode())
+            ))
+            .toList();
+    }
+
+    /**
      * 构造图层数据。
      */
     private GisMapLayerDataVo toLayerData(String layerCode, List<GisMapFeatureVo> features) {
@@ -243,6 +487,101 @@ public class GisMapServiceImpl implements IGisMapService {
         data.setTotal((long) features.size());
         data.setTruncated(features.size() > MAX_FEATURES_PER_LAYER);
         return data;
+    }
+
+    /**
+     * 按业务类型追加支持的检索结果。
+     */
+    private void addIfSupported(List<GisMapSearchItemVo> target, GisMapBizTypeEnum bizType, Set<String> bizTypes, Supplier<List<GisMapSearchItemVo>> supplier) {
+        if (!bizTypes.isEmpty() && !bizTypes.contains(bizType.getCode())) {
+            return;
+        }
+        target.addAll(supplier.get());
+    }
+
+    /**
+     * 规范化检索数量上限。
+     */
+    private int normalizeSearchLimit(Integer limit) {
+        if (limit == null || limit <= 0) {
+            return DEFAULT_SEARCH_LIMIT;
+        }
+        return Math.min(limit, MAX_SEARCH_LIMIT);
+    }
+
+    /**
+     * 分组检索结果。
+     */
+    private List<GisMapSearchGroupVo> groupSearchItems(List<GisMapSearchItemVo> items) {
+        Map<String, List<GisMapSearchItemVo>> grouped = items.stream()
+            .collect(Collectors.groupingBy(GisMapSearchItemVo::getBizType, LinkedHashMap::new, Collectors.toList()));
+        List<GisMapSearchGroupVo> result = new ArrayList<>();
+        grouped.forEach((bizType, groupItems) -> {
+            GisMapSearchGroupVo group = new GisMapSearchGroupVo();
+            group.setBizType(bizType);
+            group.setBizTypeName(GisMapBizTypeEnum.fromCode(bizType).map(GisMapBizTypeEnum::getInfo).orElse(bizType));
+            group.setCount((long) groupItems.size());
+            group.setItems(groupItems);
+            result.add(group);
+        });
+        return result;
+    }
+
+    /**
+     * 判断任意字段是否匹配关键词。
+     */
+    private boolean matches(String keyword, String... values) {
+        for (String value : values) {
+            if (StringUtils.isNotBlank(value) && value.contains(keyword)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 构造检索摘要。
+     */
+    private Map<String, Object> searchSummary(Object... pairs) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (int i = 0; i + 1 < pairs.length; i += 2) {
+            result.put(String.valueOf(pairs[i]), pairs[i + 1]);
+        }
+        return result;
+    }
+
+    /**
+     * 构造检索结果项。
+     */
+    private GisMapSearchItemVo toSearchItem(
+        GisMapFeatureVo feature,
+        GisMapBizTypeEnum bizType,
+        Long bizId,
+        String layerCode,
+        String name,
+        String code,
+        String status,
+        Double longitude,
+        Double latitude,
+        String geometryType,
+        String geometry,
+        Map<String, Object> summary
+    ) {
+        GisMapSearchItemVo item = new GisMapSearchItemVo();
+        item.setFeatureId(feature == null ? bizType.getCode() + ":" + bizId : feature.getFeatureId());
+        item.setBizType(bizType.getCode());
+        item.setBizId(bizId);
+        item.setLayerCode(layerCode);
+        item.setName(name);
+        item.setCode(code);
+        item.setStatus(status);
+        item.setLongitude(feature == null ? longitude : feature.getLongitude());
+        item.setLatitude(feature == null ? latitude : feature.getLatitude());
+        item.setGeometryType(feature == null ? geometryType : feature.getGeometryType());
+        item.setGeometry(feature == null ? geometry : feature.getGeometry());
+        item.setLocated(feature != null);
+        item.setSummary(feature == null ? summary : feature.getSummary());
+        return item;
     }
 
     /**
