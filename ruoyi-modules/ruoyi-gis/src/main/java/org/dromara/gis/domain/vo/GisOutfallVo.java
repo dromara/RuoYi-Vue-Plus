@@ -72,11 +72,13 @@ public class GisOutfallVo implements Serializable {
     /**
      * 所属企业对象。
      */
+    @ExcelIgnore
     private GisEnterpriseVo enterprise;
 
     /**
      * 接入河道对象。
      */
+    @ExcelIgnore
     private GisRiverVo river;
 
     /**

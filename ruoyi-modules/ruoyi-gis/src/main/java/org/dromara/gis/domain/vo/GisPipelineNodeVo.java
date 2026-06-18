@@ -66,6 +66,7 @@ public class GisPipelineNodeVo implements Serializable {
     /**
      * 所属管网对象。
      */
+    @ExcelIgnore
     private GisPipelineVo pipeline;
 
     /**

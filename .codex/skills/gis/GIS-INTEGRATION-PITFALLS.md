@@ -279,3 +279,13 @@
 **解决方案**：前端新增关联名称 formatter，并在列表列和详情弹窗中优先读取嵌套对象名称，缺对象时回退 ID；后端 VO 将关联 ID 标记为 `@ExcelIgnore`，新增 `enterpriseName`、`riverName`、`pipelineName`、`deviceName`、`targetName` 等导出名称字段并由 `GisRelationResponseAssembler` 填充，缺对象时回退 ID 字符串；BO 不改名，导入模板和导入解析继续使用 ID。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/render.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/*/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/*/*-detail-modal.vue`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisOutfallVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisDeviceBindVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisRelationResponseAssembler.java`。
+
+## 关联对象 VO 导出 Converter 报错
+
+**现象**：排口导出时报错 `Can not find 'Converter' support class GisEnterpriseVo`，导出器尝试把 `GisEnterpriseVo` 写入 Excel 单元格。
+
+**根因**：GIS VO 没有统一使用 `@ExcelIgnoreUnannotated`，因此只要字段没有显式 `@ExcelIgnore`，Excel 导出仍可能扫描到该字段。此前只把关联 ID 改为 `@ExcelIgnore`，但 `enterprise`、`river`、`pipeline`、`device`、`target` 等嵌套关联对象字段只是不带 `@ExcelProperty`，没有显式忽略，导致导出器按对象类型查找 Converter。
+
+**解决方案**：所有仅用于接口响应的嵌套关联对象字段都显式加 `@ExcelIgnore`；`GisRelationObjectVoPolicyTest` 增强为断言关联对象字段既没有 `@ExcelProperty`，也必须有 `@ExcelIgnore`。后续新增 VO 响应对象字段时，若该字段不参与导入导出，必须同步标记 `@ExcelIgnore`。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisOutfallVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEmergencyPoolVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisHydraulicFacilityVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPipelineNodeVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisDeviceBindVo.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisRelationObjectVoPolicyTest.java`。

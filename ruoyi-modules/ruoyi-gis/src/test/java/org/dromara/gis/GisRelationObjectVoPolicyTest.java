@@ -65,6 +65,7 @@ class GisRelationObjectVoPolicyTest {
         var field = voClass.getDeclaredField(fieldName);
         assertThat(field.getType()).isEqualTo(expectedType);
         assertThat(field.getAnnotation(ExcelProperty.class)).isNull();
+        assertThat(field.getAnnotation(ExcelIgnore.class)).isNotNull();
     }
 
     private static void assertExportNameField(

@@ -66,6 +66,7 @@ public class GisEmergencyPoolVo implements Serializable {
     /**
      * 所属企业对象。
      */
+    @ExcelIgnore
     private GisEnterpriseVo enterprise;
 
     /**

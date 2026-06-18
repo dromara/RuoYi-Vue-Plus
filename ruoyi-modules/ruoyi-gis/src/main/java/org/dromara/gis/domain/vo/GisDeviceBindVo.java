@@ -43,6 +43,7 @@ public class GisDeviceBindVo implements Serializable {
     /**
      * 监测设备对象。
      */
+    @ExcelIgnore
     private GisMonitorDeviceVo device;
 
     /**
@@ -66,6 +67,7 @@ public class GisDeviceBindVo implements Serializable {
     /**
      * 绑定目标对象，按 targetType 返回对应 GIS 业务 VO。
      */
+    @ExcelIgnore
     private Object target;
 
     /**

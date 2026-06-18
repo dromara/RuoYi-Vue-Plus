@@ -66,6 +66,7 @@ public class GisHydraulicFacilityVo implements Serializable {
     /**
      * 所属河道对象。
      */
+    @ExcelIgnore
     private GisRiverVo river;
 
     /**
