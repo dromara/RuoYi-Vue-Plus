@@ -449,11 +449,15 @@ insert into gis_map_layer_config values(1762600000000000007, 'pipeline_node', '�
 insert into gis_map_layer_config values(1762600000000000008, 'monitor_device', '监测设备', 'POINT', 'MONITOR_DEVICE', '1', '', '#6fcf97', 8, '0', '监测设备图层', null, 1761100000000000001, sysdate(), null, null, '0');
 
 -- ----------------------------
--- GIS 一期前端菜单初始化数据
+-- GIS 前端菜单初始化数据
 -- 依赖 sys_menu 表已由基础脚本创建。
 -- ----------------------------
 delete from sys_role_menu where menu_id between 1762500000000000000 and 1762500000000000999;
 delete from sys_menu where menu_id between 1762500000000000000 and 1762500000000000999;
+
+insert into sys_menu values(1762500000000000010, 'GIS一张图', 2065264435655626754, 1, 'map-home', 'gisControl/home/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS一张图菜单');
+insert into sys_menu values(1762500000000000011, '地图查询', 1762500000000000010, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000012, '图层偏好保存', 1762500000000000010, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:preference', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000100, '基础数据', 2065264435655626754, 2, 'master-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'database', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS基础数据目录');
 insert into sys_menu values(1762500000000000200, '关联数据', 2065264435655626754, 3, 'associated-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'tree', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS关联数据目录');

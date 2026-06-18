@@ -36,6 +36,16 @@ class GisMapPolicyTest {
     }
 
     @Test
+    void mapMenuAndPermissionCodesAreDeclaredInGisSql() throws Exception {
+        String sql = Files.readString(Path.of("script/sql/gis.sql"));
+
+        assertThat(sql).contains("gisControl/home/index");
+        assertThat(sql).contains("gis:map:query");
+        assertThat(sql).contains("gis:map:preference");
+        assertThat(sql).doesNotContain("gisControl/map-layer/index");
+    }
+
+    @Test
     void mapEnumsExposeRequiredCodes() {
         assertThat(GisMapLayerTypeEnum.POINT.getCode()).isEqualTo("POINT");
         assertThat(GisMapLayerTypeEnum.LINE.getCode()).isEqualTo("LINE");
