@@ -22,6 +22,7 @@
 | 后端设计 | [设备与绑定设计](../specs/2026-06-16-gis-phase1-monitor-device-bind-design.md) | 监测设备、设备绑定 |
 | 前端设计 | [前端后台管理界面设计](../specs/2026-06-17-gis-phase1-frontend-design.md) | 一期后台管理前端 |
 | 前后端设计 | [关联选择器扩展设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) | 关联选择器资源配置拆分、管网/设备/排口/应急池/水利设施/排水节点选择器、查询多选后端支持 |
+| 后端设计 | [关联对象返回设计](../specs/2026-06-18-gis-relation-object-response-design.md) | 关联 ID 响应额外返回实际业务对象字段 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 | 后端计划 | [基础主数据计划](../plans/2026-06-16-gis-phase1-basic-master-data.md) | 第 1 步后端任务 |
 | 后端计划 | [关联数据计划](../plans/2026-06-16-gis-phase1-associated-data.md) | 第 2 步后端任务 |
@@ -74,6 +75,7 @@
 | 日志审计 | 第 5 步测试与验证 | 日志服务测试、导入服务测试、主代码编译和路由核对 | [计划 Task 5](../plans/2026-06-16-gis-phase1-audit-logs.md#task-5测试与验证) | `43dd867b2` | `Tests run: 5`、`BUILD SUCCESS` | ✅ 已完成 |
 | 后端配置 | 菜单和字典初始化 SQL | 在 `script/sql/gis.sql` 补齐 GIS 一期动态菜单、按钮权限和 17 组系统字典数据 | [菜单和字典 SQL 计划](../plans/2026-06-17-gis-phase1-menu-dict-sql.md) | 待提交 | SQL 静态核对 | 🔄 进行中 |
 | 关联查询 | 关联对象查询多选扩展 | 为排水节点和设备绑定补齐查询专用数组字段，按 `pipelineIds`、`deviceIds`、`targetIds` 支持 `IN` 查询；已有企业/河道数组查询保持不回退 | [设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) / [GIS-CHANGE-0016](../GIS-DESIGN-CHANGES.md) | `739763812` | 主代码编译 `BUILD SUCCESS`；目标测试仍被既有抽象类测试编译问题阻塞 | ✅ 已完成 |
+| 响应增强 | 关联对象响应补全 | 排口、应急池、水利设施、排水节点、设备绑定在保留关联 ID 的同时，额外返回对应实际业务 VO 对象；设备绑定 `target` 按 `targetType` 动态返回，嵌套对象不递归补全 | [设计](../specs/2026-06-18-gis-relation-object-response-design.md) / [GIS-CHANGE-0017](../GIS-DESIGN-CHANGES.md) | 待实施 | 待计划和验证 | 🔄 进行中 |
 
 ## 前端任务台账
 
