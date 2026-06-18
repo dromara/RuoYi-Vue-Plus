@@ -20,6 +20,7 @@
 | 需求 | [二期需求拆解](../../requirements/gis-map-display-mobile-marker-phase2.md) | GIS 一张图、地图弹窗、检索、图层、移动标注等完整二期范围 |
 | 设计 | [地图底座与图层框架设计](../specs/2026-06-18-gis-phase2-map-foundation-design.md) | 二期第 1 步：地图底座、底图接入、图层框架和图层数据接口 |
 | 设计 | [地图检索与定位设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | 二期第 2 步：全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动 |
+| 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -40,7 +41,8 @@
 | 地图底座 | 后端图层数据接口 | 聚合一期 8 类业务对象，按图层和视野返回统一地图要素 | [计划 Task 3](../plans/2026-06-18-gis-phase2-map-foundation.md) | `5e3c67814` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有抽象测试基线阻塞 | ✅ 已完成 |
 | 地图底座 | 前端 GIS 一张图页面 | 新增地图页、底图接入、图层面板、图例、基础点击摘要和偏好保存 | [计划 Task 5-6](../plans/2026-06-18-gis-phase2-map-foundation.md) | `58950dd97`、`fe851fb07` | GIS 相关 Vitest 通过；过滤 typecheck 无 `src/views/gisControl` 或 `src/api/gis` 新增错误 | ✅ 已完成 |
 | 地图底座 | 菜单权限和联调验收 | 补齐 GIS 一张图菜单 SQL、`gis:map:query`、`gis:map:preference` 权限码；本步只初始化 `gisControl/home/index` 可见菜单，图层配置维护页菜单随后续前端页面补齐 | [计划 Task 4](../plans/2026-06-18-gis-phase2-map-foundation.md) | `f82d3a9fd` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；后端目标测试受既有抽象测试基线阻塞；前端 GIS 相关 Vitest 通过 | ✅ 已完成 |
-| 检索定位 | 第 2 步设计 | 确认二期第 2 步范围为地图全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动，不包含完整弹窗、高级筛选、收藏、测量和移动标注 | [设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | 待实施 | 文档自检 | 🔄 进行中 |
+| 检索定位 | 第 2 步设计 | 确认二期第 2 步范围为地图全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动，不包含完整弹窗、高级筛选、收藏、测量和移动标注 | [设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | `b07c5fc05` | 文档自检 | ✅ 已完成 |
+| 检索定位 | 第 2 步实施计划 | 拆分后端检索服务、后端接口策略、前端检索 API 与 composable、前端搜索面板定位高亮、最终验证和复盘 | [计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 待实施 | 计划自检 | 🔄 进行中 |
 
 ## 二期执行决策记录
 
