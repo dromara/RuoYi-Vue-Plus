@@ -329,3 +329,13 @@
 **解决方案**：新增 `handleSearchClear` 和 `handleMapSearch` 包装搜索事件，清空或重新搜索前统一调用 `clearSearchHighlight`；新增 `getSearchLocation` 和 `getPositionCenter`，点要素优先使用经纬度，线要素从 geometry 坐标均值生成定位点，定位和临时高亮共用同一位置。源码断言测试补充清理 wrapper 和定位点函数约束。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/home/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/__tests__/map-search-panel.test.ts`
+
+## 二期前端地图实现回退
+
+**现象**：GIS 二期前端地图页、图层面板、搜索面板、定位和高亮已实现后，用户明确要求“回退前端关于地图的修改，前端地图不要碰，由人工手动操作，关于地图展示等实现只管后端”。
+
+**根因**：地图展示前端涉及人工手动操作和项目侧页面实现边界，继续由 AI 修改 `nanda-gis-web` 地图相关文件会干扰人工接管；后端地图配置、图层数据和检索接口仍可作为稳定接口供人工前端对接。
+
+**解决方案**：在 `nanda-gis-web` 对 `58950dd97`、`fe851fb07`、`ca36abf6b`、`6e8437a79`、`a75abba83`、`66142c06b` 生成对应 revert 提交，使文件树回到远端 `muniu/gis-v1.0.0` 基线；后端保留二期地图接口和文档。后续除非用户重新明确授权，AI 不再修改前端地图展示、图层、搜索定位和高亮相关文件。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/api/gis/map/index.ts`、`nanda-gis-web/apps/web-antd/src/api/gis/map/model.d.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/components/map-search-panel.vue`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase2/README.md`

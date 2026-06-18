@@ -60,6 +60,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-18：GIS 二期第 1 步地图底座首轮完成，后端图层配置、用户偏好、地图配置、图层数据接口和 GIS 一张图菜单权限落地；前端 `nanda-gis-web` 已完成 GIS 一张图页面、图层面板、图例、基础摘要和图层偏好保存。
 - 2026-06-18：GIS 二期第 2 步地图检索与定位完成，后端新增 `/gis/map/search` 全要素关键词检索接口，前端 GIS 一张图新增搜索面板、分组结果、点击定位、高亮和基础摘要联动。
 - 2026-06-18：GIS 二期第 2 步前端评审修复完成，搜索清空和重新搜索会清理旧高亮，河道/管网等线要素检索结果可从 geometry 推导定位点并生成临时高亮。
+- 2026-06-18：用户要求回退 GIS 二期前端地图相关修改；`nanda-gis-web` 已通过 6 个 revert 提交回到远端文件树基线。后续地图展示、图层面板、搜索面板、定位和高亮等前端实现由人工手动操作，AI 只处理后端地图接口、SQL、文档和后端验证。
 
 ## 已知问题
 
@@ -77,6 +78,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 二期第 1 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误，但本轮新增/修改的 `src/views/gisControl` 与 `src/api/gis` 没有新增类型错误输出；不要声称前端全量 typecheck 已通过。
 - GIS 二期第 2 步后端目标测试仍会被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化编译问题阻塞；验收需同时记录主代码 compile 结果，不要为地图检索扩大修复无关测试基线。
 - GIS 二期第 2 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误；当前搜索面板已改用 `antdv-next` 和 `@antdv-next/icons`，不要再直接从 `ant-design-vue` 或 `@ant-design/icons-vue` 导入组件。
+- GIS 二期前端地图代码已转人工处理；除非用户重新明确授权，不要再修改 `nanda-gis-web/apps/web-antd/src/api/gis/map`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home` 或任何地图展示、图层、搜索定位、高亮相关前端文件。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。
 - GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
 - `GisRelationSelector` 单选/多选都应显示表格 checkbox，并通过 Modal 的“确定/取消”完成提交或放弃；单选通过 `getGisRelationSelectedKeys(false, ...)` 保证只保留一个勾选项。
