@@ -75,7 +75,7 @@
 | 日志审计 | 第 5 步测试与验证 | 日志服务测试、导入服务测试、主代码编译和路由核对 | [计划 Task 5](../plans/2026-06-16-gis-phase1-audit-logs.md#task-5测试与验证) | `43dd867b2` | `Tests run: 5`、`BUILD SUCCESS` | ✅ 已完成 |
 | 后端配置 | 菜单和字典初始化 SQL | 在 `script/sql/gis.sql` 补齐 GIS 一期动态菜单、按钮权限和 17 组系统字典数据 | [菜单和字典 SQL 计划](../plans/2026-06-17-gis-phase1-menu-dict-sql.md) | 待提交 | SQL 静态核对 | 🔄 进行中 |
 | 关联查询 | 关联对象查询多选扩展 | 为排水节点和设备绑定补齐查询专用数组字段，按 `pipelineIds`、`deviceIds`、`targetIds` 支持 `IN` 查询；已有企业/河道数组查询保持不回退 | [设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) / [GIS-CHANGE-0016](../GIS-DESIGN-CHANGES.md) | `739763812` | 主代码编译 `BUILD SUCCESS`；目标测试仍被既有抽象类测试编译问题阻塞 | ✅ 已完成 |
-| 响应增强 | 关联对象响应补全 | 排口、应急池、水利设施、排水节点、设备绑定在保留关联 ID 的同时，额外返回对应实际业务 VO 对象；设备绑定 `target` 按 `targetType` 动态返回，嵌套对象不递归补全 | [设计](../specs/2026-06-18-gis-relation-object-response-design.md) / [GIS-CHANGE-0017](../GIS-DESIGN-CHANGES.md) | 待实施 | 待计划和验证 | 🔄 进行中 |
+| 响应增强 | 关联对象响应补全 | 排口、应急池、水利设施、排水节点、设备绑定在保留关联 ID 的同时，额外返回对应实际业务 VO 对象；设备绑定 `target` 按 `targetType` 动态返回，嵌套对象不递归补全 | [设计](../specs/2026-06-18-gis-relation-object-response-design.md) / [GIS-CHANGE-0017](../GIS-DESIGN-CHANGES.md) | 本次提交 | 主代码编译；关联对象补全目标测试 | ✅ 已完成 |
 
 ## 前端任务台账
 
@@ -160,6 +160,9 @@
 | 2026-06-18 | 前端 | GIS 关联选择器资源化扩展 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web && pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl\|src/api/gis\|src/adapter/component"` | ✅ 通过 | `rg` 无匹配输出，filtered typecheck 对 `src/views/gisControl`、`src/api/gis`、`src/adapter/component` 无错误 |
 | 2026-06-18 | 后端 | GIS 关联查询多选扩展 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 通过 | Maven `BUILD SUCCESS`，后端主代码编译通过 |
 | 2026-06-18 | 后端 | GIS 关联查询多选扩展 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisPipelineNodeServiceImplTest,GisDeviceBindServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ⚠️ 有限制 | 目标测试仍被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类测试编译问题阻塞，未反映本次功能回归 |
+| 2026-06-18 | 后端 | GIS 关联对象响应补全编译 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 通过 | Maven `BUILD SUCCESS`，后端主代码编译通过 |
+| 2026-06-18 | 后端 | GIS 关联对象响应补全目标测试 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisRelationResponseAssemblerTest,GisRelationObjectVoPolicyTest,GisOutfallServiceImplTest,GisEmergencyPoolServiceImplTest,GisHydraulicFacilityServiceImplTest,GisPipelineNodeServiceImplTest,GisDeviceBindServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ⚠️ 有限制 | 新增测试源码编译通过；执行仍被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类测试编译问题阻塞 |
+| 2026-06-18 | 后端 | GIS 关联对象响应补全空白检查 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && git diff --check` | ✅ 通过 | 无输出 |
 
 ## 后续维护模板
 

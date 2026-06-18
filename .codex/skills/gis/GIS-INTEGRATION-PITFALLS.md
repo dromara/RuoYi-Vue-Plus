@@ -259,3 +259,13 @@
 **解决方案**：拆出 `relation-resources.ts` 管理资源配置，通用选择器只消费抽象资源；新增 `GisDeviceBindTargetSelector` 根据 `targetType` 动态映射资源，不支持的 `MEASURE_POINT` 保持禁用提示；后端为查询区数组字段补齐 `IN` 查询。
 
 **相关文件**：`relation-resources.ts`、`relation-selector.vue`、`device-bind-target-selector.vue`、`device-bind/data.tsx`、`pipeline-node/data.tsx`、`GisPipelineNodeBo.java`、`GisDeviceBindBo.java`、`GisPipelineNodeServiceImpl.java`、`GisDeviceBindServiceImpl.java`
+
+## 关联对象响应补全避免递归膨胀
+
+**现象**：前端需要企业、河道等关联对象字段，但如果直接把嵌套 VO 继续递归补全，会导致设备绑定 target 为排口时继续展开企业、河道，响应体不可控。
+
+**根因**：GIS 一期多个 VO 互有关联，响应增强如果没有边界，容易从“展示关联对象”演变为无限层级聚合。
+
+**解决方案**：只在顶层业务响应中调用 `GisRelationResponseAssembler`，嵌套对象使用 Mapper 直接映射出的 VO，不递归补全内部关联字段；不存在或暂未落地的 target 类型返回 `null`。
+
+**相关文件**：`GisRelationResponseAssembler.java`、`GisDeviceBindVo.java`、`GisOutfallVo.java`。
