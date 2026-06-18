@@ -1,6 +1,12 @@
 package org.dromara.gis;
 
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.gis.domain.bo.GisDeviceBindBo;
+import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
+import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
+import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
@@ -35,10 +41,52 @@ class GisRelationObjectVoPolicyTest {
         assertRelationField(GisDeviceBindVo.class, "target", Object.class);
     }
 
+    @Test
+    void relationExportFieldsUseNamesAndKeepImportFieldsAsIds() throws NoSuchFieldException {
+        assertExportNameField(GisOutfallVo.class, "enterpriseId", "enterpriseName", "所属企业");
+        assertExportNameField(GisOutfallVo.class, "riverId", "riverName", "接入河道");
+        assertExportNameField(GisEmergencyPoolVo.class, "enterpriseId", "enterpriseName", "所属企业");
+        assertExportNameField(GisHydraulicFacilityVo.class, "riverId", "riverName", "所属河道");
+        assertExportNameField(GisPipelineNodeVo.class, "pipelineId", "pipelineName", "所属管网");
+        assertExportNameField(GisDeviceBindVo.class, "deviceId", "deviceName", "设备");
+        assertExportNameField(GisDeviceBindVo.class, "targetId", "targetName", "绑定对象");
+
+        assertImportIdField(GisOutfallBo.class, "enterpriseId", "所属企业ID");
+        assertImportIdField(GisOutfallBo.class, "riverId", "接入河道ID");
+        assertImportIdField(GisEmergencyPoolBo.class, "enterpriseId", "所属企业ID");
+        assertImportIdField(GisHydraulicFacilityBo.class, "riverId", "所属河道ID");
+        assertImportIdField(GisPipelineNodeBo.class, "pipelineId", "所属管网ID");
+        assertImportIdField(GisDeviceBindBo.class, "deviceId", "设备ID");
+        assertImportIdField(GisDeviceBindBo.class, "targetId", "绑定对象ID");
+    }
+
     private static void assertRelationField(Class<?> voClass, String fieldName, Class<?> expectedType)
             throws NoSuchFieldException {
         var field = voClass.getDeclaredField(fieldName);
         assertThat(field.getType()).isEqualTo(expectedType);
         assertThat(field.getAnnotation(ExcelProperty.class)).isNull();
+    }
+
+    private static void assertExportNameField(
+        Class<?> voClass,
+        String idFieldName,
+        String nameFieldName,
+        String expectedHeader
+    ) throws NoSuchFieldException {
+        var idField = voClass.getDeclaredField(idFieldName);
+        var nameField = voClass.getDeclaredField(nameFieldName);
+        assertThat(idField.getAnnotation(ExcelIgnore.class)).isNotNull();
+        assertThat(idField.getAnnotation(ExcelProperty.class)).isNull();
+        assertThat(nameField.getAnnotation(ExcelProperty.class).value()).containsExactly(expectedHeader);
+    }
+
+    private static void assertImportIdField(
+        Class<?> boClass,
+        String idFieldName,
+        String expectedHeader
+    ) throws NoSuchFieldException {
+        var idField = boClass.getDeclaredField(idFieldName);
+        assertThat(idField.getAnnotation(ExcelIgnore.class)).isNull();
+        assertThat(idField.getAnnotation(ExcelProperty.class).value()).containsExactly(expectedHeader);
     }
 }

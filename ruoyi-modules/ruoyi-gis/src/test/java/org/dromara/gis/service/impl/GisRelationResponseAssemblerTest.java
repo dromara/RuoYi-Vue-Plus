@@ -75,7 +75,9 @@ class GisRelationResponseAssemblerTest {
         assembler.enrichOutfalls(List.of(outfall));
 
         assertThat(outfall.getEnterprise()).isSameAs(enterprise);
+        assertThat(outfall.getEnterpriseName()).isEqualTo("企业A");
         assertThat(outfall.getRiver()).isSameAs(river);
+        assertThat(outfall.getRiverName()).isEqualTo("河道A");
     }
 
     @Test
@@ -85,6 +87,7 @@ class GisRelationResponseAssemblerTest {
         assembler.enrichEmergencyPools(List.of(pool));
 
         assertThat(pool.getEnterprise()).isNull();
+        assertThat(pool.getEnterpriseName()).isNull();
         verify(enterpriseMapper, never()).selectVoByIds(anyCollection());
     }
 
@@ -95,10 +98,12 @@ class GisRelationResponseAssemblerTest {
         GisRiverVo river = new GisRiverVo();
         river.setRiverId(3L);
         when(riverMapper.selectVoByIds(List.of(3L))).thenReturn(List.of(river));
+        river.setRiverName("河道B");
 
         assembler.enrichHydraulicFacilities(List.of(facility));
 
         assertThat(facility.getRiver()).isSameAs(river);
+        assertThat(facility.getRiverName()).isEqualTo("河道B");
     }
 
     @Test
@@ -108,10 +113,12 @@ class GisRelationResponseAssemblerTest {
         GisPipelineVo pipeline = new GisPipelineVo();
         pipeline.setPipelineId(4L);
         when(pipelineMapper.selectVoByIds(List.of(4L))).thenReturn(List.of(pipeline));
+        pipeline.setPipelineName("管网A");
 
         assembler.enrichPipelineNodes(List.of(node));
 
         assertThat(node.getPipeline()).isSameAs(pipeline);
+        assertThat(node.getPipelineName()).isEqualTo("管网A");
     }
 
     @Test
@@ -122,8 +129,10 @@ class GisRelationResponseAssemblerTest {
         bind.setTargetId(6L);
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(5L);
+        device.setDeviceName("设备A");
         GisOutfallVo target = new GisOutfallVo();
         target.setOutfallId(6L);
+        target.setOutfallName("排口A");
         target.setEnterpriseId(1L);
         target.setRiverId(2L);
         when(monitorDeviceMapper.selectVoByIds(List.of(5L))).thenReturn(List.of(device));
@@ -132,7 +141,9 @@ class GisRelationResponseAssemblerTest {
         assembler.enrichDeviceBinds(List.of(bind));
 
         assertThat(bind.getDevice()).isSameAs(device);
+        assertThat(bind.getDeviceName()).isEqualTo("设备A");
         assertThat(bind.getTarget()).isSameAs(target);
+        assertThat(bind.getTargetName()).isEqualTo("排口A");
         assertThat(target.getEnterprise()).isNull();
         assertThat(target.getRiver()).isNull();
     }
@@ -146,6 +157,7 @@ class GisRelationResponseAssemblerTest {
         assembler.enrichDeviceBinds(List.of(bind));
 
         assertThat(bind.getTarget()).isNull();
+        assertThat(bind.getTargetName()).isEqualTo("99");
     }
 
     @Test
@@ -199,6 +211,7 @@ class GisRelationResponseAssemblerTest {
         assembler.enrichDeviceBinds(List.of(bind));
 
         assertThat(bind.getTarget()).isNull();
+        assertThat(bind.getTargetName()).isEqualTo("404");
     }
 
     private static GisDeviceBindVo bind(String targetType, Long targetId) {

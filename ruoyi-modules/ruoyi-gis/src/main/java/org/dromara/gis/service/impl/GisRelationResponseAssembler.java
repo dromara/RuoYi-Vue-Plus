@@ -64,8 +64,12 @@ public class GisRelationResponseAssembler {
             .map(GisOutfallVo::getRiverId)
             .collect(Collectors.toSet()));
         records.forEach(item -> {
-            item.setEnterprise(enterprises.get(item.getEnterpriseId()));
-            item.setRiver(rivers.get(item.getRiverId()));
+            GisEnterpriseVo enterprise = enterprises.get(item.getEnterpriseId());
+            GisRiverVo river = rivers.get(item.getRiverId());
+            item.setEnterprise(enterprise);
+            item.setEnterpriseName(nameOrId(enterprise == null ? null : enterprise.getEnterpriseName(), item.getEnterpriseId()));
+            item.setRiver(river);
+            item.setRiverName(nameOrId(river == null ? null : river.getRiverName(), item.getRiverId()));
         });
     }
 
@@ -81,7 +85,11 @@ public class GisRelationResponseAssembler {
         Map<Long, GisEnterpriseVo> enterprises = selectEnterpriseMap(records.stream()
             .map(GisEmergencyPoolVo::getEnterpriseId)
             .collect(Collectors.toSet()));
-        records.forEach(item -> item.setEnterprise(enterprises.get(item.getEnterpriseId())));
+        records.forEach(item -> {
+            GisEnterpriseVo enterprise = enterprises.get(item.getEnterpriseId());
+            item.setEnterprise(enterprise);
+            item.setEnterpriseName(nameOrId(enterprise == null ? null : enterprise.getEnterpriseName(), item.getEnterpriseId()));
+        });
     }
 
     /**
@@ -96,7 +104,11 @@ public class GisRelationResponseAssembler {
         Map<Long, GisRiverVo> rivers = selectRiverMap(records.stream()
             .map(GisHydraulicFacilityVo::getRiverId)
             .collect(Collectors.toSet()));
-        records.forEach(item -> item.setRiver(rivers.get(item.getRiverId())));
+        records.forEach(item -> {
+            GisRiverVo river = rivers.get(item.getRiverId());
+            item.setRiver(river);
+            item.setRiverName(nameOrId(river == null ? null : river.getRiverName(), item.getRiverId()));
+        });
     }
 
     /**
@@ -111,7 +123,11 @@ public class GisRelationResponseAssembler {
         Map<Long, GisPipelineVo> pipelines = selectPipelineMap(records.stream()
             .map(GisPipelineNodeVo::getPipelineId)
             .collect(Collectors.toSet()));
-        records.forEach(item -> item.setPipeline(pipelines.get(item.getPipelineId())));
+        records.forEach(item -> {
+            GisPipelineVo pipeline = pipelines.get(item.getPipelineId());
+            item.setPipeline(pipeline);
+            item.setPipelineName(nameOrId(pipeline == null ? null : pipeline.getPipelineName(), item.getPipelineId()));
+        });
     }
 
     /**
@@ -126,7 +142,12 @@ public class GisRelationResponseAssembler {
         Map<Long, GisMonitorDeviceVo> devices = selectMonitorDeviceMap(records.stream()
             .map(GisDeviceBindVo::getDeviceId)
             .collect(Collectors.toSet()));
-        records.forEach(item -> item.setDevice(devices.get(item.getDeviceId())));
+        records.forEach(item -> {
+            GisMonitorDeviceVo device = devices.get(item.getDeviceId());
+            item.setDevice(device);
+            item.setDeviceName(nameOrId(device == null ? null : device.getDeviceName(), item.getDeviceId()));
+            item.setTargetName(nameOrId(null, item.getTargetId()));
+        });
         enrichDeviceBindTargets(records);
     }
 
@@ -161,7 +182,11 @@ public class GisRelationResponseAssembler {
         }
         records.stream()
             .filter(item -> targetType.equals(item.getTargetType()))
-            .forEach(item -> item.setTarget(targetMap.get(item.getTargetId())));
+            .forEach(item -> {
+                T target = targetMap.get(item.getTargetId());
+                item.setTarget(target);
+                item.setTargetName(targetNameOrId(target, item.getTargetId()));
+            });
     }
 
     private Map<Long, GisEnterpriseVo> selectEnterpriseMap(Collection<Long> ids) {
@@ -246,5 +271,37 @@ public class GisRelationResponseAssembler {
             .filter(Objects::nonNull)
             .filter(item -> idGetter.apply(item) != null)
             .collect(Collectors.toMap(idGetter, Function.identity(), (left, right) -> left));
+    }
+
+    private static String targetNameOrId(Object target, Long id) {
+        if (target instanceof GisEnterpriseVo enterprise) {
+            return nameOrId(enterprise.getEnterpriseName(), id);
+        }
+        if (target instanceof GisRiverVo river) {
+            return nameOrId(river.getRiverName(), id);
+        }
+        if (target instanceof GisPipelineVo pipeline) {
+            return nameOrId(pipeline.getPipelineName(), id);
+        }
+        if (target instanceof GisOutfallVo outfall) {
+            return nameOrId(outfall.getOutfallName(), id);
+        }
+        if (target instanceof GisEmergencyPoolVo pool) {
+            return nameOrId(pool.getPoolName(), id);
+        }
+        if (target instanceof GisHydraulicFacilityVo facility) {
+            return nameOrId(facility.getFacilityName(), id);
+        }
+        if (target instanceof GisPipelineNodeVo node) {
+            return nameOrId(node.getNodeName(), id);
+        }
+        return nameOrId(null, id);
+    }
+
+    private static String nameOrId(String name, Long id) {
+        if (name != null && !name.isBlank()) {
+            return name;
+        }
+        return id == null ? null : String.valueOf(id);
     }
 }

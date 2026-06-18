@@ -269,3 +269,13 @@
 **解决方案**：只在顶层业务响应中调用 `GisRelationResponseAssembler`，嵌套对象使用 Mapper 直接映射出的 VO，不递归补全内部关联字段；不存在或暂未落地的 target 类型返回 `null`。
 
 **相关文件**：`GisRelationResponseAssembler.java`、`GisDeviceBindVo.java`、`GisOutfallVo.java`。
+
+## 关联对象前端展示和 Excel 导出名称化
+
+**现象**：后端已经为排口、应急池、水利设施、排水节点、设备绑定补齐关联对象响应，但前端列表和详情仍展示企业、河道、管网、设备、绑定对象等关联 ID；同时业务要求导出也展示名称，但导入模板和导入解析仍继续使用 ID。
+
+**根因**：前端早期按后端单值 ID 字段生成列和详情项，后端导出也直接复用 VO 上的关联 ID `@ExcelProperty`；新增嵌套关联对象后，展示层和导出注解没有同步切换到名称字段。导入链路复用 BO 字段，不能为了导出改名而破坏导入 ID 入参。
+
+**解决方案**：前端新增关联名称 formatter，并在列表列和详情弹窗中优先读取嵌套对象名称，缺对象时回退 ID；后端 VO 将关联 ID 标记为 `@ExcelIgnore`，新增 `enterpriseName`、`riverName`、`pipelineName`、`deviceName`、`targetName` 等导出名称字段并由 `GisRelationResponseAssembler` 填充，缺对象时回退 ID 字符串；BO 不改名，导入模板和导入解析继续使用 ID。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/render.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/*/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/*/*-detail-modal.vue`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisOutfallVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisDeviceBindVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisRelationResponseAssembler.java`。

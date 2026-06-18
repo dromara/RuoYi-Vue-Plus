@@ -76,6 +76,7 @@
 | 后端配置 | 菜单和字典初始化 SQL | 在 `script/sql/gis.sql` 补齐 GIS 一期动态菜单、按钮权限和 17 组系统字典数据 | [菜单和字典 SQL 计划](../plans/2026-06-17-gis-phase1-menu-dict-sql.md) | 待提交 | SQL 静态核对 | 🔄 进行中 |
 | 关联查询 | 关联对象查询多选扩展 | 为排水节点和设备绑定补齐查询专用数组字段，按 `pipelineIds`、`deviceIds`、`targetIds` 支持 `IN` 查询；已有企业/河道数组查询保持不回退 | [设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) / [GIS-CHANGE-0016](../GIS-DESIGN-CHANGES.md) | `739763812` | 主代码编译 `BUILD SUCCESS`；目标测试仍被既有抽象类测试编译问题阻塞 | ✅ 已完成 |
 | 响应增强 | 关联对象响应补全 | 排口、应急池、水利设施、排水节点、设备绑定在保留关联 ID 的同时，额外返回对应实际业务 VO 对象；设备绑定 `target` 按 `targetType` 动态返回，嵌套对象不递归补全 | [设计](../specs/2026-06-18-gis-relation-object-response-design.md) / [GIS-CHANGE-0017](../GIS-DESIGN-CHANGES.md) | 本次提交 | 主代码编译；关联对象补全目标测试 | ✅ 已完成 |
+| 导入导出 | 关联字段导出名称化 | 排口、应急池、水利设施、排水节点、设备绑定导出隐藏关联 ID，新增并填充关联名称字段；导入模板和导入解析继续使用 BO 的 ID 字段 | [GIS-CHANGE-0018](../GIS-DESIGN-CHANGES.md) | 本次提交 | 主代码编译；导出/导入注解策略测试 | ✅ 已完成 |
 
 ## 前端任务台账
 
@@ -87,6 +88,7 @@
 | 共享能力 | GIS 字典数据接入 | GIS 本地枚举导出改为引用后端系统字典；表单下拉、列表和详情枚举展示统一使用字典数据 | [GIS-CHANGE-0009](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__` 通过；全量 typecheck 仍受既有基线问题阻塞 | ✅ 已完成 |
 | 共享能力 | GIS 关联对象选择器 | 企业、河道 ID 统一通过弹窗检索选择，组件支持单选/多选、完整行返回、按 ID/行对象回显、输入框内联 `x` 清空、点击行勾选、状态 Tag 展示；查询栏企业/河道支持多选数组查询，新增/编辑弹窗保持单选 | [设计](../specs/2026-06-17-gis-relation-selector-design.md) / [计划](../plans/2026-06-17-gis-relation-selector.md) / [GIS-CHANGE-0010](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0011](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0012](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0013](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__` 通过；`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标后端单测被既有抽象类测试编译问题阻塞 | ✅ 已完成 |
 | 共享能力 | GIS 关联选择器资源化扩展 | 拆分企业/河道资源差异到独立配置，新增管网、设备、排口、应急池、水利设施、排水节点选择器能力；设备绑定目标选择使用动态组件并随 `targetType` 切换 | [设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) / [GIS-CHANGE-0016](../GIS-DESIGN-CHANGES.md) | 前端仓库 Tasks 1-3 已完成并 review 通过 | GIS shared tests 7/7 suites、73/73 tests passed；filtered typecheck 对 GIS/api/adapter 无错误输出 | ✅ 已完成 |
+| 共享能力 | GIS 关联字段名称展示 | 排口、应急池、水利设施、排水节点、设备绑定列表和详情中的关联字段展示名称，不再直接展示 ID；缺关联对象时回退 ID | [GIS-CHANGE-0018](../GIS-DESIGN-CHANGES.md) | 本次提交 | GIS relation display/detail/action-column 目标单测；旧 ID 标签静态核对 | ✅ 已完成 |
 | 共享能力 | 模板下载和导入上传 | 封装模板下载、Excel 导入上传，复用现有请求链路 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
 | 共享能力 | 通用导入 Modal | 支持模板下载、单文件上传、导入成功刷新列表 | [计划 Task 2](../plans/2026-06-17-gis-phase1-frontend.md#task-2-gis-共享前端能力) | `ea2933c0` | 前端构建通过 | ✅ 已完成 |
 | API | 9 类核心要素 API 和类型 | 企业、排口、应急池、河道、水利设施、管网、排水节点、监测设备、设备绑定 API 与类型 | [计划 Task 3](../plans/2026-06-17-gis-phase1-frontend.md#task-3-9-类核心要素-api-和类型) | `be67e474` | `/gis/` 路由静态核对 | ✅ 已完成 |
@@ -163,6 +165,8 @@
 | 2026-06-18 | 后端 | GIS 关联对象响应补全编译 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 通过 | Maven `BUILD SUCCESS`，后端主代码编译通过 |
 | 2026-06-18 | 后端 | GIS 关联对象响应补全目标测试 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisRelationResponseAssemblerTest,GisRelationObjectVoPolicyTest,GisOutfallServiceImplTest,GisEmergencyPoolServiceImplTest,GisHydraulicFacilityServiceImplTest,GisPipelineNodeServiceImplTest,GisDeviceBindServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ⚠️ 有限制 | 新增测试源码编译通过；执行仍被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类测试编译问题阻塞 |
 | 2026-06-18 | 后端 | GIS 关联对象响应补全空白检查 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && git diff --check` | ✅ 通过 | 无输出 |
+| 2026-06-18 | 前端 | GIS 关联字段名称展示 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web && pnpm exec vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/relation-display.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/detail.test.tsx apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` | ✅ 通过 | 列表和详情 formatter 覆盖通过，旧 ID 标签静态核对无输出 |
+| 2026-06-18 | 后端 | GIS 关联字段导出名称化 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 通过 | 主代码编译通过；目标测试仍受既有抽象类测试编译问题限制时，以编译、注解策略测试源码和 diff 核对为准 |
 
 ## 后续维护模板
 

@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.gis.domain.GisOutfall;
 
@@ -47,14 +48,26 @@ public class GisOutfallVo implements Serializable {
     /**
      * 所属企业ID。
      */
-    @ExcelProperty(value = "所属企业ID")
+    @ExcelIgnore
     private Long enterpriseId;
+
+    /**
+     * 所属企业名称。
+     */
+    @ExcelProperty(value = "所属企业")
+    private String enterpriseName;
 
     /**
      * 接入河道ID。
      */
-    @ExcelProperty(value = "接入河道ID")
+    @ExcelIgnore
     private Long riverId;
+
+    /**
+     * 接入河道名称。
+     */
+    @ExcelProperty(value = "接入河道")
+    private String riverName;
 
     /**
      * 所属企业对象。

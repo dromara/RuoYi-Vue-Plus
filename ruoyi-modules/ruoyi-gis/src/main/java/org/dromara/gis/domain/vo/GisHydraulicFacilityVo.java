@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.gis.domain.GisHydraulicFacility;
 
@@ -53,8 +54,14 @@ public class GisHydraulicFacilityVo implements Serializable {
     /**
      * 所属河道ID。
      */
-    @ExcelProperty(value = "所属河道ID")
+    @ExcelIgnore
     private Long riverId;
+
+    /**
+     * 所属河道名称。
+     */
+    @ExcelProperty(value = "所属河道")
+    private String riverName;
 
     /**
      * 所属河道对象。

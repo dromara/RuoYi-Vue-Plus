@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.gis.domain.GisEmergencyPool;
 
@@ -53,8 +54,14 @@ public class GisEmergencyPoolVo implements Serializable {
     /**
      * 所属企业ID。
      */
-    @ExcelProperty(value = "所属企业ID")
+    @ExcelIgnore
     private Long enterpriseId;
+
+    /**
+     * 所属企业名称。
+     */
+    @ExcelProperty(value = "所属企业")
+    private String enterpriseName;
 
     /**
      * 所属企业对象。

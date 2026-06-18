@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.gis.domain.GisDeviceBind;
 
@@ -30,8 +31,14 @@ public class GisDeviceBindVo implements Serializable {
     /**
      * 设备ID。
      */
-    @ExcelProperty(value = "设备ID")
+    @ExcelIgnore
     private Long deviceId;
+
+    /**
+     * 设备名称。
+     */
+    @ExcelProperty(value = "设备")
+    private String deviceName;
 
     /**
      * 监测设备对象。
@@ -47,8 +54,14 @@ public class GisDeviceBindVo implements Serializable {
     /**
      * 绑定对象ID。
      */
-    @ExcelProperty(value = "绑定对象ID")
+    @ExcelIgnore
     private Long targetId;
+
+    /**
+     * 绑定对象名称。
+     */
+    @ExcelProperty(value = "绑定对象")
+    private String targetName;
 
     /**
      * 绑定目标对象，按 targetType 返回对应 GIS 业务 VO。
