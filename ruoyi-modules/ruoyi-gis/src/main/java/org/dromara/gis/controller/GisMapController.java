@@ -6,9 +6,11 @@ import org.dromara.common.core.domain.R;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.service.IGisMapService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -59,6 +61,17 @@ public class GisMapController extends BaseController {
     @GetMapping("/layer-data")
     public R<List<GisMapLayerDataVo>> layerData(GisMapLayerDataBo bo) {
         return R.ok(mapService.queryLayerData(bo));
+    }
+
+    /**
+     * 检索地图要素。
+     *
+     * @param bo 检索条件
+     */
+    @SaCheckPermission("gis:map:query")
+    @GetMapping("/search")
+    public R<GisMapSearchResultVo> search(GisMapSearchBo bo) {
+        return R.ok(mapService.search(bo));
     }
 
     /**
