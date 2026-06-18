@@ -7,9 +7,6 @@ import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 
-import java.time.LocalDateTime;
-import java.util.Collection;
-
 /**
  * 设备点位绑定关系Mapper接口。
  *
@@ -62,18 +59,4 @@ public interface GisDeviceBindMapper extends BaseMapperPlus<GisDeviceBind, GisDe
             .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode()));
     }
 
-    /**
-     * 批量解除绑定。
-     *
-     * @param ids        绑定ID集合
-     * @param unbindTime 解绑时间
-     * @return 更新行数
-     */
-    default int unbindByIds(Collection<Long> ids, LocalDateTime unbindTime) {
-        return update(null, Wrappers.lambdaUpdate(GisDeviceBind.class)
-            .set(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.UNBOUND.getCode())
-            .set(GisDeviceBind::getUnbindTime, unbindTime)
-            .in(GisDeviceBind::getBindId, ids)
-            .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode()));
-    }
 }

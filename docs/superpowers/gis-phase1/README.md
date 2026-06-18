@@ -100,7 +100,7 @@
 | 页面 | 水利设施页面 | 水利设施列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
 | 页面 | 排水节点页面 | 排水节点列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
 | 页面 | 监测设备页面 | 监测设备列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、查看绑定 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) | `c173a4d0` | 权限码静态核对、构建通过 | ✅ 已完成 |
-| 页面 | 设备绑定页面 | 设备绑定列表、搜索、新增绑定、解除绑定、按设备/业务点位查看绑定 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) | `c173a4d0` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 设备绑定页面 | 设备绑定列表、搜索、新增绑定、状态列 `ApiSwitch` 修改绑定状态、按设备/业务点位查看绑定；独立解除绑定入口已撤销 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) / [GIS-CHANGE-0022](../GIS-DESIGN-CHANGES.md) | 本次提交 | 设备绑定状态切换单测、后端主代码编译、diff 检查 | ✅ 已完成 |
 | 日志 | 日志 API 和类型 | 导入日志、导出日志、变更日志 API 和类型；只封装后端已提供的列表/详情 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | `/gis/import-log`、`/gis/export-log`、`/gis/change-log` 静态核对 | ✅ 已完成 |
 | 日志 | 导入日志页面 | 导入日志列表、筛选和详情展示 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | 前端构建通过 | ✅ 已完成 |
 | 日志 | 导出日志页面 | 导出日志列表、筛选和详情展示 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | 前端构建通过 | ✅ 已完成 |
@@ -110,7 +110,7 @@
 | 交付 | 前端端到端静态验收 | GIS API、权限码、页面文件、构建和复盘核对 | [计划 Task 9](../plans/2026-06-17-gis-phase1-frontend.md#task-9-端到端静态验收和-gis-复盘) | `32ead2da5` | `pnpm build:antd` 通过；GIS 路径 typecheck 过滤无新增错误 | ✅ 已完成 |
 | 交互优化 | 企业操作列收敛 | 企业状态参考角色管理改为状态栏开关；排口、应急池、变更日志合并到悬停展开的“更多”菜单 | [GIS-CHANGE-0008](../GIS-DESIGN-CHANGES.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` 通过；全量 typecheck 仍受既有基线问题阻塞 | ✅ 已完成 |
 | 交互优化 | 通用状态列切换统一 | 河道、管网、排口、应急池、水利设施、排水节点、监测设备状态修改参考企业管理，移到状态列 `ApiSwitch`，操作列移除启用/禁用 | [GIS-CHANGE-0014](../GIS-DESIGN-CHANGES.md) / [设计](../specs/2026-06-17-gis-status-column-switch-design.md) / [计划](../plans/2026-06-17-gis-status-column-switch.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` 通过；GIS 路径 typecheck 过滤无输出；两个仓库 `git diff --check` 通过 | ✅ 已完成 |
-| 交互优化 | 操作列更多菜单收敛 | 除详情、编辑、删除外，查看关联、绑定设备、查看绑定、变更日志、解除绑定等动作统一放入“更多”菜单 | [GIS-CHANGE-0015](../GIS-DESIGN-CHANGES.md) / [设计](../specs/2026-06-18-gis-more-action-menu-design.md) / [计划](../plans/2026-06-18-gis-more-action-menu.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` 通过；GIS 路径 typecheck 过滤无输出；两个仓库 `git diff --check` 通过 | ✅ 已完成 |
+| 交互优化 | 操作列更多菜单收敛 | 除详情、编辑、删除外，查看关联、绑定设备、查看绑定、变更日志等动作统一放入“更多”菜单；设备绑定解除绑定曾在该轮收敛，后续已由 [GIS-CHANGE-0022](../GIS-DESIGN-CHANGES.md) 撤销 | [GIS-CHANGE-0015](../GIS-DESIGN-CHANGES.md) / [设计](../specs/2026-06-18-gis-more-action-menu-design.md) / [计划](../plans/2026-06-18-gis-more-action-menu.md) | 待提交 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` 通过；GIS 路径 typecheck 过滤无输出；两个仓库 `git diff --check` 通过 | ✅ 已完成 |
 
 ## 一期执行决策记录
 
@@ -120,6 +120,7 @@
 | 2026-06-17 | 设备绑定前端不伪造编辑和状态接口 | 后端只提供绑定新增、查询和解除语义，前端不制造不存在的能力 | 设备绑定页面 | 后端新增编辑/状态接口后再补 |
 | 2026-06-17 | 关联查看先使用提示或筛选入口，不新增后端聚合接口 | 一期后端已有列表接口，避免扩大接口范围 | 企业、河道、管网、设备、点位页面 | 后续需要弹窗聚合列表时单独设计 |
 | 2026-06-17 | 日志页面只做只读列表和详情 | 后端日志 Controller 当前只提供列表/详情 | 导入日志、导出日志、变更日志 | 后端新增日志导出/清理接口后再补 |
+| 2026-06-18 | 设备绑定状态修改改为后端真实状态接口承接 | 用户明确撤销独立解除绑定功能，并要求绑定状态列使用 `ApiSwitch` 修改状态 | 设备绑定页面、`/gis/device-bind/status`、设备绑定权限 SQL | 后续设备绑定状态变更继续复用状态接口，不恢复解除绑定按钮或 DELETE 入口 |
 
 ## 待确认事项
 
@@ -167,6 +168,10 @@
 | 2026-06-18 | 后端 | GIS 关联对象响应补全空白检查 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && git diff --check` | ✅ 通过 | 无输出 |
 | 2026-06-18 | 前端 | GIS 关联字段名称展示 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web && pnpm exec vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__/relation-display.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/detail.test.tsx apps/web-antd/src/views/gisControl/_shared/__tests__/action-column.test.ts` | ✅ 通过 | 列表和详情 formatter 覆盖通过，旧 ID 标签静态核对无输出 |
 | 2026-06-18 | 后端 | GIS 关联字段导出名称化 | `cd /Users/ahao/workspace/muniu-workspace/project/nanda-gis && JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 通过 | 主代码编译通过；目标测试仍受既有抽象类测试编译问题限制时，以编译、注解策略测试源码和 diff 核对为准 |
+| 2026-06-18 | 前端 | GIS 表单弹窗二次打开和设备绑定状态列 | `pnpm exec vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__`、`git diff --check` | ✅ 通过 | GIS 共享单测 9 个文件、86 个测试通过；前端 diff 空白检查通过 |
+| 2026-06-18 | 前端 | GIS 路径类型检查核对 | `pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0` | ⚠️ 有限制 | 全量 typecheck 仍失败在既有 `map_3d`、`tree-select-panel`、`workflow`、演示目录和 `code-mirror` 基线；输出未出现 `src/views/gisControl` 或 `src/api/gis` |
+| 2026-06-18 | 后端 | 设备绑定状态接口编译与目标测试 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests=true compile`、`JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests=false -Dmaven.test.skip=false -Dsurefire.failIfNoSpecifiedTests=false -Dtest=GisDeviceBindServiceImplTest test`、`git diff --check` | ⚠️ 有限制 | 主代码编译和后端 diff 空白检查通过；目标测试在 `testCompile` 阶段被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化问题阻塞 |
+| 2026-06-18 | 前端 | GIS 关联选择器去状态过滤 | `pnpm exec vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__`、`git diff --check` | ✅ 通过 | GIS 共享单测 9 个文件、87 个测试通过；关联选择器查询构建不再提交 `status` 参数，弹窗状态筛选控件已移除 |
 
 ## 后续维护模板
 

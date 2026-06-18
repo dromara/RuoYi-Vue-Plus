@@ -339,3 +339,33 @@
 **解决方案**：在 `nanda-gis-web` 对 `58950dd97`、`fe851fb07`、`ca36abf6b`、`6e8437a79`、`a75abba83`、`66142c06b` 生成对应 revert 提交，使文件树回到远端 `muniu/gis-v1.0.0` 基线；后端保留二期地图接口和文档。后续除非用户重新明确授权，AI 不再修改前端地图展示、图层、搜索定位和高亮相关文件。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/api/gis/map/index.ts`、`nanda-gis-web/apps/web-antd/src/api/gis/map/model.d.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/components/map-search-panel.vue`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase2/README.md`
+
+## GIS 表单弹窗关闭后无法再次打开
+
+**现象**：企业和监测设备的新增/编辑表单弹窗打开并关闭一次后，再次点击新增或编辑时弹窗无法正常打开；同类 GIS 表单页存在相同生命周期风险。
+
+**根因**：GIS 新增/编辑弹窗通过 `useVbenModal` 默认启用 `destroyOnClose`，关闭动画结束后内部 `BasicForm` 会卸载；但这些弹窗的 `onClosed` 仍执行 `await formApi.resetForm()`。`FormApi.resetForm()` 在表单已卸载时会等待下一次挂载，导致上一次关闭遗留的 reset 在下一次打开时介入刚挂载的表单，形成打开/重置竞态。
+
+**解决方案**：凡是 `onClosed` 中需要重置 Vben 表单的 GIS 新增/编辑弹窗，显式设置 `destroyOnClose: false`，让表单实例保持挂载直到 reset 完成；新增回归测试约束 9 个 GIS 表单弹窗必须保持该配置。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/monitor-device-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/river-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/pipeline-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/outfall-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/device-bind-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/modal-destroy-on-close.test.ts`
+
+## 设备绑定解除入口与状态列口径冲突
+
+**现象**：设备绑定页面先前按独立业务动作保留“解除绑定”入口，后来用户明确要求去掉解除绑定功能，改为在绑定状态列通过 `ApiSwitch` 修改状态。
+
+**根因**：早期设计把设备绑定的解除动作排除在通用状态列改造之外，导致页面交互和后端权限仍围绕 `gis:device-bind:remove` 与 DELETE 接口组织；需求澄清后，这个口径已不再适用。
+
+**解决方案**：设备绑定页面移除批量/行内解除绑定入口和前端 DELETE API 封装；绑定状态列改用 `ApiSwitch` 调用 `PUT /gis/device-bind/status`；后端新增状态接口、审计变更日志，并移除旧 DELETE 解除绑定入口；菜单权限 SQL 从 `gis:device-bind:remove` 改为 `gis:device-bind:status`。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/data.tsx`、`nanda-gis-web/apps/web-antd/src/api/gis/device-bind/index.ts`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisDeviceBindController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisDeviceBindServiceImpl.java`、`script/sql/gis.sql`、`docs/superpowers/GIS-DESIGN-CHANGES.md`
+
+## GIS 关联选择器状态过滤口径
+
+**现象**：企业、设备、河道等关联选择器弹窗带有状态筛选，实际选择时容易只看到正常/未禁用记录，不符合用户要求的“可选择全部状态记录”口径。
+
+**根因**：关联选择器资源查询模型沿用了业务列表的 `status` 查询字段，弹窗搜索区也暴露了状态下拉；共享资源配置扩展到设备、管网、排口等对象后，这个状态过滤能力被所有关联选择器继承。
+
+**解决方案**：关联选择器弹窗移除状态下拉，`relation-resources.ts` 的企业、河道、管网、设备、排口、应急池、水利设施、排水节点查询构建器不再提交 `status` 参数；状态列 Tag 展示保留，仅用于识别记录状态。新增回归测试约束即使传入遗留 `status` 值，资源查询也不会带出状态过滤。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`

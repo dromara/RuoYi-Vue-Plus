@@ -19,7 +19,6 @@ import org.dromara.gis.service.IGisDeviceBindService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Collection;
 import java.util.List;
 
 /**
@@ -139,6 +138,37 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
     }
 
     /**
+     * 修改设备点位绑定状态。
+     *
+     * @param bindId     绑定ID
+     * @param bindStatus 绑定状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long bindId, String bindStatus) {
+        if (bindId == null) {
+            throw new ServiceException("绑定ID不能为空");
+        }
+        if (!GisDeviceBindStatusEnum.isValid(bindStatus)) {
+            throw new ServiceException("绑定状态不合法");
+        }
+        GisDeviceBind current = deviceBindMapper.selectById(bindId);
+        if (current == null) {
+            throw new ServiceException("设备绑定信息不存在");
+        }
+        if (GisDeviceBindStatusEnum.ENABLED.getCode().equals(bindStatus)
+            && deviceBindMapper.existsEnabledBind(current.getDeviceId(), current.getTargetType(), current.getTargetId(), bindId)) {
+            throw new ServiceException("设备与业务点位已存在有效绑定");
+        }
+        LocalDateTime unbindTime = GisDeviceBindStatusEnum.UNBOUND.getCode().equals(bindStatus)
+            ? LocalDateTime.now() : null;
+        return deviceBindMapper.update(null, Wrappers.lambdaUpdate(GisDeviceBind.class)
+            .set(GisDeviceBind::getBindStatus, bindStatus)
+            .set(GisDeviceBind::getUnbindTime, unbindTime)
+            .eq(GisDeviceBind::getBindId, bindId)) > 0;
+    }
+
+    /**
      * 保存前校验设备点位绑定关系。
      *
      * @param entity 设备点位绑定关系
@@ -174,14 +204,4 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
         }
     }
 
-    /**
-     * 批量解除设备点位绑定关系。
-     *
-     * @param ids 绑定ID集合
-     * @return 是否解除成功
-     */
-    @Override
-    public Boolean unbindByIds(Collection<Long> ids) {
-        return deviceBindMapper.unbindByIds(ids, LocalDateTime.now()) > 0;
-    }
 }

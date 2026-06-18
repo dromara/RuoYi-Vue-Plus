@@ -2,7 +2,6 @@ package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
@@ -124,23 +123,17 @@ public class GisDeviceBindController extends BaseController {
     }
 
     /**
-     * 解除设备点位绑定关系。
-     *
-     * @param bindIds 绑定ID数组
+     * 修改设备点位绑定状态。
      */
-    @SaCheckPermission("gis:device-bind:remove")
-    @Log(title = "设备点位绑定关系", businessType = BusinessType.DELETE)
-    @DeleteMapping("/{bindIds}")
-    public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] bindIds) {
-        List<GisDeviceBindVo> beforeList = List.of(bindIds).stream().map(deviceBindService::queryById).toList();
-        Boolean result = deviceBindService.unbindByIds(List.of(bindIds));
+    @SaCheckPermission("gis:device-bind:status")
+    @Log(title = "设备点位绑定关系", businessType = BusinessType.UPDATE)
+    @PutMapping("/status")
+    public R<Void> status(@RequestBody GisDeviceBindBo bo) {
+        GisDeviceBindVo before = deviceBindService.queryById(bo.getBindId());
+        Boolean result = deviceBindService.updateStatus(bo.getBindId(), bo.getBindStatus());
         if (Boolean.TRUE.equals(result)) {
-            for (GisDeviceBindVo before : beforeList) {
-                if (before != null) {
-                    auditLogService.recordChange("device-bind", before.getBindId(), GisChangeOperationTypeEnum.DELETE,
-                        before, deviceBindService.queryById(before.getBindId()), "解除设备点位绑定关系");
-                }
-            }
+            auditLogService.recordChange("device-bind", bo.getBindId(), GisChangeOperationTypeEnum.UPDATE,
+                before, deviceBindService.queryById(bo.getBindId()), "修改设备点位绑定状态");
         }
         return toAjax(result);
     }

@@ -7,9 +7,9 @@ import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
 import org.dromara.gis.domain.bo.GisDeviceBindBoToGisDeviceBindMapper;
 import org.dromara.gis.domain.bo.GisDeviceBindBoToGisDeviceBindMapperImpl;
+import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisDeviceBindVoToGisDeviceBindMapper;
 import org.dromara.gis.domain.vo.GisDeviceBindVoToGisDeviceBindMapperImpl;
-import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -104,13 +104,30 @@ class GisDeviceBindServiceImplTest {
     }
 
     @Test
-    void unbindByIdsUpdatesStatusAndUnbindTime() {
-        when(deviceBindMapper.unbindByIds(any(), any(LocalDateTime.class))).thenReturn(2);
+    void updateStatusSetsUnbindTimeWhenStatusChangesToUnbound() {
+        GisDeviceBind bind = buildEntity();
+        when(deviceBindMapper.selectById(31L)).thenReturn(bind);
+        when(deviceBindMapper.update(any(), any())).thenReturn(1);
 
-        Boolean result = service.unbindByIds(List.of(31L, 32L));
+        Boolean result = service.updateStatus(31L, "1");
 
         assertThat(result).isTrue();
-        verify(deviceBindMapper).unbindByIds(any(), any(LocalDateTime.class));
+        verify(deviceBindMapper).update(any(), any());
+    }
+
+    @Test
+    void updateStatusRejectsDuplicateWhenStatusChangesToEnabled() {
+        GisDeviceBind bind = buildEntity();
+        bind.setBindStatus("1");
+        bind.setUnbindTime(LocalDateTime.of(2026, 6, 17, 10, 0));
+        when(deviceBindMapper.selectById(31L)).thenReturn(bind);
+        when(deviceBindMapper.existsEnabledBind(21L, "OUTFALL", 11L, 31L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.updateStatus(31L, "0"))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备与业务点位已存在有效绑定");
+
+        verify(deviceBindMapper, never()).update(any(), any());
     }
 
     @Test
@@ -145,6 +162,18 @@ class GisDeviceBindServiceImplTest {
         bo.setBindTime(LocalDateTime.of(2026, 6, 16, 10, 0));
         bo.setRemark("测试绑定");
         return bo;
+    }
+
+    private GisDeviceBind buildEntity() {
+        GisDeviceBind bind = new GisDeviceBind();
+        bind.setBindId(31L);
+        bind.setDeviceId(21L);
+        bind.setTargetType("OUTFALL");
+        bind.setTargetId(11L);
+        bind.setBindStatus("0");
+        bind.setBindTime(LocalDateTime.of(2026, 6, 16, 10, 0));
+        bind.setRemark("测试绑定");
+        return bind;
     }
 
     @Configuration
