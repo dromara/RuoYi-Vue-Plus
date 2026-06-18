@@ -30,6 +30,7 @@ import java.util.List;
 public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
 
     private final GisPipelineNodeMapper pipelineNodeMapper;
+    private final GisRelationResponseAssembler relationResponseAssembler;
 
     /**
      * 查询排水节点。
@@ -39,7 +40,9 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
      */
     @Override
     public GisPipelineNodeVo queryById(Long nodeId) {
-        return pipelineNodeMapper.selectVoById(nodeId);
+        GisPipelineNodeVo vo = pipelineNodeMapper.selectVoById(nodeId);
+        relationResponseAssembler.enrichPipelineNodes(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -52,6 +55,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     @Override
     public PageResult<GisPipelineNodeVo> queryPageList(GisPipelineNodeBo bo, PageQuery pageQuery) {
         Page<GisPipelineNodeVo> result = pipelineNodeMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        relationResponseAssembler.enrichPipelineNodes(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -63,7 +67,9 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
      */
     @Override
     public List<GisPipelineNodeVo> queryList(GisPipelineNodeBo bo) {
-        return pipelineNodeMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisPipelineNodeVo> records = pipelineNodeMapper.selectVoList(buildQueryWrapper(bo));
+        relationResponseAssembler.enrichPipelineNodes(records);
+        return records;
     }
 
     /**

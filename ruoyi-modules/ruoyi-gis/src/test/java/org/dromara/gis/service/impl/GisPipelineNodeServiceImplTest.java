@@ -8,6 +8,7 @@ import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapper;
 import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapperImpl;
 import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapper;
 import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapperImpl;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -44,11 +45,14 @@ class GisPipelineNodeServiceImplTest {
     private GisPipelineNodeMapper pipelineNodeMapper;
 
     @Autowired
+    private GisRelationResponseAssembler relationResponseAssembler;
+
+    @Autowired
     private GisPipelineNodeServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(pipelineNodeMapper);
+        reset(pipelineNodeMapper, relationResponseAssembler);
     }
 
     @Test
@@ -113,6 +117,17 @@ class GisPipelineNodeServiceImplTest {
         verify(pipelineNodeMapper).selectVoList(any());
     }
 
+    @Test
+    void queryListEnrichesRelationObjects() {
+        GisPipelineNodeVo vo = new GisPipelineNodeVo();
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of(vo));
+
+        List<GisPipelineNodeVo> result = service.queryList(new GisPipelineNodeBo());
+
+        assertThat(result).containsExactly(vo);
+        verify(relationResponseAssembler).enrichPipelineNodes(result);
+    }
+
     private GisPipelineNodeBo buildBo() {
         GisPipelineNodeBo bo = new GisPipelineNodeBo();
         bo.setDeptId(10L);
@@ -140,8 +155,14 @@ class GisPipelineNodeServiceImplTest {
         }
 
         @Bean
-        GisPipelineNodeServiceImpl gisPipelineNodeService(GisPipelineNodeMapper pipelineNodeMapper) {
-            return new GisPipelineNodeServiceImpl(pipelineNodeMapper);
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
+        }
+
+        @Bean
+        GisPipelineNodeServiceImpl gisPipelineNodeService(GisPipelineNodeMapper pipelineNodeMapper,
+                                                          GisRelationResponseAssembler relationResponseAssembler) {
+            return new GisPipelineNodeServiceImpl(pipelineNodeMapper, relationResponseAssembler);
         }
 
         @Bean

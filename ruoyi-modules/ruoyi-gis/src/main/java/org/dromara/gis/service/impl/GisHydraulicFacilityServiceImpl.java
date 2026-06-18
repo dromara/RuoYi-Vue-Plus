@@ -30,6 +30,7 @@ import java.util.List;
 public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilityService {
 
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
+    private final GisRelationResponseAssembler relationResponseAssembler;
 
     /**
      * 查询河道水利设施。
@@ -39,7 +40,9 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
      */
     @Override
     public GisHydraulicFacilityVo queryById(Long facilityId) {
-        return hydraulicFacilityMapper.selectVoById(facilityId);
+        GisHydraulicFacilityVo vo = hydraulicFacilityMapper.selectVoById(facilityId);
+        relationResponseAssembler.enrichHydraulicFacilities(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -52,6 +55,7 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
     @Override
     public PageResult<GisHydraulicFacilityVo> queryPageList(GisHydraulicFacilityBo bo, PageQuery pageQuery) {
         Page<GisHydraulicFacilityVo> result = hydraulicFacilityMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        relationResponseAssembler.enrichHydraulicFacilities(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -63,7 +67,9 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
      */
     @Override
     public List<GisHydraulicFacilityVo> queryList(GisHydraulicFacilityBo bo) {
-        return hydraulicFacilityMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisHydraulicFacilityVo> records = hydraulicFacilityMapper.selectVoList(buildQueryWrapper(bo));
+        relationResponseAssembler.enrichHydraulicFacilities(records);
+        return records;
     }
 
     /**

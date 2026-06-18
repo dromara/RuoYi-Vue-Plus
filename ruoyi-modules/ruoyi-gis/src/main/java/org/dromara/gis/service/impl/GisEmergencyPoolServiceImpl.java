@@ -31,6 +31,7 @@ import java.util.List;
 public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
 
     private final GisEmergencyPoolMapper emergencyPoolMapper;
+    private final GisRelationResponseAssembler relationResponseAssembler;
 
     /**
      * 查询应急池信息。
@@ -40,7 +41,9 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
      */
     @Override
     public GisEmergencyPoolVo queryById(Long poolId) {
-        return emergencyPoolMapper.selectVoById(poolId);
+        GisEmergencyPoolVo vo = emergencyPoolMapper.selectVoById(poolId);
+        relationResponseAssembler.enrichEmergencyPools(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -53,6 +56,7 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
     @Override
     public PageResult<GisEmergencyPoolVo> queryPageList(GisEmergencyPoolBo bo, PageQuery pageQuery) {
         Page<GisEmergencyPoolVo> result = emergencyPoolMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        relationResponseAssembler.enrichEmergencyPools(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -64,7 +68,9 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
      */
     @Override
     public List<GisEmergencyPoolVo> queryList(GisEmergencyPoolBo bo) {
-        return emergencyPoolMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisEmergencyPoolVo> records = emergencyPoolMapper.selectVoList(buildQueryWrapper(bo));
+        relationResponseAssembler.enrichEmergencyPools(records);
+        return records;
     }
 
     /**

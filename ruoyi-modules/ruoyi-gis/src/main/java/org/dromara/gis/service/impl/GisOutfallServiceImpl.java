@@ -31,6 +31,7 @@ import java.util.List;
 public class GisOutfallServiceImpl implements IGisOutfallService {
 
     private final GisOutfallMapper outfallMapper;
+    private final GisRelationResponseAssembler relationResponseAssembler;
 
     /**
      * 查询排口信息。
@@ -40,7 +41,9 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
      */
     @Override
     public GisOutfallVo queryById(Long outfallId) {
-        return outfallMapper.selectVoById(outfallId);
+        GisOutfallVo vo = outfallMapper.selectVoById(outfallId);
+        relationResponseAssembler.enrichOutfalls(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -53,6 +56,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
     @Override
     public PageResult<GisOutfallVo> queryPageList(GisOutfallBo bo, PageQuery pageQuery) {
         Page<GisOutfallVo> result = outfallMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        relationResponseAssembler.enrichOutfalls(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -64,7 +68,9 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
      */
     @Override
     public List<GisOutfallVo> queryList(GisOutfallBo bo) {
-        return outfallMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisOutfallVo> records = outfallMapper.selectVoList(buildQueryWrapper(bo));
+        relationResponseAssembler.enrichOutfalls(records);
+        return records;
     }
 
     /**

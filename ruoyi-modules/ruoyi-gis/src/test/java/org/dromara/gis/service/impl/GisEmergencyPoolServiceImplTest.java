@@ -8,6 +8,7 @@ import org.dromara.gis.domain.bo.GisEmergencyPoolBoToGisEmergencyPoolMapper;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBoToGisEmergencyPoolMapperImpl;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVoToGisEmergencyPoolMapper;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVoToGisEmergencyPoolMapperImpl;
+import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,11 +46,14 @@ class GisEmergencyPoolServiceImplTest {
     private GisEmergencyPoolMapper emergencyPoolMapper;
 
     @Autowired
+    private GisRelationResponseAssembler relationResponseAssembler;
+
+    @Autowired
     private GisEmergencyPoolServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(emergencyPoolMapper);
+        reset(emergencyPoolMapper, relationResponseAssembler);
     }
 
     @Test
@@ -117,6 +121,17 @@ class GisEmergencyPoolServiceImplTest {
         assertThat(sqlSegment).contains("enterprise_id IN");
     }
 
+    @Test
+    void queryListEnrichesRelationObjects() {
+        GisEmergencyPoolVo vo = new GisEmergencyPoolVo();
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of(vo));
+
+        List<GisEmergencyPoolVo> result = service.queryList(new GisEmergencyPoolBo());
+
+        assertThat(result).containsExactly(vo);
+        verify(relationResponseAssembler).enrichEmergencyPools(result);
+    }
+
     private GisEmergencyPoolBo buildBo() {
         GisEmergencyPoolBo bo = new GisEmergencyPoolBo();
         bo.setDeptId(10L);
@@ -144,8 +159,14 @@ class GisEmergencyPoolServiceImplTest {
         }
 
         @Bean
-        GisEmergencyPoolServiceImpl gisEmergencyPoolService(GisEmergencyPoolMapper emergencyPoolMapper) {
-            return new GisEmergencyPoolServiceImpl(emergencyPoolMapper);
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
+        }
+
+        @Bean
+        GisEmergencyPoolServiceImpl gisEmergencyPoolService(GisEmergencyPoolMapper emergencyPoolMapper,
+                                                            GisRelationResponseAssembler relationResponseAssembler) {
+            return new GisEmergencyPoolServiceImpl(emergencyPoolMapper, relationResponseAssembler);
         }
 
         @Bean

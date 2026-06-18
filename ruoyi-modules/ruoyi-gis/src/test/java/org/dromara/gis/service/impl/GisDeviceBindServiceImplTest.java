@@ -9,6 +9,7 @@ import org.dromara.gis.domain.bo.GisDeviceBindBoToGisDeviceBindMapper;
 import org.dromara.gis.domain.bo.GisDeviceBindBoToGisDeviceBindMapperImpl;
 import org.dromara.gis.domain.vo.GisDeviceBindVoToGisDeviceBindMapper;
 import org.dromara.gis.domain.vo.GisDeviceBindVoToGisDeviceBindMapperImpl;
+import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -46,11 +47,14 @@ class GisDeviceBindServiceImplTest {
     private GisDeviceBindMapper deviceBindMapper;
 
     @Autowired
+    private GisRelationResponseAssembler relationResponseAssembler;
+
+    @Autowired
     private GisDeviceBindServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(deviceBindMapper);
+        reset(deviceBindMapper, relationResponseAssembler);
     }
 
     @Test
@@ -121,6 +125,17 @@ class GisDeviceBindServiceImplTest {
         verify(deviceBindMapper).selectVoList(any());
     }
 
+    @Test
+    void queryListEnrichesRelationObjects() {
+        GisDeviceBindVo vo = new GisDeviceBindVo();
+        when(deviceBindMapper.selectVoList(any())).thenReturn(List.of(vo));
+
+        List<GisDeviceBindVo> result = service.queryList(new GisDeviceBindBo());
+
+        assertThat(result).containsExactly(vo);
+        verify(relationResponseAssembler).enrichDeviceBinds(result);
+    }
+
     private GisDeviceBindBo buildBo() {
         GisDeviceBindBo bo = new GisDeviceBindBo();
         bo.setDeviceId(21L);
@@ -141,8 +156,14 @@ class GisDeviceBindServiceImplTest {
         }
 
         @Bean
-        GisDeviceBindServiceImpl gisDeviceBindService(GisDeviceBindMapper deviceBindMapper) {
-            return new GisDeviceBindServiceImpl(deviceBindMapper);
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
+        }
+
+        @Bean
+        GisDeviceBindServiceImpl gisDeviceBindService(GisDeviceBindMapper deviceBindMapper,
+                                                      GisRelationResponseAssembler relationResponseAssembler) {
+            return new GisDeviceBindServiceImpl(deviceBindMapper, relationResponseAssembler);
         }
 
         @Bean

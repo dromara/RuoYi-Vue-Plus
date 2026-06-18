@@ -32,6 +32,7 @@ import java.util.List;
 public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
 
     private final GisDeviceBindMapper deviceBindMapper;
+    private final GisRelationResponseAssembler relationResponseAssembler;
 
     /**
      * 查询设备点位绑定关系。
@@ -41,7 +42,9 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
      */
     @Override
     public GisDeviceBindVo queryById(Long bindId) {
-        return deviceBindMapper.selectVoById(bindId);
+        GisDeviceBindVo vo = deviceBindMapper.selectVoById(bindId);
+        relationResponseAssembler.enrichDeviceBinds(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -54,6 +57,7 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
     @Override
     public PageResult<GisDeviceBindVo> queryPageList(GisDeviceBindBo bo, PageQuery pageQuery) {
         Page<GisDeviceBindVo> result = deviceBindMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        relationResponseAssembler.enrichDeviceBinds(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -65,7 +69,9 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
      */
     @Override
     public List<GisDeviceBindVo> queryList(GisDeviceBindBo bo) {
-        return deviceBindMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisDeviceBindVo> records = deviceBindMapper.selectVoList(buildQueryWrapper(bo));
+        relationResponseAssembler.enrichDeviceBinds(records);
+        return records;
     }
 
     /**

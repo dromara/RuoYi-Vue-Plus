@@ -8,6 +8,7 @@ import org.dromara.gis.domain.bo.GisHydraulicFacilityBoToGisHydraulicFacilityMap
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVoToGisHydraulicFacilityMapper;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVoToGisHydraulicFacilityMapperImpl;
+import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,11 +46,14 @@ class GisHydraulicFacilityServiceImplTest {
     private GisHydraulicFacilityMapper hydraulicFacilityMapper;
 
     @Autowired
+    private GisRelationResponseAssembler relationResponseAssembler;
+
+    @Autowired
     private GisHydraulicFacilityServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(hydraulicFacilityMapper);
+        reset(hydraulicFacilityMapper, relationResponseAssembler);
     }
 
     @Test
@@ -117,6 +121,17 @@ class GisHydraulicFacilityServiceImplTest {
         assertThat(sqlSegment).contains("river_id IN");
     }
 
+    @Test
+    void queryListEnrichesRelationObjects() {
+        GisHydraulicFacilityVo vo = new GisHydraulicFacilityVo();
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of(vo));
+
+        List<GisHydraulicFacilityVo> result = service.queryList(new GisHydraulicFacilityBo());
+
+        assertThat(result).containsExactly(vo);
+        verify(relationResponseAssembler).enrichHydraulicFacilities(result);
+    }
+
     private GisHydraulicFacilityBo buildBo() {
         GisHydraulicFacilityBo bo = new GisHydraulicFacilityBo();
         bo.setDeptId(10L);
@@ -141,8 +156,14 @@ class GisHydraulicFacilityServiceImplTest {
         }
 
         @Bean
-        GisHydraulicFacilityServiceImpl gisHydraulicFacilityService(GisHydraulicFacilityMapper hydraulicFacilityMapper) {
-            return new GisHydraulicFacilityServiceImpl(hydraulicFacilityMapper);
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
+        }
+
+        @Bean
+        GisHydraulicFacilityServiceImpl gisHydraulicFacilityService(GisHydraulicFacilityMapper hydraulicFacilityMapper,
+                                                                    GisRelationResponseAssembler relationResponseAssembler) {
+            return new GisHydraulicFacilityServiceImpl(hydraulicFacilityMapper, relationResponseAssembler);
         }
 
         @Bean

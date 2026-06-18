@@ -8,6 +8,7 @@ import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapper;
 import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapperImpl;
 import org.dromara.gis.domain.vo.GisOutfallVoToGisOutfallMapper;
 import org.dromara.gis.domain.vo.GisOutfallVoToGisOutfallMapperImpl;
+import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,11 +46,14 @@ class GisOutfallServiceImplTest {
     private GisOutfallMapper outfallMapper;
 
     @Autowired
+    private GisRelationResponseAssembler relationResponseAssembler;
+
+    @Autowired
     private GisOutfallServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(outfallMapper);
+        reset(outfallMapper, relationResponseAssembler);
     }
 
     @Test
@@ -119,6 +123,17 @@ class GisOutfallServiceImplTest {
         assertThat(sqlSegment).contains("river_id IN");
     }
 
+    @Test
+    void queryListEnrichesRelationObjects() {
+        GisOutfallVo vo = new GisOutfallVo();
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(vo));
+
+        List<GisOutfallVo> result = service.queryList(new GisOutfallBo());
+
+        assertThat(result).containsExactly(vo);
+        verify(relationResponseAssembler).enrichOutfalls(result);
+    }
+
     private GisOutfallBo buildBo() {
         GisOutfallBo bo = new GisOutfallBo();
         bo.setDeptId(10L);
@@ -147,8 +162,14 @@ class GisOutfallServiceImplTest {
         }
 
         @Bean
-        GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper) {
-            return new GisOutfallServiceImpl(outfallMapper);
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
+        }
+
+        @Bean
+        GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper,
+                                                GisRelationResponseAssembler relationResponseAssembler) {
+            return new GisOutfallServiceImpl(outfallMapper, relationResponseAssembler);
         }
 
         @Bean
