@@ -147,4 +147,64 @@ class GisRelationResponseAssemblerTest {
 
         assertThat(bind.getTarget()).isNull();
     }
+
+    @Test
+    void enrichDeviceBindsSupportsAllImplementedTargetVoTypes() {
+        GisDeviceBindVo enterpriseBind = bind("ENTERPRISE", 1L);
+        GisDeviceBindVo riverBind = bind("RIVER", 2L);
+        GisDeviceBindVo pipelineBind = bind("PIPELINE", 3L);
+        GisDeviceBindVo outfallBind = bind("OUTFALL", 4L);
+        GisDeviceBindVo poolBind = bind("EMERGENCY_POOL", 5L);
+        GisDeviceBindVo facilityBind = bind("HYDRAULIC_FACILITY", 6L);
+        GisDeviceBindVo nodeBind = bind("PIPELINE_NODE", 7L);
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        GisRiverVo river = new GisRiverVo();
+        river.setRiverId(2L);
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(3L);
+        GisOutfallVo outfall = new GisOutfallVo();
+        outfall.setOutfallId(4L);
+        GisEmergencyPoolVo pool = new GisEmergencyPoolVo();
+        pool.setPoolId(5L);
+        GisHydraulicFacilityVo facility = new GisHydraulicFacilityVo();
+        facility.setFacilityId(6L);
+        GisPipelineNodeVo node = new GisPipelineNodeVo();
+        node.setNodeId(7L);
+        when(enterpriseMapper.selectVoByIds(List.of(1L))).thenReturn(List.of(enterprise));
+        when(riverMapper.selectVoByIds(List.of(2L))).thenReturn(List.of(river));
+        when(pipelineMapper.selectVoByIds(List.of(3L))).thenReturn(List.of(pipeline));
+        when(outfallMapper.selectVoByIds(List.of(4L))).thenReturn(List.of(outfall));
+        when(emergencyPoolMapper.selectVoByIds(List.of(5L))).thenReturn(List.of(pool));
+        when(hydraulicFacilityMapper.selectVoByIds(List.of(6L))).thenReturn(List.of(facility));
+        when(pipelineNodeMapper.selectVoByIds(List.of(7L))).thenReturn(List.of(node));
+
+        assembler.enrichDeviceBinds(List.of(enterpriseBind, riverBind, pipelineBind, outfallBind,
+            poolBind, facilityBind, nodeBind));
+
+        assertThat(enterpriseBind.getTarget()).isSameAs(enterprise);
+        assertThat(riverBind.getTarget()).isSameAs(river);
+        assertThat(pipelineBind.getTarget()).isSameAs(pipeline);
+        assertThat(outfallBind.getTarget()).isSameAs(outfall);
+        assertThat(poolBind.getTarget()).isSameAs(pool);
+        assertThat(facilityBind.getTarget()).isSameAs(facility);
+        assertThat(nodeBind.getTarget()).isSameAs(node);
+    }
+
+    @Test
+    void enrichDeviceBindsLeavesTargetNullWhenRelatedRecordIsMissing() {
+        GisDeviceBindVo bind = bind("ENTERPRISE", 404L);
+        when(enterpriseMapper.selectVoByIds(List.of(404L))).thenReturn(List.of());
+
+        assembler.enrichDeviceBinds(List.of(bind));
+
+        assertThat(bind.getTarget()).isNull();
+    }
+
+    private static GisDeviceBindVo bind(String targetType, Long targetId) {
+        GisDeviceBindVo bind = new GisDeviceBindVo();
+        bind.setTargetType(targetType);
+        bind.setTargetId(targetId);
+        return bind;
+    }
 }
