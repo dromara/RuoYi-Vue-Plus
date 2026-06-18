@@ -395,11 +395,69 @@ create table gis_change_log
 ) comment = 'GIS业务变更日志表';
 
 -- ----------------------------
--- GIS 一期前端菜单初始化数据
+-- GIS 地图图层配置表
+-- ----------------------------
+drop table if exists gis_map_layer_config;
+create table gis_map_layer_config
+(
+    layer_id        bigint       not null comment '图层ID',
+    layer_code      varchar(64)  not null comment '图层编码',
+    layer_name      varchar(128) not null comment '图层名称',
+    layer_type      varchar(32)  not null comment '图层类型，POINT点，LINE线，POLYGON面',
+    biz_type        varchar(64)  not null comment '业务对象类型',
+    default_visible char(1)      not null default '1' comment '默认是否显示，0隐藏，1显示',
+    icon_url        varchar(255) null comment '图标地址',
+    color           varchar(32)  null comment '图层颜色',
+    sort_order      int          not null default 0 comment '排序',
+    status          char(1)      not null default '0' comment '状态，0启用，1禁用',
+    remark          varchar(500) null comment '备注',
+    create_dept     bigint       null comment '创建部门',
+    create_by       bigint       null comment '创建者',
+    create_time     datetime     null comment '创建时间',
+    update_by       bigint       null comment '更新者',
+    update_time     datetime     null comment '更新时间',
+    del_flag        char(1)      not null default '0' comment '删除标志，0存在，1删除',
+    primary key (layer_id),
+    unique key uk_gis_map_layer_code (layer_code),
+    key idx_gis_map_layer_biz_type (biz_type),
+    key idx_gis_map_layer_status_sort (status, sort_order)
+) comment = 'GIS地图图层配置表';
+
+-- ----------------------------
+-- GIS 用户图层偏好表
+-- ----------------------------
+drop table if exists gis_user_layer_preference;
+create table gis_user_layer_preference
+(
+    preference_id bigint      not null comment '偏好ID',
+    user_id       bigint      not null comment '用户ID',
+    layer_code    varchar(64) not null comment '图层编码',
+    visible       char(1)     not null default '1' comment '是否显示，0隐藏，1显示',
+    update_time   datetime    null comment '更新时间',
+    primary key (preference_id),
+    unique key uk_gis_user_layer_preference (user_id, layer_code),
+    key idx_gis_user_layer_preference_user (user_id)
+) comment = 'GIS用户图层偏好表';
+
+insert into gis_map_layer_config values(1762600000000000001, 'enterprise', '企业/排水户', 'POINT', 'ENTERPRISE', '1', '', '#2f80ed', 1, '0', '企业中心点图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000002, 'outfall', '排口', 'POINT', 'OUTFALL', '1', '', '#eb5757', 2, '0', '排口图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000003, 'emergency_pool', '应急池', 'POINT', 'EMERGENCY_POOL', '1', '', '#f2994a', 3, '0', '应急池图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000004, 'river', '河道', 'LINE', 'RIVER', '1', '', '#2d9cdb', 4, '0', '河道图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000005, 'hydraulic_facility', '河道水利设施', 'POINT', 'HYDRAULIC_FACILITY', '1', '', '#27ae60', 5, '0', '河道水利设施图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000006, 'pipeline', '管网', 'LINE', 'PIPELINE', '0', '', '#9b51e0', 6, '0', '管网图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000007, 'pipeline_node', '排水节点', 'POINT', 'PIPELINE_NODE', '0', '', '#56ccf2', 7, '0', '排水节点图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000008, 'monitor_device', '监测设备', 'POINT', 'MONITOR_DEVICE', '1', '', '#6fcf97', 8, '0', '监测设备图层', null, 1761100000000000001, sysdate(), null, null, '0');
+
+-- ----------------------------
+-- GIS 前端菜单初始化数据
 -- 依赖 sys_menu 表已由基础脚本创建。
 -- ----------------------------
 delete from sys_role_menu where menu_id between 1762500000000000000 and 1762500000000000999;
 delete from sys_menu where menu_id between 1762500000000000000 and 1762500000000000999;
+
+insert into sys_menu values(1762500000000000010, 'GIS一张图', 2065264435655626754, 1, 'map-home', 'gisControl/home/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS一张图菜单');
+insert into sys_menu values(1762500000000000011, '地图查询', 1762500000000000010, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000012, '图层偏好保存', 1762500000000000010, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:preference', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000100, '基础数据', 2065264435655626754, 2, 'master-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'database', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS基础数据目录');
 insert into sys_menu values(1762500000000000200, '关联数据', 2065264435655626754, 3, 'associated-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'tree', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS关联数据目录');

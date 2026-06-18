@@ -1,0 +1,339 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisUserLayerPreference;
+import org.dromara.gis.domain.bo.GisMapLayerDataBo;
+import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapSearchBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
+import org.dromara.gis.domain.vo.GisMapLayerDataVo;
+import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
+import org.dromara.gis.mapper.GisEmergencyPoolMapper;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.dromara.gis.mapper.GisMapLayerConfigMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineMapper;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS地图服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisMapServiceImplTest.TestConfig.class)
+class GisMapServiceImplTest {
+
+    @jakarta.annotation.Resource
+    private GisMapLayerConfigMapper layerConfigMapper;
+
+    @jakarta.annotation.Resource
+    private GisUserLayerPreferenceMapper preferenceMapper;
+
+    @jakarta.annotation.Resource
+    private GisEnterpriseMapper enterpriseMapper;
+
+    @jakarta.annotation.Resource
+    private GisOutfallMapper outfallMapper;
+
+    @jakarta.annotation.Resource
+    private GisEmergencyPoolMapper emergencyPoolMapper;
+
+    @jakarta.annotation.Resource
+    private GisRiverMapper riverMapper;
+
+    @jakarta.annotation.Resource
+    private GisHydraulicFacilityMapper hydraulicFacilityMapper;
+
+    @jakarta.annotation.Resource
+    private GisPipelineMapper pipelineMapper;
+
+    @jakarta.annotation.Resource
+    private GisPipelineNodeMapper pipelineNodeMapper;
+
+    @jakarta.annotation.Resource
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+
+    @jakarta.annotation.Resource
+    private GisMapServiceImpl service;
+
+    @BeforeEach
+    void resetMock() {
+        reset(
+            layerConfigMapper,
+            preferenceMapper,
+            enterpriseMapper,
+            outfallMapper,
+            emergencyPoolMapper,
+            riverMapper,
+            hydraulicFacilityMapper,
+            pipelineMapper,
+            pipelineNodeMapper,
+            monitorDeviceMapper
+        );
+    }
+
+    @Test
+    void queryLayersMergesPreferenceVisibility() {
+        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
+        GisUserLayerPreferenceVo preference = new GisUserLayerPreferenceVo();
+        preference.setLayerCode("enterprise");
+        preference.setVisible("0");
+        when(preferenceMapper.selectByUserId(0L)).thenReturn(List.of(preference));
+
+        List<GisMapLayerVo> layers = service.queryLayers();
+
+        assertThat(layers).hasSize(1);
+        assertThat(layers.getFirst().getLayerCode()).isEqualTo("enterprise");
+        assertThat(layers.getFirst().getVisible()).isEqualTo("0");
+    }
+
+    @Test
+    void saveLayerPreferenceUpdatesExistingRecord() {
+        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
+        GisUserLayerPreferenceVo existing = new GisUserLayerPreferenceVo();
+        existing.setPreferenceId(10L);
+        existing.setLayerCode("enterprise");
+        existing.setVisible("1");
+        when(preferenceMapper.selectByUserIdAndLayerCode(0L, "enterprise")).thenReturn(existing);
+        when(preferenceMapper.updateById(any(GisUserLayerPreference.class))).thenReturn(1);
+        GisMapLayerPreferenceBo bo = new GisMapLayerPreferenceBo();
+        bo.setLayerCode("enterprise");
+        bo.setVisible("0");
+
+        Boolean result = service.saveLayerPreference(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisUserLayerPreference> captor = ArgumentCaptor.forClass(GisUserLayerPreference.class);
+        verify(preferenceMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getPreferenceId()).isEqualTo(10L);
+        assertThat(captor.getValue().getVisible()).isEqualTo("0");
+    }
+
+    @Test
+    void queryLayerDataSkipsDisabledLayerCode() {
+        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
+        GisMapLayerDataBo bo = new GisMapLayerDataBo();
+        bo.setLayerCodes(List.of("disabled"));
+
+        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
+
+        assertThat(data).isEmpty();
+        verify(enterpriseMapper, never()).selectVoList(any());
+    }
+
+    @Test
+    void queryLayerDataReturnsEnterpriseFeaturesInsideViewport() {
+        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        enterprise.setEnterpriseName("测试企业");
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enterprise));
+        GisMapLayerDataBo bo = new GisMapLayerDataBo();
+        bo.setLayerCodes(List.of("enterprise"));
+        bo.setMinLongitude(118D);
+        bo.setMinLatitude(32D);
+        bo.setMaxLongitude(119D);
+        bo.setMaxLatitude(33D);
+
+        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
+
+        assertThat(data).hasSize(1);
+        assertThat(data.getFirst().getLayerCode()).isEqualTo("enterprise");
+        assertThat(data.getFirst().getFeatures()).hasSize(1);
+        assertThat(data.getFirst().getFeatures().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
+        assertThat(data.getFirst().getTotal()).isEqualTo(1L);
+        assertThat(data.getFirst().getTruncated()).isFalse();
+    }
+
+    @Test
+    void searchGroupsEnabledEnterpriseResultsAndMarksLocated() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        enterprise.setEnterpriseName("测试企业");
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enterprise));
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("测试");
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getKeyword()).isEqualTo("测试");
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups()).hasSize(1);
+        assertThat(result.getGroups().getFirst().getBizType()).isEqualTo("ENTERPRISE");
+        assertThat(result.getGroups().getFirst().getItems()).hasSize(1);
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getLocated()).isTrue();
+    }
+
+    @Test
+    void searchReturnsUnlocatedResultWhenCoordinateMissing() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(2L);
+        enterprise.setEnterpriseCode("ENT-002");
+        enterprise.setEnterpriseName("缺坐标企业");
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enterprise));
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("缺坐标");
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getLocated()).isFalse();
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getName()).isEqualTo("缺坐标企业");
+    }
+
+    @Test
+    void searchRejectsBlankKeyword() {
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword(" ");
+
+        assertThatThrownBy(() -> service.search(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("检索关键词不能为空");
+    }
+
+    private GisMapLayerConfigVo layer(String layerCode, String defaultVisible) {
+        GisMapLayerConfigVo layer = new GisMapLayerConfigVo();
+        layer.setLayerId(1L);
+        layer.setLayerCode(layerCode);
+        layer.setLayerName("测试图层");
+        layer.setLayerType("POINT");
+        layer.setBizType("ENTERPRISE");
+        layer.setDefaultVisible(defaultVisible);
+        layer.setColor("#2f80ed");
+        layer.setSortOrder(1);
+        layer.setStatus("0");
+        return layer;
+    }
+
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisMapLayerConfigMapper layerConfigMapper() {
+            return mock(GisMapLayerConfigMapper.class);
+        }
+
+        @Bean
+        GisUserLayerPreferenceMapper preferenceMapper() {
+            return mock(GisUserLayerPreferenceMapper.class);
+        }
+
+        @Bean
+        GisEnterpriseMapper enterpriseMapper() {
+            return mock(GisEnterpriseMapper.class);
+        }
+
+        @Bean
+        GisOutfallMapper outfallMapper() {
+            return mock(GisOutfallMapper.class);
+        }
+
+        @Bean
+        GisEmergencyPoolMapper emergencyPoolMapper() {
+            return mock(GisEmergencyPoolMapper.class);
+        }
+
+        @Bean
+        GisRiverMapper riverMapper() {
+            return mock(GisRiverMapper.class);
+        }
+
+        @Bean
+        GisHydraulicFacilityMapper hydraulicFacilityMapper() {
+            return mock(GisHydraulicFacilityMapper.class);
+        }
+
+        @Bean
+        GisPipelineMapper pipelineMapper() {
+            return mock(GisPipelineMapper.class);
+        }
+
+        @Bean
+        GisPipelineNodeMapper pipelineNodeMapper() {
+            return mock(GisPipelineNodeMapper.class);
+        }
+
+        @Bean
+        GisMonitorDeviceMapper monitorDeviceMapper() {
+            return mock(GisMonitorDeviceMapper.class);
+        }
+
+        @Bean
+        GisMapServiceImpl gisMapService(
+            GisMapLayerConfigMapper layerConfigMapper,
+            GisUserLayerPreferenceMapper preferenceMapper,
+            GisEnterpriseMapper enterpriseMapper,
+            GisOutfallMapper outfallMapper,
+            GisEmergencyPoolMapper emergencyPoolMapper,
+            GisRiverMapper riverMapper,
+            GisHydraulicFacilityMapper hydraulicFacilityMapper,
+            GisPipelineMapper pipelineMapper,
+            GisPipelineNodeMapper pipelineNodeMapper,
+            GisMonitorDeviceMapper monitorDeviceMapper
+        ) {
+            return new GisMapServiceImpl(
+                layerConfigMapper,
+                preferenceMapper,
+                enterpriseMapper,
+                outfallMapper,
+                emergencyPoolMapper,
+                riverMapper,
+                hydraulicFacilityMapper,
+                pipelineMapper,
+                pipelineNodeMapper,
+                monitorDeviceMapper
+            );
+        }
+    }
+}

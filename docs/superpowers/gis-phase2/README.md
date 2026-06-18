@@ -19,26 +19,32 @@
 | --- | --- | --- |
 | 需求 | [二期需求拆解](../../requirements/gis-map-display-mobile-marker-phase2.md) | GIS 一张图、地图弹窗、检索、图层、移动标注等完整二期范围 |
 | 设计 | [地图底座与图层框架设计](../specs/2026-06-18-gis-phase2-map-foundation-design.md) | 二期第 1 步：地图底座、底图接入、图层框架和图层数据接口 |
+| 设计 | [地图检索与定位设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | 二期第 2 步：全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动 |
+| 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | 🔄 进行中 | 二期第 1 步范围已确认，准备建设地图配置、图层配置、用户偏好和图层数据聚合接口 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
-| 前端 | 🔄 进行中 | 准备新增 GIS 一张图页面、图层面板、图例和地图渲染骨架 | 前端写入在相邻仓库 `nanda-gis-web`，全量 typecheck 存在既有基线问题 |
-| 联调 | ❌ 未开始 | 等第 1 步接口和页面落地后联调 | 目标环境需配置 GIS 菜单、权限、地图 token 和底图网络访问 |
-| 验收 | ❌ 未开始 | 以地图初始化、图层开关、一期业务图层展示和偏好保存为首轮验收口径 | 移动标注、检索、完整弹窗、测量、收藏和周边设施不纳入第 1 步 |
+| 后端 | ✅ 已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限和 `/gis/map/search` 全要素检索接口 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
+| 前端 | ✅ 已完成 | 已完成 GIS 一张图页面、图层面板、图例、基础摘要面板、图层数据加载、偏好保存、搜索面板、分组结果、点击定位和高亮联动 | 前端写入在相邻仓库 `nanda-gis-web`，全量 typecheck 存在既有基线问题 |
+| 联调 | ⚠️ 待确认 | 地图底座和检索定位前后端接口已落地，待目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
+| 验收 | ✅ 已完成 | 第 1 步地图底座和第 2 步地图检索定位已完成首轮开发；第 2 步验收口径为关键词检索、分组展示、点击定位、高亮和基础摘要联动 | 完整弹窗、高级筛选、收藏、测量、周边设施、拓扑和移动标注不纳入第 2 步 |
 
 ## 任务台账
 
 | 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 地图底座 | 第 1 步设计 | 确认二期首轮范围为地图底座、底图接入、图层框架和图层数据接口，不包含移动标注、检索和完整弹窗 | [设计](../specs/2026-06-18-gis-phase2-map-foundation-design.md) | 待提交 | 文档自检 | 🔄 进行中 |
-| 地图底座 | 后端地图配置和图层配置 | 新增地图配置接口、图层配置表、用户图层偏好表和图层配置维护能力 | 待计划 | 待提交 | 待验证 | ❌ 未开始 |
-| 地图底座 | 后端图层数据接口 | 聚合一期 8 类业务对象，按图层和视野返回统一地图要素 | 待计划 | 待提交 | 待验证 | ❌ 未开始 |
-| 地图底座 | 前端 GIS 一张图页面 | 新增地图页、底图接入、图层面板、图例、基础点击摘要和偏好保存 | 待计划 | 待提交 | 待验证 | ❌ 未开始 |
-| 地图底座 | 菜单权限和联调验收 | 补齐菜单 SQL、权限码、目标环境 token 和图层数据联调 | 待计划 | 待提交 | 待验证 | ❌ 未开始 |
+| 地图底座 | 第 1 步设计 | 确认二期首轮范围为地图底座、底图接入、图层框架和图层数据接口，不包含移动标注、检索和完整弹窗 | [设计](../specs/2026-06-18-gis-phase2-map-foundation-design.md)、[计划](../plans/2026-06-18-gis-phase2-map-foundation.md) | `cec14fdbf`、`6dbb5c11f` | 文档自检 | ✅ 已完成 |
+| 地图底座 | 后端地图配置和图层配置 | 新增图层配置表、用户图层偏好表、图层配置维护能力和地图基础配置接口 | [计划 Task 1-2](../plans/2026-06-18-gis-phase2-map-foundation.md) | `9f469e246`、`67a631101` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有抽象测试基线阻塞 | ✅ 已完成 |
+| 地图底座 | 后端图层数据接口 | 聚合一期 8 类业务对象，按图层和视野返回统一地图要素 | [计划 Task 3](../plans/2026-06-18-gis-phase2-map-foundation.md) | `5e3c67814` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有抽象测试基线阻塞 | ✅ 已完成 |
+| 地图底座 | 前端 GIS 一张图页面 | 新增地图页、底图接入、图层面板、图例、基础点击摘要和偏好保存 | [计划 Task 5-6](../plans/2026-06-18-gis-phase2-map-foundation.md) | `58950dd97`、`fe851fb07` | GIS 相关 Vitest 通过；过滤 typecheck 无 `src/views/gisControl` 或 `src/api/gis` 新增错误 | ✅ 已完成 |
+| 地图底座 | 菜单权限和联调验收 | 补齐 GIS 一张图菜单 SQL、`gis:map:query`、`gis:map:preference` 权限码；本步只初始化 `gisControl/home/index` 可见菜单，图层配置维护页菜单随后续前端页面补齐 | [计划 Task 4](../plans/2026-06-18-gis-phase2-map-foundation.md) | `f82d3a9fd` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；后端目标测试受既有抽象测试基线阻塞；前端 GIS 相关 Vitest 通过 | ✅ 已完成 |
+| 检索定位 | 第 2 步设计 | 确认二期第 2 步范围为地图全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动，不包含完整弹窗、高级筛选、收藏、测量和移动标注 | [设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | `b07c5fc05` | 文档自检 | ✅ 已完成 |
+| 检索定位 | 第 2 步实施计划 | 拆分后端检索服务、后端接口策略、前端检索 API 与 composable、前端搜索面板定位高亮、最终验证和复盘 | [计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | `33968537d` | 计划自检 | ✅ 已完成 |
+| 检索定位 | 后端地图全要素检索 | 新增 `/gis/map/search`，覆盖一期 8 类地图业务对象，按业务类型分组返回名称、编号、状态、坐标、图层编码、基础摘要和 `located` 状态 | [计划 Task 1-2](../plans/2026-06-18-gis-phase2-map-search-location.md) | `263b7a720`、`6c108200b` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化 testCompile 基线阻塞 | ✅ 已完成 |
+| 检索定位 | 前端搜索面板和定位联动 | 新增地图检索 API、搜索 composable、搜索面板、分组结果、缺坐标提示、点击定位、临时高亮和基础摘要联动 | [计划 Task 3-4](../plans/2026-06-18-gis-phase2-map-search-location.md) | `ca36abf6b`、`6e8437a79`、`a75abba83`、`66142c06b` | GIS 相关 Vitest 13 files / 86 tests passed；过滤 typecheck 仅剩既有 `src/components/map/map_3d/data.tsx` 基线，无 `src/views/gisControl` 或 `src/api/gis` 新错误；已补齐清空/重新搜索高亮清理和线要素 geometry 定位点推导 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
@@ -46,6 +52,7 @@
 | --- | --- | --- | --- | --- |
 | 2026-06-18 | 二期首轮采用“地图底座 + 底图接入 + 图层框架 + 图层数据接口”作为第 1 步 | 完整二期范围过大，先让一期核心数据在地图可见，再迭代检索、弹窗、收藏和移动标注 | 二期后端、前端、菜单和验收 | 第 1 步验收通过后进入检索定位或弹窗详情设计 |
 | 2026-06-18 | 首轮不恢复统一空间要素同步服务 | 一期已明确历史空间要素服务不属于一期范围；当前目标是地图可见，直接恢复同步会扩大数据一致性问题 | 地图图层数据接口、业务保存链路 | 后续需要复杂空间分析或统一矢量服务时单独设计 |
+| 2026-06-18 | 第 2 步优先做地图检索与定位 | 检索定位能补齐“从业务关键词找到地图要素”的核心闭环，且可复用第 1 步统一地图要素结构；完整弹窗和移动标注依赖更重，后续单独设计 | 二期后端地图接口、前端 GIS 一张图页面 | 第 2 步设计 review 通过后编写实施计划 |
 
 ## 待确认事项
 
@@ -55,13 +62,22 @@
 | GIS-P2-Q002 | 默认地图中心点、缩放级别和园区范围 | 影响地图首屏定位 | 产品/业务 | 先提供系统默认值，目标环境按园区坐标调整 | ⚠️ 待确认 |
 | GIS-P2-Q003 | 正射影像服务地址 | 影响影像底图入口是否可用 | 产品/运维 | 本步只支持已发布影像服务地址，不处理 TIFF 和切片 | ⚠️ 待确认 |
 | GIS-P2-Q004 | 一期业务数据坐标完整性 | 影响图层展示完整度 | 业务/数据维护 | 缺坐标对象不返回地图要素，并在后续数据治理中补齐 | ⚠️ 待确认 |
-| GIS-P2-Q005 | 前端地图依赖选型 | 影响实现方式和包体积 | 前端 | 优先复用已有依赖；无现成依赖时采用 OpenLayers | ⚠️ 待确认 |
+| GIS-P2-Q005 | 前端地图依赖选型 | 影响实现方式和包体积 | 前端 | 已复用现有 `map_3d_globe` / Mars3D 能力，本步不新增地图依赖、不修改锁文件 | ✅ 已完成 |
 
 ## 验收记录
 
 | 日期 | 方向 | 验收项 | 命令或方式 | 结果 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| 2026-06-18 | 文档 | 二期第 1 步范围确认 | 设计文档和台账自检 | 🔄 进行中 | 等待进入实施计划 |
+| 2026-06-18 | 文档 | 二期第 1 步范围确认 | 设计文档和台账自检 | ✅ 已完成 | 已明确首轮只做地图底座、图层框架、图层数据接口和 GIS 一张图展示 |
+| 2026-06-18 | 后端 | GIS 地图底座主代码编译 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 已完成 | `BUILD SUCCESS`；目标测试仍被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化基线阻塞 |
+| 2026-06-18 | 前端 | GIS 一张图相关单测 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__` | ✅ 已完成 | `11 passed`、`82 passed` |
+| 2026-06-18 | 前端 | GIS 相关路径类型检查过滤 | `pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl|src/api/gis|src/components/map"` | ⚠️ 待确认 | 仅剩既有 `src/components/map/map_3d/data.tsx` 基线错误，无 `src/views/gisControl` 或 `src/api/gis` 新增错误 |
+| 2026-06-18 | 代码规范 | 前后端 diff 空白检查 | `git diff --check` | ✅ 已完成 | 后端 worktree 和前端仓库均无输出 |
+| 2026-06-18 | 后端 | GIS 地图检索主代码编译 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 已完成 | `BUILD SUCCESS` |
+| 2026-06-18 | 后端 | GIS 地图检索目标测试 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ⚠️ 既有基线阻塞 | 失败于 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化 `testCompile` 基线，本步不扩大修复范围 |
+| 2026-06-18 | 前端 | GIS 检索定位相关单测 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__` | ✅ 已完成 | `13 files / 86 tests passed` |
+| 2026-06-18 | 前端 | GIS 检索定位路径类型检查过滤 | `pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl|src/api/gis|src/components/map"` | ⚠️ 既有基线保留 | 仅输出既有 `src/components/map/map_3d/data.tsx` 错误；已修复搜索面板直接导入 `ant-design-vue` 导致的 `src/views/gisControl` 新错误 |
+| 2026-06-18 | 代码规范 | GIS 检索定位前后端 diff 空白检查 | `git diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check` | ✅ 已完成 | 后端 worktree 和前端仓库均无输出 |
 
 ## 后续维护模板
 
