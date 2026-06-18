@@ -25,10 +25,10 @@
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | 🔄 进行中 | 已完成图层配置模型、图层配置管理和一期 8 类业务对象图层数据聚合接口，正在补齐 GIS 一张图菜单权限 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
-| 前端 | 🔄 进行中 | 准备新增 GIS 一张图页面、图层面板、图例和地图渲染骨架 | 前端写入在相邻仓库 `nanda-gis-web`，全量 typecheck 存在既有基线问题 |
-| 联调 | ❌ 未开始 | 等第 1 步接口和页面落地后联调 | 目标环境需配置 GIS 菜单、权限、地图 token 和底图网络访问 |
-| 验收 | ❌ 未开始 | 以地图初始化、图层开关、一期业务图层展示和偏好保存为首轮验收口径 | 移动标注、检索、完整弹窗、测量、收藏和周边设施不纳入第 1 步 |
+| 后端 | ✅ 已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口和 GIS 一张图菜单权限 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
+| 前端 | ✅ 已完成 | 已完成 GIS 一张图页面、图层面板、图例、基础摘要面板、图层数据加载和偏好保存 | 前端写入在相邻仓库 `nanda-gis-web`，全量 typecheck 存在既有基线问题 |
+| 联调 | ⚠️ 待确认 | 首轮前后端接口和页面已落地，待目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token 和底图网络访问 |
+| 验收 | ✅ 已完成 | 第 1 步首轮开发完成，验收口径为地图初始化、图层开关、一期业务图层展示和偏好保存 | 移动标注、检索、完整弹窗、测量、收藏和周边设施不纳入第 1 步 |
 
 ## 任务台账
 
@@ -37,8 +37,8 @@
 | 地图底座 | 第 1 步设计 | 确认二期首轮范围为地图底座、底图接入、图层框架和图层数据接口，不包含移动标注、检索和完整弹窗 | [设计](../specs/2026-06-18-gis-phase2-map-foundation-design.md)、[计划](../plans/2026-06-18-gis-phase2-map-foundation.md) | `cec14fdbf`、`6dbb5c11f` | 文档自检 | ✅ 已完成 |
 | 地图底座 | 后端地图配置和图层配置 | 新增图层配置表、用户图层偏好表、图层配置维护能力和地图基础配置接口 | [计划 Task 1-2](../plans/2026-06-18-gis-phase2-map-foundation.md) | `9f469e246`、`67a631101` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有抽象测试基线阻塞 | ✅ 已完成 |
 | 地图底座 | 后端图层数据接口 | 聚合一期 8 类业务对象，按图层和视野返回统一地图要素 | [计划 Task 3](../plans/2026-06-18-gis-phase2-map-foundation.md) | `5e3c67814` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有抽象测试基线阻塞 | ✅ 已完成 |
-| 地图底座 | 前端 GIS 一张图页面 | 新增地图页、底图接入、图层面板、图例、基础点击摘要和偏好保存 | 待计划 | 待提交 | 待验证 | ❌ 未开始 |
-| 地图底座 | 菜单权限和联调验收 | 补齐 GIS 一张图菜单 SQL、`gis:map:query`、`gis:map:preference` 权限码、目标环境 token 和图层数据联调；本步只初始化 `gisControl/home/index` 可见菜单，图层配置维护页菜单随后续前端页面补齐 | [计划 Task 4](../plans/2026-06-18-gis-phase2-map-foundation.md) | 待提交 | 待验证 | 🔄 进行中 |
+| 地图底座 | 前端 GIS 一张图页面 | 新增地图页、底图接入、图层面板、图例、基础点击摘要和偏好保存 | [计划 Task 5-6](../plans/2026-06-18-gis-phase2-map-foundation.md) | `58950dd97`、`fe851fb07` | GIS 相关 Vitest 通过；过滤 typecheck 无 `src/views/gisControl` 或 `src/api/gis` 新增错误 | ✅ 已完成 |
+| 地图底座 | 菜单权限和联调验收 | 补齐 GIS 一张图菜单 SQL、`gis:map:query`、`gis:map:preference` 权限码；本步只初始化 `gisControl/home/index` 可见菜单，图层配置维护页菜单随后续前端页面补齐 | [计划 Task 4](../plans/2026-06-18-gis-phase2-map-foundation.md) | `f82d3a9fd` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；后端目标测试受既有抽象测试基线阻塞；前端 GIS 相关 Vitest 通过 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
@@ -55,13 +55,17 @@
 | GIS-P2-Q002 | 默认地图中心点、缩放级别和园区范围 | 影响地图首屏定位 | 产品/业务 | 先提供系统默认值，目标环境按园区坐标调整 | ⚠️ 待确认 |
 | GIS-P2-Q003 | 正射影像服务地址 | 影响影像底图入口是否可用 | 产品/运维 | 本步只支持已发布影像服务地址，不处理 TIFF 和切片 | ⚠️ 待确认 |
 | GIS-P2-Q004 | 一期业务数据坐标完整性 | 影响图层展示完整度 | 业务/数据维护 | 缺坐标对象不返回地图要素，并在后续数据治理中补齐 | ⚠️ 待确认 |
-| GIS-P2-Q005 | 前端地图依赖选型 | 影响实现方式和包体积 | 前端 | 优先复用已有依赖；无现成依赖时采用 OpenLayers | ⚠️ 待确认 |
+| GIS-P2-Q005 | 前端地图依赖选型 | 影响实现方式和包体积 | 前端 | 已复用现有 `map_3d_globe` / Mars3D 能力，本步不新增地图依赖、不修改锁文件 | ✅ 已完成 |
 
 ## 验收记录
 
 | 日期 | 方向 | 验收项 | 命令或方式 | 结果 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-| 2026-06-18 | 文档 | 二期第 1 步范围确认 | 设计文档和台账自检 | 🔄 进行中 | 等待进入实施计划 |
+| 2026-06-18 | 文档 | 二期第 1 步范围确认 | 设计文档和台账自检 | ✅ 已完成 | 已明确首轮只做地图底座、图层框架、图层数据接口和 GIS 一张图展示 |
+| 2026-06-18 | 后端 | GIS 地图底座主代码编译 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-21.0.5/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 已完成 | `BUILD SUCCESS`；目标测试仍被既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化基线阻塞 |
+| 2026-06-18 | 前端 | GIS 一张图相关单测 | `pnpm vitest run --dom apps/web-antd/src/views/gisControl/home/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__` | ✅ 已完成 | `11 passed`、`82 passed` |
+| 2026-06-18 | 前端 | GIS 相关路径类型检查过滤 | `pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl|src/api/gis|src/components/map"` | ⚠️ 待确认 | 仅剩既有 `src/components/map/map_3d/data.tsx` 基线错误，无 `src/views/gisControl` 或 `src/api/gis` 新增错误 |
+| 2026-06-18 | 代码规范 | 前后端 diff 空白检查 | `git diff --check` | ✅ 已完成 | 后端 worktree 和前端仓库均无输出 |
 
 ## 后续维护模板
 

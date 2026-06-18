@@ -289,3 +289,13 @@
 **解决方案**：所有仅用于接口响应的嵌套关联对象字段都显式加 `@ExcelIgnore`；`GisRelationObjectVoPolicyTest` 增强为断言关联对象字段既没有 `@ExcelProperty`，也必须有 `@ExcelIgnore`。后续新增 VO 响应对象字段时，若该字段不参与导入导出，必须同步标记 `@ExcelIgnore`。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisOutfallVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisEmergencyPoolVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisHydraulicFacilityVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPipelineNodeVo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisDeviceBindVo.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisRelationObjectVoPolicyTest.java`。
+
+## 二期地图底座与图层框架首轮开发
+
+**现象**：GIS 二期完整需求覆盖地图底座、图层、弹窗、检索、测量、收藏、周边设施、拓扑和移动标注；如果一次性开发，会把地图底座、业务数据可见性和交互增强混在一起，验收边界不清晰。
+
+**根因**：一期数据模型已经落地，但真实地图展示还依赖底图 token、默认中心点、坐标质量和图层配置；移动标注、检索定位、完整业务弹窗等能力又会引入额外状态流转和 UI 复杂度，不适合作为第 1 步的前置条件。
+
+**解决方案**：二期首轮收敛为地图底座、底图接入、图层配置、用户偏好、一期 8 类业务对象图层数据接口和 GIS 一张图展示；后端新增 `/gis/map/config`、`/gis/map/layers`、`/gis/map/layer-data`、`/gis/map/layer-preference`，前端复用现有 `map_3d_globe` / Mars3D 能力，不新增地图依赖。目标环境 token、默认中心点、正射影像服务和真实坐标质量继续作为待确认项。
+
+**相关文件**：`docs/superpowers/gis-phase2/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapLayerConfigController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`nanda-gis-web/apps/web-antd/src/api/gis/map/index.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/use-gis-map-layers.ts`
