@@ -44,7 +44,7 @@
 | 检索定位 | 第 2 步设计 | 确认二期第 2 步范围为地图全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动，不包含完整弹窗、高级筛选、收藏、测量和移动标注 | [设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | `b07c5fc05` | 文档自检 | ✅ 已完成 |
 | 检索定位 | 第 2 步实施计划 | 拆分后端检索服务、后端接口策略、前端检索 API 与 composable、前端搜索面板定位高亮、最终验证和复盘 | [计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | `33968537d` | 计划自检 | ✅ 已完成 |
 | 检索定位 | 后端地图全要素检索 | 新增 `/gis/map/search`，覆盖一期 8 类地图业务对象，按业务类型分组返回名称、编号、状态、坐标、图层编码、基础摘要和 `located` 状态 | [计划 Task 1-2](../plans/2026-06-18-gis-phase2-map-search-location.md) | `263b7a720`、`6c108200b` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；目标测试受既有 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化 testCompile 基线阻塞 | ✅ 已完成 |
-| 检索定位 | 前端搜索面板和定位联动 | 新增地图检索 API、搜索 composable、搜索面板、分组结果、缺坐标提示、点击定位、临时高亮和基础摘要联动 | [计划 Task 3-4](../plans/2026-06-18-gis-phase2-map-search-location.md) | `ca36abf6b`、`6e8437a79`、`a75abba83` | GIS 相关 Vitest 13 files / 86 tests passed；过滤 typecheck 仅剩既有 `src/components/map/map_3d/data.tsx` 基线，无 `src/views/gisControl` 或 `src/api/gis` 新错误 | ✅ 已完成 |
+| 检索定位 | 前端搜索面板和定位联动 | 新增地图检索 API、搜索 composable、搜索面板、分组结果、缺坐标提示、点击定位、临时高亮和基础摘要联动 | [计划 Task 3-4](../plans/2026-06-18-gis-phase2-map-search-location.md) | `ca36abf6b`、`6e8437a79`、`a75abba83`、`66142c06b` | GIS 相关 Vitest 13 files / 86 tests passed；过滤 typecheck 仅剩既有 `src/components/map/map_3d/data.tsx` 基线，无 `src/views/gisControl` 或 `src/api/gis` 新错误；已补齐清空/重新搜索高亮清理和线要素 geometry 定位点推导 | ✅ 已完成 |
 
 ## 二期执行决策记录
 

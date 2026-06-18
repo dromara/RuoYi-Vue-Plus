@@ -319,3 +319,13 @@
 **解决方案**：搜索面板改用 `antdv-next` 导入 `InputSearch`、`Empty`、`Spin`、`Tag`，改用 `@antdv-next/icons` 导入 `SearchOutlined`，并将搜索图标插槽切换为 `#searchIcon`；过滤 typecheck 重新确认仅剩既有 `src/components/map/map_3d/data.tsx` 基线错误。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/home/components/map-search-panel.vue`、`nanda-gis-web/apps/web-antd/types/global-components.d.ts`、`nanda-gis-web/apps/web-antd/src/views/workflow/task/taskWaiting.vue`
+
+## 二期地图搜索高亮清理和线要素定位
+
+**现象**：搜索结果点击后可以生成临时高亮，但清空搜索或重新搜索时旧高亮不会被清理；河道、管网等线要素后端返回 `located=true` 和 geometry，前端却只按经纬度定位，点击线要素结果时可能不移动地图也不显示搜索高亮。
+
+**根因**：搜索面板事件直接绑定 `mapSearch.clearSearch` 和 `mapSearch.search`，没有经过页面级地图清理逻辑；`locateSearchItem` 和 `createSearchHighlight` 只消费点要素的 `longitude`、`latitude`，没有复用已有 `parseLinePositions` 从 GeoJSON 线坐标推导定位点。
+
+**解决方案**：新增 `handleSearchClear` 和 `handleMapSearch` 包装搜索事件，清空或重新搜索前统一调用 `clearSearchHighlight`；新增 `getSearchLocation` 和 `getPositionCenter`，点要素优先使用经纬度，线要素从 geometry 坐标均值生成定位点，定位和临时高亮共用同一位置。源码断言测试补充清理 wrapper 和定位点函数约束。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/home/index.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home/__tests__/map-search-panel.test.ts`
