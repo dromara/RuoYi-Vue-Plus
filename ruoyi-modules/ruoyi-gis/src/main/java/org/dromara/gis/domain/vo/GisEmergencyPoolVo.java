@@ -57,6 +57,11 @@ public class GisEmergencyPoolVo implements Serializable {
     private Long enterpriseId;
 
     /**
+     * 所属企业对象。
+     */
+    private GisEnterpriseVo enterprise;
+
+    /**
      * 所属区域名称。
      */
     @ExcelProperty(value = "所属区域名称")

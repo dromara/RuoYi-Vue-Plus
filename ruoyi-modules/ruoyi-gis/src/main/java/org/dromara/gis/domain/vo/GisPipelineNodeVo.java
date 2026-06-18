@@ -57,6 +57,11 @@ public class GisPipelineNodeVo implements Serializable {
     private Long pipelineId;
 
     /**
+     * 所属管网对象。
+     */
+    private GisPipelineVo pipeline;
+
+    /**
      * 所属区域名称。
      */
     @ExcelProperty(value = "所属区域名称")

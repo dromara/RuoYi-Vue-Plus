@@ -1,0 +1,44 @@
+package org.dromara.gis;
+
+import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.gis.domain.vo.GisDeviceBindVo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * GIS关联对象响应VO字段策略测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+class GisRelationObjectVoPolicyTest {
+
+    @Test
+    void relationObjectFieldsUseActualVoTypesAndAreNotExcelFields() throws NoSuchFieldException {
+        assertRelationField(GisOutfallVo.class, "enterprise", GisEnterpriseVo.class);
+        assertRelationField(GisOutfallVo.class, "river", GisRiverVo.class);
+        assertRelationField(GisEmergencyPoolVo.class, "enterprise", GisEnterpriseVo.class);
+        assertRelationField(GisHydraulicFacilityVo.class, "river", GisRiverVo.class);
+        assertRelationField(GisPipelineNodeVo.class, "pipeline", GisPipelineVo.class);
+        assertRelationField(GisDeviceBindVo.class, "device", GisMonitorDeviceVo.class);
+        assertRelationField(GisDeviceBindVo.class, "target", Object.class);
+    }
+
+    private static void assertRelationField(Class<?> voClass, String fieldName, Class<?> expectedType)
+            throws NoSuchFieldException {
+        var field = voClass.getDeclaredField(fieldName);
+        assertThat(field.getType()).isEqualTo(expectedType);
+        assertThat(field.getAnnotation(ExcelProperty.class)).isNull();
+    }
+}

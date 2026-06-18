@@ -57,6 +57,16 @@ public class GisOutfallVo implements Serializable {
     private Long riverId;
 
     /**
+     * 所属企业对象。
+     */
+    private GisEnterpriseVo enterprise;
+
+    /**
+     * 接入河道对象。
+     */
+    private GisRiverVo river;
+
+    /**
      * 所属区域名称。
      */
     @ExcelProperty(value = "所属区域名称")

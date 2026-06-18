@@ -57,6 +57,11 @@ public class GisHydraulicFacilityVo implements Serializable {
     private Long riverId;
 
     /**
+     * 所属河道对象。
+     */
+    private GisRiverVo river;
+
+    /**
      * 所属区域名称。
      */
     @ExcelProperty(value = "所属区域名称")

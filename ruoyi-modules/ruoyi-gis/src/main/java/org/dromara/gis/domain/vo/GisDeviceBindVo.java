@@ -34,6 +34,11 @@ public class GisDeviceBindVo implements Serializable {
     private Long deviceId;
 
     /**
+     * 监测设备对象。
+     */
+    private GisMonitorDeviceVo device;
+
+    /**
      * 绑定对象类型。
      */
     @ExcelProperty(value = "绑定对象类型")
@@ -44,6 +49,11 @@ public class GisDeviceBindVo implements Serializable {
      */
     @ExcelProperty(value = "绑定对象ID")
     private Long targetId;
+
+    /**
+     * 绑定目标对象，按 targetType 返回对应 GIS 业务 VO。
+     */
+    private Object target;
 
     /**
      * 绑定状态。
