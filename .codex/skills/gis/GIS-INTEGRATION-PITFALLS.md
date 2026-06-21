@@ -399,3 +399,13 @@
 **解决方案**：复核 SQL 实际覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型后，将一期后端配置任务状态修正为已完成，并追加 2026-06-21 验收记录。后续完成任务时必须同时扫描阶段 README 中的 `待提交`、`进行中`、`未开始` 状态，避免计划和台账分裂。
 
 **相关文件**：`docs/superpowers/plans/2026-06-17-gis-phase1-menu-dict-sql.md`、`docs/superpowers/gis-phase1/README.md`、`script/sql/gis.sql`、`nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`
+
+## GIS 阶段台账已完成任务也不能保留待提交
+
+**现象**：GIS 一期前端台账中，字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个任务状态均为“已完成”，但“实现提交”列仍写 `待提交`，扫描下一步任务时容易把这些历史前端事项误判为尚未交付。
+
+**根因**：前端实现提交在 `nanda-gis-web` 仓库，后端仓库阶段 README 只同步了任务状态和验收结果，没有同步回填跨仓库提交号；后端文档提交和前端实现提交分散后，单看状态列不足以判断台账是否真正收口。
+
+**解决方案**：回查 `nanda-gis-web` 与后端仓库历史提交，将 5 个已完成任务的“实现提交”列补齐为实际前端仓库提交和后端文档提交；后续扫描阶段 README 时，除了状态列，也要检查“实现提交”列是否还残留 `待提交`。
+
+**相关文件**：`docs/superpowers/gis-phase1/README.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/options.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/index.vue`
