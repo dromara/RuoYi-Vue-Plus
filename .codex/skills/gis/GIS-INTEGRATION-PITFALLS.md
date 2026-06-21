@@ -479,3 +479,13 @@
 **解决方案**：修正测试数据而不是放宽生产逻辑：需要表达“近排口”时显式设置排口经纬度接近中心点；需要表达“禁用但在半径内”时同样显式设置候选坐标。后续写半径、排序、范围过滤测试时，不能只看业务名称，要核算或显式控制经纬度距离。
 
 **相关文件**：`GisMapServiceImplTest.java`、`GisMapServiceImpl.java`、`GisMapNearbyBo.java`、`GisMapNearbyItemVo.java`、`GisMapNearbyGroupVo.java`、`GisMapNearbyResultVo.java`
+
+## GIS 标注状态联动处理记录避免递归和循环依赖
+
+**现象**：二期第 8 步要求新增处理记录时同步更新标注状态，同时既有 `/gis/marker/status` 状态接口也要自动写处理记录。如果处理记录服务继续调用 `IGisMarkerService.updateStatus(...)`，会再次进入处理记录写入链路；如果标注服务直接注入处理记录服务、处理记录服务又注入标注服务，Spring 启动时还会形成服务循环依赖。
+
+**根因**：`updateStatus` 从单纯更新字段变成了“写处理记录”的业务入口，而处理记录保存成功后仍需要一个不再写记录的底层状态更新动作。两个服务互相协作时，如果没有区分编排入口和直接更新入口，会同时产生运行时递归和容器构造期循环依赖。
+
+**解决方案**：在 `IGisMarkerService` 增加 `updateStatusDirect(Long markerId, String processStatus)`，只校验并执行 `markerMapper.updateById(...)`；`GisMarkerProcessRecordServiceImpl.insertByBo(...)` 写记录成功后调用 direct 方法，`GisMarkerServiceImpl.updateStatus(...)` 则委托 `insertStatusChangeRecord(...)` 写默认记录。`GisMarkerServiceImpl` 改为显式构造器，并对 `IGisMarkerProcessRecordService` 构造参数使用 `@Lazy`，避免 Spring 在服务互相引用时提前解析完整依赖链。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMarkerService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMarkerProcessRecordService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMarkerServiceImplTest.java`

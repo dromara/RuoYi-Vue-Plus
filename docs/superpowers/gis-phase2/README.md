@@ -25,22 +25,24 @@
 | 设计 | [地图关联设施查询设计](../specs/2026-06-21-gis-phase2-map-relations-design.md) | 二期第 5 步：按 `bizType + bizId` 查询直接关联设施后端接口 |
 | 设计 | [地图周边设施查询设计](../specs/2026-06-21-gis-phase2-map-nearby-design.md) | 二期第 6 步：按源要素或显式经纬度查询半径内周边设施后端接口 |
 | 设计 | [移动标注点后端基础设计](../specs/2026-06-22-gis-phase2-marker-basic-design.md) | 二期第 7 步：用户标注点主表、基础 CRUD、状态管理和地图接口后端集成 |
+| 设计 | [移动标注处理记录后端设计](../specs/2026-06-22-gis-phase2-marker-process-record-design.md) | 二期第 8 步：标注处理记录表、列表/新增接口和状态变更审计 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
 | 计划 | [地图关联设施查询实施计划](../plans/2026-06-21-gis-phase2-map-relations.md) | 二期第 5 步实施拆解：后端关联接口、Mapper 查询、服务分组、验证复盘 |
 | 计划 | [地图周边设施查询实施计划](../plans/2026-06-21-gis-phase2-map-nearby.md) | 二期第 6 步实施拆解：后端周边接口、半径计算、分组结果、验证复盘 |
 | 计划 | [移动标注点后端基础实施计划](../plans/2026-06-22-gis-phase2-marker-basic.md) | 二期第 7 步实施拆解：标注主表、CRUD、状态管理、地图接口集成和最终验收 |
+| 计划 | [移动标注处理记录后端实施计划](../plans/2026-06-22-gis-phase2-marker-process-record.md) | 二期第 8 步实施拆解：处理记录契约、服务写入、状态联动、文档和最终验收 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | 🔄 进行中 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口、`/gis/map/feature-detail` 要素详情接口、地图收藏接口、地图关联设施查询接口、地图周边设施查询接口和第 7 步移动标注点后端基础能力 | 需确认天地图 token、默认中心点、影像服务地址、真实数据坐标质量和移动端标注权限细则 |
+| 后端 | 🔄 进行中 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口、`/gis/map/feature-detail` 要素详情接口、地图收藏接口、地图关联设施查询接口、地图周边设施查询接口、第 7 步移动标注点后端基础能力和第 8 步标注处理记录后端接口 | 需确认天地图 token、默认中心点、影像服务地址、真实数据坐标质量、移动端标注权限细则和标注图片方案 |
 | 前端 | ⏸️ 人工处理 | 前端地图相关提交已按用户要求回退，后续 GIS 地图展示、图层面板、搜索面板、定位和高亮由人工手动操作 | AI 后续不再修改 `nanda-gis-web` 地图展示相关代码 |
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
-| 验收 | 🔄 后端进行中 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情、第 4 步地图收藏定位、第 5 步地图关联设施查询、第 6 步地图周边设施查询和第 7 步移动标注点后端基础能力已完成；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、测量、拓扑、标注图片、处理记录和移动端页面不纳入第 7 步基础后端验收 |
+| 验收 | 🔄 后端进行中 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情、第 4 步地图收藏定位、第 5 步地图关联设施查询、第 6 步地图周边设施查询、第 7 步移动标注点后端基础能力和第 8 步标注处理记录后端接口已完成；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、测量、拓扑、标注图片和移动端页面不纳入第 8 步后端验收 |
 
 ## 任务台账
 
@@ -60,6 +62,7 @@
 | 关联设施 | 第 5 步后端关联设施接口 | 新增地图关联设施后端接口，支持通过 `bizType + bizId` 查询当前要素直接关联的企业、河道、排口、应急池、水利设施、管网节点、绑定设备和设备绑定目标，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-relations-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-relations.md) / [GIS-CHANGE-0027](../GIS-DESIGN-CHANGES.md) | 设计 `8ae69ef47`；接口骨架 `dc8fd03e1`；实现 `3b9ca7dfd` | `GisMapServiceImplTest`、`GisMapRelationPolicyTest` 目标测试通过；最终回归 6 个测试类、39 个测试通过 | ✅ 已完成 |
 | 周边设施 | 第 6 步后端周边设施接口 | 新增地图周边设施后端接口，支持通过源要素或显式经纬度按半径查询附近点状设施，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-nearby-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-nearby.md) / [GIS-CHANGE-0028](../GIS-DESIGN-CHANGES.md) | 设计 `b0d330ed5`；实现 `131affb8c` | `GisMapServiceImplTest`、`GisMapNearbyPolicyTest` 目标测试 32 个通过；最终回归 7 个测试类、49 个测试通过 | ✅ 已完成 |
 | 移动标注 | 第 7 步后端标注点基础接口 | 新增用户标注点主表、基础 CRUD、处理状态更新、标注枚举字典、标注点图层配置，并将标注点纳入地图图层数据、检索和详情后端接口；图片上传、处理记录和移动端页面后续单独设计 | [设计](../specs/2026-06-22-gis-phase2-marker-basic-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-basic.md) / [GIS-CHANGE-0029](../GIS-DESIGN-CHANGES.md) | 设计 `88e36aa1d`；计划 `0655ab10e`；实现 `800248fea`、`88014e76d`、`415a150ca` | `GisMarkerPolicyTest,GisMarkerServiceImplTest,GisMapServiceImplTest,GisMapNearbyPolicyTest,GisMapRelationPolicyTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest` 9 个测试类、64 个测试通过 | ✅ 已完成 |
+| 移动标注 | 第 8 步标注处理记录后端接口 | 新增 `gis_marker_process_record` 表、处理记录列表/新增接口，并让标注状态更新自动写入处理记录；标注图片和移动端页面后续单独设计 | [设计](../specs/2026-06-22-gis-phase2-marker-process-record-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-process-record.md) / [GIS-CHANGE-0030](../GIS-DESIGN-CHANGES.md) | 设计 `4ed66a393`；计划 `bdbb9df31`；实现 `396129672`、`f919471d4`、`f6af60529` | `GisMarkerProcessRecordPolicyTest,GisMarkerProcessRecordServiceImplTest,GisMarkerPolicyTest,GisMarkerServiceImplTest` 4 个测试类、23 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
@@ -71,6 +74,7 @@
 | 2026-06-18 | 二期前端地图实现由人工手动操作，AI 后续只处理后端地图接口和文档 | 用户明确要求回退前端关于地图的修改，前端地图不要碰 | `nanda-gis-web` 地图页、地图 API、图层面板、搜索面板、定位和高亮 | 如后续需要 AI 参与前端地图，需用户重新明确授权 |
 | 2026-06-21 | 第 6 步选择建设后端周边设施查询接口 | 第 5 步已完成直接关联设施查询，需求中剩余地图弹窗能力需要按半径查询附近设施；该能力可独立验收且不依赖前端地图实现 | 二期后端地图接口、文档和测试 | 第 6 步后端接口验收后，再继续移动端标注或其他后端地图能力 |
 | 2026-06-22 | 第 7 步选择建设移动标注点后端基础接口 | 移动标注完整范围包含主表、图片、处理记录、移动端页面和精细权限，直接一次实现风险高；先落地标注点主表和地图后端集成，能独立验收并为图片和处理记录打基础 | 二期后端标注点接口、地图图层/检索/详情集成、菜单字典 SQL、文档和测试 | 第 7 步基础接口验收后，再继续标注图片上传或标注处理记录 |
+| 2026-06-22 | 第 8 步选择建设标注处理记录后端接口 | 第 7 步已落地标注主表和状态字段，但状态变化缺少处理过程审计；处理记录可独立建表、独立验收，并能保持 `/gis/marker/status` 既有协议不变 | 二期后端标注处理记录接口、状态联动、菜单权限 SQL、文档和测试 | 第 8 步后端接口验收后，再继续标注图片上传或移动端页面 |
 
 ## 待确认事项
 
@@ -105,6 +109,7 @@
 | 2026-06-21 | 后端 | GIS 地图关联设施最终回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapRelationPolicyTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 6 个测试类、39 个测试通过，覆盖地图服务、关联设施接口策略、收藏、详情、地图菜单策略和检索策略 |
 | 2026-06-21 | 后端 | GIS 地图周边设施最终回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapNearbyPolicyTest,GisMapRelationPolicyTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 7 个测试类、49 个测试通过，覆盖地图服务、周边设施接口策略、关联设施、收藏、详情、地图菜单策略和检索策略 |
 | 2026-06-22 | 后端 | GIS 移动标注点后端基础最终回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMarkerPolicyTest,GisMarkerServiceImplTest,GisMapServiceImplTest,GisMapNearbyPolicyTest,GisMapRelationPolicyTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 9 个测试类、64 个测试通过，覆盖标注点接口契约、基础服务、地图图层数据、检索、详情和既有地图接口回归 |
+| 2026-06-22 | 后端 | GIS 标注处理记录最终回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMarkerProcessRecordPolicyTest,GisMarkerProcessRecordServiceImplTest,GisMarkerPolicyTest,GisMarkerServiceImplTest,GisMapServiceImplTest,GisMapNearbyPolicyTest,GisMapRelationPolicyTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 11 个测试类、75 个测试通过，覆盖标注处理记录契约、服务写入、状态联动、标注基础能力和既有地图接口回归 |
 
 ## 后续维护模板
 

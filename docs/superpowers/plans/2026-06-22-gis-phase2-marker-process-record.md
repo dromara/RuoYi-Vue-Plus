@@ -27,10 +27,10 @@
 
 | 任务 | 内容 | 状态 |
 | --- | --- | --- |
-| Task 1 | 处理记录接口契约、模型契约和 SQL 契约 RED/GREEN | ❌ 未完成 |
-| Task 2 | 处理记录服务新增记录并同步状态 RED/GREEN | ❌ 未完成 |
-| Task 3 | 标注状态接口自动写处理记录 RED/GREEN | ❌ 未完成 |
-| Task 4 | 文档台账、全局变更、最终验证和提交 | ❌ 未完成 |
+| Task 1 | 处理记录接口契约、模型契约和 SQL 契约 RED/GREEN | ✅ 已完成 |
+| Task 2 | 处理记录服务新增记录并同步状态 RED/GREEN | ✅ 已完成 |
+| Task 3 | 标注状态接口自动写处理记录 RED/GREEN | ✅ 已完成 |
+| Task 4 | 文档台账、全局变更、最终验证和提交 | ✅ 已完成 |
 
 ### Task 1: 处理记录接口与 SQL 契约
 
@@ -50,7 +50,7 @@
 - Produces: `GisMarkerProcessRecordController.list(Long markerId): R<List<GisMarkerProcessRecordVo>>`
 - Produces: `GisMarkerProcessRecordController.add(Long markerId, GisMarkerProcessRecordBo bo): R<Void>`
 
-- [ ] **Step 1: Write the failing policy test**
+- [x] **Step 1: Write the failing policy test**
 
 Create `GisMarkerProcessRecordPolicyTest` with assertions for routes, permissions, model fields, service contract, mapper base type, and SQL text:
 
@@ -86,7 +86,7 @@ assertThat(sql).contains("gis:marker:processRecord:list");
 assertThat(sql).contains("gis:marker:processRecord:add");
 ```
 
-- [ ] **Step 2: Run the policy test to verify RED**
+- [x] **Step 2: Run the policy test to verify RED**
 
 Run:
 
@@ -96,7 +96,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: compilation fails because `GisMarkerProcessRecordController` and related model/service classes do not exist.
 
-- [ ] **Step 3: Implement the minimal contracts**
+- [x] **Step 3: Implement the minimal contracts**
 
 Create the domain, BO and VO with these fields: `recordId`、`markerId`、`processUserId`、`processTime`、`processContent`、`processResult`、`beforeStatus`、`afterStatus`、`remark`。
 
@@ -120,13 +120,13 @@ Create controller under `@RequestMapping("/gis/marker")` with list and add route
 
 Append `gis_marker_process_record` table and two button permissions to `script/sql/gis.sql` with Chinese comments.
 
-- [ ] **Step 4: Run the policy test to verify GREEN**
+- [x] **Step 4: Run the policy test to verify GREEN**
 
 Run the same Maven command as Step 2.
 
 Expected: `GisMarkerProcessRecordPolicyTest` passes.
 
-- [ ] **Step 5: Commit Task 1**
+- [x] **Step 5: Commit Task 1**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis script/sql/gis.sql ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMarkerProcessRecordPolicyTest.java
@@ -145,7 +145,7 @@ git commit -m "新增GIS标注处理记录接口契约"
 - Consumes: `IGisMarkerService.updateStatus(Long markerId, String processStatus): Boolean`
 - Produces: `GisMarkerProcessRecordServiceImpl.insertByBo(GisMarkerProcessRecordBo bo): Boolean`
 
-- [ ] **Step 1: Write the failing service tests**
+- [x] **Step 1: Write the failing service tests**
 
 Create tests covering success and validation:
 
@@ -183,7 +183,7 @@ assertThatThrownBy(() -> service.insertByBo(boWithBadStatus)).hasMessage("处理
 assertThatThrownBy(() -> service.insertByBo(boWhenMarkerMissing)).hasMessage("标注点不存在或无权访问");
 ```
 
-- [ ] **Step 2: Run the service test to verify RED**
+- [x] **Step 2: Run the service test to verify RED**
 
 Run:
 
@@ -193,7 +193,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: compilation fails because `GisMarkerProcessRecordServiceImpl` does not exist, or the test fails because behavior is missing.
 
-- [ ] **Step 3: Implement the minimal service**
+- [x] **Step 3: Implement the minimal service**
 
 Create `GisMarkerProcessRecordServiceImpl` with constructor dependencies:
 
@@ -227,13 +227,13 @@ Query list should validate marker existence, then call `recordMapper.selectVoLis
 
 Register `GisMarkerProcessRecordBo -> GisMarkerProcessRecord` in `GisTestConverterFactory`.
 
-- [ ] **Step 4: Run the service test to verify GREEN**
+- [x] **Step 4: Run the service test to verify GREEN**
 
 Run the same Maven command as Step 2.
 
 Expected: `GisMarkerProcessRecordServiceImplTest` passes.
 
-- [ ] **Step 5: Commit Task 2**
+- [x] **Step 5: Commit Task 2**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImpl.java ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImplTest.java ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisTestConverterFactory.java
@@ -255,7 +255,7 @@ git commit -m "实现GIS标注处理记录服务"
 - Produces: `IGisMarkerProcessRecordService.insertStatusChangeRecord(Long markerId, String afterStatus): Boolean`
 - Consumes: `IGisMarkerProcessRecordService.insertStatusChangeRecord(Long markerId, String afterStatus): Boolean`
 
-- [ ] **Step 1: Write the failing status linkage test**
+- [x] **Step 1: Write the failing status linkage test**
 
 Modify `GisMarkerServiceImplTest` configuration to inject `IGisMarkerProcessRecordService` mock into `GisMarkerServiceImpl`.
 
@@ -282,7 +282,7 @@ assertThat(result).isTrue();
 verify(markerMapper).updateById(any(GisMarker.class));
 ```
 
-- [ ] **Step 2: Run marker service test to verify RED**
+- [x] **Step 2: Run marker service test to verify RED**
 
 Run:
 
@@ -292,7 +292,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: fails because `updateStatusDirect` and process record dependency do not exist.
 
-- [ ] **Step 3: Implement status linkage**
+- [x] **Step 3: Implement status linkage**
 
 Change `GisMarkerServiceImpl` dependencies:
 
@@ -338,7 +338,7 @@ return insertByBo(bo);
 
 If the enum lacks an info lookup method, add `getInfoByCode(String code)` to `GisMarkerProcessStatusEnum` and cover it in existing enum policy assertions.
 
-- [ ] **Step 4: Run marker and process-record service tests to verify GREEN**
+- [x] **Step 4: Run marker and process-record service tests to verify GREEN**
 
 Run:
 
@@ -348,7 +348,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: 4 个测试类通过。
 
-- [ ] **Step 5: Commit Task 3**
+- [x] **Step 5: Commit Task 3**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis
@@ -367,7 +367,7 @@ git commit -m "联动GIS标注状态处理记录"
 - Consumes: commits from Task 1-3.
 - Produces: 第 8 步台账记录、全局设计变更记录和最终验收证据。
 
-- [ ] **Step 1: Update docs**
+- [x] **Step 1: Update docs**
 
 Add a new GIS design change item:
 
@@ -385,7 +385,7 @@ Update `.codex/skills/gis/SKILL.md` 当前进度 with one bullet for 2026-06-22.
 
 Only append `GIS-INTEGRATION-PITFALLS.md` if implementation reveals a new durable pitfall.
 
-- [ ] **Step 2: Run final verification**
+- [x] **Step 2: Run final verification**
 
 Run:
 
@@ -396,7 +396,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: diff check has no output, Maven target tests pass with 0 failures and 0 errors.
 
-- [ ] **Step 3: Commit docs and final polish**
+- [x] **Step 3: Commit docs and final polish**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase2/README.md .codex/skills/gis/SKILL.md .codex/skills/gis/GIS-INTEGRATION-PITFALLS.md
@@ -405,7 +405,7 @@ git commit -m "收口GIS标注处理记录文档"
 
 If `GIS-INTEGRATION-PITFALLS.md` was not changed, omit it from `git add`.
 
-- [ ] **Step 4: Report final status**
+- [x] **Step 4: Report final status**
 
 Report:
 
