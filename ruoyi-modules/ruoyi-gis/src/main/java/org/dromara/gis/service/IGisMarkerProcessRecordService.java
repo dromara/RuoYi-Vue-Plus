@@ -27,4 +27,13 @@ public interface IGisMarkerProcessRecordService {
      * @return 是否新增成功
      */
     Boolean insertByBo(GisMarkerProcessRecordBo bo);
+
+    /**
+     * 新增标注状态变更处理记录。
+     *
+     * @param markerId    标注点ID
+     * @param afterStatus 处理后状态
+     * @return 是否新增成功
+     */
+    Boolean insertStatusChangeRecord(Long markerId, String afterStatus);
 }

@@ -6,6 +6,7 @@ import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.bo.GisMarkerBo;
 import org.dromara.gis.mapper.GisMarkerMapper;
+import org.dromara.gis.service.IGisMarkerProcessRecordService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -39,11 +40,14 @@ class GisMarkerServiceImplTest {
     private GisMarkerMapper markerMapper;
 
     @jakarta.annotation.Resource
+    private IGisMarkerProcessRecordService processRecordService;
+
+    @jakarta.annotation.Resource
     private GisMarkerServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(markerMapper);
+        reset(markerMapper, processRecordService);
     }
 
     @Test
@@ -131,10 +135,21 @@ class GisMarkerServiceImplTest {
     }
 
     @Test
-    void updateStatusUsesUpdateByIdWithProcessStatus() {
-        when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
+    void updateStatusWritesProcessRecord() {
+        when(processRecordService.insertStatusChangeRecord(1L, "PROCESSING")).thenReturn(true);
 
         Boolean result = service.updateStatus(1L, "PROCESSING");
+
+        assertThat(result).isTrue();
+        verify(processRecordService).insertStatusChangeRecord(1L, "PROCESSING");
+        verify(markerMapper, never()).updateById(any(GisMarker.class));
+    }
+
+    @Test
+    void updateStatusDirectUsesUpdateByIdWithProcessStatus() {
+        when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
+
+        Boolean result = service.updateStatusDirect(1L, "PROCESSING");
 
         assertThat(result).isTrue();
         ArgumentCaptor<GisMarker> captor = ArgumentCaptor.forClass(GisMarker.class);
@@ -172,8 +187,14 @@ class GisMarkerServiceImplTest {
         }
 
         @Bean
-        GisMarkerServiceImpl gisMarkerService(GisMarkerMapper markerMapper) {
-            return new GisMarkerServiceImpl(markerMapper);
+        IGisMarkerProcessRecordService processRecordService() {
+            return mock(IGisMarkerProcessRecordService.class);
+        }
+
+        @Bean
+        GisMarkerServiceImpl gisMarkerService(GisMarkerMapper markerMapper,
+                                              IGisMarkerProcessRecordService processRecordService) {
+            return new GisMarkerServiceImpl(markerMapper, processRecordService);
         }
 
         @Bean

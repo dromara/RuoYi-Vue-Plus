@@ -78,11 +78,28 @@ public class GisMarkerProcessRecordServiceImpl implements IGisMarkerProcessRecor
         if (!saved) {
             throw new ServiceException("处理记录保存失败");
         }
-        Boolean updated = markerService.updateStatus(add.getMarkerId(), add.getAfterStatus());
+        Boolean updated = markerService.updateStatusDirect(add.getMarkerId(), add.getAfterStatus());
         if (!Boolean.TRUE.equals(updated)) {
             throw new ServiceException("标注处理状态更新失败");
         }
         return true;
+    }
+
+    /**
+     * 新增标注状态变更处理记录。
+     *
+     * @param markerId    标注点ID
+     * @param afterStatus 处理后状态
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean insertStatusChangeRecord(Long markerId, String afterStatus) {
+        GisMarkerProcessRecordBo bo = new GisMarkerProcessRecordBo();
+        bo.setMarkerId(markerId);
+        bo.setAfterStatus(afterStatus);
+        bo.setProcessContent("更新标注处理状态");
+        bo.setProcessResult("状态更新为" + GisMarkerProcessStatusEnum.getInfoByCode(afterStatus));
+        return insertByBo(bo);
     }
 
     /**

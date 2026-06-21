@@ -55,7 +55,7 @@ class GisMarkerProcessRecordServiceImplTest {
     void insertByBoPersistsRecordWithBeforeStatusAndUpdatesMarkerStatus() {
         when(markerService.queryById(1L)).thenReturn(markerVo("PENDING"));
         when(recordMapper.insert(any(GisMarkerProcessRecord.class))).thenReturn(1);
-        when(markerService.updateStatus(1L, "PROCESSING")).thenReturn(true);
+        when(markerService.updateStatusDirect(1L, "PROCESSING")).thenReturn(true);
         GisMarkerProcessRecordBo bo = buildBo();
         bo.setProcessUserId(null);
         bo.setProcessTime(null);
@@ -70,7 +70,7 @@ class GisMarkerProcessRecordServiceImplTest {
         assertThat(captor.getValue().getAfterStatus()).isEqualTo("PROCESSING");
         assertThat(captor.getValue().getProcessUserId()).isEqualTo(0L);
         assertThat(captor.getValue().getProcessTime()).isNotNull();
-        verify(markerService).updateStatus(1L, "PROCESSING");
+        verify(markerService).updateStatusDirect(1L, "PROCESSING");
     }
 
     @Test

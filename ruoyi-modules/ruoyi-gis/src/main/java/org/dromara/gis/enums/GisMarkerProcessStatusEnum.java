@@ -56,4 +56,19 @@ public enum GisMarkerProcessStatusEnum {
         }
         return false;
     }
+
+    /**
+     * 根据编码获取状态说明。
+     *
+     * @param code 状态编码
+     * @return 状态说明
+     */
+    public static String getInfoByCode(String code) {
+        for (GisMarkerProcessStatusEnum item : values()) {
+            if (item.getCode().equals(code)) {
+                return item.getInfo();
+            }
+        }
+        return code;
+    }
 }

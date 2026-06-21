@@ -88,6 +88,7 @@ class GisMarkerPolicyTest {
     void markerEnumsExposeRequiredCodes() {
         assertThat(GisMarkerTypeEnum.PROBLEM.getCode()).isEqualTo("PROBLEM");
         assertThat(GisMarkerProcessStatusEnum.PENDING.getCode()).isEqualTo("PENDING");
+        assertThat(GisMarkerProcessStatusEnum.getInfoByCode("PROCESSING")).isEqualTo("处理中");
         assertThat(GisMarkerVisibilityScopeEnum.PRIVATE.getCode()).isEqualTo("PRIVATE");
         assertThat(GisMapBizTypeEnum.MARKER.getCode()).isEqualTo("MARKER");
         assertThat(GisMapBizTypeEnum.MARKER.getLayerCode()).isEqualTo("marker");
@@ -99,6 +100,8 @@ class GisMarkerPolicyTest {
         assertThat(IGisMarkerService.class.getDeclaredMethod("queryById", Long.class).getReturnType())
             .isEqualTo(GisMarkerVo.class);
         assertThat(IGisMarkerService.class.getDeclaredMethod("updateStatus", Long.class, String.class).getReturnType())
+            .isEqualTo(Boolean.class);
+        assertThat(IGisMarkerService.class.getDeclaredMethod("updateStatusDirect", Long.class, String.class).getReturnType())
             .isEqualTo(Boolean.class);
     }
 

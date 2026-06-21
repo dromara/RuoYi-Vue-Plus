@@ -66,6 +66,15 @@ public interface IGisMarkerService {
     Boolean updateStatus(Long markerId, String processStatus);
 
     /**
+     * 直接修改GIS用户标注点处理状态。
+     *
+     * @param markerId      标注点ID
+     * @param processStatus 处理状态
+     * @return 是否修改成功
+     */
+    Boolean updateStatusDirect(Long markerId, String processStatus);
+
+    /**
      * 校验并批量删除GIS用户标注点。
      *
      * @param ids     标注点ID集合

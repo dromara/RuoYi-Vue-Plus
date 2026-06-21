@@ -4,7 +4,6 @@ import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
@@ -19,7 +18,9 @@ import org.dromara.gis.enums.GisMarkerProcessStatusEnum;
 import org.dromara.gis.enums.GisMarkerTypeEnum;
 import org.dromara.gis.enums.GisMarkerVisibilityScopeEnum;
 import org.dromara.gis.mapper.GisMarkerMapper;
+import org.dromara.gis.service.IGisMarkerProcessRecordService;
 import org.dromara.gis.service.IGisMarkerService;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -34,12 +35,25 @@ import java.util.List;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class GisMarkerServiceImpl implements IGisMarkerService {
 
     private static final DateTimeFormatter MARKER_CODE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 
     private final GisMarkerMapper markerMapper;
+
+    private final IGisMarkerProcessRecordService processRecordService;
+
+    /**
+     * 创建GIS用户标注点服务。
+     *
+     * @param markerMapper         标注点Mapper
+     * @param processRecordService 标注处理记录服务
+     */
+    public GisMarkerServiceImpl(GisMarkerMapper markerMapper,
+                                @Lazy IGisMarkerProcessRecordService processRecordService) {
+        this.markerMapper = markerMapper;
+        this.processRecordService = processRecordService;
+    }
 
     /**
      * 查询GIS用户标注点。
@@ -140,6 +154,22 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      */
     @Override
     public Boolean updateStatus(Long markerId, String processStatus) {
+        if (markerId == null) {
+            throw new ServiceException("标注点ID不能为空");
+        }
+        validProcessStatus(processStatus);
+        return processRecordService.insertStatusChangeRecord(markerId, processStatus);
+    }
+
+    /**
+     * 直接修改GIS用户标注点处理状态。
+     *
+     * @param markerId      标注点ID
+     * @param processStatus 处理状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatusDirect(Long markerId, String processStatus) {
         if (markerId == null) {
             throw new ServiceException("标注点ID不能为空");
         }
