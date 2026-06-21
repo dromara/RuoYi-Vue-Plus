@@ -22,19 +22,21 @@
 | 设计 | [地图检索与定位设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | 二期第 2 步：全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动 |
 | 设计 | [地图要素详情接口设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md) | 二期第 3 步：统一 `bizType + bizId` 地图要素详情后端接口 |
 | 设计 | [地图收藏定位接口设计](../specs/2026-06-21-gis-phase2-map-favorite-design.md) | 二期第 4 步：当前用户常用点位收藏定位后端接口 |
+| 设计 | [地图关联设施查询设计](../specs/2026-06-21-gis-phase2-map-relations-design.md) | 二期第 5 步：按 `bizType + bizId` 查询直接关联设施后端接口 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
+| 计划 | [地图关联设施查询实施计划](../plans/2026-06-21-gis-phase2-map-relations.md) | 二期第 5 步实施拆解：后端关联接口、Mapper 查询、服务分组、验证复盘 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | ✅ 已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口、`/gis/map/feature-detail` 要素详情接口和地图收藏接口 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
+| 后端 | 🔄 进行中 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口、`/gis/map/feature-detail` 要素详情接口和地图收藏接口；正在建设地图关联设施查询接口 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
 | 前端 | ⏸️ 人工处理 | 前端地图相关提交已按用户要求回退，后续 GIS 地图展示、图层面板、搜索面板、定位和高亮由人工手动操作 | AI 后续不再修改 `nanda-gis-web` 地图展示相关代码 |
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
-| 验收 | ✅ 后端已完成 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情和第 4 步地图收藏定位后端能力已完成首轮开发；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、测量、周边设施、拓扑和移动标注不纳入当前后端验收 |
+| 验收 | 🔄 后端进行中 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情和第 4 步地图收藏定位后端能力已完成首轮开发；第 5 步地图关联设施查询正在建设；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、测量、半径周边、拓扑和移动标注不纳入当前后端验收 |
 
 ## 任务台账
 
@@ -51,6 +53,7 @@
 | 检索定位 | 前端搜索面板和定位联动 | 前端地图检索 API、搜索 composable、搜索面板、分组结果、点击定位、临时高亮和基础摘要联动已按用户要求回退，后续由人工手动实现 | [计划 Task 3-4](../plans/2026-06-18-gis-phase2-map-search-location.md) | `ca36abf6b`、`6e8437a79`、`a75abba83`、`66142c06b`，回退 `61ac229a0`、`fbc2b8459`、`fd5f9e1f3`、`713eb3cf6` | `nanda-gis-web` 文件树已回到远端基线，后端 `/gis/map/search` 保留给人工前端对接 | ⏸️ 人工处理 |
 | 要素详情 | 第 3 步后端详情接口 | 新增地图要素详情后端接口，统一通过 `bizType + bizId` 获取地图详情壳、`located` 状态和原始业务 VO，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) / [GIS-CHANGE-0025](../GIS-DESIGN-CHANGES.md) | 设计 `871bf9d97`；实现 `0c1fe62a3` | `GisMapServiceImplTest,GisMapFeatureDetailPolicyTest` 16 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 | 收藏定位 | 第 4 步后端收藏接口 | 新增当前用户地图收藏后端接口，支持收藏列表、新增收藏、删除收藏，列表返回可用于前端定位的地图摘要，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-favorite-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-favorite.md) / [GIS-CHANGE-0026](../GIS-DESIGN-CHANGES.md) | `e85cceb21` | `GisMapServiceImplTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest` 32 个测试通过 | ✅ 已完成 |
+| 关联设施 | 第 5 步后端关联设施接口 | 新增地图关联设施后端接口，支持通过 `bizType + bizId` 查询当前要素直接关联的企业、河道、排口、应急池、水利设施、管网节点、绑定设备和设备绑定目标，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-relations-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-relations.md) / [GIS-CHANGE-0027](../GIS-DESIGN-CHANGES.md) | 待提交 | 待验证 | 🔄 进行中 |
 
 ## 二期执行决策记录
 

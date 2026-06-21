@@ -41,6 +41,7 @@
 | GIS-CHANGE-0024 | 2026-06-21 | 计划验收 | 一期/权限隔离 | 验收口径 | GIS 一期权限验收不新增用户与企业多对多授权表，统一沿用 RuoYi-Plus 角色数据范围，以 GIS 业务表 `dept_id` 作为园区/企业归属边界 | 9 类核心业务要素 Mapper、状态修改、导入导出链路、一期验收口径 | 新增 `GisDeptDataPermissionMapper` 统一覆盖列表、分页、详情、批量查询和删除入口；9 类业务 Mapper 覆写 `updateById` 加部门数据权限；状态修改改为 `updateById`；策略测试约束导出走 `queryList`、导入走 `insertByBo` | ✅ 已处理 |
 | GIS-CHANGE-0025 | 2026-06-21 | 下一步任务 | 二期/地图要素详情 | 新增后端接口 | 地图点击弹窗和搜索结果详情需要统一后端入口，前端只持有 `bizType + bizId` 时不应分别拼 8 类后台详情接口；AI 仍不修改前端地图展示代码 | `GisMapController`、`IGisMapService`、`GisMapServiceImpl`、地图详情 BO/VO、二期台账和目标测试 | 已新增 `GET /gis/map/feature-detail`，按 `bizType + bizId` 分派 8 类业务 Mapper，返回统一详情壳、地图字段、`located` 状态和原始业务 VO；实现提交 `0c1fe62a3`，目标测试已覆盖策略、企业详情、缺坐标、管网线要素、异常分支 | ✅ 已处理 |
 | GIS-CHANGE-0026 | 2026-06-21 | 下一步任务 | 二期/地图收藏定位 | 新增后端接口 | 二期需求要求支持常用点位收藏定位；前端地图继续人工处理，AI 本步只建设当前用户收藏数据和后端接口 | `gis_map_favorite`、`GisMapController`、`IGisMapService`、`GisMapServiceImpl`、收藏 BO/VO/Mapper、菜单权限 SQL、二期台账和目标测试 | 已新增 `gis_map_favorite` 表、`GET /gis/map/favorite/list`、`POST /gis/map/favorite`、`DELETE /gis/map/favorite/{favoriteIds}`；收藏对象复用 `GisMapBizTypeEnum + bizId`，列表返回可定位地图摘要，脏收藏降级为 `located=false`；最终地图接口回归 5 个测试类、32 个测试通过 | ✅ 已处理 |
+| GIS-CHANGE-0027 | 2026-06-21 | 下一步任务 | 二期/地图关联设施 | 新增后端接口 | 二期需求要求地图弹窗可查看关联设施；前端地图继续人工处理，AI 本步只建设 `bizType + bizId` 的直接关联设施查询接口 | `GisMapController`、`IGisMapService`、`GisMapServiceImpl`、地图关联 BO/VO、关联 Mapper 默认查询、二期台账和目标测试 | 计划新增 `GET /gis/map/relations`，返回源要素摘要和分组关联要素摘要；本步不做半径周边查询、拓扑边维护、用户标注点或前端交互 | 🔄 处理中 |
 
 ## 全局设计决策
 
