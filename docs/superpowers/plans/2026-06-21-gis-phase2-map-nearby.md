@@ -53,7 +53,7 @@
 - Produces: BO fields `bizType`, `bizId`, `longitude`, `latitude`, `radiusMeters`, `bizTypes`, `includeDisabled`, `limit`
 - Produces: VO fields `source`, `centerLongitude`, `centerLatitude`, `radiusMeters`, `total`, `groups`, `distanceMeters`
 
-- [ ] **Step 1: Write the failing test**
+- [x] **Step 1: Write the failing test**
 
 ```java
 @Test
@@ -65,7 +65,7 @@ void nearbyEndpointUsesMapQueryPermissionAndNearbyPath() throws Exception {
 }
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run:
 
@@ -81,15 +81,15 @@ mvn -pl ruoyi-modules/ruoyi-gis -am \
 
 Expected: compile failure because `GisMapNearbyBo` and `nearby` contract do not exist yet.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Add BO/VO classes with JavaDoc, add `nearby(GisMapNearbyBo)` to `GisMapController`, add `queryNearby(GisMapNearbyBo)` to `IGisMapService`, and add a temporary service method throwing `ServiceException("周边查询中心点不能为空")`.
 
-- [ ] **Step 4: Run test to verify it passes**
+- [x] **Step 4: Run test to verify it passes**
 
 Run the same `GisMapNearbyPolicyTest` command. Expected: policy tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMapNearbyPolicyTest.java \
@@ -114,7 +114,7 @@ git commit -m "新增GIS地图周边设施接口骨架"
 - Consumes: `GisMapNearbyResultVo`
 - Produces: `GisMapServiceImpl#queryNearby(GisMapNearbyBo)`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add service tests for:
 
@@ -127,7 +127,7 @@ queryNearbyRejectsUnlocatedSource()
 queryNearbyRejectsUnsupportedSourceBizType()
 ```
 
-- [ ] **Step 2: Run tests to verify they fail**
+- [x] **Step 2: Run tests to verify they fail**
 
 Run:
 
@@ -143,7 +143,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am \
 
 Expected: newly added周边查询 tests fail because service still does not calculate candidates and distances.
 
-- [ ] **Step 3: Write minimal implementation**
+- [x] **Step 3: Write minimal implementation**
 
 Implement in `GisMapServiceImpl`:
 
@@ -156,11 +156,11 @@ private static final int MAX_NEARBY_LIMIT = 500;
 
 Use `queryFeatureDetail` to resolve source, validate coordinates, query supported point candidates through existing Mapper `selectVoList(Wrappers.lambdaQuery(...))`, calculate Haversine distance in meters, exclude source, sort by `distanceMeters`, cap globally, then group by `bizType`.
 
-- [ ] **Step 4: Run tests to verify they pass**
+- [x] **Step 4: Run tests to verify they pass**
 
 Run `GisMapServiceImplTest` command. Expected: service tests pass.
 
-- [ ] **Step 5: Run map endpoint regression**
+- [x] **Step 5: Run map endpoint regression**
 
 Run:
 
@@ -176,7 +176,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am \
 
 Expected: all specified tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java \
@@ -196,7 +196,7 @@ git commit -m "实现GIS地图周边设施查询"
 - Consumes: final test result count and commit hash.
 - Produces: completed phase ledger entry and GIS skill handoff notes.
 
-- [ ] **Step 1: Run diff whitespace check**
+- [x] **Step 1: Run diff whitespace check**
 
 ```bash
 git diff --check
@@ -204,15 +204,15 @@ git diff --check
 
 Expected: no output.
 
-- [ ] **Step 2: Update docs**
+- [x] **Step 2: Update docs**
 
 Set `GIS-CHANGE-0028` and二期第 6 步台账 to `✅ 已完成`, record verification command and result, append pitfalls with “现象 → 根因 → 解决方案 → 相关文件”, and update GIS skill current progress/known issues.
 
-- [ ] **Step 3: Run final regression**
+- [x] **Step 3: Run final regression**
 
 Use the Task 2 regression Maven command. Expected: all specified tests pass.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md \

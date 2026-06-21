@@ -469,3 +469,13 @@
 **解决方案**：新增 `/gis/map/relations` 后端聚合接口，先复用 `queryFeatureDetail` 校验源要素和生成源摘要，再按 `GisMapBizTypeEnum` 分派直接关联查询；关联项统一转换为 `GisMapSearchItemVo`，缺坐标或缺线几何时保留对象并返回 `located=false`；设备绑定只查询启用绑定，监测设备反查目标时忽略 `MEASURE_POINT`。
 
 **相关文件**：`GisMapController.java`、`IGisMapService.java`、`GisMapServiceImpl.java`、`GisMapRelationBo.java`、`GisMapRelationGroupVo.java`、`GisMapRelationResultVo.java`、`GisDeviceBindMapper.java`、`GisMapServiceImplTest.java`、`GisMapRelationPolicyTest.java`
+
+## GIS 地图周边设施查询测试夹具坐标要真实匹配半径语义
+
+**现象**：二期第 6 步周边查询服务测试第一次转绿时，策略测试通过，但服务测试出现两处断言失败：显式坐标排序用例实际返回设备在排口前面；`includeDisabled=true` 用例仍返回 0 条。
+
+**根因**：失败不是服务实现没有排序或没有包含禁用数据，而是测试夹具复用了历史 helper 的默认坐标。默认排口坐标距中心点约数百米，默认设备坐标更近；禁用排口的默认坐标也超出默认 500 米半径，导致即使包含禁用数据也会被半径过滤掉。
+
+**解决方案**：修正测试数据而不是放宽生产逻辑：需要表达“近排口”时显式设置排口经纬度接近中心点；需要表达“禁用但在半径内”时同样显式设置候选坐标。后续写半径、排序、范围过滤测试时，不能只看业务名称，要核算或显式控制经纬度距离。
+
+**相关文件**：`GisMapServiceImplTest.java`、`GisMapServiceImpl.java`、`GisMapNearbyBo.java`、`GisMapNearbyItemVo.java`、`GisMapNearbyGroupVo.java`、`GisMapNearbyResultVo.java`

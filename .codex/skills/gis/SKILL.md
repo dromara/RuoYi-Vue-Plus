@@ -72,6 +72,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-21：GIS 二期第 3 步地图要素详情后端接口完成；新增 `GET /gis/map/feature-detail`，按 `bizType + bizId` 分派 8 类业务 Mapper，返回统一详情壳、`located` 状态和原始业务 VO，目标策略与服务测试 16 个通过。
 - 2026-06-21：GIS 二期第 4 步地图收藏定位后端接口完成；新增 `gis_map_favorite` 表、收藏列表、新增收藏和删除收藏接口，收藏列表返回可定位地图摘要，脏收藏降级为 `located=false`，最终地图接口回归 5 个测试类、32 个测试通过。
 - 2026-06-21：GIS 二期第 5 步地图关联设施查询后端接口完成；新增 `GET /gis/map/relations`，按 `bizType + bizId` 返回源要素摘要和分组关联要素摘要，支持企业、排口、河道、管网、排水节点、监测设备等直接关联，设备绑定只返回启用绑定并忽略 `MEASURE_POINT`。
+- 2026-06-21：GIS 二期第 6 步地图周边设施查询后端接口完成；新增 `GET /gis/map/nearby`，支持源要素或显式经纬度作为中心点，按半径返回企业、排口、应急池、水利设施、排水节点和监测设备等点要素周边结果，最终地图接口回归 7 个测试类、49 个测试通过。
 
 ## 已知问题
 
@@ -106,6 +107,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 业务列表操作列只保留详情、编辑、删除三类基础按钮；查看关联、绑定设备、查看绑定、变更日志等非基础动作应通过 `Dropdown` 的“更多”菜单承载。
 - 设备绑定页面已不再保留解除绑定动作；后续不要恢复 `gis:device-bind:remove`、`deviceBindRemove`、批量解除按钮或行内解除菜单。绑定状态只能通过状态列 `ApiSwitch` 调用 `/gis/device-bind/status` 修改。
 - GIS 后端关联对象响应补全只在顶层查询响应调用 `GisRelationResponseAssembler`；嵌套 VO 不递归补全内部关联，避免设备绑定 `target` 等动态对象把响应体无限展开。`MEASURE_POINT` 一期无对应 VO 时保持 `target=null`。
+- GIS 地图周边设施查询当前只基于业务表点坐标计算球面距离，不引入 PostGIS、空间索引或线要素距离计算；河道、管网等线要素不作为周边结果，作为源要素时如无显式中心点会按缺少中心点处理。
 - GIS 关联字段展示和导出不要再直接展示 ID；前端列表/详情应通过嵌套关联对象名称渲染并保留 ID 回退，后端 VO 导出字段使用名称字段，BO 导入字段继续使用 ID，避免导入模板被名称字段误改。
 - GIS VO 中仅用于接口响应的嵌套对象字段必须显式 `@ExcelIgnore`；不要只依赖“不写 `@ExcelProperty`”，否则 Excel 导出可能扫描对象字段并因缺少 Converter 报错。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
