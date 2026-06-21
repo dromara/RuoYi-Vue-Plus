@@ -68,10 +68,11 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-21：GIS 一期第 6 步权限隔离与验收修正完成；9 类核心业务 Mapper 统一按 `dept_id` 接入部门数据权限，状态修改链路改为 `updateById`，导入导出验收约束为导出走 `queryList`、导入走 `insertByBo`，目标测试 17 个通过并完成主代码编译和 diff 检查。
 - 2026-06-21：GIS 一期前端台账提交引用收口完成；将字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个已完成任务的“待提交”修正为前端仓库与后端文档的实际提交引用。
 - 2026-06-21：GIS 一期台账 `本次提交` 占位收口完成；关联对象响应补全、关联字段导出名称化、部门数据权限隔离、关联字段名称展示和设备绑定页面 5 个已完成任务均已回填实际前后端提交引用。
+- 2026-06-21：GIS 后端历史目标测试复核完成；修复 `GisMapPolicyTest` SQL 路径和轻量服务测试 MyBatis-Plus 表信息缓存初始化，12 个目标测试类 61 个测试通过，`GisEnterpriseServiceImplTest` 单独复测 8 个测试通过。
 
 ## 已知问题
 
-- 当前 `ruoyi-gis/src/test/java` 已存在多个后续阶段测试，引用地图展示、弹窗配置、拓扑、用户标注等本轮第 1 步范围外类；Maven 执行指定测试前仍会编译全部测试源码，因此本轮验收以主代码 `clean compile`、`git diff --check` 和 SQL 规则核查为准，不用补做后续阶段模块来通过全量测试。
+- 早期 GIS 指定测试曾因 `testCompile` 阶段编译全部测试源码被无关测试阻断；2026-06-21 已修复已知抽象类实例化、SQL 路径和 MyBatis-Plus lambda cache 测试环境问题。后续指定测试仍需以最新 Maven 输出为准，不能沿用历史阻塞结论。
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
 - 最小化 Spring 单元测试上下文中，`MapstructUtils` 静态持有的 `Converter` 可能无法通过 `SpringConverterFactory` 泛型查找到生成 Mapper；GIS 服务单测已新增 `GisTestConverterFactory` 显式注册 BO 到 Entity 转换器。
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。
@@ -83,10 +84,9 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 阶段 README 的“实现提交”列不要长期保留 `本次提交` 占位；合并后应回填稳定 commit hash，尤其是跨前后端仓库任务，需要分别标明前端仓库和后端提交。
 - GIS 菜单 SQL 当前只初始化 `sys_menu` 和 GIS 字典，不默认写入 `sys_role_menu`；目标环境执行脚本后仍需按实际业务角色在角色管理中分配 GIS 菜单权限。
 - `GisSpatialFeatureService` 属于历史遗留，不纳入 GIS 一期；企业、河道、管网等一期主数据不要在保存链路中调用 `IGisSpatialFeatureService`，避免触发 MyBatis `Invalid bound statement`。
-- 2026-06-21 已修正 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类/接口实例化导致的 `testCompile` 阻塞；后续指定测试若仍在编译阶段失败，需要按实际错误重新定位，不能沿用该旧限制作为验收结论。
-- GIS 二期第 1 步后端历史验收曾被 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化问题阻塞；该阻塞已在 2026-06-21 修正，后续如补测二期后端目标测试需重新运行并记录新的实际结果。
+- 2026-06-21 已修正 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类/接口实例化、`GisMapPolicyTest` 相对路径、轻量 Service 测试 lambda cache 初始化问题；后续指定测试若仍失败，需要按实际错误重新定位，不能沿用旧限制作为验收结论。
+- GIS 二期第 1 步和第 2 步后端目标测试已在 2026-06-21 使用 JDK25 复测通过；阶段台账中的历史受限记录已收口为复测结果。
 - GIS 二期第 1 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误，但本轮新增/修改的 `src/views/gisControl` 与 `src/api/gis` 没有新增类型错误输出；不要声称前端全量 typecheck 已通过。
-- GIS 二期第 2 步后端历史验收曾被 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化问题阻塞；该阻塞已在 2026-06-21 修正，地图检索后端如需重新验收应以新的目标测试输出为准。
 - GIS 二期第 2 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误；当前搜索面板已改用 `antdv-next` 和 `@antdv-next/icons`，不要再直接从 `ant-design-vue` 或 `@ant-design/icons-vue` 导入组件。
 - GIS 二期前端地图代码已转人工处理；除非用户重新明确授权，不要再修改 `nanda-gis-web/apps/web-antd/src/api/gis/map`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home` 或任何地图展示、图层、搜索定位、高亮相关前端文件。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。

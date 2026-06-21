@@ -10,7 +10,9 @@ import org.dromara.gis.domain.vo.GisOutfallVoToGisOutfallMapper;
 import org.dromara.gis.domain.vo.GisOutfallVoToGisOutfallMapperImpl;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -50,6 +52,11 @@ class GisOutfallServiceImplTest {
 
     @Autowired
     private GisOutfallServiceImpl service;
+
+    @BeforeAll
+    static void initMyBatisPlusTableInfo() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisOutfall.class);
+    }
 
     @BeforeEach
     void resetMock() {

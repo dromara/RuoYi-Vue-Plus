@@ -10,7 +10,9 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVoToGisHydraulicFacilityMap
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVoToGisHydraulicFacilityMapperImpl;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -50,6 +52,11 @@ class GisHydraulicFacilityServiceImplTest {
 
     @Autowired
     private GisHydraulicFacilityServiceImpl service;
+
+    @BeforeAll
+    static void initMyBatisPlusTableInfo() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisHydraulicFacility.class);
+    }
 
     @BeforeEach
     void resetMock() {

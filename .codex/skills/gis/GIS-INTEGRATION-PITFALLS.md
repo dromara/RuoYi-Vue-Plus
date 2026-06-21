@@ -419,3 +419,13 @@
 **解决方案**：回查后端仓库和 `nanda-gis-web` 历史，将 5 个占位替换为稳定 commit hash；跨仓库任务显式区分“前端仓库”和“后端”提交。后续合并后扫描台账时，除 `待提交` 外也要扫描 `本次提交`。
 
 **相关文件**：`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/index.vue`
+
+## GIS 后端目标测试复测不能沿用历史阻塞结论
+
+**现象**：阶段台账曾记录后端目标测试受 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类或接口实例化的 `testCompile` 问题阻塞；2026-06-21 修复该历史阻塞后重新运行目标测试，失败点已变成 `GisMapPolicyTest` 读取 `script/sql/gis.sql` 的相对路径错误，以及排口、应急池、水利设施轻量 Service 测试中 MyBatis-Plus lambda wrapper 找不到实体缓存。
+
+**根因**：Surefire 执行指定测试时工作目录在 `ruoyi-modules/ruoyi-gis` 模块下，不能假设相对路径从仓库根目录开始；同时这些轻量 Spring 测试没有启动完整 MyBatis-Plus Mapper 扫描流程，直接展开 `LambdaQueryWrapper` 时缺少 `TableInfoHelper` 缓存。
+
+**解决方案**：`GisMapPolicyTest` 改为向上查找仓库根目录后读取 `script/sql/gis.sql`；新增 `GisTestMyBatisPlusUtils` 在轻量测试 `@BeforeAll` 中初始化实体表信息缓存。随后使用 JDK25 复跑 12 个后端目标测试类，61 个测试通过；单独复跑 `GisEnterpriseServiceImplTest`，8 个测试通过。阶段 README 和 GIS skill 已同步把历史阻塞口径改为复测结果。
+
+**相关文件**：`GisMapPolicyTest.java`、`GisTestMyBatisPlusUtils.java`、`GisOutfallServiceImplTest.java`、`GisEmergencyPoolServiceImplTest.java`、`GisHydraulicFacilityServiceImplTest.java`、`.codex/skills/gis/SKILL.md`、`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/gis-phase2/README.md`

@@ -10,7 +10,9 @@ import org.dromara.gis.domain.vo.GisEmergencyPoolVoToGisEmergencyPoolMapper;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVoToGisEmergencyPoolMapperImpl;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -50,6 +52,11 @@ class GisEmergencyPoolServiceImplTest {
 
     @Autowired
     private GisEmergencyPoolServiceImpl service;
+
+    @BeforeAll
+    static void initMyBatisPlusTableInfo() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisEmergencyPool.class);
+    }
 
     @BeforeEach
     void resetMock() {

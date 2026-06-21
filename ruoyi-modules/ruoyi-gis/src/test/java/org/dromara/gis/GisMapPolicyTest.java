@@ -24,7 +24,7 @@ class GisMapPolicyTest {
 
     @Test
     void mapTablesAreDeclaredInGisSqlWithChineseComments() throws Exception {
-        String sql = Files.readString(Path.of("script/sql/gis.sql"));
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 
         assertThat(sql).contains("create table gis_map_layer_config");
         assertThat(sql).contains("comment = 'GIS地图图层配置表'");
@@ -37,7 +37,7 @@ class GisMapPolicyTest {
 
     @Test
     void mapMenuAndPermissionCodesAreDeclaredInGisSql() throws Exception {
-        String sql = Files.readString(Path.of("script/sql/gis.sql"));
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 
         assertThat(sql).contains("gisControl/home/index");
         assertThat(sql).contains("gis:map:query");
@@ -65,5 +65,16 @@ class GisMapPolicyTest {
         assertThat(GisUserLayerPreference.class.getDeclaredFields())
             .anyMatch(field -> field.getName().equals("userId") && field.getType().equals(Long.class))
             .anyMatch(field -> field.getName().equals("visible") && field.getType().equals(String.class));
+    }
+
+    private Path repositoryRoot() {
+        Path current = Path.of("").toAbsolutePath();
+        while (current != null) {
+            if (Files.isRegularFile(current.resolve("script/sql/gis.sql"))) {
+                return current;
+            }
+            current = current.getParent();
+        }
+        throw new IllegalStateException("未找到仓库根目录 script/sql/gis.sql");
     }
 }
