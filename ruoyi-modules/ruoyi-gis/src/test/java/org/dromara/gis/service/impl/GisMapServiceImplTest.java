@@ -7,6 +7,7 @@ import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapNearbyBo;
 import org.dromara.gis.domain.bo.GisMapRelationBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
@@ -17,6 +18,9 @@ import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapNearbyGroupVo;
+import org.dromara.gis.domain.vo.GisMapNearbyItemVo;
+import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
@@ -543,6 +547,126 @@ class GisMapServiceImplTest {
         assertThat(enterprises.getItems().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
     }
 
+    @Test
+    void queryNearbyReturnsEnterpriseNearbyPointFeaturesAndExcludesSource() {
+        GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "中心企业");
+        GisOutfallVo outfall = outfall(11L, "OF-011", "附近排口");
+        outfall.setLongitude(118.7969D);
+        outfall.setLatitude(32.0603D);
+        GisEmergencyPoolVo pool = pool(12L, "POOL-012", "附近应急池");
+        pool.setLongitude(118.797D);
+        pool.setLatitude(32.0604D);
+        GisMonitorDeviceVo device = device(20L, "DEV-020", "附近设备");
+        device.setLongitude(118.7971D);
+        device.setLatitude(32.0605D);
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enterprise));
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(outfall));
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of(pool));
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of(device));
+
+        GisMapNearbyResultVo result = service.queryNearby(nearbyBo("ENTERPRISE", 1L));
+
+        assertThat(result.getSource().getFeatureId()).isEqualTo("ENTERPRISE:1");
+        assertThat(result.getCenterLongitude()).isEqualTo(enterprise.getLongitude());
+        assertThat(result.getCenterLatitude()).isEqualTo(enterprise.getLatitude());
+        assertThat(result.getRadiusMeters()).isEqualTo(500);
+        assertThat(result.getTotal()).isEqualTo(3L);
+        assertThat(nearbyItems(result)).extracting(GisMapNearbyItemVo::getFeatureId)
+            .containsExactly("OUTFALL:11", "EMERGENCY_POOL:12", "MONITOR_DEVICE:20");
+    }
+
+    @Test
+    void queryNearbyUsesExplicitCoordinateSortsByDistanceAndFiltersBizTypes() {
+        GisOutfallVo nearOutfall = outfall(11L, "OF-011", "近排口");
+        nearOutfall.setLongitude(118.7969D);
+        nearOutfall.setLatitude(32.0603D);
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(
+            nearOutfall,
+            farOutfall(12L, "OF-012", "远排口")
+        ));
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of(device(20L, "DEV-020", "中间设备")));
+        GisMapNearbyBo bo = new GisMapNearbyBo();
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setRadiusMeters(3000);
+        bo.setBizTypes(List.of("OUTFALL", "MONITOR_DEVICE", "UNKNOWN"));
+        bo.setLimit(2);
+
+        GisMapNearbyResultVo result = service.queryNearby(bo);
+
+        assertThat(result.getSource()).isNull();
+        assertThat(result.getTotal()).isEqualTo(2L);
+        assertThat(nearbyItems(result)).extracting(GisMapNearbyItemVo::getFeatureId)
+            .containsExactly("OUTFALL:11", "MONITOR_DEVICE:20");
+        assertThat(nearbyItems(result).getFirst().getDistanceMeters()).isLessThan(nearbyItems(result).get(1).getDistanceMeters());
+        verify(enterpriseMapper, never()).selectVoList(any());
+        verify(emergencyPoolMapper, never()).selectVoList(any());
+    }
+
+    @Test
+    void queryNearbyFiltersDisabledCandidatesByDefault() {
+        GisOutfallVo disabled = outfall(11L, "OF-011", "禁用排口");
+        disabled.setStatus("1");
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(disabled));
+        GisMapNearbyBo bo = new GisMapNearbyBo();
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setBizTypes(List.of("OUTFALL"));
+
+        GisMapNearbyResultVo result = service.queryNearby(bo);
+
+        assertThat(result.getTotal()).isZero();
+        assertThat(result.getGroups()).isEmpty();
+    }
+
+    @Test
+    void queryNearbyIncludesDisabledCandidatesWhenRequested() {
+        GisOutfallVo disabled = outfall(11L, "OF-011", "禁用排口");
+        disabled.setStatus("1");
+        disabled.setLongitude(118.7969D);
+        disabled.setLatitude(32.0603D);
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(disabled));
+        GisMapNearbyBo bo = new GisMapNearbyBo();
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setBizTypes(List.of("OUTFALL"));
+        bo.setIncludeDisabled(true);
+
+        GisMapNearbyResultVo result = service.queryNearby(bo);
+
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(nearbyItems(result).getFirst().getStatus()).isEqualTo("1");
+    }
+
+    @Test
+    void queryNearbyRejectsMissingCenter() {
+        assertThatThrownBy(() -> service.queryNearby(new GisMapNearbyBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("周边查询中心点不能为空");
+    }
+
+    @Test
+    void queryNearbyRejectsUnlocatedSource() {
+        GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "缺坐标企业");
+        enterprise.setLongitude(null);
+        enterprise.setLatitude(null);
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+
+        assertThatThrownBy(() -> service.queryNearby(nearbyBo("ENTERPRISE", 1L)))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("周边查询中心点不能为空");
+    }
+
+    @Test
+    void queryNearbyRejectsUnsupportedSourceBizType() {
+        assertThatThrownBy(() -> service.queryNearby(nearbyBo("UNKNOWN", 1L)))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("不支持的地图业务类型");
+    }
+
     private GisMapFeatureDetailBo featureDetailBo(String bizType, Long bizId) {
         GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
         bo.setBizType(bizType);
@@ -575,6 +699,20 @@ class GisMapServiceImplTest {
         return bo;
     }
 
+    private GisMapNearbyBo nearbyBo(String bizType, Long bizId) {
+        GisMapNearbyBo bo = new GisMapNearbyBo();
+        bo.setBizType(bizType);
+        bo.setBizId(bizId);
+        return bo;
+    }
+
+    private List<GisMapNearbyItemVo> nearbyItems(GisMapNearbyResultVo result) {
+        return result.getGroups().stream()
+            .map(GisMapNearbyGroupVo::getItems)
+            .flatMap(List::stream)
+            .toList();
+    }
+
     private GisMapRelationGroupVo relationGroup(GisMapRelationResultVo result, String relationType) {
         return result.getGroups().stream()
             .filter(group -> relationType.equals(group.getRelationType()))
@@ -601,6 +739,13 @@ class GisMapServiceImplTest {
         outfall.setLongitude(118.79D);
         outfall.setLatitude(32.06D);
         outfall.setStatus("0");
+        return outfall;
+    }
+
+    private GisOutfallVo farOutfall(Long outfallId, String code, String name) {
+        GisOutfallVo outfall = outfall(outfallId, code, name);
+        outfall.setLongitude(118.83D);
+        outfall.setLatitude(32.1D);
         return outfall;
     }
 
@@ -641,8 +786,8 @@ class GisMapServiceImplTest {
         device.setDeviceId(deviceId);
         device.setDeviceCode(code);
         device.setDeviceName(name);
-        device.setLongitude(118.82D);
-        device.setLatitude(32.09D);
+        device.setLongitude(118.7975D);
+        device.setLatitude(32.061D);
         device.setStatus("0");
         return device;
     }

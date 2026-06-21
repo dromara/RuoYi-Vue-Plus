@@ -20,6 +20,7 @@ import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapNearbyBo;
 import org.dromara.gis.domain.bo.GisMapRelationBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
@@ -34,6 +35,9 @@ import org.dromara.gis.domain.vo.GisMapFeatureVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapNearbyGroupVo;
+import org.dromara.gis.domain.vo.GisMapNearbyItemVo;
+import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
@@ -67,6 +71,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +93,11 @@ public class GisMapServiceImpl implements IGisMapService {
     private static final int MAX_FEATURES_PER_LAYER = 1000;
     private static final int DEFAULT_SEARCH_LIMIT = 50;
     private static final int MAX_SEARCH_LIMIT = 100;
+    private static final int DEFAULT_NEARBY_RADIUS_METERS = 500;
+    private static final int MAX_NEARBY_RADIUS_METERS = 3000;
+    private static final int DEFAULT_NEARBY_LIMIT = 100;
+    private static final int MAX_NEARBY_LIMIT = 500;
+    private static final double EARTH_RADIUS_METERS = 6371008.8D;
 
     private final GisMapLayerConfigMapper layerConfigMapper;
     private final GisUserLayerPreferenceMapper preferenceMapper;
@@ -243,6 +253,228 @@ public class GisMapServiceImpl implements IGisMapService {
         result.setSource(toSearchItem(detail));
         result.setGroups(queryRelationGroups(bizType, detail.getDetail()));
         return result;
+    }
+
+    /**
+     * 查询地图周边设施。
+     *
+     * @param bo 查询条件
+     * @return 地图周边设施查询结果
+     */
+    @Override
+    public GisMapNearbyResultVo queryNearby(GisMapNearbyBo bo) {
+        GisMapNearbyBo query = bo == null ? new GisMapNearbyBo() : bo;
+        GisMapFeatureDetailVo sourceDetail = resolveNearbySource(query);
+        GisMapSearchItemVo source = sourceDetail == null ? null : toSearchItem(sourceDetail);
+        Double centerLongitude = sourceDetail == null ? query.getLongitude() : sourceDetail.getLongitude();
+        Double centerLatitude = sourceDetail == null ? query.getLatitude() : sourceDetail.getLatitude();
+        ensureNearbyCenter(centerLongitude, centerLatitude);
+        int radiusMeters = normalizeNearbyRadius(query.getRadiusMeters());
+        int limit = normalizeNearbyLimit(query.getLimit());
+        boolean includeDisabled = Boolean.TRUE.equals(query.getIncludeDisabled());
+        List<GisMapNearbyItemVo> items = queryNearbyCandidates(query.getBizTypes(), includeDisabled).stream()
+            .filter(item -> item.getLocated() != null && item.getLocated())
+            .filter(item -> includeDisabled || GisCommonStatusEnum.ENABLED.getCode().equals(item.getStatus()))
+            .filter(item -> !sameFeature(source, item))
+            .map(item -> toNearbyItem(item, distanceMeters(centerLongitude, centerLatitude, item.getLongitude(), item.getLatitude())))
+            .filter(item -> item.getDistanceMeters() <= radiusMeters)
+            .sorted(Comparator.comparing(GisMapNearbyItemVo::getDistanceMeters)
+                .thenComparing(GisMapNearbyItemVo::getBizType)
+                .thenComparing(GisMapNearbyItemVo::getBizId))
+            .toList();
+        List<GisMapNearbyItemVo> capped = items.size() > limit ? items.subList(0, limit) : items;
+        GisMapNearbyResultVo result = new GisMapNearbyResultVo();
+        result.setSource(source);
+        result.setCenterLongitude(centerLongitude);
+        result.setCenterLatitude(centerLatitude);
+        result.setRadiusMeters(radiusMeters);
+        result.setTotal((long) capped.size());
+        result.setGroups(groupNearbyItems(capped));
+        return result;
+    }
+
+    /**
+     * 解析周边查询源要素。
+     */
+    private GisMapFeatureDetailVo resolveNearbySource(GisMapNearbyBo query) {
+        if (StringUtils.isBlank(query.getBizType())) {
+            return null;
+        }
+        return queryFeatureDetail(featureDetailQuery(query.getBizType(), query.getBizId()));
+    }
+
+    /**
+     * 查询周边候选点要素。
+     */
+    private List<GisMapSearchItemVo> queryNearbyCandidates(List<String> bizTypes, boolean includeDisabled) {
+        List<GisMapSearchItemVo> items = new ArrayList<>();
+        for (GisMapBizTypeEnum bizType : nearbyBizTypes(bizTypes)) {
+            items.addAll(queryNearbyCandidates(bizType, includeDisabled));
+        }
+        return items;
+    }
+
+    /**
+     * 按业务类型查询周边候选点要素。
+     */
+    private List<GisMapSearchItemVo> queryNearbyCandidates(GisMapBizTypeEnum bizType, boolean includeDisabled) {
+        return switch (bizType) {
+            case ENTERPRISE -> safeList(enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
+                    .eq(!includeDisabled, GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .map(this::enterpriseSearchItem)
+                .toList();
+            case OUTFALL -> safeList(outfallMapper.selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
+                    .eq(!includeDisabled, GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .map(this::outfallSearchItem)
+                .toList();
+            case EMERGENCY_POOL -> safeList(emergencyPoolMapper.selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
+                    .eq(!includeDisabled, GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .map(this::emergencyPoolSearchItem)
+                .toList();
+            case HYDRAULIC_FACILITY -> safeList(hydraulicFacilityMapper.selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
+                    .eq(!includeDisabled, GisHydraulicFacility::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .map(this::hydraulicFacilitySearchItem)
+                .toList();
+            case PIPELINE_NODE -> safeList(pipelineNodeMapper.selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
+                    .eq(!includeDisabled, GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .map(this::pipelineNodeSearchItem)
+                .toList();
+            case MONITOR_DEVICE -> safeList(monitorDeviceMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+                    .eq(!includeDisabled, GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .map(this::monitorDeviceSearchItem)
+                .toList();
+            case RIVER, PIPELINE -> List.of();
+        };
+    }
+
+    /**
+     * 解析周边查询支持的点要素类型。
+     */
+    private List<GisMapBizTypeEnum> nearbyBizTypes(List<String> bizTypes) {
+        List<GisMapBizTypeEnum> supported = List.of(
+            GisMapBizTypeEnum.ENTERPRISE,
+            GisMapBizTypeEnum.OUTFALL,
+            GisMapBizTypeEnum.EMERGENCY_POOL,
+            GisMapBizTypeEnum.HYDRAULIC_FACILITY,
+            GisMapBizTypeEnum.PIPELINE_NODE,
+            GisMapBizTypeEnum.MONITOR_DEVICE
+        );
+        if (bizTypes == null || bizTypes.isEmpty()) {
+            return supported;
+        }
+        Set<String> requested = bizTypes.stream()
+            .filter(StringUtils::isNotBlank)
+            .collect(Collectors.toSet());
+        return supported.stream()
+            .filter(item -> requested.contains(item.getCode()))
+            .toList();
+    }
+
+    /**
+     * 校验周边查询中心点。
+     */
+    private void ensureNearbyCenter(Double longitude, Double latitude) {
+        if (longitude == null || latitude == null) {
+            throw new ServiceException("周边查询中心点不能为空");
+        }
+        if (longitude < -180D || longitude > 180D || latitude < -90D || latitude > 90D) {
+            throw new ServiceException("周边查询中心点不正确");
+        }
+    }
+
+    /**
+     * 规范化周边查询半径。
+     */
+    private int normalizeNearbyRadius(Integer radiusMeters) {
+        if (radiusMeters == null || radiusMeters <= 0) {
+            return DEFAULT_NEARBY_RADIUS_METERS;
+        }
+        return Math.min(radiusMeters, MAX_NEARBY_RADIUS_METERS);
+    }
+
+    /**
+     * 规范化周边查询数量上限。
+     */
+    private int normalizeNearbyLimit(Integer limit) {
+        if (limit == null || limit <= 0) {
+            return DEFAULT_NEARBY_LIMIT;
+        }
+        return Math.min(limit, MAX_NEARBY_LIMIT);
+    }
+
+    /**
+     * 判断候选要素是否为源要素自身。
+     */
+    private boolean sameFeature(GisMapSearchItemVo source, GisMapSearchItemVo item) {
+        return source != null
+            && item != null
+            && StringUtils.equals(source.getBizType(), item.getBizType())
+            && source.getBizId() != null
+            && source.getBizId().equals(item.getBizId());
+    }
+
+    /**
+     * 将地图摘要转换为周边设施结果项。
+     */
+    private GisMapNearbyItemVo toNearbyItem(GisMapSearchItemVo source, double distanceMeters) {
+        GisMapNearbyItemVo item = new GisMapNearbyItemVo();
+        item.setFeatureId(source.getFeatureId());
+        item.setBizType(source.getBizType());
+        item.setBizId(source.getBizId());
+        item.setLayerCode(source.getLayerCode());
+        item.setName(source.getName());
+        item.setCode(source.getCode());
+        item.setStatus(source.getStatus());
+        item.setLongitude(source.getLongitude());
+        item.setLatitude(source.getLatitude());
+        item.setGeometryType(source.getGeometryType());
+        item.setGeometry(source.getGeometry());
+        item.setLocated(source.getLocated());
+        item.setSummary(source.getSummary());
+        item.setDistanceMeters(Math.round(distanceMeters * 10D) / 10D);
+        return item;
+    }
+
+    /**
+     * 按业务类型分组周边设施。
+     */
+    private List<GisMapNearbyGroupVo> groupNearbyItems(List<GisMapNearbyItemVo> items) {
+        Map<String, List<GisMapNearbyItemVo>> grouped = items.stream()
+            .collect(Collectors.groupingBy(GisMapNearbyItemVo::getBizType, LinkedHashMap::new, Collectors.toList()));
+        List<GisMapNearbyGroupVo> result = new ArrayList<>();
+        grouped.forEach((bizType, groupItems) -> {
+            GisMapNearbyGroupVo group = new GisMapNearbyGroupVo();
+            group.setBizType(bizType);
+            group.setBizTypeName(GisMapBizTypeEnum.fromCode(bizType).map(GisMapBizTypeEnum::getInfo).orElse(bizType));
+            group.setCount((long) groupItems.size());
+            group.setItems(groupItems);
+            result.add(group);
+        });
+        return result;
+    }
+
+    /**
+     * 计算两个经纬度点之间的球面距离。
+     */
+    private double distanceMeters(Double longitude1, Double latitude1, Double longitude2, Double latitude2) {
+        if (longitude2 == null || latitude2 == null) {
+            return Double.MAX_VALUE;
+        }
+        double lat1 = Math.toRadians(latitude1);
+        double lat2 = Math.toRadians(latitude2);
+        double deltaLat = Math.toRadians(latitude2 - latitude1);
+        double deltaLon = Math.toRadians(longitude2 - longitude1);
+        double a = Math.sin(deltaLat / 2D) * Math.sin(deltaLat / 2D)
+            + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2D) * Math.sin(deltaLon / 2D);
+        double c = 2D * Math.atan2(Math.sqrt(a), Math.sqrt(1D - a));
+        return EARTH_RADIUS_METERS * c;
+    }
+
+    /**
+     * 空列表兜底。
+     */
+    private <T> List<T> safeList(List<T> list) {
+        return list == null ? List.of() : list;
     }
 
     /**
