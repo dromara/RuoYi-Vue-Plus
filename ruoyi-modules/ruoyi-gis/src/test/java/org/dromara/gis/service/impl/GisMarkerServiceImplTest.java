@@ -1,0 +1,189 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.domain.GisMarker;
+import org.dromara.gis.domain.bo.GisMarkerBo;
+import org.dromara.gis.mapper.GisMarkerMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS用户标注点服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisMarkerServiceImplTest.TestConfig.class)
+class GisMarkerServiceImplTest {
+
+    @jakarta.annotation.Resource
+    private GisMarkerMapper markerMapper;
+
+    @jakarta.annotation.Resource
+    private GisMarkerServiceImpl service;
+
+    @BeforeEach
+    void resetMock() {
+        reset(markerMapper);
+    }
+
+    @Test
+    void insertByBoFillsDefaultsAndPersistsMarker() {
+        GisMarkerBo bo = buildBo();
+        bo.setMarkerCode(null);
+        bo.setProcessStatus(null);
+        bo.setMarkerTime(null);
+        bo.setCreateUserId(null);
+        bo.setStatus(null);
+        when(markerMapper.insert(any(GisMarker.class))).thenAnswer(invocation -> {
+            GisMarker marker = invocation.getArgument(0);
+            marker.setMarkerId(1L);
+            return 1;
+        });
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisMarker> captor = ArgumentCaptor.forClass(GisMarker.class);
+        verify(markerMapper).insert(captor.capture());
+        assertThat(captor.getValue().getMarkerCode()).startsWith("MK");
+        assertThat(captor.getValue().getProcessStatus()).isEqualTo("PENDING");
+        assertThat(captor.getValue().getMarkerTime()).isNotNull();
+        assertThat(captor.getValue().getCreateUserId()).isEqualTo(0L);
+        assertThat(captor.getValue().getStatus()).isEqualTo("0");
+    }
+
+    @Test
+    void insertByBoRejectsDuplicateMarkerCode() {
+        GisMarkerBo bo = buildBo();
+        when(markerMapper.existsByMarkerCode("MK-001", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("标注编号已存在");
+
+        verify(markerMapper, never()).insert(any(GisMarker.class));
+    }
+
+    @Test
+    void insertByBoRejectsInvalidMarkerType() {
+        GisMarkerBo bo = buildBo();
+        bo.setMarkerType("BAD");
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("标注类型不正确");
+    }
+
+    @Test
+    void insertByBoRejectsInvalidVisibilityScope() {
+        GisMarkerBo bo = buildBo();
+        bo.setVisibilityScope("BAD");
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("可见范围不正确");
+    }
+
+    @Test
+    void insertByBoRejectsInvalidCoordinate() {
+        GisMarkerBo bo = buildBo();
+        bo.setLongitude(200D);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("标注坐标不正确");
+    }
+
+    @Test
+    void updateByBoKeepsExistingProcessStatusOutOfNormalEdit() {
+        GisMarkerBo bo = buildBo();
+        bo.setMarkerId(1L);
+        bo.setProcessStatus("CLOSED");
+        when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
+
+        Boolean result = service.updateByBo(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisMarker> captor = ArgumentCaptor.forClass(GisMarker.class);
+        verify(markerMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getMarkerId()).isEqualTo(1L);
+        assertThat(captor.getValue().getProcessStatus()).isNull();
+    }
+
+    @Test
+    void updateStatusUsesUpdateByIdWithProcessStatus() {
+        when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
+
+        Boolean result = service.updateStatus(1L, "PROCESSING");
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisMarker> captor = ArgumentCaptor.forClass(GisMarker.class);
+        verify(markerMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getMarkerId()).isEqualTo(1L);
+        assertThat(captor.getValue().getProcessStatus()).isEqualTo("PROCESSING");
+    }
+
+    private GisMarkerBo buildBo() {
+        GisMarkerBo bo = new GisMarkerBo();
+        bo.setDeptId(10L);
+        bo.setMarkerCode("MK-001");
+        bo.setMarkerName("现场问题点");
+        bo.setMarkerType("PROBLEM");
+        bo.setDescription("排口附近有异味");
+        bo.setRegionName("江北新区");
+        bo.setEnterpriseId(20L);
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setCoordinateSystem("GCJ02");
+        bo.setVisibilityScope("PARK");
+        bo.setProcessStatus("PENDING");
+        bo.setCreateUserId(100L);
+        bo.setMarkerTime(LocalDateTime.of(2026, 6, 22, 10, 0));
+        bo.setStatus("0");
+        return bo;
+    }
+
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisMarkerMapper markerMapper() {
+            return mock(GisMarkerMapper.class);
+        }
+
+        @Bean
+        GisMarkerServiceImpl gisMarkerService(GisMarkerMapper markerMapper) {
+            return new GisMarkerServiceImpl(markerMapper);
+        }
+
+        @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        @Bean
+        io.github.linpeilie.Converter converter() {
+            return new io.github.linpeilie.Converter(new GisTestConverterFactory());
+        }
+    }
+}
