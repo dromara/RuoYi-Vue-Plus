@@ -137,10 +137,10 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
     @Override
     public Boolean updateStatus(Long outfallId, String status) {
         GisValidationSupport.validStatus(status);
-        return outfallMapper.lambda()
-            .set(GisOutfall::getStatus, status)
-            .eq(GisOutfall::getOutfallId, outfallId)
-            .update();
+        GisOutfall update = new GisOutfall();
+        update.setOutfallId(outfallId);
+        update.setStatus(status);
+        return outfallMapper.updateById(update) > 0;
     }
 
     /**

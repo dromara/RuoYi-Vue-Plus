@@ -162,10 +162,11 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
         }
         LocalDateTime unbindTime = GisDeviceBindStatusEnum.UNBOUND.getCode().equals(bindStatus)
             ? LocalDateTime.now() : null;
-        return deviceBindMapper.update(null, Wrappers.lambdaUpdate(GisDeviceBind.class)
-            .set(GisDeviceBind::getBindStatus, bindStatus)
-            .set(GisDeviceBind::getUnbindTime, unbindTime)
-            .eq(GisDeviceBind::getBindId, bindId)) > 0;
+        GisDeviceBind update = new GisDeviceBind();
+        update.setBindId(bindId);
+        update.setBindStatus(bindStatus);
+        update.setUnbindTime(unbindTime);
+        return deviceBindMapper.updateById(update) > 0;
     }
 
     /**

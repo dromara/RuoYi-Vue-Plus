@@ -1,8 +1,11 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
-import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
+import org.apache.ibatis.annotations.Param;
+import org.dromara.common.mybatis.annotation.DataColumn;
+import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 
@@ -12,7 +15,19 @@ import org.dromara.gis.domain.vo.GisOutfallVo;
  * @author Liu Hao
  */
 @Mapper
-public interface GisOutfallMapper extends BaseMapperPlus<GisOutfall, GisOutfallVo> {
+public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall, GisOutfallVo> {
+
+    /**
+     * 按主键更新排口信息并应用部门数据权限。
+     *
+     * @param entity 排口信息
+     * @return 更新行数
+     */
+    @Override
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    int updateById(@Param(Constants.ENTITY) GisOutfall entity);
 
     /**
      * 判断排口编号是否存在。

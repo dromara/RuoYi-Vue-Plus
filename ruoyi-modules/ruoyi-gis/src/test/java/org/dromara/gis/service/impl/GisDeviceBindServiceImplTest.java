@@ -107,12 +107,16 @@ class GisDeviceBindServiceImplTest {
     void updateStatusSetsUnbindTimeWhenStatusChangesToUnbound() {
         GisDeviceBind bind = buildEntity();
         when(deviceBindMapper.selectById(31L)).thenReturn(bind);
-        when(deviceBindMapper.update(any(), any())).thenReturn(1);
+        when(deviceBindMapper.updateById(any(GisDeviceBind.class))).thenReturn(1);
 
         Boolean result = service.updateStatus(31L, "1");
 
         assertThat(result).isTrue();
-        verify(deviceBindMapper).update(any(), any());
+        ArgumentCaptor<GisDeviceBind> captor = ArgumentCaptor.forClass(GisDeviceBind.class);
+        verify(deviceBindMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getBindId()).isEqualTo(31L);
+        assertThat(captor.getValue().getBindStatus()).isEqualTo("1");
+        assertThat(captor.getValue().getUnbindTime()).isNotNull();
     }
 
     @Test
@@ -127,7 +131,7 @@ class GisDeviceBindServiceImplTest {
             .isInstanceOf(ServiceException.class)
             .hasMessage("设备与业务点位已存在有效绑定");
 
-        verify(deviceBindMapper, never()).update(any(), any());
+        verify(deviceBindMapper, never()).updateById(any(GisDeviceBind.class));
     }
 
     @Test

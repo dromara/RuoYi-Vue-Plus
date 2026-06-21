@@ -5,6 +5,15 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
+import org.dromara.gis.controller.GisDeviceBindController;
+import org.dromara.gis.controller.GisEmergencyPoolController;
+import org.dromara.gis.controller.GisEnterpriseController;
+import org.dromara.gis.controller.GisHydraulicFacilityController;
+import org.dromara.gis.controller.GisMonitorDeviceController;
+import org.dromara.gis.controller.GisOutfallController;
+import org.dromara.gis.controller.GisPipelineController;
+import org.dromara.gis.controller.GisPipelineNodeController;
+import org.dromara.gis.controller.GisRiverController;
 import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
@@ -27,6 +36,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,14 +62,41 @@ public class GisPermissionIsolationPolicyTest {
         new MapperPolicy(GisDeviceBindMapper.class, GisDeviceBind.class)
     );
 
+    private static final List<ControllerPolicy> CORE_CONTROLLERS = List.of(
+        new ControllerPolicy(GisEnterpriseController.class, "enterpriseService"),
+        new ControllerPolicy(GisOutfallController.class, "outfallService"),
+        new ControllerPolicy(GisEmergencyPoolController.class, "emergencyPoolService"),
+        new ControllerPolicy(GisRiverController.class, "riverService"),
+        new ControllerPolicy(GisHydraulicFacilityController.class, "hydraulicFacilityService"),
+        new ControllerPolicy(GisPipelineController.class, "pipelineService"),
+        new ControllerPolicy(GisPipelineNodeController.class, "pipelineNodeService"),
+        new ControllerPolicy(GisMonitorDeviceController.class, "monitorDeviceService"),
+        new ControllerPolicy(GisDeviceBindController.class, "deviceBindService")
+    );
+
     @Test
     public void coreMappersDeclareDataPermissionOnListPageUpdateAndDeleteEntrypoints() throws Exception {
         for (MapperPolicy policy : CORE_MAPPERS) {
             assertDeptDataPermission(policy.mapperClass(), "selectVoList", Wrapper.class);
             assertDeptDataPermission(policy.mapperClass(), "selectVoPage", IPage.class, Wrapper.class);
             assertDeptDataPermission(policy.mapperClass(), "selectById", java.io.Serializable.class);
+            assertDeptDataPermission(policy.mapperClass(), "selectByIds", java.util.Collection.class);
             assertDeptDataPermission(policy.mapperClass(), "updateById", policy.entityClass());
             assertDeptDataPermission(policy.mapperClass(), "deleteByIds", java.util.Collection.class);
+        }
+    }
+
+    @Test
+    public void coreControllersExportAndImportReusePermissionAwareServiceEntrypoints() throws Exception {
+        for (ControllerPolicy policy : CORE_CONTROLLERS) {
+            String source = Files.readString(sourcePath(policy.controllerClass()));
+            String serviceField = policy.serviceField();
+            assertThat(source)
+                .as("%s 导出应复用受数据权限限制的 queryList", policy.controllerClass().getSimpleName())
+                .contains(serviceField + ".queryList(bo)");
+            assertThat(source)
+                .as("%s 导入应复用服务 insertByBo 校验链路", policy.controllerClass().getSimpleName())
+                .contains(serviceField + "::insertByBo");
         }
     }
 
@@ -76,6 +114,17 @@ public class GisPermissionIsolationPolicyTest {
             });
     }
 
+    private static Path sourcePath(Class<?> controllerClass) {
+        Path workingDirectory = Path.of("").toAbsolutePath();
+        Path sourceRoot = workingDirectory.endsWith("ruoyi-gis")
+            ? workingDirectory.resolve("src/main/java")
+            : workingDirectory.resolve("ruoyi-modules/ruoyi-gis/src/main/java");
+        return sourceRoot.resolve(controllerClass.getName().replace('.', '/') + ".java");
+    }
+
     private record MapperPolicy(Class<?> mapperClass, Class<?> entityClass) {
+    }
+
+    private record ControllerPolicy(Class<?> controllerClass, String serviceField) {
     }
 }

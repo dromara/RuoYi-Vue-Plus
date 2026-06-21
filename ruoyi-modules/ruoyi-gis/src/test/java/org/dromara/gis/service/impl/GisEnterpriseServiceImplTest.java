@@ -17,6 +17,7 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -155,6 +156,19 @@ public class GisEnterpriseServiceImplTest {
             .hasMessage("企业存在关联数据，不允许删除");
 
         verify(enterpriseMapper, never()).deleteByIds(any());
+    }
+
+    @Test
+    public void updateStatusUsesUpdateByIdToApplyDataPermission() {
+        when(enterpriseMapper.updateById(any(GisEnterprise.class))).thenReturn(1);
+
+        Boolean result = service.updateStatus(1L, "1");
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
+        verify(enterpriseMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getEnterpriseId()).isEqualTo(1L);
+        assertThat(captor.getValue().getStatus()).isEqualTo("1");
     }
 
     private GisEnterpriseBo buildBo() {

@@ -6,12 +6,30 @@
 
 ## 执行清单
 
-- ❌ Step 1：补齐本计划文档，明确第 6 步不扩展新账号模型，只接入现有部门数据权限。
-- ❌ Step 2：新增/修正权限隔离测试，覆盖 Mapper 数据权限注解、写入部门权限校验、导入写入复用校验链路。
-- ❌ Step 3：为 GIS 核心业务 Mapper 的列表、分页、详情、批量查询、更新、删除入口补齐 `@DataPermission`。
-- ❌ Step 4：在服务写入、状态修改、逻辑删除前校验 `dept_id` 数据范围，保证无权限数据不可导入写入和编辑。
-- ❌ Step 5：核对 9 类核心要素导出均复用受数据权限限制的 `queryList`，导入均复用服务 `insertByBo`。
-- ❌ Step 6：运行目标测试、主代码编译、`git diff --check`，并更新 GIS 复盘文档和当前进度。
+- ✅ Step 1：补齐本计划文档，明确第 6 步不扩展新账号模型，只接入现有部门数据权限。
+- ✅ Step 2：新增/修正权限隔离测试，覆盖 Mapper 数据权限注解、写入部门权限校验、导入写入复用校验链路。
+- ✅ Step 3：为 GIS 核心业务 Mapper 的列表、分页、详情、批量查询、更新、删除入口补齐 `@DataPermission`。
+- ✅ Step 4：在服务写入、状态修改、逻辑删除前校验 `dept_id` 数据范围，保证无权限数据不可导入写入和编辑。
+- ✅ Step 5：核对 9 类核心要素导出均复用受数据权限限制的 `queryList`，导入均复用服务 `insertByBo`。
+- ✅ Step 6：运行目标测试、主代码编译、`git diff --check`，并更新 GIS 复盘文档和当前进度。
+
+## 实施记录
+
+- 2026-06-21：新增 `GisDeptDataPermissionMapper`，统一为 9 类核心业务 Mapper 的 `selectVoPage`、`selectVoList`、`selectById`、`selectByIds`、`deleteByIds` 接入 `@DataPermission(@DataColumn(key = "deptName", value = "dept_id"))`。
+- 2026-06-21：9 类核心业务 Mapper 各自覆写 `updateById` 并补齐同一部门数据权限，状态修改链路统一改为构造主键实体后调用 `updateById`，避免 `lambda().update()` 或 `update(null, wrapper)` 绕过权限注解。
+- 2026-06-21：`GisPermissionIsolationPolicyTest` 覆盖 Mapper 权限注解，以及 9 类核心 Controller 导出复用 `queryList(bo)`、导入复用对应 Service `insertByBo`。
+- 2026-06-21：修正 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类实例化测试阻塞，目标测试可正常进入并执行。
+
+## 验证记录
+
+- ✅ `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisPermissionIsolationPolicyTest,GisEnterpriseServiceImplTest,GisDeviceBindServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`
+  - 结果：`Tests run: 17, Failures: 0, Errors: 0, Skipped: 0`，`BUILD SUCCESS`
+- ✅ `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests=true compile`
+  - 结果：`BUILD SUCCESS`
+- ✅ `git diff --check`
+  - 结果：无输出
+- ✅ `rg -n "lambda\\(\\).*update|Wrappers\\.lambdaUpdate|update\\(null" ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl`
+  - 结果：无匹配输出
 
 ## 验收口径
 

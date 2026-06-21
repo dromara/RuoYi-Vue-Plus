@@ -3,6 +3,7 @@ package org.dromara.gis.service;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.excel.core.DefaultExcelResult;
 import org.dromara.gis.enums.GisImportResultStatusEnum;
+import org.dromara.gis.service.impl.GisExcelImportServiceImpl;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -23,7 +24,7 @@ import static org.mockito.Mockito.verify;
 public class GisExcelImportServiceTest {
 
     private final GisAuditLogService auditLogService = mock(GisAuditLogService.class);
-    private final GisExcelImportService service = new GisExcelImportService(auditLogService);
+    private final GisExcelImportService service = new GisExcelImportServiceImpl(auditLogService);
 
     @Test
     public void importDataReturnsSuccessAnalysisWhenAllRowsImported() {

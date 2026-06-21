@@ -127,10 +127,10 @@ public class GisRiverServiceImpl implements IGisRiverService {
     @Override
     public Boolean updateStatus(Long riverId, String status) {
         GisValidationSupport.validStatus(status);
-        return riverMapper.lambda()
-            .set(GisRiver::getStatus, status)
-            .eq(GisRiver::getRiverId, riverId)
-            .update();
+        GisRiver update = new GisRiver();
+        update.setRiverId(riverId);
+        update.setStatus(status);
+        return riverMapper.updateById(update) > 0;
     }
 
     /**

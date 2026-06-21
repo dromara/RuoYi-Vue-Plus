@@ -7,6 +7,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.mapper.GisChangeLogMapper;
 import org.dromara.gis.mapper.GisExportLogMapper;
 import org.dromara.gis.mapper.GisImportLogMapper;
+import org.dromara.gis.service.impl.GisAuditLogServiceImpl;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -29,7 +30,7 @@ public class GisAuditLogServiceTest {
     private final GisImportLogMapper importLogMapper = mock(GisImportLogMapper.class);
     private final GisExportLogMapper exportLogMapper = mock(GisExportLogMapper.class);
     private final GisChangeLogMapper changeLogMapper = mock(GisChangeLogMapper.class);
-    private final GisAuditLogService service = new GisAuditLogService(
+    private final GisAuditLogService service = new GisAuditLogServiceImpl(
         importLogMapper,
         exportLogMapper,
         changeLogMapper,

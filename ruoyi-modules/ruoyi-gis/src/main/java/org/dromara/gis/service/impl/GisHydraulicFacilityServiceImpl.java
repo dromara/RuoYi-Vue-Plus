@@ -133,10 +133,10 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
     @Override
     public Boolean updateStatus(Long facilityId, String status) {
         GisValidationSupport.validStatus(status);
-        return hydraulicFacilityMapper.lambda()
-            .set(GisHydraulicFacility::getStatus, status)
-            .eq(GisHydraulicFacility::getFacilityId, facilityId)
-            .update();
+        GisHydraulicFacility update = new GisHydraulicFacility();
+        update.setFacilityId(facilityId);
+        update.setStatus(status);
+        return hydraulicFacilityMapper.updateById(update) > 0;
     }
 
     /**

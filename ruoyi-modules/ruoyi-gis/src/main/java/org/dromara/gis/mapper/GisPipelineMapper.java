@@ -1,8 +1,11 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
-import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
+import org.apache.ibatis.annotations.Param;
+import org.dromara.common.mybatis.annotation.DataColumn;
+import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 
@@ -12,7 +15,19 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
  * @author Liu Hao
  */
 @Mapper
-public interface GisPipelineMapper extends BaseMapperPlus<GisPipeline, GisPipelineVo> {
+public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeline, GisPipelineVo> {
+
+    /**
+     * 按主键更新管网基础信息并应用部门数据权限。
+     *
+     * @param entity 管网基础信息
+     * @return 更新行数
+     */
+    @Override
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    int updateById(@Param(Constants.ENTITY) GisPipeline entity);
 
     /**
      * 判断管网编号是否存在。

@@ -6,6 +6,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.excel.core.ExcelResult;
 import org.dromara.gis.enums.GisImportResultStatusEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,7 +25,7 @@ public class GisExcelImportServiceImpl implements GisExcelImportService {
 
     private static final String NL = "\n";
 
-    private final GisAuditLogServiceImpl auditLogService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 导入Excel解析结果。

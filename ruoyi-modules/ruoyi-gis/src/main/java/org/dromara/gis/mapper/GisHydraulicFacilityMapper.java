@@ -1,8 +1,11 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
-import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
+import org.apache.ibatis.annotations.Param;
+import org.dromara.common.mybatis.annotation.DataColumn;
+import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 
@@ -12,7 +15,19 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
  * @author Liu Hao
  */
 @Mapper
-public interface GisHydraulicFacilityMapper extends BaseMapperPlus<GisHydraulicFacility, GisHydraulicFacilityVo> {
+public interface GisHydraulicFacilityMapper extends GisDeptDataPermissionMapper<GisHydraulicFacility, GisHydraulicFacilityVo> {
+
+    /**
+     * 按主键更新河道水利设施并应用部门数据权限。
+     *
+     * @param entity 河道水利设施
+     * @return 更新行数
+     */
+    @Override
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    int updateById(@Param(Constants.ENTITY) GisHydraulicFacility entity);
 
     /**
      * 判断水利设施编号是否存在。

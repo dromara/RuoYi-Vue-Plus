@@ -132,10 +132,10 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     @Override
     public Boolean updateStatus(Long nodeId, String status) {
         GisValidationSupport.validStatus(status);
-        return pipelineNodeMapper.lambda()
-            .set(GisPipelineNode::getStatus, status)
-            .eq(GisPipelineNode::getNodeId, nodeId)
-            .update();
+        GisPipelineNode update = new GisPipelineNode();
+        update.setNodeId(nodeId);
+        update.setStatus(status);
+        return pipelineNodeMapper.updateById(update) > 0;
     }
 
     /**

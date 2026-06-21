@@ -128,10 +128,10 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     public Boolean updateStatus(Long deviceId, String status) {
         GisValidationSupport.validStatus(status);
-        return monitorDeviceMapper.lambda()
-            .set(GisMonitorDevice::getStatus, status)
-            .eq(GisMonitorDevice::getDeviceId, deviceId)
-            .update();
+        GisMonitorDevice update = new GisMonitorDevice();
+        update.setDeviceId(deviceId);
+        update.setStatus(status);
+        return monitorDeviceMapper.updateById(update) > 0;
     }
 
     /**

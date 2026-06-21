@@ -134,10 +134,10 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
     @Override
     public Boolean updateStatus(Long poolId, String status) {
         GisValidationSupport.validStatus(status);
-        return emergencyPoolMapper.lambda()
-            .set(GisEmergencyPool::getStatus, status)
-            .eq(GisEmergencyPool::getPoolId, poolId)
-            .update();
+        GisEmergencyPool update = new GisEmergencyPool();
+        update.setPoolId(poolId);
+        update.setStatus(status);
+        return emergencyPoolMapper.updateById(update) > 0;
     }
 
     /**

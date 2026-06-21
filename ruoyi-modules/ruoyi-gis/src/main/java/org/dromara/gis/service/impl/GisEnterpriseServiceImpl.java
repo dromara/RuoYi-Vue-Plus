@@ -130,10 +130,10 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     @Override
     public Boolean updateStatus(Long enterpriseId, String status) {
         GisValidationSupport.validStatus(status);
-        return enterpriseMapper.lambda()
-            .set(GisEnterprise::getStatus, status)
-            .eq(GisEnterprise::getEnterpriseId, enterpriseId)
-            .update();
+        GisEnterprise update = new GisEnterprise();
+        update.setEnterpriseId(enterpriseId);
+        update.setStatus(status);
+        return enterpriseMapper.updateById(update) > 0;
     }
 
     /**

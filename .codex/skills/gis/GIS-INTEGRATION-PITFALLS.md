@@ -369,3 +369,23 @@
 **解决方案**：关联选择器弹窗移除状态下拉，`relation-resources.ts` 的企业、河道、管网、设备、排口、应急池、水利设施、排水节点查询构建器不再提交 `status` 参数；状态列 Tag 展示保留，仅用于识别记录状态。新增回归测试约束即使传入遗留 `status` 值，资源查询也不会带出状态过滤。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`
+
+## GIS 一期部门数据权限接入不能只改列表查询
+
+**现象**：一期权限验收策略测试最先发现核心业务 Mapper 的 `selectVoList` 缺少 `@DataPermission`；继续核对后，状态修改链路仍有 `lambda().update()` 和 `update(null, LambdaUpdateWrapper)`，即使列表查询加了权限，状态修改仍可能绕过 Mapper 方法上的数据权限注解。
+
+**根因**：GIS 早期 CRUD 按生成器风格实现，列表、分页、详情、删除和更新入口分散在 `BaseMapperPlus` 默认方法、业务 Mapper 和 Service wrapper 更新中；只给某个查询方法补注解无法覆盖写入入口。RuoYi-Plus 数据权限主要依赖 Mapper 方法拦截，Service 直接构造 wrapper 更新不会经过带注解的 `updateById` 方法。
+
+**解决方案**：新增 `GisDeptDataPermissionMapper` 统一覆写 `selectVoPage`、`selectVoList`、`selectById`、`selectByIds`、`deleteByIds` 并声明 `@DataPermission(@DataColumn(key = "deptName", value = "dept_id"))`；9 类核心业务 Mapper 继承该基础接口并各自覆写 `updateById` 加同一权限注解；所有状态修改改为构造只含主键和状态字段的实体后调用 `updateById`。策略测试同时约束导出复用 `queryList`、导入复用 `insertByBo`。
+
+**相关文件**：`GisDeptDataPermissionMapper.java`、`GisEnterpriseMapper.java`、`GisDeviceBindMapper.java`、`GisEnterpriseServiceImpl.java`、`GisDeviceBindServiceImpl.java`、`GisPermissionIsolationPolicyTest.java`
+
+## Maven 指定测试仍会先编译全部测试源码
+
+**现象**：运行 `-Dtest=GisPermissionIsolationPolicyTest` 时，Maven 仍先在 `testCompile` 阶段编译 `ruoyi-gis/src/test/java` 下全部测试源码，目标测试会被无关测试的抽象类/接口实例化问题阻塞。
+
+**根因**：Surefire 的 `-Dtest` 只筛选执行阶段的测试类，不会限制 Maven test-compile 的源码范围；此前 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 测试配置中实例化接口或抽象实现，导致目标测试还没执行就失败。
+
+**解决方案**：按真实实现类修正两个既有测试的 Bean 构造，并把 `GisExcelImportServiceImpl` 依赖收敛到 `GisAuditLogService` 接口，避免测试配置依赖具体抽象类。后续遇到指定测试被 testCompile 阻塞，先看完整编译错误，不要误判为目标测试本身失败。
+
+**相关文件**：`GisAuditLogServiceTest.java`、`GisExcelImportServiceTest.java`、`GisExcelImportServiceImpl.java`
