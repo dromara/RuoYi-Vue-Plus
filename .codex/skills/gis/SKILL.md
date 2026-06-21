@@ -40,6 +40,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-17：GIS 一期前端后台页面在 `nanda-gis-web` 完成，包含 GIS 共享枚举/导入/日志详情能力、9 类核心要素 API 和页面、3 类日志 API 和页面、设备绑定页面、关联查看入口和动态菜单组件路径 README；前端提交范围为 `apps/web-antd/src/api/gis` 与 `apps/web-antd/src/views/gisControl`。
 - 2026-06-17：GIS 全局设计变更记录已建立于 `docs/superpowers/GIS-DESIGN-CHANGES.md`，所有阶段、所有模块的设计变更统一在此维护；GIS 一期阶段台账位于 `docs/superpowers/gis-phase1/README.md`，用于维护一期任务状态、待确认事项和验收记录。
 - 2026-06-17：GIS 一期后端配置 SQL 补齐动态菜单、按钮权限和 17 组系统字典初始化数据；菜单组件路径对齐 `nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`，权限码对齐 `ruoyi-gis` Controller 和前端 `v-access:code`，字典值对齐 GIS Java 枚举和前端本地选项。
+- 2026-06-21：GIS 一期菜单和字典 SQL 台账收口完成；重新核对 `script/sql/gis.sql` 中 13 个 GIS 组件路径、一期页面和地图入口权限码、17 组字典类型，并将一期后端配置任务状态从进行中修正为已完成。
 - 2026-06-17：GIS 一期企业新增/修改链路移除历史空间要素同步，`IGisSpatialFeatureService` 不再作为 MyBatis Mapper 扫描；统一空间要素能力确认不属于一期范围。
 - 2026-06-17：GIS 一期前端修复操作列整格 tooltip 和详情弹窗可编辑问题；`nanda-gis-web` 所有 GIS 操作列显式关闭 `showOverflow`，业务详情弹窗统一使用只读表单并隐藏 footer。
 - 2026-06-17：GIS 一期前端将企业、河道、管网、排口、应急池、水利设施、排水节点、监测设备、设备绑定的查看页拆分为独立详情弹窗文件，详情风格统一参考登录日志 `Descriptions` 组件；列表“详情”入口已改为打开独立只读弹窗，原编辑弹窗仅保留新增/编辑职责。
@@ -75,6 +76,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。
 - `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。本轮操作列/详情修复复现同一基线，GIS 前端验收需同时运行 GIS 相关单测和必要的路径核对。
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
+- GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在 `待提交`、`进行中` 等滞后状态。
 - GIS 菜单 SQL 当前只初始化 `sys_menu` 和 GIS 字典，不默认写入 `sys_role_menu`；目标环境执行脚本后仍需按实际业务角色在角色管理中分配 GIS 菜单权限。
 - `GisSpatialFeatureService` 属于历史遗留，不纳入 GIS 一期；企业、河道、管网等一期主数据不要在保存链路中调用 `IGisSpatialFeatureService`，避免触发 MyBatis `Invalid bound statement`。
 - 2026-06-21 已修正 `GisAuditLogServiceTest`、`GisExcelImportServiceTest` 抽象类/接口实例化导致的 `testCompile` 阻塞；后续指定测试若仍在编译阶段失败，需要按实际错误重新定位，不能沿用该旧限制作为验收结论。

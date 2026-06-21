@@ -73,7 +73,7 @@
 | 日志审计 | 导入导出日志接入 | 导入成功/失败和 9 类导出操作写日志 | [计划 Task 3](../plans/2026-06-16-gis-phase1-audit-logs.md#task-3导入导出日志接入) | `43dd867b2` | `GisExcelImportServiceTest`、`GisAuditLogServiceTest` | ✅ 已完成 |
 | 日志审计 | 业务变更日志接入 | 9 类新增、修改、状态变更、删除/解除绑定写变更日志 | [计划 Task 4](../plans/2026-06-16-gis-phase1-audit-logs.md#task-4业务变更日志接入) | `43dd867b2` | 审计服务测试、路由核对 | ✅ 已完成 |
 | 日志审计 | 第 5 步测试与验证 | 日志服务测试、导入服务测试、主代码编译和路由核对 | [计划 Task 5](../plans/2026-06-16-gis-phase1-audit-logs.md#task-5测试与验证) | `43dd867b2` | `Tests run: 5`、`BUILD SUCCESS` | ✅ 已完成 |
-| 后端配置 | 菜单和字典初始化 SQL | 在 `script/sql/gis.sql` 补齐 GIS 一期动态菜单、按钮权限和 17 组系统字典数据 | [菜单和字典 SQL 计划](../plans/2026-06-17-gis-phase1-menu-dict-sql.md) | 待提交 | SQL 静态核对 | 🔄 进行中 |
+| 后端配置 | 菜单和字典初始化 SQL | 在 `script/sql/gis.sql` 补齐 GIS 一期动态菜单、按钮权限和 17 组系统字典数据 | [菜单和字典 SQL 计划](../plans/2026-06-17-gis-phase1-menu-dict-sql.md) / [GIS-CHANGE-0005](../GIS-DESIGN-CHANGES.md) | `46bfe0004` | 2026-06-21 复核：13 个 GIS 组件路径、一期页面和地图入口权限码、17 组字典类型已在 SQL 中覆盖；`git diff --check` 通过 | ✅ 已完成 |
 | 关联查询 | 关联对象查询多选扩展 | 为排水节点和设备绑定补齐查询专用数组字段，按 `pipelineIds`、`deviceIds`、`targetIds` 支持 `IN` 查询；已有企业/河道数组查询保持不回退 | [设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) / [GIS-CHANGE-0016](../GIS-DESIGN-CHANGES.md) | `739763812` | 主代码编译 `BUILD SUCCESS`；目标测试仍被既有抽象类测试编译问题阻塞 | ✅ 已完成 |
 | 响应增强 | 关联对象响应补全 | 排口、应急池、水利设施、排水节点、设备绑定在保留关联 ID 的同时，额外返回对应实际业务 VO 对象；设备绑定 `target` 按 `targetType` 动态返回，嵌套对象不递归补全 | [设计](../specs/2026-06-18-gis-relation-object-response-design.md) / [GIS-CHANGE-0017](../GIS-DESIGN-CHANGES.md) | 本次提交 | 主代码编译；关联对象补全目标测试 | ✅ 已完成 |
 | 导入导出 | 关联字段导出名称化 | 排口、应急池、水利设施、排水节点、设备绑定导出隐藏关联 ID，新增并填充关联名称字段；导入模板和导入解析继续使用 BO 的 ID 字段 | [GIS-CHANGE-0018](../GIS-DESIGN-CHANGES.md) | 本次提交 | 主代码编译；导出/导入注解策略测试 | ✅ 已完成 |
@@ -175,6 +175,7 @@
 | 2026-06-18 | 前端 | GIS 关联选择器去状态过滤 | `pnpm exec vitest run --dom apps/web-antd/src/views/gisControl/_shared/__tests__`、`git diff --check` | ✅ 通过 | GIS 共享单测 9 个文件、87 个测试通过；关联选择器查询构建不再提交 `status` 参数，弹窗状态筛选控件已移除 |
 | 2026-06-21 | 后端 | GIS 一期权限隔离验收 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisPermissionIsolationPolicyTest,GisEnterpriseServiceImplTest,GisDeviceBindServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 17 个测试通过，覆盖 Mapper 数据权限注解、导入导出服务链路、企业和设备绑定状态修改 `updateById` 路径 |
 | 2026-06-21 | 后端 | GIS 一期权限验收主代码编译 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests=true compile`、`git diff --check` | ✅ 通过 | Maven `BUILD SUCCESS`；diff 空白检查无输出；状态更新绕过搜索无匹配输出 |
+| 2026-06-21 | 后端配置 | GIS 一期菜单和字典 SQL 台账收口 | `rg -o "gisControl/[A-Za-z0-9_-]+/index" script/sql/gis.sql`、`rg -o "gis:[A-Za-z0-9:-]+" script/sql/gis.sql`、`rg -o "'gis_[a-z_]+[_a-z]*'" script/sql/gis.sql`、`git diff --check` | ✅ 通过 | SQL 覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型；本次仅修正台账状态，不改 SQL |
 
 ## 后续维护模板
 

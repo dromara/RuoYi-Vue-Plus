@@ -389,3 +389,13 @@
 **解决方案**：按真实实现类修正两个既有测试的 Bean 构造，并把 `GisExcelImportServiceImpl` 依赖收敛到 `GisAuditLogService` 接口，避免测试配置依赖具体抽象类。后续遇到指定测试被 testCompile 阻塞，先看完整编译错误，不要误判为目标测试本身失败。
 
 **相关文件**：`GisAuditLogServiceTest.java`、`GisExcelImportServiceTest.java`、`GisExcelImportServiceImpl.java`
+
+## GIS 阶段台账状态不能只看计划文件
+
+**现象**：GIS 一期菜单和字典 SQL 计划文件中 Task 1-3 已全部标记完成，`script/sql/gis.sql` 也已包含菜单、权限和字典初始化数据，但 `docs/superpowers/gis-phase1/README.md` 的后端配置任务仍显示“待提交 / 进行中”。
+
+**根因**：计划文件记录的是实施步骤，阶段 README 才是对外可读的任务台账；如果只更新计划和全局变更记录，不同步阶段 README，就会在后续“下一步任务”判断时把已完成事项误判为待做。
+
+**解决方案**：复核 SQL 实际覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型后，将一期后端配置任务状态修正为已完成，并追加 2026-06-21 验收记录。后续完成任务时必须同时扫描阶段 README 中的 `待提交`、`进行中`、`未开始` 状态，避免计划和台账分裂。
+
+**相关文件**：`docs/superpowers/plans/2026-06-17-gis-phase1-menu-dict-sql.md`、`docs/superpowers/gis-phase1/README.md`、`script/sql/gis.sql`、`nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`
