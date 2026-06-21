@@ -71,6 +71,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-21：GIS 后端历史目标测试复核完成；修复 `GisMapPolicyTest` SQL 路径和轻量服务测试 MyBatis-Plus 表信息缓存初始化，12 个目标测试类 61 个测试通过，`GisEnterpriseServiceImplTest` 单独复测 8 个测试通过。
 - 2026-06-21：GIS 二期第 3 步地图要素详情后端接口完成；新增 `GET /gis/map/feature-detail`，按 `bizType + bizId` 分派 8 类业务 Mapper，返回统一详情壳、`located` 状态和原始业务 VO，目标策略与服务测试 16 个通过。
 - 2026-06-21：GIS 二期第 4 步地图收藏定位后端接口完成；新增 `gis_map_favorite` 表、收藏列表、新增收藏和删除收藏接口，收藏列表返回可定位地图摘要，脏收藏降级为 `located=false`，最终地图接口回归 5 个测试类、32 个测试通过。
+- 2026-06-21：GIS 二期第 5 步地图关联设施查询后端接口完成；新增 `GET /gis/map/relations`，按 `bizType + bizId` 返回源要素摘要和分组关联要素摘要，支持企业、排口、河道、管网、排水节点、监测设备等直接关联，设备绑定只返回启用绑定并忽略 `MEASURE_POINT`。
 
 ## 已知问题
 

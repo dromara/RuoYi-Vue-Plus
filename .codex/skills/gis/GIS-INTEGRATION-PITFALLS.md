@@ -459,3 +459,13 @@
 **解决方案**：不要根据二级上下文错误修改业务代码；先读取 surefire 报告中的第一个 `Caused by`。本次在 `ruoyi-gis` 模块 Surefire 配置中显式添加 Mockito javaagent：`-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar`，并固定当前 effective Mockito 版本 `5.23.0`。随后 JDK25 组合回归 5 个测试类、32 个测试通过，Mockito 自附加警告消失。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/pom.xml`、`GisMapServiceImplTest.java`、`docs/superpowers/gis-phase2/README.md`
+
+## GIS 地图关联设施查询不要复用业务列表拼装前端逻辑
+
+**现象**：二期第 5 步需要地图弹窗查看关联设施，如果前端按企业、排口、河道、管网、设备等业务类型分别调用后台管理接口，会在人工地图实现中重复关联规则、定位字段拼接和缺坐标降级逻辑。
+
+**根因**：一期业务对象的直接关联分散在不同表字段和设备绑定表中，且设备绑定目标存在 `MEASURE_POINT` 这类当前无地图业务 VO 的类型；地图场景需要的是可继续定位的统一摘要，不是各后台管理列表的完整分页响应。
+
+**解决方案**：新增 `/gis/map/relations` 后端聚合接口，先复用 `queryFeatureDetail` 校验源要素和生成源摘要，再按 `GisMapBizTypeEnum` 分派直接关联查询；关联项统一转换为 `GisMapSearchItemVo`，缺坐标或缺线几何时保留对象并返回 `located=false`；设备绑定只查询启用绑定，监测设备反查目标时忽略 `MEASURE_POINT`。
+
+**相关文件**：`GisMapController.java`、`IGisMapService.java`、`GisMapServiceImpl.java`、`GisMapRelationBo.java`、`GisMapRelationGroupVo.java`、`GisMapRelationResultVo.java`、`GisDeviceBindMapper.java`、`GisMapServiceImplTest.java`、`GisMapRelationPolicyTest.java`

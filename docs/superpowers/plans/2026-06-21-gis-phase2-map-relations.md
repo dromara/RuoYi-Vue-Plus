@@ -158,23 +158,23 @@
 **Interfaces:**
 - Produces: 完成状态台账、复盘记录、验证证据。
 
-- [ ] **Step 1: 更新台账为完成**
+- [x] **Step 1: 更新台账为完成**
 
   将 `GIS-CHANGE-0027` 和二期第 5 步任务状态更新为 `✅ 已处理/已完成`，验证记录写入目标测试结果。
 
-- [ ] **Step 2: 追加复盘**
+- [x] **Step 2: 追加复盘**
 
   在 `GIS-INTEGRATION-PITFALLS.md` 按“现象 → 根因 → 解决方案 → 相关文件”记录地图关联设施接口复盘。
 
-- [ ] **Step 3: 更新 GIS skill**
+- [x] **Step 3: 更新 GIS skill**
 
   在 `.codex/skills/gis/SKILL.md` 当前进度追加第 5 步完成记录，已知问题保留前端地图人工处理边界。
 
-- [ ] **Step 4: 标记本计划任务完成**
+- [x] **Step 4: 标记本计划任务完成**
 
   将本计划中实际完成的任务复选框改为 `[x]`。
 
-- [ ] **Step 5: 运行最终验证**
+- [x] **Step 5: 运行最终验证**
 
   Run: `git diff --check`
   Expected: no output.
