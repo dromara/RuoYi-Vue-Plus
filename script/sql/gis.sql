@@ -395,6 +395,44 @@ create table gis_change_log
 ) comment = 'GIS业务变更日志表';
 
 -- ----------------------------
+-- GIS 用户标注点表
+-- ----------------------------
+drop table if exists gis_marker;
+create table gis_marker
+(
+    marker_id         bigint        not null comment '标注点ID',
+    dept_id           bigint        null comment '部门ID',
+    marker_code       varchar(64)   not null comment '标注编号',
+    marker_name       varchar(128)  not null comment '标注名称',
+    marker_type       varchar(32)   not null comment '标注类型',
+    description       varchar(1000) null comment '详细描述',
+    region_name       varchar(128)  null comment '所属区域名称',
+    enterprise_id     bigint        null comment '所属企业ID',
+    longitude         double        null comment '经度',
+    latitude          double        null comment '纬度',
+    coordinate_system varchar(32)   null comment '坐标系',
+    visibility_scope  varchar(32)   not null comment '可见范围',
+    process_status    varchar(32)   not null comment '处理状态',
+    create_user_id    bigint        null comment '创建人ID',
+    marker_time       datetime      null comment '标注时间',
+    status            char(1)       not null default '0' comment '状态，0启用，1禁用',
+    remark            varchar(500)  null comment '备注',
+    create_dept       bigint        null comment '创建部门',
+    create_by         bigint        null comment '创建者',
+    create_time       datetime      null comment '创建时间',
+    update_by         bigint        null comment '更新者',
+    update_time       datetime      null comment '更新时间',
+    del_flag          char(1)       not null default '0' comment '删除标志，0存在，1删除',
+    primary key (marker_id),
+    unique key uk_gis_marker_code (marker_code),
+    key idx_gis_marker_dept_id (dept_id),
+    key idx_gis_marker_enterprise_id (enterprise_id),
+    key idx_gis_marker_create_user (create_user_id),
+    key idx_gis_marker_type_status (marker_type, process_status),
+    key idx_gis_marker_location (longitude, latitude)
+) comment = 'GIS用户标注点表';
+
+-- ----------------------------
 -- GIS 地图图层配置表
 -- ----------------------------
 drop table if exists gis_map_layer_config;
@@ -467,6 +505,7 @@ insert into gis_map_layer_config values(1762600000000000005, 'hydraulic_facility
 insert into gis_map_layer_config values(1762600000000000006, 'pipeline', '管网', 'LINE', 'PIPELINE', '0', '', '#9b51e0', 6, '0', '管网图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000007, 'pipeline_node', '排水节点', 'POINT', 'PIPELINE_NODE', '0', '', '#56ccf2', 7, '0', '排水节点图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000008, 'monitor_device', '监测设备', 'POINT', 'MONITOR_DEVICE', '1', '', '#6fcf97', 8, '0', '监测设备图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000009, 'marker', '用户标注点', 'POINT', 'MARKER', '1', '', '#f2c94c', 9, '0', '用户标注点图层', null, 1761100000000000001, sysdate(), null, null, '0');
 
 -- ----------------------------
 -- GIS 前端菜单初始化数据
@@ -488,6 +527,7 @@ insert into sys_menu values(1762500000000000400, '日志审计', 206526443565562
 insert into sys_menu values(1762500000000000110, '企业管理', 1762500000000000100, 1, 'enterprise', 'gisControl/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'build', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS企业管理菜单');
 insert into sys_menu values(1762500000000000120, '河道管理', 1762500000000000100, 2, 'river', 'gisControl/river/index', '', 'N', 'Y', 'C', '0', '0', 'gis:river:list', 'guide', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道管理菜单');
 insert into sys_menu values(1762500000000000130, '管网管理', 1762500000000000100, 3, 'pipeline', 'gisControl/pipeline/index', '', 'N', 'Y', 'C', '0', '0', 'gis:pipeline:list', 'tree-table', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管理菜单');
+insert into sys_menu values(1762500000000000140, '标注点管理', 1762500000000000100, 4, 'marker', 'gisControl/marker/index', '', 'N', 'Y', 'C', '0', '0', 'gis:marker:list', 'map-pin', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS标注点管理菜单');
 
 insert into sys_menu values(1762500000000000210, '排口管理', 1762500000000000200, 1, 'outfall', 'gisControl/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'form', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口管理菜单');
 insert into sys_menu values(1762500000000000220, '应急池管理', 1762500000000000200, 2, 'emergency-pool', 'gisControl/emergency-pool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'dict', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池管理菜单');
@@ -524,6 +564,12 @@ insert into sys_menu values(1762500000000000134, '管网状态', 176250000000000
 insert into sys_menu values(1762500000000000135, '管网删除', 1762500000000000130, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000136, '管网导入', 1762500000000000130, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000137, '管网导出', 1762500000000000130, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000141, '标注点查询', 1762500000000000140, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000142, '标注点新增', 1762500000000000140, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000143, '标注点修改', 1762500000000000140, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000144, '标注点状态', 1762500000000000140, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000145, '标注点删除', 1762500000000000140, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000211, '排口查询', 1762500000000000210, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000212, '排口新增', 1762500000000000210, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -594,7 +640,10 @@ delete from sys_dict_data where dict_type in (
     'gis_device_bind_status',
     'gis_import_result_status',
     'gis_export_result_status',
-    'gis_change_operation_type'
+    'gis_change_operation_type',
+    'gis_marker_type',
+    'gis_marker_process_status',
+    'gis_marker_visibility_scope'
 );
 delete from sys_dict_type where dict_type in (
     'gis_common_status',
@@ -613,7 +662,10 @@ delete from sys_dict_type where dict_type in (
     'gis_device_bind_status',
     'gis_import_result_status',
     'gis_export_result_status',
-    'gis_change_operation_type'
+    'gis_change_operation_type',
+    'gis_marker_type',
+    'gis_marker_process_status',
+    'gis_marker_visibility_scope'
 );
 
 insert into sys_dict_type values(1762510000000000001, 'GIS通用状态', 'gis_common_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用业务状态');
@@ -633,6 +685,9 @@ insert into sys_dict_type values(1762510000000000014, 'GIS设备绑定状态', '
 insert into sys_dict_type values(1762510000000000015, 'GIS导入结果状态', 'gis_import_result_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导入结果状态');
 insert into sys_dict_type values(1762510000000000016, 'GIS导出结果状态', 'gis_export_result_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导出结果状态');
 insert into sys_dict_type values(1762510000000000017, 'GIS变更操作类型', 'gis_change_operation_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS业务变更操作类型');
+insert into sys_dict_type values(1762510000000000018, 'GIS标注点类型', 'gis_marker_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS用户标注点类型');
+insert into sys_dict_type values(1762510000000000019, 'GIS标注点处理状态', 'gis_marker_process_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS用户标注点处理状态');
+insert into sys_dict_type values(1762510000000000020, 'GIS标注点可见范围', 'gis_marker_visibility_scope', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS用户标注点可见范围');
 
 insert into sys_dict_data values(1762520000000000001, 1, '启用', '0', 'gis_common_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
 insert into sys_dict_data values(1762520000000000002, 2, '禁用', '1', 'gis_common_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
@@ -703,3 +758,16 @@ insert into sys_dict_data values(1762520000000000164, 4, '启用', 'ENABLE', 'gi
 insert into sys_dict_data values(1762520000000000165, 5, '禁用', 'DISABLE', 'gis_change_operation_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
 insert into sys_dict_data values(1762520000000000166, 6, '导入', 'IMPORT', 'gis_change_operation_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导入');
 insert into sys_dict_data values(1762520000000000167, 7, '导出', 'EXPORT', 'gis_change_operation_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '导出');
+insert into sys_dict_data values(1762520000000000171, 1, '问题点', 'PROBLEM', 'gis_marker_type', '', 'danger', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '问题点');
+insert into sys_dict_data values(1762520000000000172, 2, '巡查点', 'INSPECTION', 'gis_marker_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '巡查点');
+insert into sys_dict_data values(1762520000000000173, 3, '隐患点', 'RISK', 'gis_marker_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '隐患点');
+insert into sys_dict_data values(1762520000000000174, 4, '应急处置点', 'EMERGENCY', 'gis_marker_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急处置点');
+insert into sys_dict_data values(1762520000000000175, 5, '其他', 'OTHER', 'gis_marker_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他');
+insert into sys_dict_data values(1762520000000000181, 1, '待处理', 'PENDING', 'gis_marker_process_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待处理');
+insert into sys_dict_data values(1762520000000000182, 2, '处理中', 'PROCESSING', 'gis_marker_process_status', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '处理中');
+insert into sys_dict_data values(1762520000000000183, 3, '已处理', 'PROCESSED', 'gis_marker_process_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已处理');
+insert into sys_dict_data values(1762520000000000184, 4, '已关闭', 'CLOSED', 'gis_marker_process_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已关闭');
+insert into sys_dict_data values(1762520000000000191, 1, '仅自己可见', 'PRIVATE', 'gis_marker_visibility_scope', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '仅自己可见');
+insert into sys_dict_data values(1762520000000000192, 2, '同企业用户可见', 'ENTERPRISE', 'gis_marker_visibility_scope', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '同企业用户可见');
+insert into sys_dict_data values(1762520000000000193, 3, '园区内可见', 'PARK', 'gis_marker_visibility_scope', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '园区内可见');
+insert into sys_dict_data values(1762520000000000194, 4, '全平台可见', 'PUBLIC', 'gis_marker_visibility_scope', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '全平台可见');

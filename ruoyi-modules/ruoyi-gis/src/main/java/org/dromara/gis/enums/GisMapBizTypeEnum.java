@@ -53,7 +53,12 @@ public enum GisMapBizTypeEnum {
     /**
      * 监测设备。
      */
-    MONITOR_DEVICE("MONITOR_DEVICE", "monitor_device", "监测设备");
+    MONITOR_DEVICE("MONITOR_DEVICE", "monitor_device", "监测设备"),
+
+    /**
+     * 用户标注点。
+     */
+    MARKER("MARKER", "marker", "用户标注点");
 
     /**
      * 编码。

@@ -235,6 +235,7 @@ public class GisMapServiceImpl implements IGisMapService {
             case PIPELINE -> pipelineDetail(bizId);
             case PIPELINE_NODE -> pipelineNodeDetail(bizId);
             case MONITOR_DEVICE -> monitorDeviceDetail(bizId);
+            case MARKER -> throw new ServiceException("不支持的地图业务类型");
         };
     }
 
@@ -343,7 +344,7 @@ public class GisMapServiceImpl implements IGisMapService {
                     .eq(!includeDisabled, GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
                 .map(this::monitorDeviceSearchItem)
                 .toList();
-            case RIVER, PIPELINE -> List.of();
+            case RIVER, PIPELINE, MARKER -> List.of();
         };
     }
 
@@ -490,6 +491,7 @@ public class GisMapServiceImpl implements IGisMapService {
             case PIPELINE -> pipelineRelationGroups((GisPipelineVo) source);
             case PIPELINE_NODE -> pipelineNodeRelationGroups((GisPipelineNodeVo) source);
             case MONITOR_DEVICE -> monitorDeviceRelationGroups((GisMonitorDeviceVo) source);
+            case MARKER -> List.of();
         };
     }
 
@@ -644,6 +646,7 @@ public class GisMapServiceImpl implements IGisMapService {
             case PIPELINE -> oneOrEmpty(pipelineMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineSearchItem).orElse(null);
             case PIPELINE_NODE -> oneOrEmpty(pipelineNodeMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineNodeSearchItem).orElse(null);
             case MONITOR_DEVICE -> oneOrEmpty(monitorDeviceMapper.selectVoById(targetId)).stream().findFirst().map(this::monitorDeviceSearchItem).orElse(null);
+            case MARKER -> null;
         };
     }
 
