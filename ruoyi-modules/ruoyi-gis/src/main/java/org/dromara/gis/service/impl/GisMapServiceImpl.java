@@ -20,6 +20,7 @@ import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapRelationBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
@@ -32,6 +33,7 @@ import org.dromara.gis.domain.vo.GisMapFeatureVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
 import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
@@ -219,6 +221,20 @@ public class GisMapServiceImpl implements IGisMapService {
             case PIPELINE_NODE -> pipelineNodeDetail(bizId);
             case MONITOR_DEVICE -> monitorDeviceDetail(bizId);
         };
+    }
+
+    /**
+     * 查询地图关联设施。
+     *
+     * @param bo 查询条件
+     * @return 地图关联设施查询结果
+     */
+    @Override
+    public GisMapRelationResultVo queryRelations(GisMapRelationBo bo) {
+        queryFeatureDetail(featureDetailQuery(bo == null ? null : bo.getBizType(), bo == null ? null : bo.getBizId()));
+        GisMapRelationResultVo result = new GisMapRelationResultVo();
+        result.setGroups(List.of());
+        return result;
     }
 
     /**

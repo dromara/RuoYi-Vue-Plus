@@ -9,12 +9,14 @@ import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapRelationBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
 import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.service.IGisMapService;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -90,6 +92,17 @@ public class GisMapController extends BaseController {
     @GetMapping("/feature-detail")
     public R<GisMapFeatureDetailVo> featureDetail(GisMapFeatureDetailBo bo) {
         return R.ok(mapService.queryFeatureDetail(bo));
+    }
+
+    /**
+     * 查询地图关联设施。
+     *
+     * @param bo 查询条件
+     */
+    @SaCheckPermission("gis:map:query")
+    @GetMapping("/relations")
+    public R<GisMapRelationResultVo> relations(GisMapRelationBo bo) {
+        return R.ok(mapService.queryRelations(bo));
     }
 
     /**

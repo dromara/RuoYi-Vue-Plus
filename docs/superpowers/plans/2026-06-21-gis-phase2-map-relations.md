@@ -66,20 +66,20 @@
 - Produces: `IGisMapService#queryRelations(GisMapRelationBo)` returning `GisMapRelationResultVo`.
 - Produces: `GET /gis/map/relations` with `gis:map:query` permission.
 
-- [ ] **Step 1: 写失败策略测试**
+- [x] **Step 1: 写失败策略测试**
 
   新增 `GisMapRelationPolicyTest`，断言 Controller 暴露 `GET /relations`，权限为 `gis:map:query`；断言 BO 包含 `bizType: String`、`bizId: Long`；断言结果 VO 包含 `source: GisMapSearchItemVo` 和 `groups: List`；断言分组 VO 包含 `relationType`、`relationName`、`total`、`items`；断言 Service 方法签名存在。
 
-- [ ] **Step 2: 运行策略测试确认失败**
+- [x] **Step 2: 运行策略测试确认失败**
 
   Run: `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapRelationPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`
   Expected: compile failure because relation BO/VO/service/controller methods do not exist.
 
-- [ ] **Step 3: 新增接口模型和 Controller 骨架**
+- [x] **Step 3: 新增接口模型和 Controller 骨架**
 
   新增 `GisMapRelationBo`、`GisMapRelationGroupVo`、`GisMapRelationResultVo`，在 `IGisMapService` 增加 `queryRelations(GisMapRelationBo bo)`，在 `GisMapController` 增加 `GET /relations`。
 
-- [ ] **Step 4: 运行策略测试确认通过**
+- [x] **Step 4: 运行策略测试确认通过**
 
   Run: same command as Step 2.
   Expected: `BUILD SUCCESS`.
