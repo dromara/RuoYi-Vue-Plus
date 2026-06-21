@@ -63,20 +63,20 @@
 **Interfaces:**
 - Produces: `GisMapFeatureDetailBo#getBizType()`, `GisMapFeatureDetailBo#getBizId()`, `GisMapFeatureDetailVo`, `IGisMapService#queryFeatureDetail(GisMapFeatureDetailBo)`.
 
-- [ ] **Step 1: 写失败策略测试**
+- [x] **Step 1: 写失败策略测试**
 
   在 `GisMapFeatureDetailPolicyTest` 中断言 `GisMapController#featureDetail(GisMapFeatureDetailBo)` 使用 `@GetMapping("/feature-detail")` 和 `@SaCheckPermission("gis:map:query")`，并断言 BO/VO 必需字段存在。
 
-- [ ] **Step 2: 运行策略测试确认失败**
+- [x] **Step 2: 运行策略测试确认失败**
 
   Run: `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapFeatureDetailPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`
   Expected: compile failure because BO/VO/controller method does not exist.
 
-- [ ] **Step 3: 新增 BO/VO 与接口声明**
+- [x] **Step 3: 新增 BO/VO 与接口声明**
 
   新增 `GisMapFeatureDetailBo` 和 `GisMapFeatureDetailVo`；在 `IGisMapService` 声明 `queryFeatureDetail`；在 `GisMapController` 新增 `featureDetail` 方法。
 
-- [ ] **Step 4: 运行策略测试确认通过**
+- [x] **Step 4: 运行策略测试确认通过**
 
   Run: same command as Step 2.
   Expected: `Tests run: 2, Failures: 0, Errors: 0`.
@@ -91,28 +91,28 @@
 - Consumes: `IGisMapService#queryFeatureDetail(GisMapFeatureDetailBo)`.
 - Produces: 8 类业务对象详情分派、统一地图详情包装、错误处理。
 
-- [ ] **Step 1: 写企业详情成功测试**
+- [x] **Step 1: 写企业详情成功测试**
 
   在 `GisMapServiceImplTest` 新增测试：企业 VO 有坐标时，返回 `featureId=ENTERPRISE:1`、`located=true`、`detail` 为原企业 VO。
 
-- [ ] **Step 2: 运行测试确认失败**
+- [x] **Step 2: 运行测试确认失败**
 
   Run: `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`
   Expected: test fails because `queryFeatureDetail` has no implementation or returns null.
 
-- [ ] **Step 3: 实现企业详情最小闭环**
+- [x] **Step 3: 实现企业详情最小闭环**
 
   在 `GisMapServiceImpl` 中按 `ENTERPRISE` 查询 `enterpriseMapper.selectVoById`，使用 `GisMapFeatureAssembler.fromEnterpriseOrNull` 包装详情。
 
-- [ ] **Step 4: 补齐错误和缺坐标测试**
+- [x] **Step 4: 补齐错误和缺坐标测试**
 
   新增测试覆盖空 `bizId`、不支持 `bizType`、查无数据、缺坐标企业 `located=false`。
 
-- [ ] **Step 5: 补齐 8 类业务分派**
+- [x] **Step 5: 补齐 8 类业务分派**
 
   按枚举补齐排口、应急池、河道、水利设施、管网、排水节点、监测设备分派，复用对应 `GisMapFeatureAssembler` 方法。
 
-- [ ] **Step 6: 运行服务测试确认通过**
+- [x] **Step 6: 运行服务测试确认通过**
 
   Run: same command as Step 2.
   Expected: `BUILD SUCCESS`.
@@ -129,23 +129,23 @@
 **Interfaces:**
 - Produces: 完成状态台账、复盘记录、验证证据。
 
-- [ ] **Step 1: 更新台账为完成**
+- [x] **Step 1: 更新台账为完成**
 
   将 `GIS-CHANGE-0025` 和二期第 3 步任务状态更新为 `✅ 已处理/已完成`，验证记录写入目标测试结果。
 
-- [ ] **Step 2: 追加复盘**
+- [x] **Step 2: 追加复盘**
 
   在 `GIS-INTEGRATION-PITFALLS.md` 按“现象 → 根因 → 解决方案 → 相关文件”记录地图详情接口复盘。
 
-- [ ] **Step 3: 更新 GIS skill**
+- [x] **Step 3: 更新 GIS skill**
 
   在 `.codex/skills/gis/SKILL.md` 当前进度追加第 3 步完成记录，已知问题保留前端地图人工处理边界。
 
-- [ ] **Step 4: 标记本计划任务完成**
+- [x] **Step 4: 标记本计划任务完成**
 
   将本计划中实际完成的任务复选框改为 `[x]`。
 
-- [ ] **Step 5: 运行最终验证**
+- [x] **Step 5: 运行最终验证**
 
   Run: `git diff --check`
   Expected: no output.

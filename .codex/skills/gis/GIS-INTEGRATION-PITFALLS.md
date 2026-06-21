@@ -429,3 +429,13 @@
 **解决方案**：`GisMapPolicyTest` 改为向上查找仓库根目录后读取 `script/sql/gis.sql`；新增 `GisTestMyBatisPlusUtils` 在轻量测试 `@BeforeAll` 中初始化实体表信息缓存。随后使用 JDK25 复跑 12 个后端目标测试类，61 个测试通过；单独复跑 `GisEnterpriseServiceImplTest`，8 个测试通过。阶段 README 和 GIS skill 已同步把历史阻塞口径改为复测结果。
 
 **相关文件**：`GisMapPolicyTest.java`、`GisTestMyBatisPlusUtils.java`、`GisOutfallServiceImplTest.java`、`GisEmergencyPoolServiceImplTest.java`、`GisHydraulicFacilityServiceImplTest.java`、`.codex/skills/gis/SKILL.md`、`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/gis-phase2/README.md`
+
+## GIS 地图要素详情不能假设对象一定可定位
+
+**现象**：二期第 3 步新增 `/gis/map/feature-detail` 时，企业详情首个用例通过后，缺坐标企业、管网线要素、不支持业务类型、空业务 ID 和查无数据场景都会在临时实现中退化为 `NullPointerException`，不能给人工前端提供稳定错误语义和详情数据。
+
+**根因**：地图图层接口只返回可定位要素，而详情接口的职责不同：点击或搜索详情需要返回原始业务 VO，即使点位缺经纬度或线要素缺 geometry，也应返回 `located=false` 的详情壳；同时 8 类业务对象必须按 `GisMapBizTypeEnum` 分派到对应 Mapper，不能默认走企业 Mapper。
+
+**解决方案**：`queryFeatureDetail` 先校验 `bizType` 和 `bizId`，再按 8 类业务类型查询对应 Mapper 的 `selectVoById`；存在业务对象时复用 `GisMapFeatureAssembler` 生成地图字段，无法生成地图要素时保留基础名称、编码、状态、经纬度或 geometry，并返回 `located=false`；查无数据统一抛出 `地图要素不存在或无权访问`。
+
+**相关文件**：`GisMapController.java`、`IGisMapService.java`、`GisMapServiceImpl.java`、`GisMapFeatureDetailBo.java`、`GisMapFeatureDetailVo.java`、`GisMapServiceImplTest.java`、`GisMapFeatureDetailPolicyTest.java`

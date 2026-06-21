@@ -29,10 +29,10 @@
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | ✅ 已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限和 `/gis/map/search` 全要素检索接口 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
+| 后端 | ✅ 已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口和 `/gis/map/feature-detail` 要素详情接口 | 需确认天地图 token、默认中心点、影像服务地址和真实数据坐标质量 |
 | 前端 | ⏸️ 人工处理 | 前端地图相关提交已按用户要求回退，后续 GIS 地图展示、图层面板、搜索面板、定位和高亮由人工手动操作 | AI 后续不再修改 `nanda-gis-web` 地图展示相关代码 |
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
-| 验收 | ✅ 后端已完成 | 第 1 步地图底座和第 2 步地图检索定位后端能力已完成首轮开发；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、收藏、测量、周边设施、拓扑和移动标注不纳入当前后端验收 |
+| 验收 | ✅ 后端已完成 | 第 1 步地图底座、第 2 步地图检索定位和第 3 步地图要素详情后端能力已完成首轮开发；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、收藏、测量、周边设施、拓扑和移动标注不纳入当前后端验收 |
 
 ## 任务台账
 
@@ -47,7 +47,7 @@
 | 检索定位 | 第 2 步实施计划 | 拆分后端检索服务、后端接口策略、前端检索 API 与 composable、前端搜索面板定位高亮、最终验证和复盘 | [计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | `33968537d` | 计划自检 | ✅ 已完成 |
 | 检索定位 | 后端地图全要素检索 | 新增 `/gis/map/search`，覆盖一期 8 类地图业务对象，按业务类型分组返回名称、编号、状态、坐标、图层编码、基础摘要和 `located` 状态 | [计划 Task 1-2](../plans/2026-06-18-gis-phase2-map-search-location.md) | `263b7a720`、`6c108200b` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；2026-06-21 `GisMapServiceImplTest,GisMapSearchPolicyTest` 复测通过 | ✅ 已完成 |
 | 检索定位 | 前端搜索面板和定位联动 | 前端地图检索 API、搜索 composable、搜索面板、分组结果、点击定位、临时高亮和基础摘要联动已按用户要求回退，后续由人工手动实现 | [计划 Task 3-4](../plans/2026-06-18-gis-phase2-map-search-location.md) | `ca36abf6b`、`6e8437a79`、`a75abba83`、`66142c06b`，回退 `61ac229a0`、`fbc2b8459`、`fd5f9e1f3`、`713eb3cf6` | `nanda-gis-web` 文件树已回到远端基线，后端 `/gis/map/search` 保留给人工前端对接 | ⏸️ 人工处理 |
-| 要素详情 | 第 3 步设计与计划 | 新增地图要素详情后端接口设计，统一通过 `bizType + bizId` 获取地图详情壳和原始业务 VO，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) / [GIS-CHANGE-0025](../GIS-DESIGN-CHANGES.md) | 本次提交 | 文档自检；后续目标测试 | 🔄 进行中 |
+| 要素详情 | 第 3 步后端详情接口 | 新增地图要素详情后端接口，统一通过 `bizType + bizId` 获取地图详情壳、`located` 状态和原始业务 VO，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) / [GIS-CHANGE-0025](../GIS-DESIGN-CHANGES.md) | 设计 `871bf9d97`；实现 `0c1fe62a3` | `GisMapServiceImplTest,GisMapFeatureDetailPolicyTest` 16 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
@@ -84,6 +84,8 @@
 | 2026-06-18 | 前端 | GIS 检索定位路径类型检查过滤 | `pnpm -F @vben/web-antd exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 \| rg "src/views/gisControl|src/api/gis|src/components/map"` | ⚠️ 既有基线保留 | 仅输出既有 `src/components/map/map_3d/data.tsx` 错误；已修复搜索面板直接导入 `ant-design-vue` 导致的 `src/views/gisControl` 新错误 |
 | 2026-06-18 | 代码规范 | GIS 检索定位前后端 diff 空白检查 | `git diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check` | ✅ 已完成 | 后端 worktree 和前端仓库均无输出 |
 | 2026-06-18 | 前端 | GIS 二期前端地图回退 | `git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web revert --no-edit e7ed866e4..HEAD`、`git diff --stat muniu/gis-v1.0.0..HEAD` | ✅ 已完成 | 前端生成 6 个 revert 提交，文件树与远端基线无差异；后续由人工手动操作前端地图 |
+| 2026-06-21 | 后端 | GIS 地图要素详情目标测试 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapFeatureDetailPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 2 个测试类、16 个测试通过，覆盖详情接口策略、企业点要素、缺坐标降级、管网线要素、参数和查无数据异常 |
+| 2026-06-21 | 后端 | GIS 地图接口最终回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 4 个测试类、22 个测试通过，覆盖地图配置/菜单策略、检索策略、详情接口策略和地图服务行为 |
 
 ## 后续维护模板
 
