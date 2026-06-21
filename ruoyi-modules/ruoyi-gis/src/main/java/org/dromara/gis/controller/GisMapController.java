@@ -1,21 +1,26 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.validation.constraints.NotEmpty;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
+import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
+import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.service.IGisMapService;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -85,6 +90,37 @@ public class GisMapController extends BaseController {
     @GetMapping("/feature-detail")
     public R<GisMapFeatureDetailVo> featureDetail(GisMapFeatureDetailBo bo) {
         return R.ok(mapService.queryFeatureDetail(bo));
+    }
+
+    /**
+     * 查询当前用户地图收藏列表。
+     */
+    @SaCheckPermission("gis:map:query")
+    @GetMapping("/favorite/list")
+    public R<List<GisMapFavoriteVo>> favoriteList() {
+        return R.ok(mapService.queryFavorites());
+    }
+
+    /**
+     * 新增当前用户地图收藏。
+     *
+     * @param bo 地图收藏
+     */
+    @SaCheckPermission("gis:map:favorite")
+    @PostMapping("/favorite")
+    public R<Void> addFavorite(@RequestBody GisMapFavoriteBo bo) {
+        return toAjax(mapService.addFavorite(bo));
+    }
+
+    /**
+     * 删除当前用户地图收藏。
+     *
+     * @param favoriteIds 收藏ID数组
+     */
+    @SaCheckPermission("gis:map:favorite")
+    @DeleteMapping("/favorite/{favoriteIds}")
+    public R<Void> deleteFavorites(@NotEmpty(message = "主键不能为空") @PathVariable Long[] favoriteIds) {
+        return toAjax(mapService.deleteFavorites(favoriteIds));
     }
 
     /**

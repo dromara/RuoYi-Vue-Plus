@@ -439,3 +439,23 @@
 **解决方案**：`queryFeatureDetail` 先校验 `bizType` 和 `bizId`，再按 8 类业务类型查询对应 Mapper 的 `selectVoById`；存在业务对象时复用 `GisMapFeatureAssembler` 生成地图字段，无法生成地图要素时保留基础名称、编码、状态、经纬度或 geometry，并返回 `located=false`；查无数据统一抛出 `地图要素不存在或无权访问`。
 
 **相关文件**：`GisMapController.java`、`IGisMapService.java`、`GisMapServiceImpl.java`、`GisMapFeatureDetailBo.java`、`GisMapFeatureDetailVo.java`、`GisMapServiceImplTest.java`、`GisMapFeatureDetailPolicyTest.java`
+
+## GIS 地图收藏列表不能只返回收藏表字段
+
+**现象**：二期第 4 步新增地图收藏接口时，最小实现只把 `gis_map_favorite` 记录原样返回，服务测试发现收藏列表没有 `featureId`、`layerCode`、经纬度、geometry 和 `located` 等定位摘要；新增收藏也会把空白收藏名直接写入数据库。
+
+**根因**：地图收藏是用户偏好表，但前端“我的收藏”需要点击后直接定位地图要素；如果列表只返回收藏表字段，人工前端还要逐条再调用详情接口或自行拼 8 类业务详情，重复了第 3 步已经收敛的 `bizType + bizId` 详情能力。
+
+**解决方案**：收藏新增和列表统一复用 `queryFeatureDetail`。新增收藏先校验业务类型和业务对象存在，空白收藏名使用地图要素名称补齐，并按 `userId + bizType + bizId` 拒绝重复收藏；收藏列表逐条补全地图定位摘要，若业务对象已删除或无权访问，则保留收藏记录并降级为 `located=false`，名称回退为收藏名。
+
+**相关文件**：`GisMapFavorite.java`、`GisMapFavoriteBo.java`、`GisMapFavoriteVo.java`、`GisMapFavoriteMapper.java`、`GisMapController.java`、`IGisMapService.java`、`GisMapServiceImpl.java`、`GisMapServiceImplTest.java`、`GisMapFavoritePolicyTest.java`、`script/sql/gis.sql`
+
+## JDK25 下 Mockito inline 自附加失败不是业务测试失败
+
+**现象**：GIS 地图收藏最终组合回归中，`GisMapServiceImplTest` 单跑曾通过，但与策略测试组合执行时 18 个用例全部报 `ApplicationContext failure threshold exceeded`。查看 surefire 首个根因后，实际失败发生在测试配置创建 `Mockito.mock(...)` Mapper bean 时：`Could not initialize inline Byte Buddy mock maker`，并提示 JDK25 当前进程无法 self-attach。
+
+**根因**：Spring Boot 4.1 测试依赖使用 Mockito 5.23.0，默认 inline mock maker 在 JDK25 下需要 agent；如果未显式配置 javaagent，Mockito 会尝试运行时自附加，受 JDK/进程环境影响可能失败。后续的 Spring `ApplicationContext failure threshold exceeded` 只是同一上下文加载失败后的连锁错误，不是收藏服务逻辑回归。
+
+**解决方案**：不要根据二级上下文错误修改业务代码；先读取 surefire 报告中的第一个 `Caused by`。本次在 `ruoyi-gis` 模块 Surefire 配置中显式添加 Mockito javaagent：`-javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar`，并固定当前 effective Mockito 版本 `5.23.0`。随后 JDK25 组合回归 5 个测试类、32 个测试通过，Mockito 自附加警告消失。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/pom.xml`、`GisMapServiceImplTest.java`、`docs/superpowers/gis-phase2/README.md`

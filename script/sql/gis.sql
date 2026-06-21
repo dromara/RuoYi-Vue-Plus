@@ -439,6 +439,26 @@ create table gis_user_layer_preference
     key idx_gis_user_layer_preference_user (user_id)
 ) comment = 'GIS用户图层偏好表';
 
+-- ----------------------------
+-- GIS 地图收藏表
+-- ----------------------------
+drop table if exists gis_map_favorite;
+create table gis_map_favorite
+(
+    favorite_id   bigint       not null comment '收藏ID',
+    user_id       bigint       not null comment '用户ID',
+    biz_type      varchar(64)  not null comment '业务对象类型',
+    biz_id        bigint       not null comment '业务对象ID',
+    favorite_name varchar(128) not null comment '收藏名称',
+    remark        varchar(500) null comment '备注',
+    create_time   datetime     null comment '创建时间',
+    update_time   datetime     null comment '更新时间',
+    primary key (favorite_id),
+    unique key uk_gis_map_favorite_user_biz (user_id, biz_type, biz_id),
+    key idx_gis_map_favorite_user (user_id),
+    key idx_gis_map_favorite_biz (biz_type, biz_id)
+) comment = 'GIS地图收藏表';
+
 insert into gis_map_layer_config values(1762600000000000001, 'enterprise', '企业/排水户', 'POINT', 'ENTERPRISE', '1', '', '#2f80ed', 1, '0', '企业中心点图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000002, 'outfall', '排口', 'POINT', 'OUTFALL', '1', '', '#eb5757', 2, '0', '排口图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000003, 'emergency_pool', '应急池', 'POINT', 'EMERGENCY_POOL', '1', '', '#f2994a', 3, '0', '应急池图层', null, 1761100000000000001, sysdate(), null, null, '0');
@@ -458,6 +478,7 @@ delete from sys_menu where menu_id between 1762500000000000000 and 1762500000000
 insert into sys_menu values(1762500000000000010, 'GIS一张图', 2065264435655626754, 1, 'map-home', 'gisControl/home/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS一张图菜单');
 insert into sys_menu values(1762500000000000011, '地图查询', 1762500000000000010, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000012, '图层偏好保存', 1762500000000000010, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:preference', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000013, '地图收藏', 1762500000000000010, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:favorite', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000100, '基础数据', 2065264435655626754, 2, 'master-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'database', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS基础数据目录');
 insert into sys_menu values(1762500000000000200, '关联数据', 2065264435655626754, 3, 'associated-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'tree', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS关联数据目录');

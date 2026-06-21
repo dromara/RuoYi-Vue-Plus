@@ -1,13 +1,16 @@
 package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisMapFavorite;
 import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
+import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
+import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
@@ -17,6 +20,7 @@ import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
@@ -60,6 +64,9 @@ class GisMapServiceImplTest {
     private GisUserLayerPreferenceMapper preferenceMapper;
 
     @jakarta.annotation.Resource
+    private GisMapFavoriteMapper favoriteMapper;
+
+    @jakarta.annotation.Resource
     private GisEnterpriseMapper enterpriseMapper;
 
     @jakarta.annotation.Resource
@@ -91,6 +98,7 @@ class GisMapServiceImplTest {
         reset(
             layerConfigMapper,
             preferenceMapper,
+            favoriteMapper,
             enterpriseMapper,
             outfallMapper,
             emergencyPoolMapper,
@@ -340,11 +348,127 @@ class GisMapServiceImplTest {
             .hasMessageContaining("地图要素不存在或无权访问");
     }
 
+    @Test
+    void addFavoriteUsesFeatureNameWhenFavoriteNameBlank() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        enterprise.setEnterpriseName("测试企业");
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+        when(favoriteMapper.insert(any(GisMapFavorite.class))).thenReturn(1);
+        GisMapFavoriteBo bo = favoriteBo("ENTERPRISE", 1L, " ");
+
+        Boolean result = service.addFavorite(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisMapFavorite> captor = ArgumentCaptor.forClass(GisMapFavorite.class);
+        verify(favoriteMapper).insert(captor.capture());
+        assertThat(captor.getValue().getUserId()).isEqualTo(0L);
+        assertThat(captor.getValue().getBizType()).isEqualTo("ENTERPRISE");
+        assertThat(captor.getValue().getBizId()).isEqualTo(1L);
+        assertThat(captor.getValue().getFavoriteName()).isEqualTo("测试企业");
+        assertThat(captor.getValue().getCreateTime()).isNotNull();
+        assertThat(captor.getValue().getUpdateTime()).isNotNull();
+    }
+
+    @Test
+    void addFavoriteRejectsDuplicateFavorite() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseName("测试企业");
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+        when(favoriteMapper.selectByUserIdAndBiz(0L, "ENTERPRISE", 1L)).thenReturn(favoriteRecord(10L, "ENTERPRISE", 1L, "测试企业"));
+
+        assertThatThrownBy(() -> service.addFavorite(favoriteBo("ENTERPRISE", 1L, "测试企业")))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("地图要素已收藏");
+        verify(favoriteMapper, never()).insert(any(GisMapFavorite.class));
+    }
+
+    @Test
+    void queryFavoritesEnrichesLocatedFeatureSummary() {
+        GisMapFavoriteVo favorite = favoriteRecord(10L, "ENTERPRISE", 1L, "收藏企业");
+        when(favoriteMapper.selectByUserId(0L)).thenReturn(List.of(favorite));
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        enterprise.setEnterpriseName("测试企业");
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+
+        List<GisMapFavoriteVo> favorites = service.queryFavorites();
+
+        assertThat(favorites).hasSize(1);
+        GisMapFavoriteVo result = favorites.getFirst();
+        assertThat(result.getFavoriteId()).isEqualTo(10L);
+        assertThat(result.getFeatureId()).isEqualTo("ENTERPRISE:1");
+        assertThat(result.getBizTypeName()).isEqualTo("企业");
+        assertThat(result.getLayerCode()).isEqualTo("enterprise");
+        assertThat(result.getName()).isEqualTo("测试企业");
+        assertThat(result.getCode()).isEqualTo("ENT-001");
+        assertThat(result.getLongitude()).isEqualTo(118.796877D);
+        assertThat(result.getLatitude()).isEqualTo(32.060255D);
+        assertThat(result.getLocated()).isTrue();
+        assertThat(result.getSummary()).containsEntry("企业名称", "测试企业");
+    }
+
+    @Test
+    void queryFavoritesKeepsMissingFeatureAsUnlocated() {
+        GisMapFavoriteVo favorite = favoriteRecord(11L, "ENTERPRISE", 404L, "历史企业");
+        when(favoriteMapper.selectByUserId(0L)).thenReturn(List.of(favorite));
+
+        List<GisMapFavoriteVo> favorites = service.queryFavorites();
+
+        assertThat(favorites).hasSize(1);
+        GisMapFavoriteVo result = favorites.getFirst();
+        assertThat(result.getFavoriteId()).isEqualTo(11L);
+        assertThat(result.getFeatureId()).isEqualTo("ENTERPRISE:404");
+        assertThat(result.getBizTypeName()).isEqualTo("企业");
+        assertThat(result.getName()).isEqualTo("历史企业");
+        assertThat(result.getLocated()).isFalse();
+    }
+
+    @Test
+    void deleteFavoritesScopesByCurrentUser() {
+        when(favoriteMapper.deleteByUserIdAndIds(0L, List.of(10L, 11L))).thenReturn(2);
+
+        Boolean result = service.deleteFavorites(new Long[]{10L, 11L});
+
+        assertThat(result).isTrue();
+        verify(favoriteMapper).deleteByUserIdAndIds(0L, List.of(10L, 11L));
+    }
+
     private GisMapFeatureDetailBo featureDetailBo(String bizType, Long bizId) {
         GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
         bo.setBizType(bizType);
         bo.setBizId(bizId);
         return bo;
+    }
+
+    private GisMapFavoriteBo favoriteBo(String bizType, Long bizId, String favoriteName) {
+        GisMapFavoriteBo bo = new GisMapFavoriteBo();
+        bo.setBizType(bizType);
+        bo.setBizId(bizId);
+        bo.setFavoriteName(favoriteName);
+        return bo;
+    }
+
+    private GisMapFavoriteVo favoriteRecord(Long favoriteId, String bizType, Long bizId, String favoriteName) {
+        GisMapFavoriteVo favorite = new GisMapFavoriteVo();
+        favorite.setFavoriteId(favoriteId);
+        favorite.setUserId(0L);
+        favorite.setBizType(bizType);
+        favorite.setBizId(bizId);
+        favorite.setFavoriteName(favoriteName);
+        return favorite;
     }
 
     private GisMapLayerConfigVo layer(String layerCode, String defaultVisible) {
@@ -372,6 +496,11 @@ class GisMapServiceImplTest {
         @Bean
         GisUserLayerPreferenceMapper preferenceMapper() {
             return mock(GisUserLayerPreferenceMapper.class);
+        }
+
+        @Bean
+        GisMapFavoriteMapper favoriteMapper() {
+            return mock(GisMapFavoriteMapper.class);
         }
 
         @Bean
@@ -418,6 +547,7 @@ class GisMapServiceImplTest {
         GisMapServiceImpl gisMapService(
             GisMapLayerConfigMapper layerConfigMapper,
             GisUserLayerPreferenceMapper preferenceMapper,
+            GisMapFavoriteMapper favoriteMapper,
             GisEnterpriseMapper enterpriseMapper,
             GisOutfallMapper outfallMapper,
             GisEmergencyPoolMapper emergencyPoolMapper,
@@ -430,6 +560,7 @@ class GisMapServiceImplTest {
             return new GisMapServiceImpl(
                 layerConfigMapper,
                 preferenceMapper,
+                favoriteMapper,
                 enterpriseMapper,
                 outfallMapper,
                 emergencyPoolMapper,

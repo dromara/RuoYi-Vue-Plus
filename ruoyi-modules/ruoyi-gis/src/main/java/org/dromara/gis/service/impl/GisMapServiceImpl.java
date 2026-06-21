@@ -9,6 +9,7 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
+import org.dromara.gis.domain.GisMapFavorite;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisPipeline;
@@ -16,6 +17,7 @@ import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
+import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
@@ -25,6 +27,7 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMapBaseLayerVo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
+import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapFeatureVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
@@ -44,6 +47,7 @@ import org.dromara.gis.enums.GisMapGeometryTypeEnum;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
@@ -81,6 +85,7 @@ public class GisMapServiceImpl implements IGisMapService {
 
     private final GisMapLayerConfigMapper layerConfigMapper;
     private final GisUserLayerPreferenceMapper preferenceMapper;
+    private final GisMapFavoriteMapper favoriteMapper;
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
@@ -214,6 +219,141 @@ public class GisMapServiceImpl implements IGisMapService {
             case PIPELINE_NODE -> pipelineNodeDetail(bizId);
             case MONITOR_DEVICE -> monitorDeviceDetail(bizId);
         };
+    }
+
+    /**
+     * 查询当前用户地图收藏列表。
+     *
+     * @return 当前用户地图收藏列表
+     */
+    @Override
+    public List<GisMapFavoriteVo> queryFavorites() {
+        return favoriteMapper.selectByUserId(currentUserId()).stream()
+            .map(this::enrichFavorite)
+            .toList();
+    }
+
+    /**
+     * 新增当前用户地图收藏。
+     *
+     * @param bo 地图收藏
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean addFavorite(GisMapFavoriteBo bo) {
+        if (bo == null) {
+            throw new ServiceException("地图收藏不能为空");
+        }
+        GisMapBizTypeEnum bizType = GisMapBizTypeEnum.fromCode(StringUtils.trim(bo.getBizType()))
+            .orElseThrow(() -> new ServiceException("不支持的地图业务类型"));
+        Long bizId = bo.getBizId();
+        if (bizId == null) {
+            throw new ServiceException("业务对象ID不能为空");
+        }
+        GisMapFeatureDetailVo detail = queryFeatureDetail(featureDetailQuery(bizType.getCode(), bizId));
+        Long userId = currentUserId();
+        if (favoriteMapper.selectByUserIdAndBiz(userId, bizType.getCode(), bizId) != null) {
+            throw new ServiceException("地图要素已收藏");
+        }
+        GisMapFavorite favorite = new GisMapFavorite();
+        favorite.setUserId(userId);
+        favorite.setBizType(bizType.getCode());
+        favorite.setBizId(bizId);
+        favorite.setFavoriteName(defaultFavoriteName(bo.getFavoriteName(), detail));
+        favorite.setRemark(bo.getRemark());
+        LocalDateTime now = LocalDateTime.now();
+        favorite.setCreateTime(now);
+        favorite.setUpdateTime(now);
+        return favoriteMapper.insert(favorite) > 0;
+    }
+
+    /**
+     * 删除当前用户地图收藏。
+     *
+     * @param favoriteIds 收藏ID数组
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteFavorites(Long[] favoriteIds) {
+        if (favoriteIds == null || favoriteIds.length == 0) {
+            throw new ServiceException("收藏ID不能为空");
+        }
+        favoriteMapper.deleteByUserIdAndIds(currentUserId(), List.of(favoriteIds));
+        return true;
+    }
+
+    /**
+     * 补全收藏地图定位摘要。
+     */
+    private GisMapFavoriteVo enrichFavorite(GisMapFavoriteVo favorite) {
+        if (favorite == null) {
+            return null;
+        }
+        try {
+            GisMapFeatureDetailVo detail = queryFeatureDetail(featureDetailQuery(favorite.getBizType(), favorite.getBizId()));
+            applyFavoriteDetail(favorite, detail);
+        } catch (ServiceException ex) {
+            applyUnlocatedFavorite(favorite);
+        }
+        return favorite;
+    }
+
+    /**
+     * 构造地图详情查询对象。
+     */
+    private GisMapFeatureDetailBo featureDetailQuery(String bizType, Long bizId) {
+        GisMapFeatureDetailBo query = new GisMapFeatureDetailBo();
+        query.setBizType(bizType);
+        query.setBizId(bizId);
+        return query;
+    }
+
+    /**
+     * 应用可定位详情到收藏记录。
+     */
+    private void applyFavoriteDetail(GisMapFavoriteVo favorite, GisMapFeatureDetailVo detail) {
+        favorite.setFeatureId(detail.getFeatureId());
+        favorite.setBizType(detail.getBizType());
+        favorite.setBizTypeName(detail.getBizTypeName());
+        favorite.setBizId(detail.getBizId());
+        favorite.setLayerCode(detail.getLayerCode());
+        favorite.setName(detail.getName());
+        favorite.setCode(detail.getCode());
+        favorite.setStatus(detail.getStatus());
+        favorite.setLongitude(detail.getLongitude());
+        favorite.setLatitude(detail.getLatitude());
+        favorite.setGeometryType(detail.getGeometryType());
+        favorite.setGeometry(detail.getGeometry());
+        favorite.setLocated(detail.getLocated());
+        favorite.setSummary(detail.getSummary());
+    }
+
+    /**
+     * 收藏对应对象不可访问时返回不可定位摘要。
+     */
+    private void applyUnlocatedFavorite(GisMapFavoriteVo favorite) {
+        GisMapBizTypeEnum.fromCode(StringUtils.trim(favorite.getBizType())).ifPresent(item -> {
+            favorite.setBizType(item.getCode());
+            favorite.setBizTypeName(item.getInfo());
+            favorite.setLayerCode(item.getLayerCode());
+        });
+        favorite.setFeatureId(StringUtils.trim(favorite.getBizType()) + ":" + favorite.getBizId());
+        favorite.setName(favorite.getFavoriteName());
+        favorite.setLocated(false);
+    }
+
+    /**
+     * 收藏名称为空时使用地图要素名称。
+     */
+    private String defaultFavoriteName(String favoriteName, GisMapFeatureDetailVo detail) {
+        String trimmed = StringUtils.trim(favoriteName);
+        if (StringUtils.isNotBlank(trimmed)) {
+            return trimmed;
+        }
+        if (detail != null && StringUtils.isNotBlank(detail.getName())) {
+            return detail.getName();
+        }
+        return detail == null ? "地图收藏" : detail.getFeatureId();
     }
 
     /**

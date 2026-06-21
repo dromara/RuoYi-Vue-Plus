@@ -70,11 +70,13 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-21：GIS 一期台账 `本次提交` 占位收口完成；关联对象响应补全、关联字段导出名称化、部门数据权限隔离、关联字段名称展示和设备绑定页面 5 个已完成任务均已回填实际前后端提交引用。
 - 2026-06-21：GIS 后端历史目标测试复核完成；修复 `GisMapPolicyTest` SQL 路径和轻量服务测试 MyBatis-Plus 表信息缓存初始化，12 个目标测试类 61 个测试通过，`GisEnterpriseServiceImplTest` 单独复测 8 个测试通过。
 - 2026-06-21：GIS 二期第 3 步地图要素详情后端接口完成；新增 `GET /gis/map/feature-detail`，按 `bizType + bizId` 分派 8 类业务 Mapper，返回统一详情壳、`located` 状态和原始业务 VO，目标策略与服务测试 16 个通过。
+- 2026-06-21：GIS 二期第 4 步地图收藏定位后端接口完成；新增 `gis_map_favorite` 表、收藏列表、新增收藏和删除收藏接口，收藏列表返回可定位地图摘要，脏收藏降级为 `located=false`，最终地图接口回归 5 个测试类、32 个测试通过。
 
 ## 已知问题
 
 - 早期 GIS 指定测试曾因 `testCompile` 阶段编译全部测试源码被无关测试阻断；2026-06-21 已修复已知抽象类实例化、SQL 路径和 MyBatis-Plus lambda cache 测试环境问题。后续指定测试仍需以最新 Maven 输出为准，不能沿用历史阻塞结论。
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
+- JDK25 下 Mockito 5 inline mock maker 运行时自附加可能失败；`ruoyi-gis` 模块 Surefire 已显式配置 Mockito javaagent。若后续升级 Spring Boot/Mockito，需要同步核对 `ruoyi-modules/ruoyi-gis/pom.xml` 中的 `mockito.version` 与实际测试依赖版本。
 - 最小化 Spring 单元测试上下文中，`MapstructUtils` 静态持有的 `Converter` 可能无法通过 `SpringConverterFactory` 泛型查找到生成 Mapper；GIS 服务单测已新增 `GisTestConverterFactory` 显式注册 BO 到 Entity 转换器。
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。

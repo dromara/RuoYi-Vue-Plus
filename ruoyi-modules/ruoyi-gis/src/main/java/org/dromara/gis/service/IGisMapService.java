@@ -2,10 +2,12 @@ package org.dromara.gis.service;
 
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
+import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
+import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
@@ -56,6 +58,29 @@ public interface IGisMapService {
      * @return 地图要素详情
      */
     GisMapFeatureDetailVo queryFeatureDetail(GisMapFeatureDetailBo bo);
+
+    /**
+     * 查询当前用户地图收藏列表。
+     *
+     * @return 当前用户地图收藏列表
+     */
+    List<GisMapFavoriteVo> queryFavorites();
+
+    /**
+     * 新增当前用户地图收藏。
+     *
+     * @param bo 地图收藏
+     * @return 是否新增成功
+     */
+    Boolean addFavorite(GisMapFavoriteBo bo);
+
+    /**
+     * 删除当前用户地图收藏。
+     *
+     * @param favoriteIds 收藏ID数组
+     * @return 是否删除成功
+     */
+    Boolean deleteFavorites(Long[] favoriteIds);
 
     /**
      * 保存用户图层偏好。
