@@ -30,6 +30,7 @@
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
 | 计划 | [地图关联设施查询实施计划](../plans/2026-06-21-gis-phase2-map-relations.md) | 二期第 5 步实施拆解：后端关联接口、Mapper 查询、服务分组、验证复盘 |
 | 计划 | [地图周边设施查询实施计划](../plans/2026-06-21-gis-phase2-map-nearby.md) | 二期第 6 步实施拆解：后端周边接口、半径计算、分组结果、验证复盘 |
+| 计划 | [移动标注点后端基础实施计划](../plans/2026-06-22-gis-phase2-marker-basic.md) | 二期第 7 步实施拆解：标注主表、CRUD、状态管理、地图接口集成和最终验收 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -58,7 +59,7 @@
 | 收藏定位 | 第 4 步后端收藏接口 | 新增当前用户地图收藏后端接口，支持收藏列表、新增收藏、删除收藏，列表返回可用于前端定位的地图摘要，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-favorite-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-favorite.md) / [GIS-CHANGE-0026](../GIS-DESIGN-CHANGES.md) | `e85cceb21` | `GisMapServiceImplTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest` 32 个测试通过 | ✅ 已完成 |
 | 关联设施 | 第 5 步后端关联设施接口 | 新增地图关联设施后端接口，支持通过 `bizType + bizId` 查询当前要素直接关联的企业、河道、排口、应急池、水利设施、管网节点、绑定设备和设备绑定目标，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-relations-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-relations.md) / [GIS-CHANGE-0027](../GIS-DESIGN-CHANGES.md) | 设计 `8ae69ef47`；接口骨架 `dc8fd03e1`；实现 `3b9ca7dfd` | `GisMapServiceImplTest`、`GisMapRelationPolicyTest` 目标测试通过；最终回归 6 个测试类、39 个测试通过 | ✅ 已完成 |
 | 周边设施 | 第 6 步后端周边设施接口 | 新增地图周边设施后端接口，支持通过源要素或显式经纬度按半径查询附近点状设施，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-nearby-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-nearby.md) / [GIS-CHANGE-0028](../GIS-DESIGN-CHANGES.md) | 设计 `b0d330ed5`；实现 `131affb8c` | `GisMapServiceImplTest`、`GisMapNearbyPolicyTest` 目标测试 32 个通过；最终回归 7 个测试类、49 个测试通过 | ✅ 已完成 |
-| 移动标注 | 第 7 步后端标注点基础接口 | 新增用户标注点主表、基础 CRUD、处理状态更新、标注枚举字典、标注点图层配置，并将标注点纳入地图图层数据、检索和详情后端接口；图片上传、处理记录和移动端页面后续单独设计 | [设计](../specs/2026-06-22-gis-phase2-marker-basic-design.md) / [GIS-CHANGE-0029](../GIS-DESIGN-CHANGES.md) | 设计 `88e36aa1d`；实现待提交 | 设计文档自检通过；目标测试待实施 | 🔄 进行中 |
+| 移动标注 | 第 7 步后端标注点基础接口 | 新增用户标注点主表、基础 CRUD、处理状态更新、标注枚举字典、标注点图层配置，并将标注点纳入地图图层数据、检索和详情后端接口；图片上传、处理记录和移动端页面后续单独设计 | [设计](../specs/2026-06-22-gis-phase2-marker-basic-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-basic.md) / [GIS-CHANGE-0029](../GIS-DESIGN-CHANGES.md) | 设计 `88e36aa1d`；计划待提交；实现待提交 | 设计文档自检通过；目标测试待实施 | 🔄 进行中 |
 
 ## 二期执行决策记录
 
