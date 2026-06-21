@@ -23,10 +23,12 @@
 | 设计 | [地图要素详情接口设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md) | 二期第 3 步：统一 `bizType + bizId` 地图要素详情后端接口 |
 | 设计 | [地图收藏定位接口设计](../specs/2026-06-21-gis-phase2-map-favorite-design.md) | 二期第 4 步：当前用户常用点位收藏定位后端接口 |
 | 设计 | [地图关联设施查询设计](../specs/2026-06-21-gis-phase2-map-relations-design.md) | 二期第 5 步：按 `bizType + bizId` 查询直接关联设施后端接口 |
+| 设计 | [地图周边设施查询设计](../specs/2026-06-21-gis-phase2-map-nearby-design.md) | 二期第 6 步：按源要素或显式经纬度查询半径内周边设施后端接口 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
 | 计划 | [地图关联设施查询实施计划](../plans/2026-06-21-gis-phase2-map-relations.md) | 二期第 5 步实施拆解：后端关联接口、Mapper 查询、服务分组、验证复盘 |
+| 计划 | [地图周边设施查询实施计划](../plans/2026-06-21-gis-phase2-map-nearby.md) | 二期第 6 步实施拆解：后端周边接口、半径计算、分组结果、验证复盘 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -54,6 +56,7 @@
 | 要素详情 | 第 3 步后端详情接口 | 新增地图要素详情后端接口，统一通过 `bizType + bizId` 获取地图详情壳、`located` 状态和原始业务 VO，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) / [GIS-CHANGE-0025](../GIS-DESIGN-CHANGES.md) | 设计 `871bf9d97`；实现 `0c1fe62a3` | `GisMapServiceImplTest,GisMapFeatureDetailPolicyTest` 16 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 | 收藏定位 | 第 4 步后端收藏接口 | 新增当前用户地图收藏后端接口，支持收藏列表、新增收藏、删除收藏，列表返回可用于前端定位的地图摘要，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-favorite-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-favorite.md) / [GIS-CHANGE-0026](../GIS-DESIGN-CHANGES.md) | `e85cceb21` | `GisMapServiceImplTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest` 32 个测试通过 | ✅ 已完成 |
 | 关联设施 | 第 5 步后端关联设施接口 | 新增地图关联设施后端接口，支持通过 `bizType + bizId` 查询当前要素直接关联的企业、河道、排口、应急池、水利设施、管网节点、绑定设备和设备绑定目标，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-relations-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-relations.md) / [GIS-CHANGE-0027](../GIS-DESIGN-CHANGES.md) | 设计 `8ae69ef47`；接口骨架 `dc8fd03e1`；实现 `3b9ca7dfd` | `GisMapServiceImplTest`、`GisMapRelationPolicyTest` 目标测试通过；最终回归 6 个测试类、39 个测试通过 | ✅ 已完成 |
+| 周边设施 | 第 6 步后端周边设施接口 | 新增地图周边设施后端接口，支持通过源要素或显式经纬度按半径查询附近点状设施，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-nearby-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-nearby.md) / [GIS-CHANGE-0028](../GIS-DESIGN-CHANGES.md) | 待提交 | 待验证 | 🔄 进行中 |
 
 ## 二期执行决策记录
 
@@ -63,6 +66,7 @@
 | 2026-06-18 | 首轮不恢复统一空间要素同步服务 | 一期已明确历史空间要素服务不属于一期范围；当前目标是地图可见，直接恢复同步会扩大数据一致性问题 | 地图图层数据接口、业务保存链路 | 后续需要复杂空间分析或统一矢量服务时单独设计 |
 | 2026-06-18 | 第 2 步优先做地图检索与定位 | 检索定位能补齐“从业务关键词找到地图要素”的核心闭环，且可复用第 1 步统一地图要素结构；完整弹窗和移动标注依赖更重，后续单独设计 | 二期后端地图接口、前端 GIS 一张图页面 | 第 2 步设计 review 通过后编写实施计划 |
 | 2026-06-18 | 二期前端地图实现由人工手动操作，AI 后续只处理后端地图接口和文档 | 用户明确要求回退前端关于地图的修改，前端地图不要碰 | `nanda-gis-web` 地图页、地图 API、图层面板、搜索面板、定位和高亮 | 如后续需要 AI 参与前端地图，需用户重新明确授权 |
+| 2026-06-21 | 第 6 步选择建设后端周边设施查询接口 | 第 5 步已完成直接关联设施查询，需求中剩余地图弹窗能力需要按半径查询附近设施；该能力可独立验收且不依赖前端地图实现 | 二期后端地图接口、文档和测试 | 第 6 步后端接口验收后，再继续移动端标注或其他后端地图能力 |
 
 ## 待确认事项
 

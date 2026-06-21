@@ -42,6 +42,7 @@
 | GIS-CHANGE-0025 | 2026-06-21 | 下一步任务 | 二期/地图要素详情 | 新增后端接口 | 地图点击弹窗和搜索结果详情需要统一后端入口，前端只持有 `bizType + bizId` 时不应分别拼 8 类后台详情接口；AI 仍不修改前端地图展示代码 | `GisMapController`、`IGisMapService`、`GisMapServiceImpl`、地图详情 BO/VO、二期台账和目标测试 | 已新增 `GET /gis/map/feature-detail`，按 `bizType + bizId` 分派 8 类业务 Mapper，返回统一详情壳、地图字段、`located` 状态和原始业务 VO；实现提交 `0c1fe62a3`，目标测试已覆盖策略、企业详情、缺坐标、管网线要素、异常分支 | ✅ 已处理 |
 | GIS-CHANGE-0026 | 2026-06-21 | 下一步任务 | 二期/地图收藏定位 | 新增后端接口 | 二期需求要求支持常用点位收藏定位；前端地图继续人工处理，AI 本步只建设当前用户收藏数据和后端接口 | `gis_map_favorite`、`GisMapController`、`IGisMapService`、`GisMapServiceImpl`、收藏 BO/VO/Mapper、菜单权限 SQL、二期台账和目标测试 | 已新增 `gis_map_favorite` 表、`GET /gis/map/favorite/list`、`POST /gis/map/favorite`、`DELETE /gis/map/favorite/{favoriteIds}`；收藏对象复用 `GisMapBizTypeEnum + bizId`，列表返回可定位地图摘要，脏收藏降级为 `located=false`；最终地图接口回归 5 个测试类、32 个测试通过 | ✅ 已处理 |
 | GIS-CHANGE-0027 | 2026-06-21 | 下一步任务 | 二期/地图关联设施 | 新增后端接口 | 二期需求要求地图弹窗可查看关联设施；前端地图继续人工处理，AI 本步只建设 `bizType + bizId` 的直接关联设施查询接口 | `GisMapController`、`IGisMapService`、`GisMapServiceImpl`、地图关联 BO/VO、关联 Mapper 默认查询、二期台账和目标测试 | 已新增 `GET /gis/map/relations`，返回源要素摘要和分组关联要素摘要；支持企业、排口、河道、管网、排水节点、监测设备等直接关联分组，设备绑定只返回启用绑定并忽略 `MEASURE_POINT`；实现提交 `3b9ca7dfd` | ✅ 已处理 |
+| GIS-CHANGE-0028 | 2026-06-21 | 下一步任务 | 二期/地图周边设施 | 新增后端接口 | 二期需求要求地图弹窗或移动端选点后可按半径查看周边设施；前端地图继续人工处理，AI 本步只建设后端接口和文档 | `GisMapController`、`IGisMapService`、`GisMapServiceImpl`、地图周边 BO/VO、二期台账和目标测试 | 计划新增 `GET /gis/map/nearby`，支持源要素或显式经纬度作为中心点，按半径返回企业、排口、应急池、水利设施、排水节点和监测设备等点要素周边结果；默认半径 500 米，最大 3000 米 | 🔄 处理中 |
 
 ## 全局设计决策
 
