@@ -433,6 +433,33 @@ create table gis_marker
 ) comment = 'GIS用户标注点表';
 
 -- ----------------------------
+-- GIS 标注处理记录表
+-- ----------------------------
+drop table if exists gis_marker_process_record;
+create table gis_marker_process_record
+(
+    record_id       bigint        not null comment '处理记录ID',
+    marker_id       bigint        not null comment '标注点ID',
+    process_user_id bigint        null comment '处理人ID',
+    process_time    datetime      null comment '处理时间',
+    process_content varchar(1000) not null comment '处理内容',
+    process_result  varchar(500)  null comment '处理结果',
+    before_status   varchar(32)   null comment '处理前状态',
+    after_status    varchar(32)   not null comment '处理后状态',
+    remark          varchar(500)  null comment '备注',
+    create_dept     bigint        null comment '创建部门',
+    create_by       bigint        null comment '创建者',
+    create_time     datetime      null comment '创建时间',
+    update_by       bigint        null comment '更新者',
+    update_time     datetime      null comment '更新时间',
+    del_flag        char(1)       not null default '0' comment '删除标志，0存在，1删除',
+    primary key (record_id),
+    key idx_gis_marker_process_record_marker_id (marker_id),
+    key idx_gis_marker_process_record_user_id (process_user_id),
+    key idx_gis_marker_process_record_time (process_time)
+) comment = 'GIS标注处理记录表';
+
+-- ----------------------------
 -- GIS 地图图层配置表
 -- ----------------------------
 drop table if exists gis_map_layer_config;
@@ -570,6 +597,8 @@ insert into sys_menu values(1762500000000000142, '标注点新增', 176250000000
 insert into sys_menu values(1762500000000000143, '标注点修改', 1762500000000000140, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000144, '标注点状态', 1762500000000000140, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000145, '标注点删除', 1762500000000000140, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000146, '标注处理记录查询', 1762500000000000140, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:processRecord:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000147, '标注处理记录新增', 1762500000000000140, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:processRecord:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000211, '排口查询', 1762500000000000210, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000212, '排口新增', 1762500000000000210, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
