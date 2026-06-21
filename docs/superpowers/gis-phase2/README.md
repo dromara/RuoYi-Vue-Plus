@@ -20,7 +20,9 @@
 | 需求 | [二期需求拆解](../../requirements/gis-map-display-mobile-marker-phase2.md) | GIS 一张图、地图弹窗、检索、图层、移动标注等完整二期范围 |
 | 设计 | [地图底座与图层框架设计](../specs/2026-06-18-gis-phase2-map-foundation-design.md) | 二期第 1 步：地图底座、底图接入、图层框架和图层数据接口 |
 | 设计 | [地图检索与定位设计](../specs/2026-06-18-gis-phase2-map-search-location-design.md) | 二期第 2 步：全要素关键词检索、分组结果、点击定位、高亮和基础摘要联动 |
+| 设计 | [地图要素详情接口设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md) | 二期第 3 步：统一 `bizType + bizId` 地图要素详情后端接口 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
+| 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -45,6 +47,7 @@
 | 检索定位 | 第 2 步实施计划 | 拆分后端检索服务、后端接口策略、前端检索 API 与 composable、前端搜索面板定位高亮、最终验证和复盘 | [计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | `33968537d` | 计划自检 | ✅ 已完成 |
 | 检索定位 | 后端地图全要素检索 | 新增 `/gis/map/search`，覆盖一期 8 类地图业务对象，按业务类型分组返回名称、编号、状态、坐标、图层编码、基础摘要和 `located` 状态 | [计划 Task 1-2](../plans/2026-06-18-gis-phase2-map-search-location.md) | `263b7a720`、`6c108200b` | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` 通过；2026-06-21 `GisMapServiceImplTest,GisMapSearchPolicyTest` 复测通过 | ✅ 已完成 |
 | 检索定位 | 前端搜索面板和定位联动 | 前端地图检索 API、搜索 composable、搜索面板、分组结果、点击定位、临时高亮和基础摘要联动已按用户要求回退，后续由人工手动实现 | [计划 Task 3-4](../plans/2026-06-18-gis-phase2-map-search-location.md) | `ca36abf6b`、`6e8437a79`、`a75abba83`、`66142c06b`，回退 `61ac229a0`、`fbc2b8459`、`fd5f9e1f3`、`713eb3cf6` | `nanda-gis-web` 文件树已回到远端基线，后端 `/gis/map/search` 保留给人工前端对接 | ⏸️ 人工处理 |
+| 要素详情 | 第 3 步设计与计划 | 新增地图要素详情后端接口设计，统一通过 `bizType + bizId` 获取地图详情壳和原始业务 VO，不修改前端地图展示代码 | [设计](../specs/2026-06-21-gis-phase2-map-feature-detail-design.md)、[计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) / [GIS-CHANGE-0025](../GIS-DESIGN-CHANGES.md) | 本次提交 | 文档自检；后续目标测试 | 🔄 进行中 |
 
 ## 二期执行决策记录
 

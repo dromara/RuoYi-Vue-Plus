@@ -39,6 +39,7 @@
 | GIS-CHANGE-0022 | 2026-06-18 | 用户 | 一期/设备绑定 | 页面交互和接口调整 | 设备绑定管理不再提供“解除绑定”独立功能，绑定状态列改为 `ApiSwitch` 直接修改绑定状态 | 设备绑定列表、前端 API、后端状态接口、菜单权限 SQL、设备绑定审计日志 | 前端移除批量/行内解除绑定入口和 DELETE API 封装，绑定状态列接入 `ApiSwitch`；后端新增 `PUT /gis/device-bind/status` 并移除旧 DELETE 解除绑定入口；菜单权限由 `gis:device-bind:remove` 调整为 `gis:device-bind:status` | ✅ 已处理 |
 | GIS-CHANGE-0023 | 2026-06-18 | 用户 | 一期/前端关联选择 | 查询口径调整 | 企业、设备、河道等关联选择器不能只支持未禁用记录，需要去掉状态过滤 | `GisRelationSelector` 弹窗搜索区、关联资源查询参数、共享选择器回归测试 | 已移除选择器弹窗状态筛选控件，并从企业、河道、管网、设备、排口、应急池、水利设施、排水节点资源查询构建中去掉 `status` 参数；状态列 Tag 展示保留 | ✅ 已处理 |
 | GIS-CHANGE-0024 | 2026-06-21 | 计划验收 | 一期/权限隔离 | 验收口径 | GIS 一期权限验收不新增用户与企业多对多授权表，统一沿用 RuoYi-Plus 角色数据范围，以 GIS 业务表 `dept_id` 作为园区/企业归属边界 | 9 类核心业务要素 Mapper、状态修改、导入导出链路、一期验收口径 | 新增 `GisDeptDataPermissionMapper` 统一覆盖列表、分页、详情、批量查询和删除入口；9 类业务 Mapper 覆写 `updateById` 加部门数据权限；状态修改改为 `updateById`；策略测试约束导出走 `queryList`、导入走 `insertByBo` | ✅ 已处理 |
+| GIS-CHANGE-0025 | 2026-06-21 | 下一步任务 | 二期/地图要素详情 | 新增后端接口 | 地图点击弹窗和搜索结果详情需要统一后端入口，前端只持有 `bizType + bizId` 时不应分别拼 8 类后台详情接口；AI 仍不修改前端地图展示代码 | `GisMapController`、`IGisMapService`、`GisMapServiceImpl`、地图详情 BO/VO、二期台账和目标测试 | 计划新增 `GET /gis/map/feature-detail`，按业务类型返回统一详情壳和原始业务 VO；复用各业务 Mapper 数据权限和 `GisMapFeatureAssembler` 地图字段 | 🔄 处理中 |
 
 ## 全局设计决策
 
