@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 
+import java.util.List;
+
 /**
  * 排口信息Mapper接口。
  *
@@ -54,6 +56,20 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
     }
 
     /**
+     * 按企业查询排口列表。
+     *
+     * @param enterpriseId 企业ID
+     * @return 排口列表
+     */
+    default List<GisOutfallVo> selectByEnterpriseId(Long enterpriseId) {
+        if (enterpriseId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getEnterpriseId, enterpriseId));
+    }
+
+    /**
      * 按河道统计排口数量。
      *
      * @param riverId 河道ID
@@ -61,6 +77,20 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
      */
     default Long countByRiverId(Long riverId) {
         return selectCount(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getRiverId, riverId));
+    }
+
+    /**
+     * 按河道查询排口列表。
+     *
+     * @param riverId 河道ID
+     * @return 排口列表
+     */
+    default List<GisOutfallVo> selectByRiverId(Long riverId) {
+        if (riverId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
             .eq(GisOutfall::getRiverId, riverId));
     }
 }

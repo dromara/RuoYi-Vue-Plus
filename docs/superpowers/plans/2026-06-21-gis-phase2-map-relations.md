@@ -96,15 +96,15 @@
 **Interfaces:**
 - Produces: `selectByEnterpriseId(Long)`, `selectByRiverId(Long)`, `selectByPipelineId(Long)`, `selectEnabledByTarget(String, Long)`, `selectEnabledByDeviceId(Long)`.
 
-- [ ] **Step 1: 写服务测试中需要的 Mapper 调用约束**
+- [x] **Step 1: 写服务测试中需要的 Mapper 调用约束**
 
   在 Task 4 的服务测试中使用这些 Mapper 方法名，先让编译失败暴露缺失接口。
 
-- [ ] **Step 2: 新增 Mapper 默认查询方法**
+- [x] **Step 2: 新增 Mapper 默认查询方法**
 
   在现有 Mapper 上补默认方法，使用 `Wrappers.lambdaQuery(...)` 和现有 `selectVoList(...)`，设备绑定只查询 `bindStatus = ENABLED`。
 
-- [ ] **Step 3: 运行策略测试和编译确认 Mapper 签名可用**
+- [x] **Step 3: 运行策略测试和编译确认 Mapper 签名可用**
 
   Run: `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapRelationPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`
   Expected: `BUILD SUCCESS`.
@@ -120,28 +120,28 @@
 - Consumes: Task 3 的 Mapper 默认查询方法。
 - Produces: 企业、排口、河道、管网、排水节点、监测设备的直接关联分组。
 
-- [ ] **Step 1: 写企业关联设施失败测试**
+- [x] **Step 1: 写企业关联设施失败测试**
 
   测试企业源要素存在时返回源要素摘要，并按排口、应急池、监测设备三组返回关联项。
 
-- [ ] **Step 2: 写排口关联设施失败测试**
+- [x] **Step 2: 写排口关联设施失败测试**
 
   测试排口源要素存在时返回所属企业、接入河道、同企业应急池和绑定设备分组。
 
-- [ ] **Step 3: 写管网和监测设备关联失败测试**
+- [x] **Step 3: 写管网和监测设备关联失败测试**
 
   测试管网返回排水节点分组；监测设备通过启用绑定反查业务目标对象，忽略 `MEASURE_POINT`。
 
-- [ ] **Step 4: 运行服务测试确认失败**
+- [x] **Step 4: 运行服务测试确认失败**
 
   Run: `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`
   Expected: compile failure or test failure because relation behavior is not implemented.
 
-- [ ] **Step 5: 实现关联查询服务**
+- [x] **Step 5: 实现关联查询服务**
 
   在 `GisMapServiceImpl` 注入 `GisDeviceBindMapper`，新增 `queryRelations`，复用 `queryFeatureDetail` 校验源对象并生成 `source`，按业务类型分派关联查询，关联项复用现有搜索项字段结构。
 
-- [ ] **Step 6: 运行服务测试确认通过**
+- [x] **Step 6: 运行服务测试确认通过**
 
   Run: same command as Step 4.
   Expected: `BUILD SUCCESS`.

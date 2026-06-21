@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 
+import java.util.List;
+
 /**
  * 河道水利设施Mapper接口。
  *
@@ -50,6 +52,20 @@ public interface GisHydraulicFacilityMapper extends GisDeptDataPermissionMapper<
      */
     default Long countByRiverId(Long riverId) {
         return selectCount(Wrappers.lambdaQuery(GisHydraulicFacility.class)
+            .eq(GisHydraulicFacility::getRiverId, riverId));
+    }
+
+    /**
+     * 按河道查询水利设施列表。
+     *
+     * @param riverId 河道ID
+     * @return 水利设施列表
+     */
+    default List<GisHydraulicFacilityVo> selectByRiverId(Long riverId) {
+        if (riverId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
             .eq(GisHydraulicFacility::getRiverId, riverId));
     }
 }

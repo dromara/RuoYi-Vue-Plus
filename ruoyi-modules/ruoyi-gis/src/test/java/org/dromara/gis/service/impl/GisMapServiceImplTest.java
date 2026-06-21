@@ -7,15 +7,25 @@ import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisMapRelationBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
+import org.dromara.gis.domain.vo.GisDeviceBindVo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
 import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
+import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -67,6 +77,9 @@ class GisMapServiceImplTest {
     private GisMapFavoriteMapper favoriteMapper;
 
     @jakarta.annotation.Resource
+    private GisDeviceBindMapper deviceBindMapper;
+
+    @jakarta.annotation.Resource
     private GisEnterpriseMapper enterpriseMapper;
 
     @jakarta.annotation.Resource
@@ -99,6 +112,7 @@ class GisMapServiceImplTest {
             layerConfigMapper,
             preferenceMapper,
             favoriteMapper,
+            deviceBindMapper,
             enterpriseMapper,
             outfallMapper,
             emergencyPoolMapper,
@@ -446,6 +460,89 @@ class GisMapServiceImplTest {
         verify(favoriteMapper).deleteByUserIdAndIds(0L, List.of(10L, 11L));
     }
 
+    @Test
+    void queryRelationsReturnsEnterpriseOutfallsPoolsAndDevices() {
+        GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "测试企业");
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall(11L, "OF-011", "企业排口")));
+        when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(pool(12L, "POOL-012", "企业应急池")));
+        GisDeviceBindVo bind = bind(101L, 20L, "ENTERPRISE", 1L);
+        when(deviceBindMapper.selectEnabledByTarget("ENTERPRISE", 1L)).thenReturn(List.of(bind));
+        when(monitorDeviceMapper.selectVoById(20L)).thenReturn(device(20L, "DEV-020", "企业设备"));
+
+        GisMapRelationResultVo result = service.queryRelations(relationBo("ENTERPRISE", 1L));
+
+        assertThat(result.getSource().getFeatureId()).isEqualTo("ENTERPRISE:1");
+        assertThat(result.getSource().getName()).isEqualTo("测试企业");
+        GisMapRelationGroupVo outfalls = relationGroup(result, "OUTFALL");
+        assertThat(outfalls.getRelationName()).isEqualTo("排口");
+        assertThat(outfalls.getTotal()).isEqualTo(1L);
+        assertThat(outfalls.getItems().getFirst().getFeatureId()).isEqualTo("OUTFALL:11");
+        GisMapRelationGroupVo pools = relationGroup(result, "EMERGENCY_POOL");
+        assertThat(pools.getItems().getFirst().getName()).isEqualTo("企业应急池");
+        GisMapRelationGroupVo devices = relationGroup(result, "MONITOR_DEVICE");
+        assertThat(devices.getItems().getFirst().getFeatureId()).isEqualTo("MONITOR_DEVICE:20");
+    }
+
+    @Test
+    void queryRelationsReturnsOutfallEnterpriseRiverPoolsAndDevices() {
+        GisOutfallVo outfall = outfall(11L, "OF-011", "测试排口");
+        outfall.setEnterpriseId(1L);
+        outfall.setRiverId(2L);
+        when(outfallMapper.selectVoById(11L)).thenReturn(outfall);
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise(1L, "ENT-001", "所属企业"));
+        when(riverMapper.selectVoById(2L)).thenReturn(river(2L, "RV-002", "接入河道"));
+        when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(pool(12L, "POOL-012", "同企业应急池")));
+        when(deviceBindMapper.selectEnabledByTarget("OUTFALL", 11L)).thenReturn(List.of(bind(102L, 20L, "OUTFALL", 11L)));
+        when(monitorDeviceMapper.selectVoById(20L)).thenReturn(device(20L, "DEV-020", "排口设备"));
+
+        GisMapRelationResultVo result = service.queryRelations(relationBo("OUTFALL", 11L));
+
+        assertThat(result.getSource().getFeatureId()).isEqualTo("OUTFALL:11");
+        assertThat(relationGroup(result, "ENTERPRISE").getItems().getFirst().getName()).isEqualTo("所属企业");
+        assertThat(relationGroup(result, "RIVER").getItems().getFirst().getName()).isEqualTo("接入河道");
+        assertThat(relationGroup(result, "EMERGENCY_POOL").getItems().getFirst().getName()).isEqualTo("同企业应急池");
+        assertThat(relationGroup(result, "MONITOR_DEVICE").getItems().getFirst().getName()).isEqualTo("排口设备");
+    }
+
+    @Test
+    void queryRelationsReturnsPipelineNodes() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(5L);
+        pipeline.setPipelineCode("PIPE-005");
+        pipeline.setPipelineName("测试管网");
+        pipeline.setLineJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
+        pipeline.setStatus("0");
+        when(pipelineMapper.selectVoById(5L)).thenReturn(pipeline);
+        when(pipelineNodeMapper.selectByPipelineId(5L)).thenReturn(List.of(node(51L, "NODE-051", "检查井")));
+
+        GisMapRelationResultVo result = service.queryRelations(relationBo("PIPELINE", 5L));
+
+        assertThat(result.getSource().getFeatureId()).isEqualTo("PIPELINE:5");
+        GisMapRelationGroupVo nodes = relationGroup(result, "PIPELINE_NODE");
+        assertThat(nodes.getTotal()).isEqualTo(1L);
+        assertThat(nodes.getItems().getFirst().getFeatureId()).isEqualTo("PIPELINE_NODE:51");
+        assertThat(nodes.getItems().getFirst().getLocated()).isTrue();
+    }
+
+    @Test
+    void queryRelationsReturnsMonitorDeviceBoundTargetsAndSkipsMeasurePoint() {
+        when(monitorDeviceMapper.selectVoById(20L)).thenReturn(device(20L, "DEV-020", "测试设备"));
+        when(deviceBindMapper.selectEnabledByDeviceId(20L)).thenReturn(List.of(
+            bind(103L, 20L, "ENTERPRISE", 1L),
+            bind(104L, 20L, "MEASURE_POINT", 999L)
+        ));
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise(1L, "ENT-001", "绑定企业"));
+
+        GisMapRelationResultVo result = service.queryRelations(relationBo("MONITOR_DEVICE", 20L));
+
+        assertThat(result.getSource().getFeatureId()).isEqualTo("MONITOR_DEVICE:20");
+        assertThat(result.getGroups()).hasSize(1);
+        GisMapRelationGroupVo enterprises = relationGroup(result, "ENTERPRISE");
+        assertThat(enterprises.getTotal()).isEqualTo(1L);
+        assertThat(enterprises.getItems().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
+    }
+
     private GisMapFeatureDetailBo featureDetailBo(String bizType, Long bizId) {
         GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
         bo.setBizType(bizType);
@@ -469,6 +566,95 @@ class GisMapServiceImplTest {
         favorite.setBizId(bizId);
         favorite.setFavoriteName(favoriteName);
         return favorite;
+    }
+
+    private GisMapRelationBo relationBo(String bizType, Long bizId) {
+        GisMapRelationBo bo = new GisMapRelationBo();
+        bo.setBizType(bizType);
+        bo.setBizId(bizId);
+        return bo;
+    }
+
+    private GisMapRelationGroupVo relationGroup(GisMapRelationResultVo result, String relationType) {
+        return result.getGroups().stream()
+            .filter(group -> relationType.equals(group.getRelationType()))
+            .findFirst()
+            .orElseThrow();
+    }
+
+    private GisEnterpriseVo enterprise(Long enterpriseId, String code, String name) {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(enterpriseId);
+        enterprise.setEnterpriseCode(code);
+        enterprise.setEnterpriseName(name);
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        return enterprise;
+    }
+
+    private GisOutfallVo outfall(Long outfallId, String code, String name) {
+        GisOutfallVo outfall = new GisOutfallVo();
+        outfall.setOutfallId(outfallId);
+        outfall.setOutfallCode(code);
+        outfall.setOutfallName(name);
+        outfall.setLongitude(118.79D);
+        outfall.setLatitude(32.06D);
+        outfall.setStatus("0");
+        return outfall;
+    }
+
+    private GisEmergencyPoolVo pool(Long poolId, String code, String name) {
+        GisEmergencyPoolVo pool = new GisEmergencyPoolVo();
+        pool.setPoolId(poolId);
+        pool.setPoolCode(code);
+        pool.setPoolName(name);
+        pool.setLongitude(118.8D);
+        pool.setLatitude(32.07D);
+        pool.setStatus("0");
+        return pool;
+    }
+
+    private GisRiverVo river(Long riverId, String code, String name) {
+        GisRiverVo river = new GisRiverVo();
+        river.setRiverId(riverId);
+        river.setRiverCode(code);
+        river.setRiverName(name);
+        river.setCenterlineJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
+        river.setStatus("0");
+        return river;
+    }
+
+    private GisPipelineNodeVo node(Long nodeId, String code, String name) {
+        GisPipelineNodeVo node = new GisPipelineNodeVo();
+        node.setNodeId(nodeId);
+        node.setNodeCode(code);
+        node.setNodeName(name);
+        node.setLongitude(118.81D);
+        node.setLatitude(32.08D);
+        node.setStatus("0");
+        return node;
+    }
+
+    private GisMonitorDeviceVo device(Long deviceId, String code, String name) {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(deviceId);
+        device.setDeviceCode(code);
+        device.setDeviceName(name);
+        device.setLongitude(118.82D);
+        device.setLatitude(32.09D);
+        device.setStatus("0");
+        return device;
+    }
+
+    private GisDeviceBindVo bind(Long bindId, Long deviceId, String targetType, Long targetId) {
+        GisDeviceBindVo bind = new GisDeviceBindVo();
+        bind.setBindId(bindId);
+        bind.setDeviceId(deviceId);
+        bind.setTargetType(targetType);
+        bind.setTargetId(targetId);
+        bind.setBindStatus("0");
+        return bind;
     }
 
     private GisMapLayerConfigVo layer(String layerCode, String defaultVisible) {
@@ -501,6 +687,11 @@ class GisMapServiceImplTest {
         @Bean
         GisMapFavoriteMapper favoriteMapper() {
             return mock(GisMapFavoriteMapper.class);
+        }
+
+        @Bean
+        GisDeviceBindMapper deviceBindMapper() {
+            return mock(GisDeviceBindMapper.class);
         }
 
         @Bean
@@ -548,6 +739,7 @@ class GisMapServiceImplTest {
             GisMapLayerConfigMapper layerConfigMapper,
             GisUserLayerPreferenceMapper preferenceMapper,
             GisMapFavoriteMapper favoriteMapper,
+            GisDeviceBindMapper deviceBindMapper,
             GisEnterpriseMapper enterpriseMapper,
             GisOutfallMapper outfallMapper,
             GisEmergencyPoolMapper emergencyPoolMapper,
@@ -561,6 +753,7 @@ class GisMapServiceImplTest {
                 layerConfigMapper,
                 preferenceMapper,
                 favoriteMapper,
+                deviceBindMapper,
                 enterpriseMapper,
                 outfallMapper,
                 emergencyPoolMapper,

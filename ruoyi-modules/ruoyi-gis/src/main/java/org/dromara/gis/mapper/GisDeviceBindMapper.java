@@ -10,6 +10,8 @@ import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 
+import java.util.List;
+
 /**
  * 设备点位绑定关系Mapper接口。
  *
@@ -71,6 +73,38 @@ public interface GisDeviceBindMapper extends GisDeptDataPermissionMapper<GisDevi
         return selectCount(Wrappers.lambdaQuery(GisDeviceBind.class)
             .eq(GisDeviceBind::getTargetType, targetType)
             .eq(GisDeviceBind::getTargetId, targetId)
+            .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode()));
+    }
+
+    /**
+     * 按业务点位查询启用绑定列表。
+     *
+     * @param targetType 绑定对象类型
+     * @param targetId   绑定对象ID
+     * @return 启用绑定列表
+     */
+    default List<GisDeviceBindVo> selectEnabledByTarget(String targetType, Long targetId) {
+        if (targetType == null || targetId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisDeviceBind.class)
+            .eq(GisDeviceBind::getTargetType, targetType)
+            .eq(GisDeviceBind::getTargetId, targetId)
+            .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode()));
+    }
+
+    /**
+     * 按设备查询启用绑定列表。
+     *
+     * @param deviceId 设备ID
+     * @return 启用绑定列表
+     */
+    default List<GisDeviceBindVo> selectEnabledByDeviceId(Long deviceId) {
+        if (deviceId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisDeviceBind.class)
+            .eq(GisDeviceBind::getDeviceId, deviceId)
             .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode()));
     }
 

@@ -22,6 +22,7 @@ import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapRelationBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
+import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
@@ -33,6 +34,7 @@ import org.dromara.gis.domain.vo.GisMapFeatureVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
+import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
 import org.dromara.gis.domain.vo.GisMapSearchItemVo;
@@ -44,8 +46,10 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMapGeometryTypeEnum;
+import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
@@ -88,6 +92,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisMapLayerConfigMapper layerConfigMapper;
     private final GisUserLayerPreferenceMapper preferenceMapper;
     private final GisMapFavoriteMapper favoriteMapper;
+    private final GisDeviceBindMapper deviceBindMapper;
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
@@ -231,10 +236,205 @@ public class GisMapServiceImpl implements IGisMapService {
      */
     @Override
     public GisMapRelationResultVo queryRelations(GisMapRelationBo bo) {
-        queryFeatureDetail(featureDetailQuery(bo == null ? null : bo.getBizType(), bo == null ? null : bo.getBizId()));
+        GisMapFeatureDetailVo detail = queryFeatureDetail(featureDetailQuery(bo == null ? null : bo.getBizType(), bo == null ? null : bo.getBizId()));
+        GisMapBizTypeEnum bizType = GisMapBizTypeEnum.fromCode(detail.getBizType())
+            .orElseThrow(() -> new ServiceException("不支持的地图业务类型"));
         GisMapRelationResultVo result = new GisMapRelationResultVo();
-        result.setGroups(List.of());
+        result.setSource(toSearchItem(detail));
+        result.setGroups(queryRelationGroups(bizType, detail.getDetail()));
         return result;
+    }
+
+    /**
+     * 按源要素类型查询关联分组。
+     */
+    private List<GisMapRelationGroupVo> queryRelationGroups(GisMapBizTypeEnum bizType, Object source) {
+        return switch (bizType) {
+            case ENTERPRISE -> enterpriseRelationGroups((GisEnterpriseVo) source);
+            case OUTFALL -> outfallRelationGroups((GisOutfallVo) source);
+            case EMERGENCY_POOL -> emergencyPoolRelationGroups((GisEmergencyPoolVo) source);
+            case RIVER -> riverRelationGroups((GisRiverVo) source);
+            case HYDRAULIC_FACILITY -> hydraulicFacilityRelationGroups((GisHydraulicFacilityVo) source);
+            case PIPELINE -> pipelineRelationGroups((GisPipelineVo) source);
+            case PIPELINE_NODE -> pipelineNodeRelationGroups((GisPipelineNodeVo) source);
+            case MONITOR_DEVICE -> monitorDeviceRelationGroups((GisMonitorDeviceVo) source);
+        };
+    }
+
+    /**
+     * 查询企业关联设施分组。
+     */
+    private List<GisMapRelationGroupVo> enterpriseRelationGroups(GisEnterpriseVo enterprise) {
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        Long enterpriseId = enterprise.getEnterpriseId();
+        addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfallMapper.selectByEnterpriseId(enterpriseId).stream()
+            .map(this::outfallSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, emergencyPoolMapper.selectByEnterpriseId(enterpriseId).stream()
+            .map(this::emergencyPoolSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.ENTERPRISE, enterpriseId));
+        return groups;
+    }
+
+    /**
+     * 查询排口关联设施分组。
+     */
+    private List<GisMapRelationGroupVo> outfallRelationGroups(GisOutfallVo outfall) {
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        addRelationGroup(groups, GisMapBizTypeEnum.ENTERPRISE, oneOrEmpty(enterpriseMapper.selectVoById(outfall.getEnterpriseId())).stream()
+            .map(this::enterpriseSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.RIVER, oneOrEmpty(riverMapper.selectVoById(outfall.getRiverId())).stream()
+            .map(this::riverSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, emergencyPoolMapper.selectByEnterpriseId(outfall.getEnterpriseId()).stream()
+            .map(this::emergencyPoolSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId()));
+        return groups;
+    }
+
+    /**
+     * 查询应急池关联设施分组。
+     */
+    private List<GisMapRelationGroupVo> emergencyPoolRelationGroups(GisEmergencyPoolVo pool) {
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        addRelationGroup(groups, GisMapBizTypeEnum.ENTERPRISE, oneOrEmpty(enterpriseMapper.selectVoById(pool.getEnterpriseId())).stream()
+            .map(this::enterpriseSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.EMERGENCY_POOL, pool.getPoolId()));
+        return groups;
+    }
+
+    /**
+     * 查询河道关联设施分组。
+     */
+    private List<GisMapRelationGroupVo> riverRelationGroups(GisRiverVo river) {
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        Long riverId = river.getRiverId();
+        addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfallMapper.selectByRiverId(riverId).stream()
+            .map(this::outfallSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.HYDRAULIC_FACILITY, hydraulicFacilityMapper.selectByRiverId(riverId).stream()
+            .map(this::hydraulicFacilitySearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.RIVER, riverId));
+        return groups;
+    }
+
+    /**
+     * 查询水利设施关联设施分组。
+     */
+    private List<GisMapRelationGroupVo> hydraulicFacilityRelationGroups(GisHydraulicFacilityVo facility) {
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        addRelationGroup(groups, GisMapBizTypeEnum.RIVER, oneOrEmpty(riverMapper.selectVoById(facility.getRiverId())).stream()
+            .map(this::riverSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.HYDRAULIC_FACILITY, facility.getFacilityId()));
+        return groups;
+    }
+
+    /**
+     * 查询管网关联设施分组。
+     */
+    private List<GisMapRelationGroupVo> pipelineRelationGroups(GisPipelineVo pipeline) {
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        Long pipelineId = pipeline.getPipelineId();
+        addRelationGroup(groups, GisMapBizTypeEnum.PIPELINE_NODE, pipelineNodeMapper.selectByPipelineId(pipelineId).stream()
+            .map(this::pipelineNodeSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.PIPELINE, pipelineId));
+        return groups;
+    }
+
+    /**
+     * 查询排水节点关联设施分组。
+     */
+    private List<GisMapRelationGroupVo> pipelineNodeRelationGroups(GisPipelineNodeVo node) {
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        addRelationGroup(groups, GisMapBizTypeEnum.PIPELINE, oneOrEmpty(pipelineMapper.selectVoById(node.getPipelineId())).stream()
+            .map(this::pipelineSearchItem)
+            .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.PIPELINE_NODE, node.getNodeId()));
+        return groups;
+    }
+
+    /**
+     * 查询监测设备绑定目标分组。
+     */
+    private List<GisMapRelationGroupVo> monitorDeviceRelationGroups(GisMonitorDeviceVo device) {
+        List<GisMapSearchItemVo> items = deviceBindMapper.selectEnabledByDeviceId(device.getDeviceId()).stream()
+            .map(this::targetByBind)
+            .filter(item -> item != null)
+            .toList();
+        Map<String, List<GisMapSearchItemVo>> grouped = items.stream()
+            .collect(Collectors.groupingBy(GisMapSearchItemVo::getBizType, LinkedHashMap::new, Collectors.toList()));
+        List<GisMapRelationGroupVo> groups = new ArrayList<>();
+        grouped.forEach((relationType, groupItems) -> GisMapBizTypeEnum.fromCode(relationType)
+            .ifPresent(item -> addRelationGroup(groups, item, groupItems)));
+        return groups;
+    }
+
+    /**
+     * 查询绑定到目标对象的监测设备摘要。
+     */
+    private List<GisMapSearchItemVo> devicesByTarget(GisMapBizTypeEnum targetType, Long targetId) {
+        return deviceBindMapper.selectEnabledByTarget(targetType.getCode(), targetId).stream()
+            .map(bind -> monitorDeviceMapper.selectVoById(bind.getDeviceId()))
+            .filter(item -> item != null)
+            .map(this::monitorDeviceSearchItem)
+            .toList();
+    }
+
+    /**
+     * 将设备绑定关系转换为绑定目标摘要。
+     */
+    private GisMapSearchItemVo targetByBind(GisDeviceBindVo bind) {
+        if (bind == null || GisDeviceBindTargetTypeEnum.MEASURE_POINT.getCode().equals(bind.getTargetType())) {
+            return null;
+        }
+        return GisMapBizTypeEnum.fromCode(bind.getTargetType())
+            .map(bizType -> targetSearchItem(bizType, bind.getTargetId()))
+            .orElse(null);
+    }
+
+    /**
+     * 查询绑定目标地图摘要。
+     */
+    private GisMapSearchItemVo targetSearchItem(GisMapBizTypeEnum bizType, Long targetId) {
+        return switch (bizType) {
+            case ENTERPRISE -> oneOrEmpty(enterpriseMapper.selectVoById(targetId)).stream().findFirst().map(this::enterpriseSearchItem).orElse(null);
+            case OUTFALL -> oneOrEmpty(outfallMapper.selectVoById(targetId)).stream().findFirst().map(this::outfallSearchItem).orElse(null);
+            case EMERGENCY_POOL -> oneOrEmpty(emergencyPoolMapper.selectVoById(targetId)).stream().findFirst().map(this::emergencyPoolSearchItem).orElse(null);
+            case RIVER -> oneOrEmpty(riverMapper.selectVoById(targetId)).stream().findFirst().map(this::riverSearchItem).orElse(null);
+            case HYDRAULIC_FACILITY -> oneOrEmpty(hydraulicFacilityMapper.selectVoById(targetId)).stream().findFirst().map(this::hydraulicFacilitySearchItem).orElse(null);
+            case PIPELINE -> oneOrEmpty(pipelineMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineSearchItem).orElse(null);
+            case PIPELINE_NODE -> oneOrEmpty(pipelineNodeMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineNodeSearchItem).orElse(null);
+            case MONITOR_DEVICE -> oneOrEmpty(monitorDeviceMapper.selectVoById(targetId)).stream().findFirst().map(this::monitorDeviceSearchItem).orElse(null);
+        };
+    }
+
+    /**
+     * 追加非空关联分组。
+     */
+    private void addRelationGroup(List<GisMapRelationGroupVo> groups, GisMapBizTypeEnum relationType, List<GisMapSearchItemVo> items) {
+        if (items == null || items.isEmpty()) {
+            return;
+        }
+        GisMapRelationGroupVo group = new GisMapRelationGroupVo();
+        group.setRelationType(relationType.getCode());
+        group.setRelationName(relationType.getInfo());
+        group.setTotal((long) items.size());
+        group.setItems(items);
+        groups.add(group);
+    }
+
+    /**
+     * 将单对象包装为列表。
+     */
+    private <T> List<T> oneOrEmpty(T item) {
+        return item == null ? List.of() : List.of(item);
     }
 
     /**
@@ -886,6 +1086,187 @@ public class GisMapServiceImpl implements IGisMapService {
                 searchSummary("设备名称", item.getDeviceName(), "设备编号", item.getDeviceCode())
             ))
             .toList();
+    }
+
+    /**
+     * 将详情对象转换为地图摘要。
+     */
+    private GisMapSearchItemVo toSearchItem(GisMapFeatureDetailVo detail) {
+        GisMapSearchItemVo item = new GisMapSearchItemVo();
+        item.setFeatureId(detail.getFeatureId());
+        item.setBizType(detail.getBizType());
+        item.setBizId(detail.getBizId());
+        item.setLayerCode(detail.getLayerCode());
+        item.setName(detail.getName());
+        item.setCode(detail.getCode());
+        item.setStatus(detail.getStatus());
+        item.setLongitude(detail.getLongitude());
+        item.setLatitude(detail.getLatitude());
+        item.setGeometryType(detail.getGeometryType());
+        item.setGeometry(detail.getGeometry());
+        item.setLocated(detail.getLocated());
+        item.setSummary(detail.getSummary());
+        return item;
+    }
+
+    /**
+     * 将企业转换为地图摘要。
+     */
+    private GisMapSearchItemVo enterpriseSearchItem(GisEnterpriseVo enterprise) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromEnterpriseOrNull(enterprise, GisMapBizTypeEnum.ENTERPRISE.getLayerCode()),
+            GisMapBizTypeEnum.ENTERPRISE,
+            enterprise.getEnterpriseId(),
+            GisMapBizTypeEnum.ENTERPRISE.getLayerCode(),
+            enterprise.getEnterpriseName(),
+            enterprise.getEnterpriseCode(),
+            enterprise.getStatus(),
+            enterprise.getLongitude(),
+            enterprise.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("企业名称", enterprise.getEnterpriseName(), "企业编号", enterprise.getEnterpriseCode())
+        );
+    }
+
+    /**
+     * 将排口转换为地图摘要。
+     */
+    private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
+            GisMapBizTypeEnum.OUTFALL,
+            outfall.getOutfallId(),
+            GisMapBizTypeEnum.OUTFALL.getLayerCode(),
+            outfall.getOutfallName(),
+            outfall.getOutfallCode(),
+            outfall.getStatus(),
+            outfall.getLongitude(),
+            outfall.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("排口名称", outfall.getOutfallName(), "排口编号", outfall.getOutfallCode())
+        );
+    }
+
+    /**
+     * 将应急池转换为地图摘要。
+     */
+    private GisMapSearchItemVo emergencyPoolSearchItem(GisEmergencyPoolVo pool) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromEmergencyPoolOrNull(pool, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode()),
+            GisMapBizTypeEnum.EMERGENCY_POOL,
+            pool.getPoolId(),
+            GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode(),
+            pool.getPoolName(),
+            pool.getPoolCode(),
+            pool.getStatus(),
+            pool.getLongitude(),
+            pool.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("应急池名称", pool.getPoolName(), "应急池编号", pool.getPoolCode())
+        );
+    }
+
+    /**
+     * 将河道转换为地图摘要。
+     */
+    private GisMapSearchItemVo riverSearchItem(GisRiverVo river) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromRiverOrNull(river, GisMapBizTypeEnum.RIVER.getLayerCode()),
+            GisMapBizTypeEnum.RIVER,
+            river.getRiverId(),
+            GisMapBizTypeEnum.RIVER.getLayerCode(),
+            river.getRiverName(),
+            river.getRiverCode(),
+            river.getStatus(),
+            null,
+            null,
+            GisMapGeometryTypeEnum.LINE.getCode(),
+            river.getCenterlineJson(),
+            searchSummary("河道名称", river.getRiverName(), "河道编号", river.getRiverCode())
+        );
+    }
+
+    /**
+     * 将水利设施转换为地图摘要。
+     */
+    private GisMapSearchItemVo hydraulicFacilitySearchItem(GisHydraulicFacilityVo facility) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromHydraulicFacilityOrNull(facility, GisMapBizTypeEnum.HYDRAULIC_FACILITY.getLayerCode()),
+            GisMapBizTypeEnum.HYDRAULIC_FACILITY,
+            facility.getFacilityId(),
+            GisMapBizTypeEnum.HYDRAULIC_FACILITY.getLayerCode(),
+            facility.getFacilityName(),
+            facility.getFacilityCode(),
+            facility.getStatus(),
+            facility.getLongitude(),
+            facility.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("设施名称", facility.getFacilityName(), "设施编号", facility.getFacilityCode())
+        );
+    }
+
+    /**
+     * 将管网转换为地图摘要。
+     */
+    private GisMapSearchItemVo pipelineSearchItem(GisPipelineVo pipeline) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromPipelineOrNull(pipeline, GisMapBizTypeEnum.PIPELINE.getLayerCode()),
+            GisMapBizTypeEnum.PIPELINE,
+            pipeline.getPipelineId(),
+            GisMapBizTypeEnum.PIPELINE.getLayerCode(),
+            pipeline.getPipelineName(),
+            pipeline.getPipelineCode(),
+            pipeline.getStatus(),
+            null,
+            null,
+            GisMapGeometryTypeEnum.LINE.getCode(),
+            pipeline.getLineJson(),
+            searchSummary("管网名称", pipeline.getPipelineName(), "管网编号", pipeline.getPipelineCode())
+        );
+    }
+
+    /**
+     * 将排水节点转换为地图摘要。
+     */
+    private GisMapSearchItemVo pipelineNodeSearchItem(GisPipelineNodeVo node) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromPipelineNodeOrNull(node, GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode()),
+            GisMapBizTypeEnum.PIPELINE_NODE,
+            node.getNodeId(),
+            GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode(),
+            node.getNodeName(),
+            node.getNodeCode(),
+            node.getStatus(),
+            node.getLongitude(),
+            node.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("节点名称", node.getNodeName(), "节点编号", node.getNodeCode())
+        );
+    }
+
+    /**
+     * 将监测设备转换为地图摘要。
+     */
+    private GisMapSearchItemVo monitorDeviceSearchItem(GisMonitorDeviceVo device) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromMonitorDeviceOrNull(device, GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode()),
+            GisMapBizTypeEnum.MONITOR_DEVICE,
+            device.getDeviceId(),
+            GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode(),
+            device.getDeviceName(),
+            device.getDeviceCode(),
+            device.getStatus(),
+            device.getLongitude(),
+            device.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("设备名称", device.getDeviceName(), "设备编号", device.getDeviceCode())
+        );
     }
 
     /**

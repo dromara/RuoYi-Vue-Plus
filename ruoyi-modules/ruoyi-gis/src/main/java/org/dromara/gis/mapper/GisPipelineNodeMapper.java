@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 
+import java.util.List;
+
 /**
  * 排水节点Mapper接口。
  *
@@ -50,6 +52,20 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
      */
     default Long countByPipelineId(Long pipelineId) {
         return selectCount(Wrappers.lambdaQuery(GisPipelineNode.class)
+            .eq(GisPipelineNode::getPipelineId, pipelineId));
+    }
+
+    /**
+     * 按管网查询排水节点列表。
+     *
+     * @param pipelineId 管网ID
+     * @return 排水节点列表
+     */
+    default List<GisPipelineNodeVo> selectByPipelineId(Long pipelineId) {
+        if (pipelineId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
             .eq(GisPipelineNode::getPipelineId, pipelineId));
     }
 }

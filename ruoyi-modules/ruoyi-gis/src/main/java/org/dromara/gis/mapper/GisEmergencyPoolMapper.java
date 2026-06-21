@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 
+import java.util.List;
+
 /**
  * 应急池信息Mapper接口。
  *
@@ -50,6 +52,20 @@ public interface GisEmergencyPoolMapper extends GisDeptDataPermissionMapper<GisE
      */
     default Long countByEnterpriseId(Long enterpriseId) {
         return selectCount(Wrappers.lambdaQuery(GisEmergencyPool.class)
+            .eq(GisEmergencyPool::getEnterpriseId, enterpriseId));
+    }
+
+    /**
+     * 按企业查询应急池列表。
+     *
+     * @param enterpriseId 企业ID
+     * @return 应急池列表
+     */
+    default List<GisEmergencyPoolVo> selectByEnterpriseId(Long enterpriseId) {
+        if (enterpriseId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
             .eq(GisEmergencyPool::getEnterpriseId, enterpriseId));
     }
 }
