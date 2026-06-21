@@ -24,6 +24,7 @@ import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -36,6 +37,7 @@ import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
+import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -108,6 +110,9 @@ class GisMapServiceImplTest {
     private GisMonitorDeviceMapper monitorDeviceMapper;
 
     @jakarta.annotation.Resource
+    private GisMarkerMapper markerMapper;
+
+    @jakarta.annotation.Resource
     private GisMapServiceImpl service;
 
     @BeforeEach
@@ -124,7 +129,8 @@ class GisMapServiceImplTest {
             hydraulicFacilityMapper,
             pipelineMapper,
             pipelineNodeMapper,
-            monitorDeviceMapper
+            monitorDeviceMapper,
+            markerMapper
         );
     }
 
@@ -206,6 +212,27 @@ class GisMapServiceImplTest {
     }
 
     @Test
+    void queryLayerDataReturnsMarkerFeaturesInsideViewport() {
+        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("marker", "1")));
+        GisMarkerVo marker = markerVo(1L, "MK-001", "现场问题点", 118.796877D, 32.060255D);
+        when(markerMapper.selectVoList(any())).thenReturn(List.of(marker));
+        GisMapLayerDataBo bo = new GisMapLayerDataBo();
+        bo.setLayerCodes(List.of("marker"));
+        bo.setMinLongitude(118D);
+        bo.setMinLatitude(32D);
+        bo.setMaxLongitude(119D);
+        bo.setMaxLatitude(33D);
+
+        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
+
+        assertThat(data).hasSize(1);
+        assertThat(data.getFirst().getLayerCode()).isEqualTo("marker");
+        assertThat(data.getFirst().getFeatures()).hasSize(1);
+        assertThat(data.getFirst().getFeatures().getFirst().getFeatureId()).isEqualTo("MARKER:1");
+        assertThat(data.getFirst().getFeatures().getFirst().getName()).isEqualTo("现场问题点");
+    }
+
+    @Test
     void searchGroupsEnabledEnterpriseResultsAndMarksLocated() {
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
         enterprise.setEnterpriseId(1L);
@@ -234,6 +261,29 @@ class GisMapServiceImplTest {
         assertThat(result.getGroups().getFirst().getItems()).hasSize(1);
         assertThat(result.getGroups().getFirst().getItems().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
         assertThat(result.getGroups().getFirst().getItems().getFirst().getLocated()).isTrue();
+    }
+
+    @Test
+    void searchGroupsMarkerResultsAndMarksLocated() {
+        GisMarkerVo marker = markerVo(1L, "MK-001", "现场问题点", 118.796877D, 32.060255D);
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        when(markerMapper.selectVoList(any())).thenReturn(List.of(marker));
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("问题");
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups()).hasSize(1);
+        assertThat(result.getGroups().getFirst().getBizType()).isEqualTo("MARKER");
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getFeatureId()).isEqualTo("MARKER:1");
     }
 
     @Test
@@ -298,6 +348,23 @@ class GisMapServiceImplTest {
         assertThat(detail.getLatitude()).isEqualTo(32.060255D);
         assertThat(detail.getLocated()).isTrue();
         assertThat(detail.getDetail()).isSameAs(enterprise);
+    }
+
+    @Test
+    void queryFeatureDetailReturnsMarkerDetail() {
+        GisMarkerVo marker = markerVo(1L, "MK-001", "现场问题点", 118.796877D, 32.060255D);
+        when(markerMapper.selectVoById(1L)).thenReturn(marker);
+        GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
+        bo.setBizType("MARKER");
+        bo.setBizId(1L);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(bo);
+
+        assertThat(detail.getBizType()).isEqualTo("MARKER");
+        assertThat(detail.getBizId()).isEqualTo(1L);
+        assertThat(detail.getName()).isEqualTo("现场问题点");
+        assertThat(detail.getLocated()).isTrue();
+        assertThat(detail.getDetail()).isSameAs(marker);
     }
 
     @Test
@@ -792,6 +859,22 @@ class GisMapServiceImplTest {
         return device;
     }
 
+    private GisMarkerVo markerVo(Long markerId, String markerCode, String markerName, Double longitude, Double latitude) {
+        GisMarkerVo marker = new GisMarkerVo();
+        marker.setMarkerId(markerId);
+        marker.setMarkerCode(markerCode);
+        marker.setMarkerName(markerName);
+        marker.setMarkerType("PROBLEM");
+        marker.setProcessStatus("PENDING");
+        marker.setVisibilityScope("PARK");
+        marker.setRegionName("江北新区");
+        marker.setDescription("排口附近有异味");
+        marker.setLongitude(longitude);
+        marker.setLatitude(latitude);
+        marker.setStatus("0");
+        return marker;
+    }
+
     private GisDeviceBindVo bind(Long bindId, Long deviceId, String targetType, Long targetId) {
         GisDeviceBindVo bind = new GisDeviceBindVo();
         bind.setBindId(bindId);
@@ -808,7 +891,7 @@ class GisMapServiceImplTest {
         layer.setLayerCode(layerCode);
         layer.setLayerName("测试图层");
         layer.setLayerType("POINT");
-        layer.setBizType("ENTERPRISE");
+        layer.setBizType("marker".equals(layerCode) ? "MARKER" : "ENTERPRISE");
         layer.setDefaultVisible(defaultVisible);
         layer.setColor("#2f80ed");
         layer.setSortOrder(1);
@@ -880,6 +963,11 @@ class GisMapServiceImplTest {
         }
 
         @Bean
+        GisMarkerMapper markerMapper() {
+            return mock(GisMarkerMapper.class);
+        }
+
+        @Bean
         GisMapServiceImpl gisMapService(
             GisMapLayerConfigMapper layerConfigMapper,
             GisUserLayerPreferenceMapper preferenceMapper,
@@ -892,7 +980,8 @@ class GisMapServiceImplTest {
             GisHydraulicFacilityMapper hydraulicFacilityMapper,
             GisPipelineMapper pipelineMapper,
             GisPipelineNodeMapper pipelineNodeMapper,
-            GisMonitorDeviceMapper monitorDeviceMapper
+            GisMonitorDeviceMapper monitorDeviceMapper,
+            GisMarkerMapper markerMapper
         ) {
             return new GisMapServiceImpl(
                 layerConfigMapper,
@@ -906,7 +995,8 @@ class GisMapServiceImplTest {
                 hydraulicFacilityMapper,
                 pipelineMapper,
                 pipelineNodeMapper,
-                monitorDeviceMapper
+                monitorDeviceMapper,
+                markerMapper
             );
         }
     }

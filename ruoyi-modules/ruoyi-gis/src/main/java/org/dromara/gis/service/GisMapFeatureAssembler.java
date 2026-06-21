@@ -5,6 +5,7 @@ import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMapFeatureVo;
+import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -264,6 +265,37 @@ public final class GisMapFeatureAssembler {
             device.getStatus(),
             device.getLongitude(),
             device.getLatitude(),
+            summary
+        );
+    }
+
+    /**
+     * 将用户标注点转换为地图点要素，缺坐标时返回空。
+     *
+     * @param marker    用户标注点
+     * @param layerCode 图层编码
+     * @return 地图点要素
+     */
+    public static GisMapFeatureVo fromMarkerOrNull(GisMarkerVo marker, String layerCode) {
+        if (marker == null || !hasCoordinate(marker.getLongitude(), marker.getLatitude())) {
+            return null;
+        }
+        Map<String, Object> summary = summary(
+            "标注名称", marker.getMarkerName(),
+            "标注类型", marker.getMarkerType(),
+            "处理状态", marker.getProcessStatus(),
+            "可见范围", marker.getVisibilityScope(),
+            "所属区域", marker.getRegionName()
+        );
+        return point(
+            GisMapBizTypeEnum.MARKER,
+            marker.getMarkerId(),
+            layerCode,
+            marker.getMarkerName(),
+            marker.getMarkerCode(),
+            marker.getStatus(),
+            marker.getLongitude(),
+            marker.getLatitude(),
             summary
         );
     }

@@ -10,6 +10,7 @@ import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.GisMapFavorite;
+import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisPipeline;
@@ -43,6 +44,7 @@ import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
 import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -59,6 +61,7 @@ import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
+import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -111,6 +114,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisPipelineMapper pipelineMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisMarkerMapper markerMapper;
 
     /**
      * 获取地图基础配置。
@@ -203,6 +207,7 @@ public class GisMapServiceImpl implements IGisMapService {
         addIfSupported(items, GisMapBizTypeEnum.PIPELINE, bizTypes, () -> searchPipelines(keyword, includeDisabled));
         addIfSupported(items, GisMapBizTypeEnum.PIPELINE_NODE, bizTypes, () -> searchPipelineNodes(keyword, includeDisabled));
         addIfSupported(items, GisMapBizTypeEnum.MONITOR_DEVICE, bizTypes, () -> searchMonitorDevices(keyword, includeDisabled));
+        addIfSupported(items, GisMapBizTypeEnum.MARKER, bizTypes, () -> searchMarkers(keyword, includeDisabled));
         List<GisMapSearchItemVo> capped = items.size() > limit ? items.subList(0, limit) : items;
         GisMapSearchResultVo result = new GisMapSearchResultVo();
         result.setKeyword(keyword);
@@ -235,7 +240,7 @@ public class GisMapServiceImpl implements IGisMapService {
             case PIPELINE -> pipelineDetail(bizId);
             case PIPELINE_NODE -> pipelineNodeDetail(bizId);
             case MONITOR_DEVICE -> monitorDeviceDetail(bizId);
-            case MARKER -> throw new ServiceException("不支持的地图业务类型");
+            case MARKER -> markerDetail(bizId);
         };
     }
 
@@ -984,6 +989,28 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
+     * 查询用户标注点详情。
+     */
+    private GisMapFeatureDetailVo markerDetail(Long bizId) {
+        GisMarkerVo marker = markerMapper.selectVoById(bizId);
+        ensureFeatureExists(marker);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.MARKER,
+            bizId,
+            GisMapFeatureAssembler.fromMarkerOrNull(marker, GisMapBizTypeEnum.MARKER.getLayerCode()),
+            marker.getMarkerName(),
+            marker.getMarkerCode(),
+            marker.getStatus(),
+            marker.getLongitude(),
+            marker.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            markerSummary(marker),
+            marker
+        );
+    }
+
+    /**
      * 构造地图要素详情。
      */
     private GisMapFeatureDetailVo toFeatureDetail(
@@ -1114,6 +1141,12 @@ public class GisMapServiceImpl implements IGisMapService {
                     .eq(GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
                 .map(item -> GisMapFeatureAssembler.fromMonitorDeviceOrNull(item, layerCode))
+                .toList();
+        } else if (GisMapBizTypeEnum.MARKER.getCode().equals(bizType)) {
+            features = markerMapper.selectVoList(Wrappers.lambdaQuery(GisMarker.class)
+                    .eq(GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                .stream()
+                .map(item -> GisMapFeatureAssembler.fromMarkerOrNull(item, layerCode))
                 .toList();
         } else {
             features = List.of();
@@ -1324,6 +1357,18 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
+     * 查询用户标注点检索结果。
+     */
+    private List<GisMapSearchItemVo> searchMarkers(String keyword, boolean includeDisabled) {
+        return markerMapper.selectVoList(Wrappers.lambdaQuery(GisMarker.class)
+                .eq(!includeDisabled, GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+            .stream()
+            .filter(item -> matches(keyword, item.getMarkerName(), item.getMarkerCode(), item.getDescription(), item.getRegionName()))
+            .map(this::markerSearchItem)
+            .toList();
+    }
+
+    /**
      * 将详情对象转换为地图摘要。
      */
     private GisMapSearchItemVo toSearchItem(GisMapFeatureDetailVo detail) {
@@ -1501,6 +1546,39 @@ public class GisMapServiceImpl implements IGisMapService {
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
             searchSummary("设备名称", device.getDeviceName(), "设备编号", device.getDeviceCode())
+        );
+    }
+
+    /**
+     * 将用户标注点转换为地图摘要。
+     */
+    private GisMapSearchItemVo markerSearchItem(GisMarkerVo marker) {
+        return toSearchItem(
+            GisMapFeatureAssembler.fromMarkerOrNull(marker, GisMapBizTypeEnum.MARKER.getLayerCode()),
+            GisMapBizTypeEnum.MARKER,
+            marker.getMarkerId(),
+            GisMapBizTypeEnum.MARKER.getLayerCode(),
+            marker.getMarkerName(),
+            marker.getMarkerCode(),
+            marker.getStatus(),
+            marker.getLongitude(),
+            marker.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            markerSummary(marker)
+        );
+    }
+
+    /**
+     * 构造用户标注点摘要。
+     */
+    private Map<String, Object> markerSummary(GisMarkerVo marker) {
+        return searchSummary(
+            "markerType", marker.getMarkerType(),
+            "processStatus", marker.getProcessStatus(),
+            "visibilityScope", marker.getVisibilityScope(),
+            "regionName", marker.getRegionName(),
+            "description", marker.getDescription()
         );
     }
 
