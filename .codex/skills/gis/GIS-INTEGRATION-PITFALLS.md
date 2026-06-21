@@ -409,3 +409,13 @@
 **解决方案**：回查 `nanda-gis-web` 与后端仓库历史提交，将 5 个已完成任务的“实现提交”列补齐为实际前端仓库提交和后端文档提交；后续扫描阶段 README 时，除了状态列，也要检查“实现提交”列是否还残留 `待提交`。
 
 **相关文件**：`docs/superpowers/gis-phase1/README.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/options.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/index.vue`
+
+## GIS 阶段台账不能长期保留本次提交占位
+
+**现象**：GIS 一期阶段 README 中还有 5 个已完成任务的“实现提交”列写 `本次提交`，包括关联对象响应补全、关联字段导出名称化、部门数据权限隔离、关联字段名称展示和设备绑定页面。合并后继续保留该占位会让后续阅读者无法判断具体落在哪些前后端提交。
+
+**根因**：实施过程中为了先完成任务闭环，阶段 README 使用了相对语义 `本次提交`；任务随后经过多次提交、合并和前后端仓库拆分后，该语义失去稳定指向，尤其前端任务的实际提交并不在后端仓库历史里。
+
+**解决方案**：回查后端仓库和 `nanda-gis-web` 历史，将 5 个占位替换为稳定 commit hash；跨仓库任务显式区分“前端仓库”和“后端”提交。后续合并后扫描台账时，除 `待提交` 外也要扫描 `本次提交`。
+
+**相关文件**：`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/index.vue`
