@@ -1,9 +1,11 @@
 package org.dromara.gis.service;
 
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
+import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
+import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
@@ -46,6 +48,14 @@ public interface IGisMapService {
      * @return 检索结果
      */
     GisMapSearchResultVo search(GisMapSearchBo bo);
+
+    /**
+     * 查询地图要素详情。
+     *
+     * @param bo 查询条件
+     * @return 地图要素详情
+     */
+    GisMapFeatureDetailVo queryFeatureDetail(GisMapFeatureDetailBo bo);
 
     /**
      * 保存用户图层偏好。

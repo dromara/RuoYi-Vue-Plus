@@ -15,11 +15,16 @@ import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.GisUserLayerPreference;
+import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMapBaseLayerVo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
+import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
 import org.dromara.gis.domain.vo.GisMapFeatureVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
@@ -27,6 +32,11 @@ import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
 import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
@@ -177,6 +187,254 @@ public class GisMapServiceImpl implements IGisMapService {
         result.setTotal((long) capped.size());
         result.setGroups(groupSearchItems(capped));
         return result;
+    }
+
+    /**
+     * 查询地图要素详情。
+     *
+     * @param bo 查询条件
+     * @return 地图要素详情
+     */
+    @Override
+    public GisMapFeatureDetailVo queryFeatureDetail(GisMapFeatureDetailBo bo) {
+        String bizTypeCode = bo == null ? null : StringUtils.trim(bo.getBizType());
+        GisMapBizTypeEnum bizType = GisMapBizTypeEnum.fromCode(bizTypeCode)
+            .orElseThrow(() -> new ServiceException("不支持的地图业务类型"));
+        Long bizId = bo.getBizId();
+        if (bizId == null) {
+            throw new ServiceException("业务对象ID不能为空");
+        }
+        return switch (bizType) {
+            case ENTERPRISE -> enterpriseDetail(bizId);
+            case OUTFALL -> outfallDetail(bizId);
+            case EMERGENCY_POOL -> emergencyPoolDetail(bizId);
+            case RIVER -> riverDetail(bizId);
+            case HYDRAULIC_FACILITY -> hydraulicFacilityDetail(bizId);
+            case PIPELINE -> pipelineDetail(bizId);
+            case PIPELINE_NODE -> pipelineNodeDetail(bizId);
+            case MONITOR_DEVICE -> monitorDeviceDetail(bizId);
+        };
+    }
+
+    /**
+     * 查询企业详情。
+     */
+    private GisMapFeatureDetailVo enterpriseDetail(Long bizId) {
+        GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(bizId);
+        ensureFeatureExists(enterprise);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.ENTERPRISE,
+            bizId,
+            GisMapFeatureAssembler.fromEnterpriseOrNull(enterprise, GisMapBizTypeEnum.ENTERPRISE.getLayerCode()),
+            enterprise.getEnterpriseName(),
+            enterprise.getEnterpriseCode(),
+            enterprise.getStatus(),
+            enterprise.getLongitude(),
+            enterprise.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("企业名称", enterprise.getEnterpriseName(), "企业编号", enterprise.getEnterpriseCode()),
+            enterprise
+        );
+    }
+
+    /**
+     * 查询排口详情。
+     */
+    private GisMapFeatureDetailVo outfallDetail(Long bizId) {
+        GisOutfallVo outfall = outfallMapper.selectVoById(bizId);
+        ensureFeatureExists(outfall);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.OUTFALL,
+            bizId,
+            GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
+            outfall.getOutfallName(),
+            outfall.getOutfallCode(),
+            outfall.getStatus(),
+            outfall.getLongitude(),
+            outfall.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("排口名称", outfall.getOutfallName(), "排口编号", outfall.getOutfallCode()),
+            outfall
+        );
+    }
+
+    /**
+     * 查询应急池详情。
+     */
+    private GisMapFeatureDetailVo emergencyPoolDetail(Long bizId) {
+        GisEmergencyPoolVo pool = emergencyPoolMapper.selectVoById(bizId);
+        ensureFeatureExists(pool);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.EMERGENCY_POOL,
+            bizId,
+            GisMapFeatureAssembler.fromEmergencyPoolOrNull(pool, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode()),
+            pool.getPoolName(),
+            pool.getPoolCode(),
+            pool.getStatus(),
+            pool.getLongitude(),
+            pool.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("应急池名称", pool.getPoolName(), "应急池编号", pool.getPoolCode()),
+            pool
+        );
+    }
+
+    /**
+     * 查询河道详情。
+     */
+    private GisMapFeatureDetailVo riverDetail(Long bizId) {
+        GisRiverVo river = riverMapper.selectVoById(bizId);
+        ensureFeatureExists(river);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.RIVER,
+            bizId,
+            GisMapFeatureAssembler.fromRiverOrNull(river, GisMapBizTypeEnum.RIVER.getLayerCode()),
+            river.getRiverName(),
+            river.getRiverCode(),
+            river.getStatus(),
+            null,
+            null,
+            GisMapGeometryTypeEnum.LINE.getCode(),
+            river.getCenterlineJson(),
+            searchSummary("河道名称", river.getRiverName(), "河道编号", river.getRiverCode()),
+            river
+        );
+    }
+
+    /**
+     * 查询水利设施详情。
+     */
+    private GisMapFeatureDetailVo hydraulicFacilityDetail(Long bizId) {
+        GisHydraulicFacilityVo facility = hydraulicFacilityMapper.selectVoById(bizId);
+        ensureFeatureExists(facility);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.HYDRAULIC_FACILITY,
+            bizId,
+            GisMapFeatureAssembler.fromHydraulicFacilityOrNull(facility, GisMapBizTypeEnum.HYDRAULIC_FACILITY.getLayerCode()),
+            facility.getFacilityName(),
+            facility.getFacilityCode(),
+            facility.getStatus(),
+            facility.getLongitude(),
+            facility.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("设施名称", facility.getFacilityName(), "设施编号", facility.getFacilityCode()),
+            facility
+        );
+    }
+
+    /**
+     * 查询管网详情。
+     */
+    private GisMapFeatureDetailVo pipelineDetail(Long bizId) {
+        GisPipelineVo pipeline = pipelineMapper.selectVoById(bizId);
+        ensureFeatureExists(pipeline);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.PIPELINE,
+            bizId,
+            GisMapFeatureAssembler.fromPipelineOrNull(pipeline, GisMapBizTypeEnum.PIPELINE.getLayerCode()),
+            pipeline.getPipelineName(),
+            pipeline.getPipelineCode(),
+            pipeline.getStatus(),
+            null,
+            null,
+            GisMapGeometryTypeEnum.LINE.getCode(),
+            pipeline.getLineJson(),
+            searchSummary("管网名称", pipeline.getPipelineName(), "管网编号", pipeline.getPipelineCode()),
+            pipeline
+        );
+    }
+
+    /**
+     * 查询排水节点详情。
+     */
+    private GisMapFeatureDetailVo pipelineNodeDetail(Long bizId) {
+        GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(bizId);
+        ensureFeatureExists(node);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.PIPELINE_NODE,
+            bizId,
+            GisMapFeatureAssembler.fromPipelineNodeOrNull(node, GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode()),
+            node.getNodeName(),
+            node.getNodeCode(),
+            node.getStatus(),
+            node.getLongitude(),
+            node.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("节点名称", node.getNodeName(), "节点编号", node.getNodeCode()),
+            node
+        );
+    }
+
+    /**
+     * 查询监测设备详情。
+     */
+    private GisMapFeatureDetailVo monitorDeviceDetail(Long bizId) {
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bizId);
+        ensureFeatureExists(device);
+        return toFeatureDetail(
+            GisMapBizTypeEnum.MONITOR_DEVICE,
+            bizId,
+            GisMapFeatureAssembler.fromMonitorDeviceOrNull(device, GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode()),
+            device.getDeviceName(),
+            device.getDeviceCode(),
+            device.getStatus(),
+            device.getLongitude(),
+            device.getLatitude(),
+            GisMapGeometryTypeEnum.POINT.getCode(),
+            null,
+            searchSummary("设备名称", device.getDeviceName(), "设备编号", device.getDeviceCode()),
+            device
+        );
+    }
+
+    /**
+     * 构造地图要素详情。
+     */
+    private GisMapFeatureDetailVo toFeatureDetail(
+        GisMapBizTypeEnum bizType,
+        Long bizId,
+        GisMapFeatureVo feature,
+        String name,
+        String code,
+        String status,
+        Double longitude,
+        Double latitude,
+        String geometryType,
+        String geometry,
+        Map<String, Object> summary,
+        Object source
+    ) {
+        GisMapFeatureDetailVo detail = new GisMapFeatureDetailVo();
+        detail.setFeatureId(feature == null ? bizType.getCode() + ":" + bizId : feature.getFeatureId());
+        detail.setBizType(bizType.getCode());
+        detail.setBizTypeName(bizType.getInfo());
+        detail.setBizId(bizId);
+        detail.setLayerCode(bizType.getLayerCode());
+        detail.setName(feature == null ? name : feature.getName());
+        detail.setCode(feature == null ? code : feature.getCode());
+        detail.setStatus(feature == null ? status : feature.getStatus());
+        detail.setLongitude(feature == null ? longitude : feature.getLongitude());
+        detail.setLatitude(feature == null ? latitude : feature.getLatitude());
+        detail.setGeometryType(feature == null ? geometryType : feature.getGeometryType());
+        detail.setGeometry(feature == null ? geometry : feature.getGeometry());
+        detail.setLocated(feature != null);
+        detail.setSummary(feature == null ? summary : feature.getSummary());
+        detail.setDetail(source);
+        return detail;
+    }
+
+    /**
+     * 校验地图要素存在。
+     */
+    private void ensureFeatureExists(Object feature) {
+        if (feature == null) {
+            throw new ServiceException("地图要素不存在或无权访问");
+        }
     }
 
     /**

@@ -2,14 +2,17 @@ package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisUserLayerPreference;
+import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -240,6 +243,108 @@ class GisMapServiceImplTest {
         assertThatThrownBy(() -> service.search(bo))
             .isInstanceOf(ServiceException.class)
             .hasMessageContaining("检索关键词不能为空");
+    }
+
+    @Test
+    void queryFeatureDetailReturnsLocatedEnterpriseDetail() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        enterprise.setEnterpriseName("测试企业");
+        enterprise.setLongitude(118.796877D);
+        enterprise.setLatitude(32.060255D);
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+        GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
+        bo.setBizType("ENTERPRISE");
+        bo.setBizId(1L);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(bo);
+
+        assertThat(detail.getFeatureId()).isEqualTo("ENTERPRISE:1");
+        assertThat(detail.getBizType()).isEqualTo("ENTERPRISE");
+        assertThat(detail.getBizTypeName()).isEqualTo("企业");
+        assertThat(detail.getBizId()).isEqualTo(1L);
+        assertThat(detail.getLayerCode()).isEqualTo("enterprise");
+        assertThat(detail.getName()).isEqualTo("测试企业");
+        assertThat(detail.getCode()).isEqualTo("ENT-001");
+        assertThat(detail.getLongitude()).isEqualTo(118.796877D);
+        assertThat(detail.getLatitude()).isEqualTo(32.060255D);
+        assertThat(detail.getLocated()).isTrue();
+        assertThat(detail.getDetail()).isSameAs(enterprise);
+    }
+
+    @Test
+    void queryFeatureDetailReturnsUnlocatedEnterpriseDetailWhenCoordinateMissing() {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(2L);
+        enterprise.setEnterpriseCode("ENT-002");
+        enterprise.setEnterpriseName("缺坐标企业");
+        enterprise.setStatus("0");
+        when(enterpriseMapper.selectVoById(2L)).thenReturn(enterprise);
+        GisMapFeatureDetailBo bo = featureDetailBo("ENTERPRISE", 2L);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(bo);
+
+        assertThat(detail.getFeatureId()).isEqualTo("ENTERPRISE:2");
+        assertThat(detail.getName()).isEqualTo("缺坐标企业");
+        assertThat(detail.getLocated()).isFalse();
+        assertThat(detail.getDetail()).isSameAs(enterprise);
+    }
+
+    @Test
+    void queryFeatureDetailReturnsPipelineLineDetail() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(5L);
+        pipeline.setPipelineCode("PIPE-005");
+        pipeline.setPipelineName("测试管网");
+        pipeline.setLineJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
+        pipeline.setStatus("0");
+        when(pipelineMapper.selectVoById(5L)).thenReturn(pipeline);
+        GisMapFeatureDetailBo bo = featureDetailBo("PIPELINE", 5L);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(bo);
+
+        assertThat(detail.getFeatureId()).isEqualTo("PIPELINE:5");
+        assertThat(detail.getBizTypeName()).isEqualTo("管网");
+        assertThat(detail.getGeometryType()).isEqualTo("LINE");
+        assertThat(detail.getGeometry()).isEqualTo(pipeline.getLineJson());
+        assertThat(detail.getLocated()).isTrue();
+        assertThat(detail.getDetail()).isSameAs(pipeline);
+    }
+
+    @Test
+    void queryFeatureDetailRejectsNullBizId() {
+        GisMapFeatureDetailBo bo = featureDetailBo("ENTERPRISE", null);
+
+        assertThatThrownBy(() -> service.queryFeatureDetail(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("业务对象ID不能为空");
+    }
+
+    @Test
+    void queryFeatureDetailRejectsUnsupportedBizType() {
+        GisMapFeatureDetailBo bo = featureDetailBo("UNKNOWN", 1L);
+
+        assertThatThrownBy(() -> service.queryFeatureDetail(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("不支持的地图业务类型");
+    }
+
+    @Test
+    void queryFeatureDetailRejectsMissingFeature() {
+        GisMapFeatureDetailBo bo = featureDetailBo("ENTERPRISE", 404L);
+
+        assertThatThrownBy(() -> service.queryFeatureDetail(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("地图要素不存在或无权访问");
+    }
+
+    private GisMapFeatureDetailBo featureDetailBo(String bizType, Long bizId) {
+        GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
+        bo.setBizType(bizType);
+        bo.setBizId(bizId);
+        return bo;
     }
 
     private GisMapLayerConfigVo layer(String layerCode, String defaultVisible) {

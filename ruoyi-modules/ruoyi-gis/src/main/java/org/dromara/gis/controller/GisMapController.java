@@ -4,10 +4,12 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.web.core.BaseController;
+import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
 import org.dromara.gis.domain.vo.GisMapConfigVo;
+import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
@@ -72,6 +74,17 @@ public class GisMapController extends BaseController {
     @GetMapping("/search")
     public R<GisMapSearchResultVo> search(GisMapSearchBo bo) {
         return R.ok(mapService.search(bo));
+    }
+
+    /**
+     * 查询地图要素详情。
+     *
+     * @param bo 查询条件
+     */
+    @SaCheckPermission("gis:map:query")
+    @GetMapping("/feature-detail")
+    public R<GisMapFeatureDetailVo> featureDetail(GisMapFeatureDetailBo bo) {
+        return R.ok(mapService.queryFeatureDetail(bo));
     }
 
     /**
