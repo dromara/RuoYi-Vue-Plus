@@ -264,6 +264,34 @@ class GisMapServiceImplTest {
     }
 
     @Test
+    void searchFiltersOutfallsByEnterpriseIds() {
+        GisOutfallVo matched = outfall(11L, "OF-011", "目标企业排口");
+        matched.setEnterpriseId(1L);
+        GisOutfallVo skipped = outfall(12L, "OF-012", "其他企业排口");
+        skipped.setEnterpriseId(2L);
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(matched, skipped));
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        when(markerMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("排口");
+        bo.setBizTypes(List.of("OUTFALL"));
+        bo.setEnterpriseIds(List.of(1L));
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups()).hasSize(1);
+        assertThat(result.getGroups().getFirst().getItems()).extracting("featureId")
+            .containsExactly("OUTFALL:11");
+    }
+
+    @Test
     void searchGroupsMarkerResultsAndMarksLocated() {
         GisMarkerVo marker = markerVo(1L, "MK-001", "现场问题点", 118.796877D, 32.060255D);
         when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
@@ -284,6 +312,60 @@ class GisMapServiceImplTest {
         assertThat(result.getGroups()).hasSize(1);
         assertThat(result.getGroups().getFirst().getBizType()).isEqualTo("MARKER");
         assertThat(result.getGroups().getFirst().getItems().getFirst().getFeatureId()).isEqualTo("MARKER:1");
+    }
+
+    @Test
+    void searchFiltersMonitorDevicesByHealthStatus() {
+        GisMonitorDeviceVo online = device(20L, "DEV-020", "在线设备");
+        online.setHealthStatus("ONLINE");
+        GisMonitorDeviceVo offline = device(21L, "DEV-021", "离线设备");
+        offline.setHealthStatus("OFFLINE");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of(online, offline));
+        when(markerMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("设备");
+        bo.setBizTypes(List.of("MONITOR_DEVICE"));
+        bo.setDeviceHealthStatuses(List.of("ONLINE"));
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups().getFirst().getItems()).extracting("featureId")
+            .containsExactly("MONITOR_DEVICE:20");
+    }
+
+    @Test
+    void searchFiltersMarkersByProcessStatus() {
+        GisMarkerVo pending = markerVo(1L, "MK-001", "待处理问题", 118.796877D, 32.060255D);
+        pending.setProcessStatus("PENDING");
+        GisMarkerVo closed = markerVo(2L, "MK-002", "已关闭问题", 118.796878D, 32.060256D);
+        closed.setProcessStatus("CLOSED");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
+        when(riverMapper.selectVoList(any())).thenReturn(List.of());
+        when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        when(markerMapper.selectVoList(any())).thenReturn(List.of(pending, closed));
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("问题");
+        bo.setBizTypes(List.of("MARKER"));
+        bo.setMarkerProcessStatuses(List.of("PENDING"));
+
+        GisMapSearchResultVo result = service.search(bo);
+
+        assertThat(result.getTotal()).isEqualTo(1L);
+        assertThat(result.getGroups().getFirst().getItems()).extracting("featureId")
+            .containsExactly("MARKER:1");
     }
 
     @Test
