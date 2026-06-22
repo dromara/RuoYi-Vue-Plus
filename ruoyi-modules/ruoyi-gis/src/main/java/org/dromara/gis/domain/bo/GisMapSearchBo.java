@@ -31,4 +31,29 @@ public class GisMapSearchBo {
      * 是否包含禁用数据。
      */
     private Boolean includeDisabled;
+
+    /**
+     * 通用业务状态列表。
+     */
+    private List<String> statuses;
+
+    /**
+     * 企业ID列表。
+     */
+    private List<Long> enterpriseIds;
+
+    /**
+     * 河道ID列表。
+     */
+    private List<Long> riverIds;
+
+    /**
+     * 设备健康状态列表。
+     */
+    private List<String> deviceHealthStatuses;
+
+    /**
+     * 标注处理状态列表。
+     */
+    private List<String> markerProcessStatuses;
 }
