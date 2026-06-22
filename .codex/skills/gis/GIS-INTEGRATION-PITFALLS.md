@@ -519,3 +519,13 @@
 **解决方案**：第 11 步选择扩展现有 BO 参数，并在 `GisMapServiceImpl` 内使用统一筛选条件辅助方法，同时作用于搜索路径和图层数据路径；不新增 `/gis/map/search/advanced`。
 
 **相关文件**：`GisMapSearchBo.java`、`GisMapLayerDataBo.java`、`GisMapServiceImpl.java`、`GisMapServiceImplTest.java`、`GisMapSearchPolicyTest.java`
+
+## 2026-06-22 标注点后台 CRUD 不等同于地图接入
+
+**现象**：二期标注点后端接口已经完成，菜单 SQL 也预置了 `gisControl/marker/index`，但前端只有地图相关能力被回退，后台菜单路径没有对应页面，导致用户无法通过非地图方式维护标注点。
+
+**根因**：此前二期前端地图代码被明确转人工处理，AI 后续避免修改地图页；但标注点本身既是地图对象，也是后台可维护业务对象，后台 CRUD 页面和地图展示页属于两个不同接入面。
+
+**解决方案**：将标注点后台 CRUD 作为独立小步接入，只新增 `api/gis/marker` 和 `views/gisControl/marker`，复用已有后端 `/gis/marker`、字典和权限码；继续禁止修改 `gisControl/home` 和 `api/gis/map`。
+
+**相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/index.vue`、`apps/web-antd/src/views/gisControl/marker/data.tsx`、`script/sql/gis.sql`
