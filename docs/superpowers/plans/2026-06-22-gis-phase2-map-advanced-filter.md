@@ -51,7 +51,7 @@
   - `GisMapSearchBo#getMarkerProcessStatuses(): List<String>`
   - `GisMapLayerDataBo` exposes the same getters.
 
-- [ ] **Step 1: Write the failing policy test**
+- [x] **Step 1: Write the failing policy test**
 
 Add these imports to `GisMapSearchPolicyTest.java`:
 
@@ -105,7 +105,7 @@ void mapControllerDoesNotExposeSeparateAdvancedSearchEndpoint() {
 }
 ```
 
-- [ ] **Step 2: Run policy test to verify RED**
+- [x] **Step 2: Run policy test to verify RED**
 
 Run:
 
@@ -115,7 +115,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: FAIL because `statuses` and other new fields do not exist.
 
-- [ ] **Step 3: Add search BO filter fields**
+- [x] **Step 3: Add search BO filter fields**
 
 Append these fields to `GisMapSearchBo.java` after `includeDisabled`:
 
@@ -146,7 +146,7 @@ private List<String> deviceHealthStatuses;
 private List<String> markerProcessStatuses;
 ```
 
-- [ ] **Step 4: Add layer data BO filter fields**
+- [x] **Step 4: Add layer data BO filter fields**
 
 Append these fields to `GisMapLayerDataBo.java` after `zoom`:
 
@@ -177,7 +177,7 @@ private List<String> deviceHealthStatuses;
 private List<String> markerProcessStatuses;
 ```
 
-- [ ] **Step 5: Run policy test to verify GREEN**
+- [x] **Step 5: Run policy test to verify GREEN**
 
 Run:
 
@@ -187,7 +187,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS, all `GisMapSearchPolicyTest` tests pass.
 
-- [ ] **Step 6: Commit Task 1**
+- [x] **Step 6: Commit Task 1**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMapSearchPolicyTest.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisMapSearchBo.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisMapLayerDataBo.java
@@ -206,7 +206,7 @@ git commit -m "扩展GIS地图筛选接口契约"
 - Consumes: Filter fields from Task 1.
 - Produces: `GisMapServiceImpl#search(GisMapSearchBo)` applies `statuses`、`enterpriseIds`、`riverIds`、`deviceHealthStatuses`、`markerProcessStatuses`.
 
-- [ ] **Step 1: Write failing enterprise filter search test**
+- [x] **Step 1: Write failing enterprise filter search test**
 
 Add this test after `searchGroupsEnabledEnterpriseResultsAndMarksLocated`:
 
@@ -240,7 +240,7 @@ void searchFiltersOutfallsByEnterpriseIds() {
 }
 ```
 
-- [ ] **Step 2: Write failing device health and marker status search tests**
+- [x] **Step 2: Write failing device health and marker status search tests**
 
 Add these tests after `searchGroupsMarkerResultsAndMarksLocated`:
 
@@ -300,7 +300,7 @@ void searchFiltersMarkersByProcessStatus() {
 }
 ```
 
-- [ ] **Step 3: Run service tests to verify RED**
+- [x] **Step 3: Run service tests to verify RED**
 
 Run:
 
@@ -310,7 +310,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: FAIL because search does not yet apply advanced filters.
 
-- [ ] **Step 4: Add filter criteria helper in map service**
+- [x] **Step 4: Add filter criteria helper in map service**
 
 In `GisMapServiceImpl.java`, add this private record near constants and fields:
 
@@ -425,7 +425,7 @@ private boolean matchesMarkerProcessStatus(String processStatus, GisMapFilterCri
 }
 ```
 
-- [ ] **Step 5: Wire search criteria into search methods**
+- [x] **Step 5: Wire search criteria into search methods**
 
 Update `search(GisMapSearchBo bo)`:
 
@@ -485,7 +485,7 @@ Add object-specific filters:
 
 For pipeline and pipeline node, apply only common status in this task.
 
-- [ ] **Step 6: Run search filter tests to verify GREEN**
+- [x] **Step 6: Run search filter tests to verify GREEN**
 
 Run:
 
@@ -495,7 +495,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS, 3 tests pass.
 
-- [ ] **Step 7: Run full map service test**
+- [x] **Step 7: Run full map service test**
 
 Run:
 
@@ -505,7 +505,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS, all `GisMapServiceImplTest` tests pass.
 
-- [ ] **Step 8: Commit Task 2**
+- [x] **Step 8: Commit Task 2**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java
@@ -524,7 +524,7 @@ git commit -m "实现GIS地图搜索高级筛选"
 - Consumes: Filter criteria helpers from Task 2.
 - Produces: `GisMapServiceImpl#queryLayerData(GisMapLayerDataBo)` applies the same advanced filters to layer features.
 
-- [ ] **Step 1: Write failing layer data status filter test**
+- [x] **Step 1: Write failing layer data status filter test**
 
 Add this test after `queryLayerDataReturnsEnterpriseFeaturesInsideViewport`:
 
@@ -552,7 +552,7 @@ void queryLayerDataFiltersEnterpriseFeaturesByStatuses() {
 }
 ```
 
-- [ ] **Step 2: Write failing layer data enterprise filter test**
+- [x] **Step 2: Write failing layer data enterprise filter test**
 
 Add this test after the status filter test:
 
@@ -594,7 +594,7 @@ private GisMapLayerDataBo viewportBo(String layerCode) {
 }
 ```
 
-- [ ] **Step 3: Run layer filter tests to verify RED**
+- [x] **Step 3: Run layer filter tests to verify RED**
 
 Run:
 
@@ -604,7 +604,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: FAIL because layer data does not apply advanced filters.
 
-- [ ] **Step 4: Add layer criteria builder**
+- [x] **Step 4: Add layer criteria builder**
 
 In `GisMapServiceImpl.java`, add:
 
@@ -623,7 +623,7 @@ private GisMapFilterCriteria layerDataCriteria(GisMapLayerDataBo query) {
 }
 ```
 
-- [ ] **Step 5: Wire layer criteria into queryLayerFeatures**
+- [x] **Step 5: Wire layer criteria into queryLayerFeatures**
 
 At the top of `queryLayerFeatures(GisMapLayerConfigVo layer, GisMapLayerDataBo query)`, add:
 
@@ -649,7 +649,7 @@ Use the same business mapping as Task 2:
 - Monitor device: common status + enterprise filter + device health filter.
 - Marker: existing `canAccessMarker` + common status + enterprise filter + marker process status.
 
-- [ ] **Step 6: Run layer filter tests to verify GREEN**
+- [x] **Step 6: Run layer filter tests to verify GREEN**
 
 Run:
 
@@ -659,7 +659,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS, 2 tests pass.
 
-- [ ] **Step 7: Run map service and policy tests**
+- [x] **Step 7: Run map service and policy tests**
 
 Run:
 
@@ -669,7 +669,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS, both test classes pass.
 
-- [ ] **Step 8: Commit Task 3**
+- [x] **Step 8: Commit Task 3**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java
@@ -690,7 +690,7 @@ git commit -m "实现GIS地图图层高级筛选"
 - Consumes: Task 1-3 commits and verification output.
 - Produces: 第 11 步台账、全局变更和 skill 复盘收口。
 
-- [ ] **Step 1: Run final regression**
+- [x] **Step 1: Run final regression**
 
 Run:
 
@@ -700,7 +700,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS, listed GIS map and marker tests pass.
 
-- [ ] **Step 2: Update global design change log**
+- [x] **Step 2: Update global design change log**
 
 In `docs/superpowers/GIS-DESIGN-CHANGES.md`, update `GIS-CHANGE-0033`:
 
@@ -713,7 +713,7 @@ Use this result text pattern:
 已扩展 `GisMapSearchBo` 和 `GisMapLayerDataBo` 高级筛选字段，并在 `GisMapServiceImpl` 的搜索和图层数据路径统一应用通用状态、企业、河道、设备健康状态和标注处理状态筛选；保持旧接口兼容，不新增 `/gis/map/search/advanced`，不修改前端地图代码；最终回归 `<测试类列表>` 通过
 ```
 
-- [ ] **Step 3: Update phase2 ledger**
+- [x] **Step 3: Update phase2 ledger**
 
 In `docs/superpowers/gis-phase2/README.md`:
 
@@ -727,7 +727,7 @@ In `docs/superpowers/gis-phase2/README.md`:
   - `状态` becomes `✅ 已完成`.
 - Add acceptance record row with the exact final regression command and output summary.
 
-- [ ] **Step 4: Update GIS skill progress**
+- [x] **Step 4: Update GIS skill progress**
 
 In `.codex/skills/gis/SKILL.md`, append to `## 当前进度`:
 
@@ -737,7 +737,7 @@ In `.codex/skills/gis/SKILL.md`, append to `## 当前进度`:
 
 If implementation reveals a durable caveat, add it to `## 已知问题`; otherwise do not add noise.
 
-- [ ] **Step 5: Append pitfalls retrospective**
+- [x] **Step 5: Append pitfalls retrospective**
 
 Append this four-part retrospective to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 
@@ -753,7 +753,7 @@ Append this four-part retrospective to `.codex/skills/gis/GIS-INTEGRATION-PITFAL
 **相关文件**：`GisMapSearchBo.java`、`GisMapLayerDataBo.java`、`GisMapServiceImpl.java`、`GisMapServiceImplTest.java`、`GisMapSearchPolicyTest.java`
 ```
 
-- [ ] **Step 6: Run documentation and diff checks**
+- [x] **Step 6: Run documentation and diff checks**
 
 Run:
 
@@ -767,7 +767,7 @@ Expected:
 - `rg` has no matches after task completion.
 - `git diff --check` has no output.
 
-- [ ] **Step 7: Commit Task 4**
+- [x] **Step 7: Commit Task 4**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase2/README.md .codex/skills/gis/SKILL.md .codex/skills/gis/GIS-INTEGRATION-PITFALLS.md

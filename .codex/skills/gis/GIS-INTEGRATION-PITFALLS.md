@@ -392,31 +392,31 @@
 
 ## GIS 阶段台账状态不能只看计划文件
 
-**现象**：GIS 一期菜单和字典 SQL 计划文件中 Task 1-3 已全部标记完成，`script/sql/gis.sql` 也已包含菜单、权限和字典初始化数据，但 `docs/superpowers/gis-phase1/README.md` 的后端配置任务仍显示“待提交 / 进行中”。
+**现象**：GIS 一期菜单和字典 SQL 计划文件中 Task 1-3 已全部标记完成，`script/sql/gis.sql` 也已包含菜单、权限和字典初始化数据，但 `docs/superpowers/gis-phase1/README.md` 的后端配置任务仍显示“提交待回填 / 进行中”。
 
 **根因**：计划文件记录的是实施步骤，阶段 README 才是对外可读的任务台账；如果只更新计划和全局变更记录，不同步阶段 README，就会在后续“下一步任务”判断时把已完成事项误判为待做。
 
-**解决方案**：复核 SQL 实际覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型后，将一期后端配置任务状态修正为已完成，并追加 2026-06-21 验收记录。后续完成任务时必须同时扫描阶段 README 中的 `待提交`、`进行中`、`未开始` 状态，避免计划和台账分裂。
+**解决方案**：复核 SQL 实际覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型后，将一期后端配置任务状态修正为已完成，并追加 2026-06-21 验收记录。后续完成任务时必须同时扫描阶段 README 中的“提交待回填”、“进行中”、“未开始”状态，避免计划和台账分裂。
 
 **相关文件**：`docs/superpowers/plans/2026-06-17-gis-phase1-menu-dict-sql.md`、`docs/superpowers/gis-phase1/README.md`、`script/sql/gis.sql`、`nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`
 
-## GIS 阶段台账已完成任务也不能保留待提交
+## GIS 阶段台账已完成任务也不能保留提交待回填
 
-**现象**：GIS 一期前端台账中，字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个任务状态均为“已完成”，但“实现提交”列仍写 `待提交`，扫描下一步任务时容易把这些历史前端事项误判为尚未交付。
+**现象**：GIS 一期前端台账中，字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个任务状态均为“已完成”，但“实现提交”列仍写“提交待回填”，扫描下一步任务时容易把这些历史前端事项误判为尚未交付。
 
 **根因**：前端实现提交在 `nanda-gis-web` 仓库，后端仓库阶段 README 只同步了任务状态和验收结果，没有同步回填跨仓库提交号；后端文档提交和前端实现提交分散后，单看状态列不足以判断台账是否真正收口。
 
-**解决方案**：回查 `nanda-gis-web` 与后端仓库历史提交，将 5 个已完成任务的“实现提交”列补齐为实际前端仓库提交和后端文档提交；后续扫描阶段 README 时，除了状态列，也要检查“实现提交”列是否还残留 `待提交`。
+**解决方案**：回查 `nanda-gis-web` 与后端仓库历史提交，将 5 个已完成任务的“实现提交”列补齐为实际前端仓库提交和后端文档提交；后续扫描阶段 README 时，除了状态列，也要检查“实现提交”列是否还残留提交待回填。
 
 **相关文件**：`docs/superpowers/gis-phase1/README.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/options.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/index.vue`
 
-## GIS 阶段台账不能长期保留本次提交占位
+## GIS 阶段台账不能长期保留本轮提交占位
 
-**现象**：GIS 一期阶段 README 中还有 5 个已完成任务的“实现提交”列写 `本次提交`，包括关联对象响应补全、关联字段导出名称化、部门数据权限隔离、关联字段名称展示和设备绑定页面。合并后继续保留该占位会让后续阅读者无法判断具体落在哪些前后端提交。
+**现象**：GIS 一期阶段 README 中还有 5 个已完成任务的“实现提交”列写“本轮提交”，包括关联对象响应补全、关联字段导出名称化、部门数据权限隔离、关联字段名称展示和设备绑定页面。合并后继续保留该占位会让后续阅读者无法判断具体落在哪些前后端提交。
 
-**根因**：实施过程中为了先完成任务闭环，阶段 README 使用了相对语义 `本次提交`；任务随后经过多次提交、合并和前后端仓库拆分后，该语义失去稳定指向，尤其前端任务的实际提交并不在后端仓库历史里。
+**根因**：实施过程中为了先完成任务闭环，阶段 README 使用了相对语义“本轮提交”；任务随后经过多次提交、合并和前后端仓库拆分后，该语义失去稳定指向，尤其前端任务的实际提交并不在后端仓库历史里。
 
-**解决方案**：回查后端仓库和 `nanda-gis-web` 历史，将 5 个占位替换为稳定 commit hash；跨仓库任务显式区分“前端仓库”和“后端”提交。后续合并后扫描台账时，除 `待提交` 外也要扫描 `本次提交`。
+**解决方案**：回查后端仓库和 `nanda-gis-web` 历史，将 5 个占位替换为稳定 commit hash；跨仓库任务显式区分“前端仓库”和“后端”提交。后续合并后扫描台账时，除提交待回填外也要扫描本轮提交占位。
 
 **相关文件**：`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/index.vue`
 
@@ -509,3 +509,13 @@
 **解决方案**：在 `GisMarkerServiceImpl` 内统一收口标注点 CRUD 和写入前校验；同时在 `GisMapServiceImpl` 的标注图层、标注检索和标注详情路径补充同口径 `canAccessMarker` 判断。当前 `ENTERPRISE` 只按当前部门对应企业匹配，`PARK` 仍沿用部门数据权限，不新增移动端角色或企业授权模型。
 
 **相关文件**：`GisMarkerServiceImpl.java`、`GisMapServiceImpl.java`、`GisMarkerServiceImplTest.java`、`GisMapServiceImplTest.java`、`docs/superpowers/specs/2026-06-22-gis-phase2-marker-visibility-design.md`
+
+## 2026-06-22 地图高级筛选接口复用
+
+**现象**：二期需求列出 `GET /gis/map/search/advanced`，但现有后端已经有 `/gis/map/search` 和 `/gis/map/layer-data`，直接新增独立高级筛选路由会造成搜索和图层数据筛选口径重复。
+
+**根因**：地图搜索结果列表和地图图层展示都依赖同一批业务对象筛选条件；如果拆成两个不同筛选实现，后续人工前端接入时容易出现列表命中但地图图层不显示，或地图图层显示但搜索列表缺失。
+
+**解决方案**：第 11 步选择扩展现有 BO 参数，并在 `GisMapServiceImpl` 内使用统一筛选条件辅助方法，同时作用于搜索路径和图层数据路径；不新增 `/gis/map/search/advanced`。
+
+**相关文件**：`GisMapSearchBo.java`、`GisMapLayerDataBo.java`、`GisMapServiceImpl.java`、`GisMapServiceImplTest.java`、`GisMapSearchPolicyTest.java`
