@@ -869,6 +869,7 @@ class GisMapServiceImplTest {
         marker.setVisibilityScope("PARK");
         marker.setRegionName("江北新区");
         marker.setDescription("排口附近有异味");
+        marker.setCreateUserId(0L);
         marker.setLongitude(longitude);
         marker.setLatitude(latitude);
         marker.setStatus("0");

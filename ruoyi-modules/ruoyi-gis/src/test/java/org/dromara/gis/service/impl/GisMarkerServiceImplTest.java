@@ -5,6 +5,8 @@ import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.bo.GisMarkerBo;
+import org.dromara.gis.domain.vo.GisMarkerVo;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.service.IGisMarkerProcessRecordService;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +42,9 @@ class GisMarkerServiceImplTest {
     private GisMarkerMapper markerMapper;
 
     @jakarta.annotation.Resource
+    private GisEnterpriseMapper enterpriseMapper;
+
+    @jakarta.annotation.Resource
     private IGisMarkerProcessRecordService processRecordService;
 
     @jakarta.annotation.Resource
@@ -47,7 +52,7 @@ class GisMarkerServiceImplTest {
 
     @BeforeEach
     void resetMock() {
-        reset(markerMapper, processRecordService);
+        reset(markerMapper, enterpriseMapper, processRecordService);
     }
 
     @Test
@@ -123,6 +128,7 @@ class GisMarkerServiceImplTest {
         GisMarkerBo bo = buildBo();
         bo.setMarkerId(1L);
         bo.setProcessStatus("CLOSED");
+        when(markerMapper.selectVoById(1L)).thenReturn(accessibleMarker(1L));
         when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
 
         Boolean result = service.updateByBo(bo);
@@ -147,6 +153,7 @@ class GisMarkerServiceImplTest {
 
     @Test
     void updateStatusDirectUsesUpdateByIdWithProcessStatus() {
+        when(markerMapper.selectVoById(1L)).thenReturn(accessibleMarker(1L));
         when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
 
         Boolean result = service.updateStatusDirect(1L, "PROCESSING");
@@ -156,6 +163,29 @@ class GisMarkerServiceImplTest {
         verify(markerMapper).updateById(captor.capture());
         assertThat(captor.getValue().getMarkerId()).isEqualTo(1L);
         assertThat(captor.getValue().getProcessStatus()).isEqualTo("PROCESSING");
+    }
+
+    @Test
+    void queryByIdHidesPrivateMarkerCreatedByOtherUser() {
+        GisMarkerVo marker = new GisMarkerVo();
+        marker.setMarkerId(1L);
+        marker.setMarkerName("他人私有标注");
+        marker.setVisibilityScope("PRIVATE");
+        marker.setCreateUserId(200L);
+        when(markerMapper.selectVoById(1L)).thenReturn(marker);
+
+        GisMarkerVo result = service.queryById(1L);
+
+        assertThat(result).isNull();
+    }
+
+    private GisMarkerVo accessibleMarker(Long markerId) {
+        GisMarkerVo marker = new GisMarkerVo();
+        marker.setMarkerId(markerId);
+        marker.setMarkerName("当前用户标注");
+        marker.setVisibilityScope("PRIVATE");
+        marker.setCreateUserId(0L);
+        return marker;
     }
 
     private GisMarkerBo buildBo() {
@@ -187,14 +217,20 @@ class GisMarkerServiceImplTest {
         }
 
         @Bean
+        GisEnterpriseMapper enterpriseMapper() {
+            return mock(GisEnterpriseMapper.class);
+        }
+
+        @Bean
         IGisMarkerProcessRecordService processRecordService() {
             return mock(IGisMarkerProcessRecordService.class);
         }
 
         @Bean
         GisMarkerServiceImpl gisMarkerService(GisMarkerMapper markerMapper,
+                                              GisEnterpriseMapper enterpriseMapper,
                                               IGisMarkerProcessRecordService processRecordService) {
-            return new GisMarkerServiceImpl(markerMapper, processRecordService);
+            return new GisMarkerServiceImpl(markerMapper, enterpriseMapper, processRecordService);
         }
 
         @Bean

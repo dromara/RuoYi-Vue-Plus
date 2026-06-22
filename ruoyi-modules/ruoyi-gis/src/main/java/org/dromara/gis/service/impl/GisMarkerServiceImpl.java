@@ -10,6 +10,8 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.bo.GisMarkerBo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
@@ -17,6 +19,7 @@ import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMarkerProcessStatusEnum;
 import org.dromara.gis.enums.GisMarkerTypeEnum;
 import org.dromara.gis.enums.GisMarkerVisibilityScopeEnum;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.service.IGisMarkerProcessRecordService;
 import org.dromara.gis.service.IGisMarkerService;
@@ -41,17 +44,22 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
 
     private final GisMarkerMapper markerMapper;
 
+    private final GisEnterpriseMapper enterpriseMapper;
+
     private final IGisMarkerProcessRecordService processRecordService;
 
     /**
      * 创建GIS用户标注点服务。
      *
      * @param markerMapper         标注点Mapper
+     * @param enterpriseMapper     企业Mapper
      * @param processRecordService 标注处理记录服务
      */
     public GisMarkerServiceImpl(GisMarkerMapper markerMapper,
+                                GisEnterpriseMapper enterpriseMapper,
                                 @Lazy IGisMarkerProcessRecordService processRecordService) {
         this.markerMapper = markerMapper;
+        this.enterpriseMapper = enterpriseMapper;
         this.processRecordService = processRecordService;
     }
 
@@ -63,7 +71,8 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      */
     @Override
     public GisMarkerVo queryById(Long markerId) {
-        return markerMapper.selectVoById(markerId);
+        GisMarkerVo marker = markerMapper.selectVoById(markerId);
+        return canAccessMarker(marker) ? marker : null;
     }
 
     /**
@@ -98,7 +107,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      */
     private LambdaQueryWrapper<GisMarker> buildQueryWrapper(GisMarkerBo bo) {
         GisMarkerBo query = bo == null ? new GisMarkerBo() : bo;
-        return Wrappers.lambdaQuery(GisMarker.class)
+        LambdaQueryWrapper<GisMarker> wrapper = Wrappers.lambdaQuery(GisMarker.class)
             .eq(StringUtils.isNotBlank(query.getMarkerCode()), GisMarker::getMarkerCode, query.getMarkerCode())
             .like(StringUtils.isNotBlank(query.getMarkerName()), GisMarker::getMarkerName, query.getMarkerName())
             .eq(StringUtils.isNotBlank(query.getMarkerType()), GisMarker::getMarkerType, query.getMarkerType())
@@ -109,6 +118,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
             .eq(StringUtils.isNotBlank(query.getStatus()), GisMarker::getStatus, query.getStatus())
             .orderByDesc(GisMarker::getMarkerTime)
             .orderByDesc(GisMarker::getMarkerId);
+        return appendMarkerVisibility(wrapper);
     }
 
     /**
@@ -137,6 +147,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      */
     @Override
     public Boolean updateByBo(GisMarkerBo bo) {
+        ensureMarkerAccessible(bo == null ? null : bo.getMarkerId());
         GisMarker update = MapstructUtils.convert(bo, GisMarker.class);
         if (update != null) {
             update.setProcessStatus(null);
@@ -173,6 +184,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
         if (markerId == null) {
             throw new ServiceException("标注点ID不能为空");
         }
+        ensureMarkerAccessible(markerId);
         validProcessStatus(processStatus);
         GisMarker update = new GisMarker();
         update.setMarkerId(markerId);
@@ -199,7 +211,10 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
             entity.setMarkerTime(LocalDateTime.now());
         }
         if (entity.getCreateUserId() == null) {
-            entity.setCreateUserId(0L);
+            entity.setCreateUserId(currentUserId());
+        }
+        if (entity.getDeptId() == null) {
+            entity.setDeptId(currentDeptId());
         }
         if (StringUtils.isBlank(entity.getStatus())) {
             entity.setStatus(GisCommonStatusEnum.ENABLED.getCode());
@@ -294,6 +309,120 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (ids != null && Boolean.TRUE.equals(isValid)) {
+            ids.forEach(this::ensureMarkerAccessible);
+        }
         return markerMapper.deleteByIds(ids) > 0;
+    }
+
+    /**
+     * 追加标注点可见范围过滤。
+     *
+     * @param wrapper 查询包装器
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<GisMarker> appendMarkerVisibility(LambdaQueryWrapper<GisMarker> wrapper) {
+        if (LoginHelper.isSuperAdmin()) {
+            return wrapper;
+        }
+        Long userId = currentUserId();
+        Long deptId = currentDeptId();
+        List<Long> enterpriseIds = currentEnterpriseIds(deptId);
+        return wrapper.and(item -> {
+            item.eq(GisMarker::getVisibilityScope, GisMarkerVisibilityScopeEnum.PUBLIC.getCode())
+                .or()
+                .eq(userId != null, GisMarker::getCreateUserId, userId);
+            if (deptId != null) {
+                item.or().eq(GisMarker::getVisibilityScope, GisMarkerVisibilityScopeEnum.PARK.getCode());
+            }
+            if (!enterpriseIds.isEmpty()) {
+                item.or(group -> group
+                    .eq(GisMarker::getVisibilityScope, GisMarkerVisibilityScopeEnum.ENTERPRISE.getCode())
+                    .in(GisMarker::getEnterpriseId, enterpriseIds));
+            }
+        });
+    }
+
+    /**
+     * 判断当前用户是否可访问标注点。
+     *
+     * @param marker 标注点
+     * @return true 表示可访问
+     */
+    private boolean canAccessMarker(GisMarkerVo marker) {
+        if (marker == null) {
+            return false;
+        }
+        if (LoginHelper.isSuperAdmin()) {
+            return true;
+        }
+        String scope = marker.getVisibilityScope();
+        if (GisMarkerVisibilityScopeEnum.PUBLIC.getCode().equals(scope)) {
+            return true;
+        }
+        Long userId = currentUserId();
+        if (userId != null && userId.equals(marker.getCreateUserId())) {
+            return true;
+        }
+        if (GisMarkerVisibilityScopeEnum.PARK.getCode().equals(scope) && currentDeptId() != null) {
+            return true;
+        }
+        return GisMarkerVisibilityScopeEnum.ENTERPRISE.getCode().equals(scope)
+            && marker.getEnterpriseId() != null
+            && currentEnterpriseIds(currentDeptId()).contains(marker.getEnterpriseId());
+    }
+
+    /**
+     * 校验标注点可访问。
+     *
+     * @param markerId 标注点ID
+     * @return 标注点
+     */
+    private GisMarkerVo ensureMarkerAccessible(Long markerId) {
+        if (markerId == null) {
+            throw new ServiceException("标注点ID不能为空");
+        }
+        GisMarkerVo marker = queryById(markerId);
+        if (marker == null) {
+            throw new ServiceException("标注点不存在或无权访问");
+        }
+        return marker;
+    }
+
+    /**
+     * 获取当前用户ID。
+     *
+     * @return 当前用户ID
+     */
+    private Long currentUserId() {
+        Long userId = LoginHelper.getUserId();
+        return userId == null ? 0L : userId;
+    }
+
+    /**
+     * 获取当前用户部门ID。
+     *
+     * @return 当前用户部门ID
+     */
+    private Long currentDeptId() {
+        return LoginHelper.getDeptId();
+    }
+
+    /**
+     * 查询当前用户部门对应企业ID。
+     *
+     * @param deptId 当前用户部门ID
+     * @return 企业ID列表
+     */
+    private List<Long> currentEnterpriseIds(Long deptId) {
+        if (deptId == null) {
+            return List.of();
+        }
+        return enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
+                .eq(GisEnterprise::getDeptId, deptId))
+            .stream()
+            .map(item -> item.getEnterpriseId())
+            .filter(item -> item != null)
+            .toList();
     }
 }

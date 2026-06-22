@@ -499,3 +499,13 @@
 **解决方案**：在 `GisTestConverterFactory` 中同时注册 `GisMarkerAttachmentBo -> GisMarkerAttachment` 和 `GisMarkerAttachment -> GisMarkerAttachmentVo` 两个方向；后续服务测试若生产逻辑新增 `MapstructUtils.convert(X, Y.class)`，测试工厂也必须按真实 `X -> Y` 转换方向补齐生成 mapper。
 
 **相关文件**：`GisMarkerAttachmentServiceImpl.java`、`GisMarkerAttachmentServiceImplTest.java`、`GisTestConverterFactory.java`
+
+## GIS 标注可见范围要同时覆盖地图直读路径
+
+**现象**：二期第 10 步给标注点服务增加 `queryById`、列表、修改、状态和删除的可见范围校验后，如果只改 `GisMarkerServiceImpl`，地图标注图层、全要素检索和 `MARKER` 要素详情仍会通过 `GisMapServiceImpl` 直接读取 `GisMarkerMapper`，绕过标注点服务的访问判断。
+
+**根因**：地图服务为了统一聚合图层、检索、详情、收藏、关联和周边设施，历史上直接注入各业务 Mapper；标注点在第 7 步纳入地图接口时复用了这种聚合路径。可见范围属于标注点领域规则，但实际读取入口并不只有 `/gis/marker`。
+
+**解决方案**：在 `GisMarkerServiceImpl` 内统一收口标注点 CRUD 和写入前校验；同时在 `GisMapServiceImpl` 的标注图层、标注检索和标注详情路径补充同口径 `canAccessMarker` 判断。当前 `ENTERPRISE` 只按当前部门对应企业匹配，`PARK` 仍沿用部门数据权限，不新增移动端角色或企业授权模型。
+
+**相关文件**：`GisMarkerServiceImpl.java`、`GisMapServiceImpl.java`、`GisMarkerServiceImplTest.java`、`GisMapServiceImplTest.java`、`docs/superpowers/specs/2026-06-22-gis-phase2-marker-visibility-design.md`

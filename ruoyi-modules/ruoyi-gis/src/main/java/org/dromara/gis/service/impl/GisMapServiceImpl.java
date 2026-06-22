@@ -55,6 +55,7 @@ import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMapGeometryTypeEnum;
+import org.dromara.gis.enums.GisMarkerVisibilityScopeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -994,6 +995,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo markerDetail(Long bizId) {
         GisMarkerVo marker = markerMapper.selectVoById(bizId);
         ensureFeatureExists(marker);
+        ensureMarkerVisible(marker);
         return toFeatureDetail(
             GisMapBizTypeEnum.MARKER,
             bizId,
@@ -1146,6 +1148,7 @@ public class GisMapServiceImpl implements IGisMapService {
             features = markerMapper.selectVoList(Wrappers.lambdaQuery(GisMarker.class)
                     .eq(GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(this::canAccessMarker)
                 .map(item -> GisMapFeatureAssembler.fromMarkerOrNull(item, layerCode))
                 .toList();
         } else {
@@ -1363,6 +1366,7 @@ public class GisMapServiceImpl implements IGisMapService {
         return markerMapper.selectVoList(Wrappers.lambdaQuery(GisMarker.class)
                 .eq(!includeDisabled, GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
             .stream()
+            .filter(this::canAccessMarker)
             .filter(item -> matches(keyword, item.getMarkerName(), item.getMarkerCode(), item.getDescription(), item.getRegionName()))
             .map(this::markerSearchItem)
             .toList();
@@ -1580,6 +1584,57 @@ public class GisMapServiceImpl implements IGisMapService {
             "regionName", marker.getRegionName(),
             "description", marker.getDescription()
         );
+    }
+
+    /**
+     * 校验当前用户可见标注点。
+     */
+    private void ensureMarkerVisible(GisMarkerVo marker) {
+        if (!canAccessMarker(marker)) {
+            throw new ServiceException("地图要素不存在或无权访问");
+        }
+    }
+
+    /**
+     * 判断当前用户是否可访问标注点。
+     */
+    private boolean canAccessMarker(GisMarkerVo marker) {
+        if (marker == null) {
+            return false;
+        }
+        if (LoginHelper.isSuperAdmin()) {
+            return true;
+        }
+        String scope = marker.getVisibilityScope();
+        if (GisMarkerVisibilityScopeEnum.PUBLIC.getCode().equals(scope)) {
+            return true;
+        }
+        Long userId = currentUserId();
+        if (userId != null && userId.equals(marker.getCreateUserId())) {
+            return true;
+        }
+        Long deptId = LoginHelper.getDeptId();
+        if (GisMarkerVisibilityScopeEnum.PARK.getCode().equals(scope) && deptId != null) {
+            return true;
+        }
+        return GisMarkerVisibilityScopeEnum.ENTERPRISE.getCode().equals(scope)
+            && marker.getEnterpriseId() != null
+            && currentEnterpriseIds(deptId).contains(marker.getEnterpriseId());
+    }
+
+    /**
+     * 查询当前用户部门对应企业ID。
+     */
+    private List<Long> currentEnterpriseIds(Long deptId) {
+        if (deptId == null) {
+            return List.of();
+        }
+        return enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
+                .eq(GisEnterprise::getDeptId, deptId))
+            .stream()
+            .map(GisEnterpriseVo::getEnterpriseId)
+            .filter(item -> item != null)
+            .toList();
     }
 
     /**

@@ -76,6 +76,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-22：GIS 二期第 7 步移动标注点后端基础接口完成；新增 `gis_marker` 表、标注类型/处理状态/可见范围枚举字典、`/gis/marker` 基础 CRUD 与状态接口，并将标注点纳入地图图层数据、全要素检索和要素详情后端接口；图片上传、处理记录和移动端页面拆到后续步骤。
 - 2026-06-22：GIS 二期第 8 步标注处理记录后端接口完成；新增 `gis_marker_process_record` 表、处理记录列表/新增接口，新增记录会写入处理前后状态并同步标注状态，既有 `/gis/marker/status` 保持协议不变并自动写默认处理记录；标注图片和移动端页面继续拆到后续步骤。
 - 2026-06-22：GIS 二期第 9 步标注图片后端接口完成；新增 `gis_marker_attachment` 表、标注图片列表/上传/鉴权下载/删除接口，上传和下载复用系统 `ISysOssService`，GIS 侧先校验标注点访问权限；前端和移动端页面、客户端压缩、缩略图和真实图片水印绘制不纳入本步。
+- 2026-06-22：GIS 二期第 10 步标注可见范围控制完成；标注点列表、详情、修改、状态、删除和地图标注图层/检索/详情统一按 `PRIVATE`、`ENTERPRISE`、`PARK`、`PUBLIC` 过滤，图片和处理记录入口继续复用标注点访问校验；本步不修改前端地图或移动端页面。
 
 ## 已知问题
 
@@ -112,6 +113,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 后端关联对象响应补全只在顶层查询响应调用 `GisRelationResponseAssembler`；嵌套 VO 不递归补全内部关联，避免设备绑定 `target` 等动态对象把响应体无限展开。`MEASURE_POINT` 一期无对应 VO 时保持 `target=null`。
 - GIS 地图周边设施查询当前只基于业务表点坐标计算球面距离，不引入 PostGIS、空间索引或线要素距离计算；河道、管网等线要素不作为周边结果，作为源要素时如无显式中心点会按缺少中心点处理。
 - GIS 标注处理记录服务调用标注状态更新时，应走 `IGisMarkerService.updateStatusDirect` 避免递归写记录；标注服务反向依赖处理记录服务时需要显式构造器并对处理记录依赖使用 `@Lazy`，避免 Spring 循环依赖。
+- GIS 标注可见范围当前不新增企业授权模型：`PRIVATE` 按创建人，`ENTERPRISE` 按当前用户部门对应的 `gis_enterprise.dept_id` 企业集合，`PARK` 仍依赖部门数据权限外层边界，`PUBLIC` 对登录用户开放。后续若出现一人多企业、跨企业授权或移动端独立角色，需要单独设计授权模型，不要在当前 wrapper 中临时堆条件。
 - GIS 轻量服务测试如果生产实现调用 `MapstructUtils.convert(Entity, Vo.class)`，`GisTestConverterFactory` 需要显式注册对应的 Entity 到 VO 生成 mapper；只注册 BO 到 Entity 会导致 Spring 测试上下文内转换器找不到映射。
 - GIS 关联字段展示和导出不要再直接展示 ID；前端列表/详情应通过嵌套关联对象名称渲染并保留 ID 回退，后端 VO 导出字段使用名称字段，BO 导入字段继续使用 ID，避免导入模板被名称字段误改。
 - GIS VO 中仅用于接口响应的嵌套对象字段必须显式 `@ExcelIgnore`；不要只依赖“不写 `@ExcelProperty`”，否则 Excel 导出可能扫描对象字段并因缺少 Converter 报错。
