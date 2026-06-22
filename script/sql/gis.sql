@@ -460,6 +460,38 @@ create table gis_marker_process_record
 ) comment = 'GIS标注处理记录表';
 
 -- ----------------------------
+-- GIS 标注图片表
+-- ----------------------------
+drop table if exists gis_marker_attachment;
+create table gis_marker_attachment
+(
+    attachment_id  bigint        not null comment '标注图片ID',
+    marker_id      bigint        not null comment '标注点ID',
+    oss_id         bigint        not null comment 'OSS对象ID',
+    file_name      varchar(255)  null comment '文件名称',
+    file_url       varchar(500)  null comment '文件地址',
+    thumbnail_url  varchar(500)  null comment '缩略图地址',
+    file_size      bigint        null comment '文件大小，单位字节',
+    content_type   varchar(128)  null comment '文件MIME类型',
+    watermark_text varchar(1000) null comment '水印文本',
+    upload_user_id bigint        null comment '上传人ID',
+    upload_time    datetime      null comment '上传时间',
+    sort_order     int           not null default 0 comment '排序号',
+    status         char(1)       not null default '0' comment '状态，0启用，1禁用',
+    remark         varchar(500)  null comment '备注',
+    create_dept    bigint        null comment '创建部门',
+    create_by      bigint        null comment '创建者',
+    create_time    datetime      null comment '创建时间',
+    update_by      bigint        null comment '更新者',
+    update_time    datetime      null comment '更新时间',
+    del_flag       char(1)       not null default '0' comment '删除标志，0存在，1删除',
+    primary key (attachment_id),
+    key idx_gis_marker_attachment_marker_id (marker_id),
+    key idx_gis_marker_attachment_oss_id (oss_id),
+    key idx_gis_marker_attachment_upload_user (upload_user_id)
+) comment = 'GIS标注图片表';
+
+-- ----------------------------
 -- GIS 地图图层配置表
 -- ----------------------------
 drop table if exists gis_map_layer_config;
@@ -599,6 +631,10 @@ insert into sys_menu values(1762500000000000144, '标注点状态', 176250000000
 insert into sys_menu values(1762500000000000145, '标注点删除', 1762500000000000140, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000146, '标注处理记录查询', 1762500000000000140, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:processRecord:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000147, '标注处理记录新增', 1762500000000000140, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:processRecord:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000148, '标注图片查询', 1762500000000000140, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000149, '标注图片上传', 1762500000000000140, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:upload', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000150, '标注图片下载', 1762500000000000140, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:download', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000151, '标注图片删除', 1762500000000000140, 11, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000211, '排口查询', 1762500000000000210, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000212, '排口新增', 1762500000000000210, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
