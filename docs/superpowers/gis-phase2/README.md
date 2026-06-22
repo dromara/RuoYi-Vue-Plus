@@ -43,6 +43,7 @@
 | 计划 | [地图高级筛选后端实施计划](../plans/2026-06-22-gis-phase2-map-advanced-filter.md) | 二期第 11 步实施拆解：筛选接口契约、搜索过滤、图层过滤、文档回归和提交 |
 | 计划 | [标注点后台 CRUD 实施计划](../plans/2026-06-22-gis-phase2-marker-admin-page.md) | 二期第 12 步实施拆解：标注点字典/API、页面 schema、表单详情弹窗、后台列表页、验证复盘 |
 | 计划 | [标注点详情子资源实施计划](../plans/2026-06-22-gis-phase2-marker-detail-subresources.md) | 二期第 13 步实施拆解：处理记录 API、图片附件 API、详情页签、验证复盘 |
+| 计划 | [标注详情地图辅助面板实施计划](../plans/2026-06-22-gis-phase2-marker-map-panels.md) | 二期第 14 步实施拆解：标注地图辅助 API、关联设施面板、周边设施面板、详情页签、验证复盘 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
