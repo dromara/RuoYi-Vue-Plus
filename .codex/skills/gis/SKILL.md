@@ -66,7 +66,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-18：设备绑定管理撤销独立解除绑定功能，绑定状态列改为 `ApiSwitch` 调用 `PUT /gis/device-bind/status` 修改状态；前端移除解除绑定按钮和 DELETE API 封装，后端移除旧 DELETE 解除绑定入口，菜单权限改为 `gis:device-bind:status`。
 - 2026-06-18：GIS 关联选择器去掉状态过滤；企业、河道、管网、设备、排口、应急池、水利设施、排水节点弹窗查询不再提交 `status` 参数，弹窗状态下拉已移除，状态列 Tag 展示保留。
 - 2026-06-21：GIS 一期第 6 步权限隔离与验收修正完成；9 类核心业务 Mapper 统一按 `dept_id` 接入部门数据权限，状态修改链路改为 `updateById`，导入导出验收约束为导出走 `queryList`、导入走 `insertByBo`，目标测试 17 个通过并完成主代码编译和 diff 检查。
-- 2026-06-21：GIS 一期前端台账提交引用收口完成；将字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个已完成任务的提交待回填占位修正为前端仓库与后端文档的实际提交引用。
+- 2026-06-21：GIS 一期前端台账提交引用收口完成；将字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个已完成任务的提交占位修正为前端仓库与后端文档的实际提交引用。
 - 2026-06-21：GIS 一期台账本轮提交占位收口完成；关联对象响应补全、关联字段导出名称化、部门数据权限隔离、关联字段名称展示和设备绑定页面 5 个已完成任务均已回填实际前后端提交引用。
 - 2026-06-21：GIS 后端历史目标测试复核完成；修复 `GisMapPolicyTest` SQL 路径和轻量服务测试 MyBatis-Plus 表信息缓存初始化，12 个目标测试类 61 个测试通过，`GisEnterpriseServiceImplTest` 单独复测 8 个测试通过。
 - 2026-06-21：GIS 二期第 3 步地图要素详情后端接口完成；新增 `GET /gis/map/feature-detail`，按 `bizType + bizId` 分派 8 类业务 Mapper，返回统一详情壳、`located` 状态和原始业务 VO，目标策略与服务测试 16 个通过。
@@ -81,6 +81,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-22：GIS 二期第 12 步标注点后台 CRUD 页面完成；`nanda-gis-web` 新增标注点 API、后台列表、查询表单、新增/编辑表单、详情弹窗和处理状态操作，复用已有 `/gis/marker` 后端接口和菜单权限；本步不修改 GIS 地图页或地图 API 前端目录。
 - 2026-06-22：GIS 二期第 13 步标注点详情子资源页面完成；`nanda-gis-web` 在标注点详情弹窗内增加处理记录和图片附件页签，处理记录支持列表/新增，图片附件支持列表/上传/下载/删除；本步不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 - 2026-06-22：GIS 二期第 14 步标注点详情地图辅助面板完成；`nanda-gis-web` 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
+- 2026-06-22：GIS 二期第 15 步核心业务详情地图辅助面板完成；`nanda-gis-web` 抽出 GIS 共享地图辅助 API 和只读面板，并在企业、排口、应急池、河道、水利设施、管网、排水节点和监测设备详情弹窗内增加关联设施与周边设施页签；本步不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 
 ## 已知问题
 
@@ -92,8 +93,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。
 - `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。本轮操作列/详情修复复现同一基线，GIS 前端验收需同时运行 GIS 相关单测和必要的路径核对。
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
-- GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在提交待回填、进行中等滞后状态。
-- GIS 阶段 README 中“实现提交”列也会影响下一步任务判断；即使状态已经是“已完成”，如果实现提交仍写提交待回填，也需要回查前后端实际 commit 并修正，避免后续误判为未交付任务。
+- GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在提交占位、进行中等滞后状态。
+- GIS 阶段 README 中“实现提交”列也会影响下一步任务判断；即使状态已经是“已完成”，如果实现提交仍写提交占位，也需要回查前后端实际 commit 并修正，避免后续误判为未交付任务。
 - GIS 阶段 README 的“实现提交”列不要长期保留本轮提交占位；合并后应回填稳定 commit hash，尤其是跨前后端仓库任务，需要分别标明前端仓库和后端提交。
 - GIS 菜单 SQL 当前只初始化 `sys_menu` 和 GIS 字典，不默认写入 `sys_role_menu`；目标环境执行脚本后仍需按实际业务角色在角色管理中分配 GIS 菜单权限。
 - `GisSpatialFeatureService` 属于历史遗留，不纳入 GIS 一期；企业、河道、管网等一期主数据不要在保存链路中调用 `IGisSpatialFeatureService`，避免触发 MyBatis `Invalid bound statement`。

@@ -392,21 +392,21 @@
 
 ## GIS 阶段台账状态不能只看计划文件
 
-**现象**：GIS 一期菜单和字典 SQL 计划文件中 Task 1-3 已全部标记完成，`script/sql/gis.sql` 也已包含菜单、权限和字典初始化数据，但 `docs/superpowers/gis-phase1/README.md` 的后端配置任务仍显示“提交待回填 / 进行中”。
+**现象**：GIS 一期菜单和字典 SQL 计划文件中 Task 1-3 已全部标记完成，`script/sql/gis.sql` 也已包含菜单、权限和字典初始化数据，但 `docs/superpowers/gis-phase1/README.md` 的后端配置任务仍显示“提交占位 / 进行中”。
 
 **根因**：计划文件记录的是实施步骤，阶段 README 才是对外可读的任务台账；如果只更新计划和全局变更记录，不同步阶段 README，就会在后续“下一步任务”判断时把已完成事项误判为待做。
 
-**解决方案**：复核 SQL 实际覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型后，将一期后端配置任务状态修正为已完成，并追加 2026-06-21 验收记录。后续完成任务时必须同时扫描阶段 README 中的“提交待回填”、“进行中”、“未开始”状态，避免计划和台账分裂。
+**解决方案**：复核 SQL 实际覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型后，将一期后端配置任务状态修正为已完成，并追加 2026-06-21 验收记录。后续完成任务时必须同时扫描阶段 README 中的“提交占位”、“进行中”、“未开始”状态，避免计划和台账分裂。
 
 **相关文件**：`docs/superpowers/plans/2026-06-17-gis-phase1-menu-dict-sql.md`、`docs/superpowers/gis-phase1/README.md`、`script/sql/gis.sql`、`nanda-gis-web/apps/web-antd/src/views/gisControl/README.md`
 
-## GIS 阶段台账已完成任务也不能保留提交待回填
+## GIS 阶段台账已完成任务也不能保留提交占位
 
-**现象**：GIS 一期前端台账中，字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个任务状态均为“已完成”，但“实现提交”列仍写“提交待回填”，扫描下一步任务时容易把这些历史前端事项误判为尚未交付。
+**现象**：GIS 一期前端台账中，字典数据接入、关联对象选择器、企业操作列、通用状态列和更多菜单 5 个任务状态均为“已完成”，但“实现提交”列仍写“提交占位”，扫描下一步任务时容易把这些历史前端事项误判为尚未交付。
 
 **根因**：前端实现提交在 `nanda-gis-web` 仓库，后端仓库阶段 README 只同步了任务状态和验收结果，没有同步回填跨仓库提交号；后端文档提交和前端实现提交分散后，单看状态列不足以判断台账是否真正收口。
 
-**解决方案**：回查 `nanda-gis-web` 与后端仓库历史提交，将 5 个已完成任务的“实现提交”列补齐为实际前端仓库提交和后端文档提交；后续扫描阶段 README 时，除了状态列，也要检查“实现提交”列是否还残留提交待回填。
+**解决方案**：回查 `nanda-gis-web` 与后端仓库历史提交，将 5 个已完成任务的“实现提交”列补齐为实际前端仓库提交和后端文档提交；后续扫描阶段 README 时，除了状态列，也要检查“实现提交”列是否还残留提交占位。
 
 **相关文件**：`docs/superpowers/gis-phase1/README.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/options.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/index.vue`
 
@@ -416,7 +416,7 @@
 
 **根因**：实施过程中为了先完成任务闭环，阶段 README 使用了相对语义“本轮提交”；任务随后经过多次提交、合并和前后端仓库拆分后，该语义失去稳定指向，尤其前端任务的实际提交并不在后端仓库历史里。
 
-**解决方案**：回查后端仓库和 `nanda-gis-web` 历史，将 5 个占位替换为稳定 commit hash；跨仓库任务显式区分“前端仓库”和“后端”提交。后续合并后扫描台账时，除提交待回填外也要扫描本轮提交占位。
+**解决方案**：回查后端仓库和 `nanda-gis-web` 历史，将 5 个占位替换为稳定 commit hash；跨仓库任务显式区分“前端仓库”和“后端”提交。后续合并后扫描台账时，除提交占位外也要扫描本轮提交占位。
 
 **相关文件**：`docs/superpowers/gis-phase1/README.md`、`docs/superpowers/GIS-DESIGN-CHANGES.md`、`nanda-gis-web/apps/web-antd/src/views/gisControl/device-bind/index.vue`
 
@@ -549,3 +549,13 @@
 **解决方案**：在 `api/gis/marker` 内封装标注详情专用的 `markerMapRelations` 和 `markerMapNearby`，面板放在 `views/gisControl/marker` 下，只做只读表格和重试，不引入地图页、图层、定位或高亮代码。
 
 **相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/marker-map-relations-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-map-nearby-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`。
+
+## 2026-06-22 核心业务详情地图辅助面板要抽共享层
+
+**现象**：第 15 步将第 14 步标注详情内的关联设施、周边设施能力扩展到企业、排口、应急池、河道、水利设施、管网、排水节点和监测设备详情页，如果继续复制标注点私有 API、类型和面板，会在 8 个业务详情页产生重复实现。
+
+**根因**：第 14 步的标注详情实现是面向首个验收点的局部接入；第 15 步的共同输入已经收敛为 `bizType + bizId + 可选坐标`，更适合抽成后台详情共享能力，而不是继续绑定标注点目录或地图前端目录。
+
+**解决方案**：新增前端共享 `api/gis/map-helper` 和 `_shared/map-helper-*.vue`，只封装 `/gis/map/relations` 与 `/gis/map/nearby` 的后台详情只读展示；源码测试约束共享层和 8 个详情弹窗不得导入 `api/gis/map` 或 `gisControl/home`；业务详情弹窗只传业务类型、业务主键和点坐标，河道、管网等线要素不强行传点坐标。
+
+**相关文件**：`apps/web-antd/src/api/gis/map-helper/index.ts`、`apps/web-antd/src/api/gis/map-helper/model.d.ts`、`apps/web-antd/src/views/gisControl/_shared/map-helper-relations-panel.vue`、`apps/web-antd/src/views/gisControl/_shared/map-helper-nearby-panel.vue`、`apps/web-antd/src/views/gisControl/_shared/__tests__/business-detail-map-panels.test.ts`、`apps/web-antd/src/views/gisControl/enterprise/enterprise-detail-modal.vue`、`apps/web-antd/src/views/gisControl/outfall/outfall-detail-modal.vue`、`apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-detail-modal.vue`、`apps/web-antd/src/views/gisControl/river/river-detail-modal.vue`、`apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-detail-modal.vue`、`apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue`、`apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-detail-modal.vue`、`apps/web-antd/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue`

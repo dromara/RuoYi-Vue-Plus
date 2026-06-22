@@ -89,7 +89,7 @@
   - `gisMapHelperRelations(bizType: string, bizId: ID): Promise<GisMapHelperRelationsVO>`
   - `gisMapHelperNearby(source: GisMapHelperNearbySource): Promise<GisMapHelperNearbyVO>`
 
-- [ ] **Step 1: Write failing API source test**
+- [x] **Step 1: Write failing API source test**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/map-helper-api.test.ts`:
 
@@ -165,7 +165,7 @@ describe('GIS shared map helper api', () => {
 });
 ```
 
-- [ ] **Step 2: Run API test to verify RED**
+- [x] **Step 2: Run API test to verify RED**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -175,7 +175,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because `apps/web-antd/src/api/gis/map-helper` does not exist.
 
-- [ ] **Step 3: Add map helper model types**
+- [x] **Step 3: Add map helper model types**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/api/gis/map-helper/model.d.ts`:
 
@@ -238,7 +238,7 @@ export interface GisMapHelperNearbySource {
 }
 ```
 
-- [ ] **Step 4: Add map helper API wrappers**
+- [x] **Step 4: Add map helper API wrappers**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/api/gis/map-helper/index.ts`:
 
@@ -292,7 +292,7 @@ export function gisMapHelperNearby(source: GisMapHelperNearbySource) {
 }
 ```
 
-- [ ] **Step 5: Run API test to verify GREEN**
+- [x] **Step 5: Run API test to verify GREEN**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -302,7 +302,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS with 2 tests.
 
-- [ ] **Step 6: Commit Task 1**
+- [x] **Step 6: Commit Task 1**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add apps/web-antd/src/api/gis/map-helper apps/web-antd/src/views/gisControl/_shared/__tests__/map-helper-api.test.ts
@@ -329,7 +329,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "�
   - `MapHelperRelationsPanel` props: `{ bizType?: string; bizId?: number | string }`
   - `MapHelperNearbyPanel` props: `{ bizType?: string; bizId?: number | string; longitude?: number; latitude?: number }`
 
-- [ ] **Step 1: Write failing panel source test**
+- [x] **Step 1: Write failing panel source test**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/map-helper-panels.test.ts`:
 
@@ -390,7 +390,7 @@ describe('GIS shared map helper panels', () => {
 });
 ```
 
-- [ ] **Step 2: Run panel test to verify RED**
+- [x] **Step 2: Run panel test to verify RED**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -400,7 +400,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because the two shared panel files do not exist.
 
-- [ ] **Step 3: Add relations panel**
+- [x] **Step 3: Add relations panel**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/map-helper-relations-panel.vue`:
 
@@ -519,7 +519,7 @@ onMounted(loadRelations);
 </template>
 ```
 
-- [ ] **Step 4: Add nearby panel**
+- [x] **Step 4: Add nearby panel**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/map-helper-nearby-panel.vue`:
 
@@ -674,7 +674,7 @@ onMounted(loadNearby);
 </template>
 ```
 
-- [ ] **Step 5: Run panel test to verify GREEN**
+- [x] **Step 5: Run panel test to verify GREEN**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -684,7 +684,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS with 9 tests.
 
-- [ ] **Step 6: Commit Task 2**
+- [x] **Step 6: Commit Task 2**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add apps/web-antd/src/views/gisControl/_shared/__tests__/map-helper-panels.test.ts apps/web-antd/src/views/gisControl/_shared/map-helper-relations-panel.vue apps/web-antd/src/views/gisControl/_shared/map-helper-nearby-panel.vue
@@ -714,7 +714,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "�
   - 8 个业务详情弹窗均展示 `基础信息`、`关联设施`、`周边设施` 三个页签。
   - 8 个业务详情弹窗均不导入 `gisControl/home` 或 `api/gis/map`。
 
-- [ ] **Step 1: Write failing business detail source test**
+- [x] **Step 1: Write failing business detail source test**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/business-detail-map-panels.test.ts`:
 
@@ -814,7 +814,7 @@ describe('GIS business detail map helper panels', () => {
 });
 ```
 
-- [ ] **Step 2: Run business detail test to verify RED**
+- [x] **Step 2: Run business detail test to verify RED**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -824,7 +824,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because the 8 detail files do not yet contain `Tabs` or shared map helper panels.
 
-- [ ] **Step 3: Update imports in all 8 detail modals**
+- [x] **Step 3: Update imports in all 8 detail modals**
 
 In each of the 8 detail modal files, change:
 
@@ -845,7 +845,7 @@ import MapHelperNearbyPanel from '../_shared/map-helper-nearby-panel.vue';
 import MapHelperRelationsPanel from '../_shared/map-helper-relations-panel.vue';
 ```
 
-- [ ] **Step 4: Update enterprise detail template**
+- [x] **Step 4: Update enterprise detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-detail-modal.vue` with:
 
@@ -875,7 +875,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 5: Update outfall detail template**
+- [x] **Step 5: Update outfall detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/outfall-detail-modal.vue` with:
 
@@ -905,7 +905,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 6: Update emergency pool detail template**
+- [x] **Step 6: Update emergency pool detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-detail-modal.vue` with:
 
@@ -935,7 +935,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 7: Update river detail template**
+- [x] **Step 7: Update river detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/river/river-detail-modal.vue` with:
 
@@ -960,7 +960,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 8: Update hydraulic facility detail template**
+- [x] **Step 8: Update hydraulic facility detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-detail-modal.vue` with:
 
@@ -990,7 +990,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 9: Update pipeline detail template**
+- [x] **Step 9: Update pipeline detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue` with:
 
@@ -1018,7 +1018,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 10: Update pipeline node detail template**
+- [x] **Step 10: Update pipeline node detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-detail-modal.vue` with:
 
@@ -1048,7 +1048,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 11: Update monitor device detail template**
+- [x] **Step 11: Update monitor device detail template**
 
 Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue` with:
 
@@ -1078,7 +1078,7 @@ Replace the template in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis
 </template>
 ```
 
-- [ ] **Step 12: Run business detail test to verify GREEN**
+- [x] **Step 12: Run business detail test to verify GREEN**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -1088,7 +1088,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS with 2 tests.
 
-- [ ] **Step 13: Run shared and marker regression tests**
+- [x] **Step 13: Run shared and marker regression tests**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -1098,7 +1098,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS. This confirms the new shared tests pass and marker detail behavior remains covered.
 
-- [ ] **Step 14: Commit Task 3**
+- [x] **Step 14: Commit Task 3**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add apps/web-antd/src/views/gisControl/_shared/__tests__/business-detail-map-panels.test.ts apps/web-antd/src/views/gisControl/enterprise/enterprise-detail-modal.vue apps/web-antd/src/views/gisControl/outfall/outfall-detail-modal.vue apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-detail-modal.vue apps/web-antd/src/views/gisControl/river/river-detail-modal.vue apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-detail-modal.vue apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-detail-modal.vue apps/web-antd/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue
@@ -1126,7 +1126,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "�
   - Updated GIS skill progress and pitfalls.
   - Checked task boxes in this plan.
 
-- [ ] **Step 1: Run final frontend target tests**
+- [x] **Step 1: Run final frontend target tests**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -1136,7 +1136,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS. Record the number of test files and tests from Vitest output.
 
-- [ ] **Step 2: Run backend map target tests**
+- [x] **Step 2: Run backend map target tests**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -1146,7 +1146,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: BUILD SUCCESS. Record the number of tests from Maven output.
 
-- [ ] **Step 3: Run diff whitespace checks**
+- [x] **Step 3: Run diff whitespace checks**
 
 Run:
 
@@ -1157,7 +1157,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check
 
 Expected: both commands print no output and exit 0.
 
-- [ ] **Step 4: Update global design change**
+- [x] **Step 4: Update global design change**
 
 In `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/GIS-DESIGN-CHANGES.md`, update `GIS-CHANGE-0037`:
 
@@ -1167,7 +1167,7 @@ Use this exact content pattern, replacing only the commit hash values with hashe
 | GIS-CHANGE-0037 | 2026-06-22 | 用户 | 二期/后台运营页面 | 后台只读增强 | 用户确认第 15 步继续将关联设施和周边设施只读能力扩展到企业、排口、河道、管网等核心业务详情页；仍不采用地图展示对接 | `nanda-gis-web` 企业、排口、应急池、河道、水利设施、管网、排水节点、监测设备详情弹窗，GIS 共享地图辅助面板，二期台账、实施计划和目标测试 | 已完成第 15 步核心业务详情地图辅助面板；设计提交 `7764569bd`，计划提交 `882fb79b4` 后的计划提交号，前端实现提交为 Task 1、Task 2 和 Task 3 生成的前端仓库提交号；8 个一期核心地图业务详情页已接入“基础信息 / 关联设施 / 周边设施”页签，共享面板复用 `/gis/map/relations` 与 `/gis/map/nearby`，默认周边半径 500 米；不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录；前端目标测试、后端地图目标测试和前后端 `diff --check` 通过 | ✅ 已处理 |
 ```
 
-- [ ] **Step 5: Update phase2 README**
+- [x] **Step 5: Update phase2 README**
 
 In `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/gis-phase2/README.md`:
 
@@ -1187,7 +1187,7 @@ Use this exact content pattern, replacing only the commit hash values with hashe
 
 3. Append acceptance records with the exact commands and observed counts from Steps 1-3.
 
-- [ ] **Step 6: Update GIS skill progress**
+- [x] **Step 6: Update GIS skill progress**
 
 Append this line to `.codex/skills/gis/SKILL.md` under “当前进度”:
 
@@ -1195,7 +1195,7 @@ Append this line to `.codex/skills/gis/SKILL.md` under “当前进度”:
 - 2026-06-22：GIS 二期第 15 步核心业务详情地图辅助面板完成；`nanda-gis-web` 抽出 GIS 共享地图辅助 API 和只读面板，并在企业、排口、应急池、河道、水利设施、管网、排水节点和监测设备详情弹窗内增加关联设施与周边设施页签；本步不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 ```
 
-- [ ] **Step 7: Update pitfalls**
+- [x] **Step 7: Update pitfalls**
 
 Append this entry to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 
@@ -1211,11 +1211,11 @@ Append this entry to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 **相关文件**：`apps/web-antd/src/api/gis/map-helper/index.ts`、`apps/web-antd/src/views/gisControl/_shared/map-helper-relations-panel.vue`、`apps/web-antd/src/views/gisControl/_shared/map-helper-nearby-panel.vue`、`apps/web-antd/src/views/gisControl/*/*-detail-modal.vue`
 ```
 
-- [ ] **Step 8: Mark plan checkboxes complete**
+- [x] **Step 8: Mark plan checkboxes complete**
 
 In `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/plans/2026-06-22-gis-phase2-business-detail-map-panels.md`, change completed task checkboxes from `- [ ]` to `- [x]` for every completed step.
 
-- [ ] **Step 9: Run documentation checks**
+- [x] **Step 9: Run documentation checks**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -1225,7 +1225,7 @@ rg -n "T[B]D|T[O]DO|待回[填]|本次提[交]|待提[交]|待实[施]|待编[�
 
 Expected: no output.
 
-- [ ] **Step 10: Commit Task 4**
+- [x] **Step 10: Commit Task 4**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase2/README.md docs/superpowers/plans/2026-06-22-gis-phase2-business-detail-map-panels.md .codex/skills/gis/SKILL.md .codex/skills/gis/GIS-INTEGRATION-PITFALLS.md
