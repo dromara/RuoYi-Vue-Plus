@@ -43,10 +43,10 @@
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | 🔄 进行中 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口、`/gis/map/feature-detail` 要素详情接口、地图收藏接口、地图关联设施查询接口、地图周边设施查询接口、第 7 步移动标注点后端基础能力、第 8 步标注处理记录后端接口、第 9 步标注图片后端接口和第 10 步标注可见范围控制 | 需确认天地图 token、默认中心点、影像服务地址、真实数据坐标质量和移动端精细角色/企业授权模型 |
+| 后端 | ✅ 当前范围已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口、`/gis/map/feature-detail` 要素详情接口、地图收藏接口、地图关联设施查询接口、地图周边设施查询接口、第 7 步移动标注点后端基础能力、第 8 步标注处理记录后端接口、第 9 步标注图片后端接口和第 10 步标注可见范围控制 | 需确认天地图 token、默认中心点、影像服务地址、真实数据坐标质量和移动端精细角色/企业授权模型 |
 | 前端 | ⏸️ 人工处理 | 前端地图相关提交已按用户要求回退，后续 GIS 地图展示、图层面板、搜索面板、定位和高亮由人工手动操作 | AI 后续不再修改 `nanda-gis-web` 地图展示相关代码 |
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
-| 验收 | 🔄 后端进行中 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情、第 4 步地图收藏定位、第 5 步地图关联设施查询、第 6 步地图周边设施查询、第 7 步移动标注点后端基础能力、第 8 步标注处理记录后端接口、第 9 步标注图片后端接口和第 10 步标注可见范围控制已完成；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、测量、拓扑和移动端页面不纳入第 10 步后端验收 |
+| 验收 | ✅ 后端当前范围已完成 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情、第 4 步地图收藏定位、第 5 步地图关联设施查询、第 6 步地图周边设施查询、第 7 步移动标注点后端基础能力、第 8 步标注处理记录后端接口、第 9 步标注图片后端接口和第 10 步标注可见范围控制已完成；前端地图验收转由人工实现后确认 | 完整弹窗、高级筛选、测量、拓扑和移动端页面不纳入第 10 步后端验收 |
 
 ## 任务台账
 
@@ -68,7 +68,7 @@
 | 移动标注 | 第 7 步后端标注点基础接口 | 新增用户标注点主表、基础 CRUD、处理状态更新、标注枚举字典、标注点图层配置，并将标注点纳入地图图层数据、检索和详情后端接口；图片上传、处理记录和移动端页面后续单独设计 | [设计](../specs/2026-06-22-gis-phase2-marker-basic-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-basic.md) / [GIS-CHANGE-0029](../GIS-DESIGN-CHANGES.md) | 设计 `88e36aa1d`；计划 `0655ab10e`；实现 `800248fea`、`88014e76d`、`415a150ca` | `GisMarkerPolicyTest,GisMarkerServiceImplTest,GisMapServiceImplTest,GisMapNearbyPolicyTest,GisMapRelationPolicyTest,GisMapFavoritePolicyTest,GisMapFeatureDetailPolicyTest,GisMapPolicyTest,GisMapSearchPolicyTest` 9 个测试类、64 个测试通过 | ✅ 已完成 |
 | 移动标注 | 第 8 步标注处理记录后端接口 | 新增 `gis_marker_process_record` 表、处理记录列表/新增接口，并让标注状态更新自动写入处理记录；标注图片和移动端页面后续单独设计 | [设计](../specs/2026-06-22-gis-phase2-marker-process-record-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-process-record.md) / [GIS-CHANGE-0030](../GIS-DESIGN-CHANGES.md) | 设计 `4ed66a393`；计划 `bdbb9df31`；实现 `396129672`、`f919471d4`、`f6af60529` | `GisMarkerProcessRecordPolicyTest,GisMarkerProcessRecordServiceImplTest,GisMarkerPolicyTest,GisMarkerServiceImplTest` 4 个测试类、23 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 | 移动标注 | 第 9 步标注图片后端接口 | 新增 `gis_marker_attachment` 表，支持标注图片列表、上传、鉴权下载和删除；复用系统 OSS 存储，前端和移动端页面后续人工处理 | [设计](../specs/2026-06-22-gis-phase2-marker-attachment-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-attachment.md) / [GIS-CHANGE-0031](../GIS-DESIGN-CHANGES.md) | 设计 `38ebd992b`；计划 `91b09183e`；实现 `c73b8042d`、`a47f42dcc`、`e615fc612` | `GisMarkerAttachmentPolicyTest,GisMarkerAttachmentServiceImplTest` 2 个测试类、12 个测试通过；最终回归见验收记录 | ✅ 已完成 |
-| 移动标注 | 第 10 步标注可见范围控制 | 在标注点列表、详情、修改、状态、删除和地图标注图层/检索/详情路径统一按 `visibilityScope` 收口可见范围；图片和处理记录入口复用标注点访问校验，不修改前端地图或移动端页面 | [设计](../specs/2026-06-22-gis-phase2-marker-visibility-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-visibility.md) / [GIS-CHANGE-0032](../GIS-DESIGN-CHANGES.md) | 本次提交 | `GisMarkerServiceImplTest,GisMapServiceImplTest` 2 个测试类、41 个测试通过；最终回归见验收记录 | ✅ 已完成 |
+| 移动标注 | 第 10 步标注可见范围控制 | 在标注点列表、详情、修改、状态、删除和地图标注图层/检索/详情路径统一按 `visibilityScope` 收口可见范围；图片和处理记录入口复用标注点访问校验，不修改前端地图或移动端页面 | [设计](../specs/2026-06-22-gis-phase2-marker-visibility-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-visibility.md) / [GIS-CHANGE-0032](../GIS-DESIGN-CHANGES.md) | `a7bf8c50e` | `GisMarkerServiceImplTest,GisMapServiceImplTest` 2 个测试类、41 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
