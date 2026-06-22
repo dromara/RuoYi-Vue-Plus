@@ -1128,60 +1128,80 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapFeatureVo> queryLayerFeatures(GisMapLayerConfigVo layer, GisMapLayerDataBo query) {
         String bizType = layer.getBizType();
         String layerCode = layer.getLayerCode();
+        GisMapFilterCriteria criteria = layerDataCriteria(query);
         List<GisMapFeatureVo> features;
         if (GisMapBizTypeEnum.ENTERPRISE.getCode().equals(bizType)) {
             features = enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
-                    .eq(GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
+                .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromEnterpriseOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.OUTFALL.getCode().equals(bizType)) {
             features = outfallMapper.selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
-                    .eq(GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
+                .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
+                .filter(item -> matchesRiverFilter(item.getRiverId(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromOutfallOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.EMERGENCY_POOL.getCode().equals(bizType)) {
             features = emergencyPoolMapper.selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
-                    .eq(GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
+                .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromEmergencyPoolOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.RIVER.getCode().equals(bizType)) {
             features = riverMapper.selectVoList(Wrappers.lambdaQuery(GisRiver.class)
-                    .eq(GisRiver::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisRiver::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
+                .filter(item -> matchesRiverFilter(item.getRiverId(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromRiverOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.HYDRAULIC_FACILITY.getCode().equals(bizType)) {
             features = hydraulicFacilityMapper.selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
-                    .eq(GisHydraulicFacility::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisHydraulicFacility::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
+                .filter(item -> matchesRiverFilter(item.getRiverId(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromHydraulicFacilityOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.PIPELINE.getCode().equals(bizType)) {
             features = pipelineMapper.selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
-                    .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromPipelineOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.PIPELINE_NODE.getCode().equals(bizType)) {
             features = pipelineNodeMapper.selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
-                    .eq(GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromPipelineNodeOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.MONITOR_DEVICE.getCode().equals(bizType)) {
             features = monitorDeviceMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
-                    .eq(GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
+                .filter(item -> matchesDeviceEnterpriseFilter(item.getDeviceId(), criteria))
+                .filter(item -> matchesDeviceHealth(item.getHealthStatus(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromMonitorDeviceOrNull(item, layerCode))
                 .toList();
         } else if (GisMapBizTypeEnum.MARKER.getCode().equals(bizType)) {
             features = markerMapper.selectVoList(Wrappers.lambdaQuery(GisMarker.class)
-                    .eq(GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+                    .eq(!criteria.hasStatuses(), GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
                 .stream()
                 .filter(this::canAccessMarker)
+                .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
+                .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
+                .filter(item -> matchesMarkerProcessStatus(item.getProcessStatus(), criteria))
                 .map(item -> GisMapFeatureAssembler.fromMarkerOrNull(item, layerCode))
                 .toList();
         } else {
@@ -1196,6 +1216,19 @@ public class GisMapServiceImpl implements IGisMapService {
      * 构建搜索筛选条件。
      */
     private GisMapFilterCriteria searchCriteria(GisMapSearchBo query) {
+        return new GisMapFilterCriteria(
+            normalizeStringSet(query.getStatuses()),
+            normalizeLongSet(query.getEnterpriseIds()),
+            normalizeLongSet(query.getRiverIds()),
+            normalizeStringSet(query.getDeviceHealthStatuses()),
+            normalizeStringSet(query.getMarkerProcessStatuses())
+        );
+    }
+
+    /**
+     * 构建图层数据筛选条件。
+     */
+    private GisMapFilterCriteria layerDataCriteria(GisMapLayerDataBo query) {
         return new GisMapFilterCriteria(
             normalizeStringSet(query.getStatuses()),
             normalizeLongSet(query.getEnterpriseIds()),

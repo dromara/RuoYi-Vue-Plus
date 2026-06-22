@@ -212,6 +212,50 @@ class GisMapServiceImplTest {
     }
 
     @Test
+    void queryLayerDataFiltersEnterpriseFeaturesByStatuses() {
+        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
+        GisEnterpriseVo enabled = enterprise(1L, "ENT-001", "启用企业");
+        enabled.setLongitude(118.796877D);
+        enabled.setLatitude(32.060255D);
+        enabled.setStatus("0");
+        GisEnterpriseVo disabled = enterprise(2L, "ENT-002", "禁用企业");
+        disabled.setLongitude(118.796878D);
+        disabled.setLatitude(32.060256D);
+        disabled.setStatus("1");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enabled, disabled));
+        GisMapLayerDataBo bo = viewportBo("enterprise");
+        bo.setStatuses(List.of("1"));
+
+        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
+
+        assertThat(data).hasSize(1);
+        assertThat(data.getFirst().getFeatures()).extracting("featureId")
+            .containsExactly("ENTERPRISE:2");
+    }
+
+    @Test
+    void queryLayerDataFiltersOutfallFeaturesByEnterpriseIds() {
+        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("outfall", "1")));
+        GisOutfallVo matched = outfall(11L, "OF-011", "目标企业排口");
+        matched.setEnterpriseId(1L);
+        matched.setLongitude(118.796877D);
+        matched.setLatitude(32.060255D);
+        GisOutfallVo skipped = outfall(12L, "OF-012", "其他企业排口");
+        skipped.setEnterpriseId(2L);
+        skipped.setLongitude(118.796878D);
+        skipped.setLatitude(32.060256D);
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(matched, skipped));
+        GisMapLayerDataBo bo = viewportBo("outfall");
+        bo.setEnterpriseIds(List.of(1L));
+
+        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
+
+        assertThat(data).hasSize(1);
+        assertThat(data.getFirst().getFeatures()).extracting("featureId")
+            .containsExactly("OUTFALL:11");
+    }
+
+    @Test
     void queryLayerDataReturnsMarkerFeaturesInsideViewport() {
         when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("marker", "1")));
         GisMarkerVo marker = markerVo(1L, "MK-001", "现场问题点", 118.796877D, 32.060255D);
@@ -855,6 +899,16 @@ class GisMapServiceImplTest {
         return bo;
     }
 
+    private GisMapLayerDataBo viewportBo(String layerCode) {
+        GisMapLayerDataBo bo = new GisMapLayerDataBo();
+        bo.setLayerCodes(List.of(layerCode));
+        bo.setMinLongitude(118D);
+        bo.setMinLatitude(32D);
+        bo.setMaxLongitude(119D);
+        bo.setMaxLatitude(33D);
+        return bo;
+    }
+
     private List<GisMapNearbyItemVo> nearbyItems(GisMapNearbyResultVo result) {
         return result.getGroups().stream()
             .map(GisMapNearbyGroupVo::getItems)
@@ -974,7 +1028,11 @@ class GisMapServiceImplTest {
         layer.setLayerCode(layerCode);
         layer.setLayerName("测试图层");
         layer.setLayerType("POINT");
-        layer.setBizType("marker".equals(layerCode) ? "MARKER" : "ENTERPRISE");
+        layer.setBizType(switch (layerCode) {
+            case "marker" -> "MARKER";
+            case "outfall" -> "OUTFALL";
+            default -> "ENTERPRISE";
+        });
         layer.setDefaultVisible(defaultVisible);
         layer.setColor("#2f80ed");
         layer.setSortOrder(1);
