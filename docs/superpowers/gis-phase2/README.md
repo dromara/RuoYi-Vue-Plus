@@ -51,9 +51,9 @@
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
 | 后端 | ✅ 当前范围已完成 | 已完成图层配置模型、图层配置管理、一期 8 类业务对象图层数据聚合接口、用户图层偏好接口、GIS 一张图菜单权限、`/gis/map/search` 全要素检索接口、`/gis/map/feature-detail` 要素详情接口、地图收藏接口、地图关联设施查询接口、地图周边设施查询接口、第 7 步移动标注点后端基础能力、第 8 步标注处理记录后端接口、第 9 步标注图片后端接口、第 10 步标注可见范围控制和第 11 步地图高级筛选后端能力 | 需确认天地图 token、默认中心点、影像服务地址、真实数据坐标质量和移动端精细角色/企业授权模型 |
-| 前端 | ✅ 当前后台标注范围已完成 | 前端地图相关提交已按用户要求回退，后续 GIS 地图展示、图层面板、搜索面板、定位和高亮由人工手动操作；用户确认二期后端接口可通过后台表格、表单、详情弹窗方式接入，标注点后台 CRUD 页面和详情子资源页签已完成 | AI 后续不修改 `nanda-gis-web` 地图展示相关代码；其他二期后台页后续单独接入 |
+| 前端 | ✅ 当前后台标注范围已完成 | 前端地图相关提交已按用户要求回退，后续 GIS 地图展示、图层面板、搜索面板、定位和高亮由人工手动操作；用户确认二期后端接口可通过后台表格、表单、详情弹窗方式接入，标注点后台 CRUD、详情子资源页签和地图辅助只读页签已完成 | AI 后续不修改 `nanda-gis-web` 地图展示相关代码；其他二期后台页后续单独接入 |
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
-| 验收 | ✅ 当前范围已完成 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情、第 4 步地图收藏定位、第 5 步地图关联设施查询、第 6 步地图周边设施查询、第 7 步移动标注点后端基础能力、第 8 步标注处理记录后端接口、第 9 步标注图片后端接口、第 10 步标注可见范围控制、第 11 步地图高级筛选后端能力、第 12 步标注点后台 CRUD 和第 13 步标注点详情子资源页签已完成；前端地图验收转由人工实现后确认 | 完整弹窗、测量、拓扑和移动端页面不纳入当前验收 |
+| 验收 | ✅ 当前范围已完成 | 第 1 步地图底座、第 2 步地图检索定位、第 3 步地图要素详情、第 4 步地图收藏定位、第 5 步地图关联设施查询、第 6 步地图周边设施查询、第 7 步移动标注点后端基础能力、第 8 步标注处理记录后端接口、第 9 步标注图片后端接口、第 10 步标注可见范围控制、第 11 步地图高级筛选后端能力、第 12 步标注点后台 CRUD、第 13 步标注点详情子资源页签和第 14 步标注详情地图辅助面板已完成；前端地图验收转由人工实现后确认 | 完整弹窗、测量、拓扑和移动端页面不纳入当前验收 |
 
 ## 任务台账
 
@@ -79,7 +79,7 @@
 | 高级筛选 | 第 11 步地图高级筛选后端能力 | 扩展现有 `/gis/map/search` 和 `/gis/map/layer-data` 参数，支持按通用状态、企业、河道、设备健康状态和标注处理状态筛选地图搜索结果与图层数据；不新增前端地图代码 | [设计](../specs/2026-06-22-gis-phase2-map-advanced-filter-design.md)、[计划](../plans/2026-06-22-gis-phase2-map-advanced-filter.md) / [GIS-CHANGE-0033](../GIS-DESIGN-CHANGES.md) | `91514e212`、`9d155f4be`、`02572ffbc` | `GisMapServiceImplTest,GisMapSearchPolicyTest,GisMapFeatureDetailPolicyTest,GisMapFavoritePolicyTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest,GisMarkerServiceImplTest,GisMarkerPolicyTest` 8 个测试类、69 个测试通过 | ✅ 已完成 |
 | 后台运营页面 | 第 12 步标注点后台 CRUD | 新增标注点后台管理页面，采用列表、查询表单、新增/编辑表单、详情弹窗和处理状态操作接入已完成的 `/gis/marker` 后端接口；不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-admin-page.md) / [GIS-CHANGE-0034](../GIS-DESIGN-CHANGES.md) | 前端仓库 `c4fc07aab`、`475af8281`、`f95d3eff9`、`997c593c0` | 前端 5 个测试文件、24 个测试通过；后端 4 个标注目标测试类、22 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 后台运营页面 | 第 13 步标注点详情子资源 | 在标注点详情弹窗内增加处理记录和图片附件页签，接入处理记录列表/新增、图片列表/上传/下载/删除接口；不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-detail-subresources.md) / [GIS-CHANGE-0035](../GIS-DESIGN-CHANGES.md) | 前端仓库 `bc23a60d2`、`7f581c821`、`fbdc41fab` | 前端 5 个测试文件、26 个测试通过；后端 6 个标注子资源目标测试类、36 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
-| 后台运营页面 | 第 14 步标注详情地图辅助面板 | 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-marker-map-panels-design.md) / [GIS-CHANGE-0036](../GIS-DESIGN-CHANGES.md) | 设计文档本轮新增 | 规格自检通过，实施计划进入编写阶段 | 🔄 进行中 |
+| 后台运营页面 | 第 14 步标注详情地图辅助面板 | 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-marker-map-panels-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-map-panels.md) / [GIS-CHANGE-0036](../GIS-DESIGN-CHANGES.md) | 前端仓库 `5d818532a`、`33a904d87` | 前端 5 个测试文件、27 个测试通过；后端 5 个地图/标注目标测试类、57 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
@@ -143,6 +143,9 @@
 | 2026-06-22 | 前端 | GIS 标注点详情子资源回归 | `NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/views/gisControl/marker/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__/modal-destroy-on-close.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts` | ✅ 通过 | 5 个测试文件、26 个测试通过，覆盖标注点 API、详情页签、处理记录面板、图片附件面板、GIS 字典和关联选择器 schema |
 | 2026-06-22 | 后端 | GIS 标注点详情子资源后端目标回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMarkerProcessRecordPolicyTest,GisMarkerProcessRecordServiceImplTest,GisMarkerAttachmentPolicyTest,GisMarkerAttachmentServiceImplTest,GisMarkerPolicyTest,GisMarkerServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 6 个测试类、36 个测试通过，复核处理记录、图片附件和标注基础能力 |
 | 2026-06-22 | 代码规范 | GIS 标注点详情子资源 diff 空白检查 | `git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check` | ✅ 通过 | 前端仓库和后端文档仓库均无输出 |
+| 2026-06-22 | 前端 | GIS 标注详情地图辅助面板回归 | `NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/views/gisControl/marker/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__/modal-destroy-on-close.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts` | ✅ 通过 | 5 个测试文件、27 个测试通过，覆盖标注点 API、详情页签、关联设施面板、周边设施面板、GIS 字典和关联选择器 schema |
+| 2026-06-22 | 后端 | GIS 标注详情地图辅助面板后端目标回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest,GisMarkerPolicyTest,GisMarkerServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 5 个测试类、57 个测试通过，复核地图服务、关联设施、周边设施和标注基础能力 |
+| 2026-06-22 | 代码规范 | GIS 标注详情地图辅助面板 diff 空白检查 | `git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check` | ✅ 通过 | 前端仓库和后端文档仓库均无输出 |
 
 ## 后续维护模板
 

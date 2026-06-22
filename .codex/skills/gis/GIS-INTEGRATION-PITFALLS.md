@@ -539,3 +539,13 @@
 **解决方案**：第 13 步只扩展标注点详情弹窗，增加“处理记录”和“图片附件”页签。子资源 API 放在 `api/gis/marker` 下，组件放在 `views/gisControl/marker` 下，继续禁止修改地图页和地图 API 前端目录。
 
 **相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`、`apps/web-antd/src/views/gisControl/marker/marker-process-record-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-attachment-panel.vue`
+
+## 2026-06-22 标注详情地图辅助面板不要依赖地图前端目录
+
+**现象**：标注详情需要展示关联设施和周边设施，但二期前端地图代码已转人工处理，如果直接复用 `api/gis/map` 或 `gisControl/home`，会重新触碰已冻结的地图前端范围。
+
+**根因**：`/gis/map/relations` 和 `/gis/map/nearby` 是后端地图能力，但本步接入口是后台详情弹窗；后端接口归属和前端展示目录不能混为一谈。
+
+**解决方案**：在 `api/gis/marker` 内封装标注详情专用的 `markerMapRelations` 和 `markerMapNearby`，面板放在 `views/gisControl/marker` 下，只做只读表格和重试，不引入地图页、图层、定位或高亮代码。
+
+**相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/marker-map-relations-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-map-nearby-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`。

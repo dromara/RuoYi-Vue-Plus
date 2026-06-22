@@ -1,6 +1,6 @@
 # GIS 二期第 14 步标注详情地图辅助面板 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 在 `nanda-gis-web` 标注点详情弹窗内新增关联设施和周边设施两个只读页签，复用已完成的 `/gis/map/relations` 与 `/gis/map/nearby` 后端接口。
 
@@ -72,7 +72,7 @@
   - `markerMapRelations(markerId: ID): Promise<GisMarkerMapRelationsVO>`
   - `markerMapNearby(marker: Pick<GisMarkerVO, 'markerId' | 'longitude' | 'latitude'>): Promise<GisMarkerMapNearbyVO>`
 
-- [ ] **Step 1: Extend failing API source test**
+- [x] **Step 1: Extend failing API source test**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-api.test.ts`.
 
@@ -122,7 +122,7 @@ In `exposes marker model fields used by the admin page`, append:
     expect(markerModel).toContain('radiusMeters?: number');
 ```
 
-- [ ] **Step 2: Run API test to verify RED**
+- [x] **Step 2: Run API test to verify RED**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -132,7 +132,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because `markerMapRelations`、`markerMapNearby` and the map panel model types do not exist.
 
-- [ ] **Step 3: Add map panel model types**
+- [x] **Step 3: Add map panel model types**
 
 Append this code to `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/api/gis/marker/model.d.ts`:
 
@@ -186,7 +186,7 @@ export interface GisMarkerMapNearbyVO {
 }
 ```
 
-- [ ] **Step 4: Add map panel API wrappers**
+- [x] **Step 4: Add map panel API wrappers**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/api/gis/marker/index.ts`.
 
@@ -255,7 +255,7 @@ export function markerMapNearby(
 }
 ```
 
-- [ ] **Step 5: Run API test to verify GREEN**
+- [x] **Step 5: Run API test to verify GREEN**
 
 Run:
 
@@ -265,7 +265,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS. The output should include `1 passed` test file.
 
-- [ ] **Step 6: Commit API contract**
+- [x] **Step 6: Commit API contract**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -294,7 +294,7 @@ git commit -m "新增GIS标注地图辅助接口"
   - `MarkerMapNearbyPanel` prop `{ marker?: GisMarkerVO }`
   - `marker-detail-modal.vue` tabs: 基础信息、处理记录、图片附件、关联设施、周边设施
 
-- [ ] **Step 1: Extend failing schema source test**
+- [x] **Step 1: Extend failing schema source test**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`.
 
@@ -341,7 +341,7 @@ Append this test inside the existing `describe('GIS marker detail child resource
   });
 ```
 
-- [ ] **Step 2: Run schema test to verify RED**
+- [x] **Step 2: Run schema test to verify RED**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -351,7 +351,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because `marker-map-relations-panel.vue` and `marker-map-nearby-panel.vue` do not exist and detail modal does not reference the new panels.
 
-- [ ] **Step 3: Create relations panel**
+- [x] **Step 3: Create relations panel**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-map-relations-panel.vue`:
 
@@ -468,7 +468,7 @@ onMounted(loadRelations);
 </template>
 ```
 
-- [ ] **Step 4: Create nearby panel**
+- [x] **Step 4: Create nearby panel**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-map-nearby-panel.vue`:
 
@@ -601,7 +601,7 @@ onMounted(loadNearby);
 </template>
 ```
 
-- [ ] **Step 5: Wire panels into detail tabs**
+- [x] **Step 5: Wire panels into detail tabs**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`.
 
@@ -623,7 +623,7 @@ Append these tab panes after the 图片附件 tab:
       </Tabs.TabPane>
 ```
 
-- [ ] **Step 6: Run schema test to verify GREEN**
+- [x] **Step 6: Run schema test to verify GREEN**
 
 Run:
 
@@ -633,7 +633,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS. The output should include `1 passed` test file.
 
-- [ ] **Step 7: Commit detail panels**
+- [x] **Step 7: Commit detail panels**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -664,7 +664,7 @@ git commit -m "新增GIS标注详情地图辅助面板"
   - Updated phase2 validation record for frontend, backend and diff checks.
   - Updated GIS skill progress and pitfall note.
 
-- [ ] **Step 1: Run full frontend marker regression**
+- [x] **Step 1: Run full frontend marker regression**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -674,7 +674,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS. Record the number of test files and tests from Vitest output.
 
-- [ ] **Step 2: Run backend target regression**
+- [x] **Step 2: Run backend target regression**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -684,7 +684,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS. Record the number of test classes and tests from Maven output.
 
-- [ ] **Step 3: Run diff checks**
+- [x] **Step 3: Run diff checks**
 
 Run:
 
@@ -695,7 +695,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check
 
 Expected: both commands print no output.
 
-- [ ] **Step 4: Update phase2 README**
+- [x] **Step 4: Update phase2 README**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/gis-phase2/README.md`.
 
@@ -721,7 +721,7 @@ Add three validation records after the 第 13 步 diff 空白检查记录. Use t
 前端仓库和后端文档仓库均无输出
 ```
 
-- [ ] **Step 5: Update global design change row**
+- [x] **Step 5: Update global design change row**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/GIS-DESIGN-CHANGES.md`.
 
@@ -733,7 +733,7 @@ Replace `GIS-CHANGE-0036` with a completed row. Keep the existing source, scope 
 
 End the row status with `✅ 已处理`.
 
-- [ ] **Step 6: Update GIS skill progress**
+- [x] **Step 6: Update GIS skill progress**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/.codex/skills/gis/SKILL.md`.
 
@@ -743,7 +743,7 @@ Append to `## 当前进度`:
 - 2026-06-22：GIS 二期第 14 步标注点详情地图辅助面板完成；`nanda-gis-web` 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 ```
 
-- [ ] **Step 7: Add pitfall note**
+- [x] **Step 7: Add pitfall note**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`.
 
@@ -761,7 +761,7 @@ Append:
 **相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/marker-map-relations-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-map-nearby-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`。
 ```
 
-- [ ] **Step 8: Run documentation scans**
+- [x] **Step 8: Run documentation scans**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -772,7 +772,7 @@ rg -n "$pattern" docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-pha
 
 Expected: no output for the newly edited 第 14 步 sections. Existing unrelated historical matches must be inspected before deciding they are acceptable.
 
-- [ ] **Step 9: Run backend repository diff check**
+- [x] **Step 9: Run backend repository diff check**
 
 Run:
 
@@ -782,7 +782,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check
 
 Expected: no output.
 
-- [ ] **Step 10: Commit backend documentation**
+- [x] **Step 10: Commit backend documentation**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
