@@ -65,7 +65,7 @@
   - `markerAttachmentDownload(attachmentId: ID): Promise<Blob>`
   - `markerAttachmentRemove(attachmentIds: IDS): Promise<void>`
 
-- [ ] **Step 1: Extend failing API source test**
+- [x] **Step 1: Extend failing API source test**
 
 Update `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-api.test.ts` first test:
 
@@ -98,7 +98,7 @@ Append to the model test:
     expect(markerModel).toContain('downloadUrl?: string');
 ```
 
-- [ ] **Step 2: Run API test to verify RED**
+- [x] **Step 2: Run API test to verify RED**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -108,7 +108,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because marker child resource API functions and model types do not exist.
 
-- [ ] **Step 3: Add marker child resource model types**
+- [x] **Step 3: Add marker child resource model types**
 
 Append to `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/api/gis/marker/model.d.ts`:
 
@@ -147,7 +147,7 @@ export interface GisMarkerAttachmentVO extends BaseEntity {
 }
 ```
 
-- [ ] **Step 4: Add marker child resource API wrapper**
+- [x] **Step 4: Add marker child resource API wrapper**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/api/gis/marker/index.ts` imports:
 
@@ -233,7 +233,7 @@ export function markerAttachmentRemove(attachmentIds: IDS) {
 }
 ```
 
-- [ ] **Step 5: Run API test to verify GREEN**
+- [x] **Step 5: Run API test to verify GREEN**
 
 Run:
 
@@ -243,7 +243,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit Task 1**
+- [x] **Step 6: Commit Task 1**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add apps/web-antd/src/api/gis/marker apps/web-antd/src/views/gisControl/marker/__tests__/marker-api.test.ts
@@ -265,7 +265,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "�
   - `<MarkerProcessRecordPanel :marker-id="detail.markerId" />`
   - `<MarkerAttachmentPanel :marker-id="detail.markerId" />`
 
-- [ ] **Step 1: Add failing source assertions for panel components**
+- [x] **Step 1: Add failing source assertions for panel components**
 
 Append to `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`:
 
@@ -304,7 +304,7 @@ describe('GIS marker detail child resource panels', () => {
 });
 ```
 
-- [ ] **Step 2: Run schema test to verify RED**
+- [x] **Step 2: Run schema test to verify RED**
 
 Run:
 
@@ -314,7 +314,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because panel component files do not exist.
 
-- [ ] **Step 3: Add process record panel**
+- [x] **Step 3: Add process record panel**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-process-record-panel.vue`:
 
@@ -472,7 +472,7 @@ onMounted(loadRecords);
 </template>
 ```
 
-- [ ] **Step 4: Add attachment panel**
+- [x] **Step 4: Add attachment panel**
 
 Create `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-attachment-panel.vue`:
 
@@ -613,7 +613,7 @@ onMounted(loadAttachments);
 </template>
 ```
 
-- [ ] **Step 5: Run schema test to verify GREEN**
+- [x] **Step 5: Run schema test to verify GREEN**
 
 Run:
 
@@ -623,7 +623,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit Task 2**
+- [x] **Step 6: Commit Task 2**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add apps/web-antd/src/views/gisControl/marker/marker-process-record-panel.vue apps/web-antd/src/views/gisControl/marker/marker-attachment-panel.vue apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts
@@ -642,7 +642,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "�
 - Consumes: `MarkerProcessRecordPanel` and `MarkerAttachmentPanel`.
 - Produces: detail modal with base info, process records and attachments tabs.
 
-- [ ] **Step 1: Add failing detail modal source assertions**
+- [x] **Step 1: Add failing detail modal source assertions**
 
 Append to the `GIS marker admin page source` test in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`:
 
@@ -661,7 +661,7 @@ Append to the `GIS marker admin page source` test in `/Users/ahao/workspace/muni
     expect(detailSource).not.toContain('api/gis/map');
 ```
 
-- [ ] **Step 2: Run schema test to verify RED**
+- [x] **Step 2: Run schema test to verify RED**
 
 Run:
 
@@ -671,7 +671,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because detail modal does not use tabs or child panels yet.
 
-- [ ] **Step 3: Integrate detail modal tabs**
+- [x] **Step 3: Integrate detail modal tabs**
 
 Modify `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`.
 
@@ -706,7 +706,7 @@ Change modal width and template:
   </BasicModal>
 ```
 
-- [ ] **Step 4: Run schema test to verify GREEN**
+- [x] **Step 4: Run schema test to verify GREEN**
 
 Run:
 
@@ -716,7 +716,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 3**
+- [x] **Step 5: Commit Task 3**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts
@@ -737,7 +737,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "�
 - Consumes: frontend commits from Task 1-3 and verification output.
 - Produces: completed 第 13 步台账、全局变更、skill 进度和复盘。
 
-- [ ] **Step 1: Run frontend marker regression**
+- [x] **Step 1: Run frontend marker regression**
 
 Run:
 
@@ -747,7 +747,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS.
 
-- [ ] **Step 2: Run backend marker subresource regression**
+- [x] **Step 2: Run backend marker subresource regression**
 
 Run:
 
@@ -757,7 +757,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS.
 
-- [ ] **Step 3: Run diff checks**
+- [x] **Step 3: Run diff checks**
 
 Run:
 
@@ -768,7 +768,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check
 
 Expected: both commands have no output.
 
-- [ ] **Step 4: Update global design change**
+- [x] **Step 4: Update global design change**
 
 Append a row to `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/GIS-DESIGN-CHANGES.md`:
 
@@ -776,7 +776,7 @@ Append a row to `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/su
 | GIS-CHANGE-0035 | 2026-06-22 | 下一步任务 | 二期/后台运营页面 | 子资源接入 | 第 12 步已完成标注点主数据后台 CRUD；用户继续要求完成下一步，需要将已完成的处理记录和图片附件后端接口接入后台，但仍不采用地图对接 | `nanda-gis-web` 标注点详情弹窗、标注处理记录面板、标注图片附件面板、二期台账和目标测试 | 已在标注点详情弹窗内增加基础信息、处理记录和图片附件页签；处理记录支持列表和新增，图片附件支持列表、上传、下载和删除；不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录 | ✅ 已处理 |
 ```
 
-- [ ] **Step 5: Update phase2 ledger**
+- [x] **Step 5: Update phase2 ledger**
 
 In `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/gis-phase2/README.md`:
 
@@ -789,7 +789,7 @@ In `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/gis
 - Add task row after 第 12 步:
 
 ```md
-| 后台运营页面 | 第 13 步标注点详情子资源 | 在标注点详情弹窗内增加处理记录和图片附件页签，接入处理记录列表/新增、图片列表/上传/下载/删除接口；不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-detail-subresources.md) / [GIS-CHANGE-0035](../GIS-DESIGN-CHANGES.md) | 前端仓库提交待回填 | 前端 marker Vitest 和后端标注子资源目标测试通过 | ✅ 已完成 |
+| 后台运营页面 | 第 13 步标注点详情子资源 | 在标注点详情弹窗内增加处理记录和图片附件页签，接入处理记录列表/新增、图片列表/上传/下载/删除接口；不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-detail-subresources.md) / [GIS-CHANGE-0035](../GIS-DESIGN-CHANGES.md) | 前端仓库 `bc23a60d2`、`7f581c821`、`fbdc41fab` | 前端 marker Vitest 和后端标注子资源目标测试通过 | ✅ 已完成 |
 ```
 
 - Add decision row:
@@ -800,7 +800,7 @@ In `/Users/ahao/workspace/muniu-workspace/project/nanda-gis/docs/superpowers/gis
 
 - Add acceptance rows for frontend, backend and diff checks using exact commands from Step 1-3.
 
-- [ ] **Step 6: Update GIS skill progress**
+- [x] **Step 6: Update GIS skill progress**
 
 Append to `.codex/skills/gis/SKILL.md` current progress:
 
@@ -808,7 +808,7 @@ Append to `.codex/skills/gis/SKILL.md` current progress:
 - 2026-06-22：GIS 二期第 13 步标注点详情子资源页面完成；`nanda-gis-web` 在标注点详情弹窗内增加处理记录和图片附件页签，处理记录支持列表/新增，图片附件支持列表/上传/下载/删除；本步不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 ```
 
-- [ ] **Step 7: Append pitfalls retrospective**
+- [x] **Step 7: Append pitfalls retrospective**
 
 Append to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 
@@ -824,7 +824,7 @@ Append to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 **相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`、`apps/web-antd/src/views/gisControl/marker/marker-process-record-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-attachment-panel.vue`
 ```
 
-- [ ] **Step 8: Run documentation checks**
+- [x] **Step 8: Run documentation checks**
 
 Run:
 
@@ -836,7 +836,7 @@ git diff --check
 
 Expected: `rg` has no matches for active 第 13 步 documents; `git diff --check` has no output.
 
-- [ ] **Step 9: Commit Task 4**
+- [x] **Step 9: Commit Task 4**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase2/README.md docs/superpowers/plans/2026-06-22-gis-phase2-marker-detail-subresources.md .codex/skills/gis/SKILL.md .codex/skills/gis/GIS-INTEGRATION-PITFALLS.md

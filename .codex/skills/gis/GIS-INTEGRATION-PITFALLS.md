@@ -529,3 +529,13 @@
 **解决方案**：将标注点后台 CRUD 作为独立小步接入，只新增 `api/gis/marker` 和 `views/gisControl/marker`，复用已有后端 `/gis/marker`、字典和权限码；继续禁止修改 `gisControl/home` 和 `api/gis/map`。
 
 **相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/index.vue`、`apps/web-antd/src/views/gisControl/marker/data.tsx`、`script/sql/gis.sql`
+
+## 2026-06-22 标注子资源应内嵌详情页而非新增顶层菜单
+
+**现象**：标注处理记录和图片附件后端接口已经完成，如果按每个接口新增后台顶层菜单，会让 GIS 菜单膨胀，也会让用户脱离标注点上下文后再维护子资源。
+
+**根因**：处理记录和图片附件都依赖 `markerId`，生命周期跟随标注点；它们不是独立主数据，而是标注点详情的从属信息。
+
+**解决方案**：第 13 步只扩展标注点详情弹窗，增加“处理记录”和“图片附件”页签。子资源 API 放在 `api/gis/marker` 下，组件放在 `views/gisControl/marker` 下，继续禁止修改地图页和地图 API 前端目录。
+
+**相关文件**：`apps/web-antd/src/api/gis/marker/index.ts`、`apps/web-antd/src/api/gis/marker/model.d.ts`、`apps/web-antd/src/views/gisControl/marker/marker-detail-modal.vue`、`apps/web-antd/src/views/gisControl/marker/marker-process-record-panel.vue`、`apps/web-antd/src/views/gisControl/marker/marker-attachment-panel.vue`
