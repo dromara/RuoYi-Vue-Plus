@@ -10,6 +10,8 @@ import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.GisMapLayerConfig;
 import org.dromara.gis.domain.GisMarker;
+import org.dromara.gis.domain.GisMarkerAttachment;
+import org.dromara.gis.domain.GisMarkerAttachmentToGisMarkerAttachmentVoMapperImpl;
 import org.dromara.gis.domain.GisMarkerProcessRecord;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
@@ -26,6 +28,8 @@ import org.dromara.gis.domain.bo.GisMapLayerConfigBo;
 import org.dromara.gis.domain.bo.GisMapLayerConfigBoToGisMapLayerConfigMapperImpl;
 import org.dromara.gis.domain.bo.GisMarkerBo;
 import org.dromara.gis.domain.bo.GisMarkerBoToGisMarkerMapperImpl;
+import org.dromara.gis.domain.bo.GisMarkerAttachmentBo;
+import org.dromara.gis.domain.bo.GisMarkerAttachmentBoToGisMarkerAttachmentMapperImpl;
 import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
 import org.dromara.gis.domain.bo.GisMarkerProcessRecordBoToGisMarkerProcessRecordMapperImpl;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
@@ -34,6 +38,7 @@ import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapperImpl;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapperImpl;
+import org.dromara.gis.domain.vo.GisMarkerAttachmentVo;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -60,6 +65,8 @@ public class GisTestConverterFactory implements ConverterFactory {
         register(GisDeviceBindBo.class, GisDeviceBind.class, new GisDeviceBindBoToGisDeviceBindMapperImpl());
         register(GisMapLayerConfigBo.class, GisMapLayerConfig.class, new GisMapLayerConfigBoToGisMapLayerConfigMapperImpl());
         register(GisMarkerBo.class, GisMarker.class, new GisMarkerBoToGisMarkerMapperImpl());
+        register(GisMarkerAttachmentBo.class, GisMarkerAttachment.class, new GisMarkerAttachmentBoToGisMarkerAttachmentMapperImpl());
+        register(GisMarkerAttachment.class, GisMarkerAttachmentVo.class, new GisMarkerAttachmentToGisMarkerAttachmentVoMapperImpl());
         register(GisMarkerProcessRecordBo.class, GisMarkerProcessRecord.class, new GisMarkerProcessRecordBoToGisMarkerProcessRecordMapperImpl());
     }
 
