@@ -27,10 +27,10 @@
 
 | 任务 | 内容 | 状态 |
 | --- | --- | --- |
-| Task 1 | 标注图片接口契约、模型契约和 SQL 契约 RED/GREEN | ❌ 未完成 |
-| Task 2 | 标注图片上传和列表服务 RED/GREEN | ❌ 未完成 |
-| Task 3 | 标注图片鉴权下载和删除服务 RED/GREEN | ❌ 未完成 |
-| Task 4 | 文档台账、全局变更、复盘、最终验证和提交 | ❌ 未完成 |
+| Task 1 | 标注图片接口契约、模型契约和 SQL 契约 RED/GREEN | ✅ 已完成，提交 `c73b8042d` |
+| Task 2 | 标注图片上传和列表服务 RED/GREEN | ✅ 已完成，提交 `a47f42dcc` |
+| Task 3 | 标注图片鉴权下载和删除服务 RED/GREEN | ✅ 已完成，提交 `e615fc612` |
+| Task 4 | 文档台账、全局变更、复盘、最终验证和提交 | ✅ 已完成 |
 
 ### Task 1: 标注图片接口与 SQL 契约
 
@@ -545,7 +545,7 @@ git commit -m "实现GIS标注图片下载删除"
 - Consumes: commits from Task 1-3.
 - Produces: 第 9 步台账记录、全局设计变更记录、复盘和最终验收证据。
 
-- [ ] **Step 1: Update docs**
+- [x] **Step 1: Update docs**
 
 Add a new GIS design change row:
 
@@ -556,14 +556,14 @@ Add a new GIS design change row:
 Update phase2 README:
 
 ```md
-| 移动标注 | 第 9 步标注图片后端接口 | 新增 `gis_marker_attachment` 表，支持标注图片列表、上传、鉴权下载和删除；复用系统 OSS 存储，前端和移动端页面后续人工处理 | [设计](../specs/2026-06-22-gis-phase2-marker-attachment-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-attachment.md) / [GIS-CHANGE-0031](../GIS-DESIGN-CHANGES.md) | 设计 `38ebd992b`；计划写入第 9 步计划提交号；实现写入 Task 1-3 实际提交号 | 最终回归见验收记录 | ✅ 已完成 |
+| 移动标注 | 第 9 步标注图片后端接口 | 新增 `gis_marker_attachment` 表，支持标注图片列表、上传、鉴权下载和删除；复用系统 OSS 存储，前端和移动端页面后续人工处理 | [设计](../specs/2026-06-22-gis-phase2-marker-attachment-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-attachment.md) / [GIS-CHANGE-0031](../GIS-DESIGN-CHANGES.md) | 设计 `38ebd992b`；计划 `91b09183e`；实现 `c73b8042d`、`a47f42dcc`、`e615fc612` | 最终回归见验收记录 | ✅ 已完成 |
 ```
 
 Update `.codex/skills/gis/SKILL.md` 当前进度 with one bullet for 2026-06-22.
 
 Append `GIS-INTEGRATION-PITFALLS.md` only if implementation reveals a durable pitfall.
 
-- [ ] **Step 2: Run final verification**
+- [x] **Step 2: Run final verification**
 
 Run:
 
@@ -574,7 +574,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: diff check has no output, Maven target tests pass with 0 failures and 0 errors.
 
-- [ ] **Step 3: Commit docs and final polish**
+- [x] **Step 3: Commit docs and final polish**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase2/README.md docs/superpowers/plans/2026-06-22-gis-phase2-marker-attachment.md .codex/skills/gis/SKILL.md .codex/skills/gis/GIS-INTEGRATION-PITFALLS.md
@@ -583,7 +583,7 @@ git commit -m "收口GIS标注图片后端文档"
 
 If `GIS-INTEGRATION-PITFALLS.md` was not changed, omit it from `git add`.
 
-- [ ] **Step 4: Report final status**
+- [x] **Step 4: Report final status**
 
 Report:
 

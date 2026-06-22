@@ -489,3 +489,13 @@
 **解决方案**：在 `IGisMarkerService` 增加 `updateStatusDirect(Long markerId, String processStatus)`，只校验并执行 `markerMapper.updateById(...)`；`GisMarkerProcessRecordServiceImpl.insertByBo(...)` 写记录成功后调用 direct 方法，`GisMarkerServiceImpl.updateStatus(...)` 则委托 `insertStatusChangeRecord(...)` 写默认记录。`GisMarkerServiceImpl` 改为显式构造器，并对 `IGisMarkerProcessRecordService` 构造参数使用 `@Lazy`，避免 Spring 在服务互相引用时提前解析完整依赖链。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMarkerService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMarkerProcessRecordService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMarkerServiceImplTest.java`
+
+## GIS 轻量服务测试的 MapStruct 转换器要注册实际转换方向
+
+**现象**：二期第 9 步标注图片上传服务使用 `MapstructUtils.convert(add, GisMarkerAttachmentVo.class)` 将新写入的 Entity 转为 VO。轻量 Spring 单测只注册 BO 到 Entity 转换时，上传成功用例会在转换阶段找不到 Entity 到 VO 的 mapper，而不是失败在业务断言。
+
+**根因**：GIS 轻量服务测试没有启动完整 Spring Boot 上下文和全部 MapStruct Plus 生成 mapper 扫描，只通过 `GisTestConverterFactory` 显式提供测试所需转换器。此前多数服务只在写入时执行 BO 到 Entity 转换，新增上传服务则需要 Entity 到 VO 的反向响应转换。
+
+**解决方案**：在 `GisTestConverterFactory` 中同时注册 `GisMarkerAttachmentBo -> GisMarkerAttachment` 和 `GisMarkerAttachment -> GisMarkerAttachmentVo` 两个方向；后续服务测试若生产逻辑新增 `MapstructUtils.convert(X, Y.class)`，测试工厂也必须按真实 `X -> Y` 转换方向补齐生成 mapper。
+
+**相关文件**：`GisMarkerAttachmentServiceImpl.java`、`GisMarkerAttachmentServiceImplTest.java`、`GisTestConverterFactory.java`
