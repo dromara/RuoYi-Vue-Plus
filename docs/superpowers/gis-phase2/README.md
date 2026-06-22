@@ -30,6 +30,7 @@
 | 设计 | [移动标注可见范围控制后端设计](../specs/2026-06-22-gis-phase2-marker-visibility-design.md) | 二期第 10 步：标注点可见范围控制、写入前校验和地图标注路径过滤 |
 | 设计 | [地图高级筛选后端设计](../specs/2026-06-22-gis-phase2-map-advanced-filter-design.md) | 二期第 11 步：扩展地图检索和图层数据接口筛选参数 |
 | 设计 | [后台运营页面接入设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md) | 二期第 12 步起：采用表格、表单和详情弹窗接入二期后端接口，先做标注点后台 CRUD |
+| 设计 | [标注详情地图辅助面板设计](../specs/2026-06-22-gis-phase2-marker-map-panels-design.md) | 二期第 14 步：在标注点详情弹窗内只读展示关联设施和周边设施 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
@@ -77,6 +78,7 @@
 | 高级筛选 | 第 11 步地图高级筛选后端能力 | 扩展现有 `/gis/map/search` 和 `/gis/map/layer-data` 参数，支持按通用状态、企业、河道、设备健康状态和标注处理状态筛选地图搜索结果与图层数据；不新增前端地图代码 | [设计](../specs/2026-06-22-gis-phase2-map-advanced-filter-design.md)、[计划](../plans/2026-06-22-gis-phase2-map-advanced-filter.md) / [GIS-CHANGE-0033](../GIS-DESIGN-CHANGES.md) | `91514e212`、`9d155f4be`、`02572ffbc` | `GisMapServiceImplTest,GisMapSearchPolicyTest,GisMapFeatureDetailPolicyTest,GisMapFavoritePolicyTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest,GisMarkerServiceImplTest,GisMarkerPolicyTest` 8 个测试类、69 个测试通过 | ✅ 已完成 |
 | 后台运营页面 | 第 12 步标注点后台 CRUD | 新增标注点后台管理页面，采用列表、查询表单、新增/编辑表单、详情弹窗和处理状态操作接入已完成的 `/gis/marker` 后端接口；不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-admin-page.md) / [GIS-CHANGE-0034](../GIS-DESIGN-CHANGES.md) | 前端仓库 `c4fc07aab`、`475af8281`、`f95d3eff9`、`997c593c0` | 前端 5 个测试文件、24 个测试通过；后端 4 个标注目标测试类、22 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 后台运营页面 | 第 13 步标注点详情子资源 | 在标注点详情弹窗内增加处理记录和图片附件页签，接入处理记录列表/新增、图片列表/上传/下载/删除接口；不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-detail-subresources.md) / [GIS-CHANGE-0035](../GIS-DESIGN-CHANGES.md) | 前端仓库 `bc23a60d2`、`7f581c821`、`fbdc41fab` | 前端 5 个测试文件、26 个测试通过；后端 6 个标注子资源目标测试类、36 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
+| 后台运营页面 | 第 14 步标注详情地图辅助面板 | 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-marker-map-panels-design.md) / [GIS-CHANGE-0036](../GIS-DESIGN-CHANGES.md) | 设计文档本轮新增 | 规格自检通过，实施计划进入编写阶段 | 🔄 进行中 |
 
 ## 二期执行决策记录
 
@@ -94,6 +96,7 @@
 | 2026-06-22 | 第 11 步选择建设地图高级筛选后端能力 | 二期需求中的高级筛选可以先通过现有地图搜索和图层数据接口参数增强落地；前端地图仍由人工处理，因此本步不新增筛选 UI 或独立路由 | 二期后端地图搜索、地图图层数据、文档和测试 | 第 11 步后端筛选能力验收后，再按产品确认继续轻量拓扑或移动端页面 |
 | 2026-06-22 | 第 12 步选择建设标注点后台 CRUD | 用户确认前面已完成的二期后端接口需要通过后台表格和表单方式接入，不采用地图对接；标注点已有菜单 SQL、权限码和后端 CRUD，适合先作为后台页面接入样板 | `nanda-gis-web` 标注点 API 封装、标注点列表、标注点表单、标注点详情、字典和权限按钮 | 第 12 步验收后，再继续标注处理记录和图片详情子页签，或为业务详情页增加关联设施/周边设施只读面板 |
 | 2026-06-22 | 第 13 步选择建设标注点详情子资源 | 第 12 步已完成标注主数据后台 CRUD，处理记录和图片附件属于标注点子资源，更适合内嵌在详情弹窗而不是新增顶层菜单 | `nanda-gis-web` 标注详情弹窗、处理记录面板、图片附件面板和标注子资源 API | 第 13 步验收后，再继续关联设施/周边设施只读面板或其他二期后台页面 |
+| 2026-06-22 | 第 14 步选择建设标注详情地图辅助面板 | 第 13 步已完成标注详情子资源，用户确认继续推荐方案；关联设施和周边设施更适合先内嵌在标注详情中只读展示，避免一次扩展到所有一期业务详情页 | `nanda-gis-web` 标注详情弹窗、关联设施面板、周边设施面板和标注 API 封装 | 第 14 步验收后，再按产品确认扩展到企业、排口、河道、管网等其他业务详情页或继续轻量拓扑 |
 
 ## 待确认事项
 
