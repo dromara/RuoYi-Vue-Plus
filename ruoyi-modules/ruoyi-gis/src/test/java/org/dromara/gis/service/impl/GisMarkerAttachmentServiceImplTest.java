@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.web.multipart.MultipartFile;
@@ -133,6 +134,57 @@ class GisMarkerAttachmentServiceImplTest {
             .isInstanceOf(ServiceException.class)
             .hasMessage("标注图片保存失败");
         verify(ossService).deleteWithValidByIds(List.of(99L), true);
+    }
+
+    @Test
+    void downloadChecksAttachmentAndMarkerBeforeDelegatingToOss() {
+        GisMarkerAttachmentVo attachment = attachmentVo(10L, 1L, 99L);
+        when(attachmentMapper.selectVoById(10L)).thenReturn(attachment);
+        when(markerService.queryById(1L)).thenReturn(markerVo());
+        ResponseEntity<byte[]> response = ResponseEntity.ok("image".getBytes(StandardCharsets.UTF_8));
+        when(ossService.download(99L)).thenReturn(response);
+
+        ResponseEntity<byte[]> result = service.download(10L);
+
+        assertThat(result.getBody()).isEqualTo("image".getBytes(StandardCharsets.UTF_8));
+        verify(markerService).queryById(1L);
+        verify(ossService).download(99L);
+    }
+
+    @Test
+    void downloadRejectsMissingAttachment() {
+        when(attachmentMapper.selectVoById(10L)).thenReturn(null);
+
+        assertThatThrownBy(() -> service.download(10L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("标注图片不存在");
+    }
+
+    @Test
+    void deleteChecksMarkerRemovesAttachmentAndOssObject() {
+        GisMarkerAttachmentVo attachment = attachmentVo(10L, 1L, 99L);
+        when(attachmentMapper.selectVoById(10L)).thenReturn(attachment);
+        when(markerService.queryById(1L)).thenReturn(markerVo());
+        when(attachmentMapper.deleteByIds(List.of(10L))).thenReturn(1);
+        when(ossService.deleteWithValidByIds(List.of(99L), true)).thenReturn(true);
+
+        Boolean result = service.deleteWithValidByIds(List.of(10L));
+
+        assertThat(result).isTrue();
+        verify(attachmentMapper).deleteByIds(List.of(10L));
+        verify(ossService).deleteWithValidByIds(List.of(99L), true);
+    }
+
+    @Test
+    void deleteRejectsEmptyIdsAndMissingAttachment() {
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("标注图片ID不能为空");
+
+        when(attachmentMapper.selectVoById(10L)).thenReturn(null);
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(10L)))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("标注图片不存在");
     }
 
     private MockMultipartFile imageFile(String fileName, String contentType, int size) {

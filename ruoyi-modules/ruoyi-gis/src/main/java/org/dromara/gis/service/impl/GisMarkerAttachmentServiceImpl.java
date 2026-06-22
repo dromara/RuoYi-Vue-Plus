@@ -25,6 +25,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * GIS标注图片Service业务层处理。
@@ -106,7 +107,9 @@ public class GisMarkerAttachmentServiceImpl implements IGisMarkerAttachmentServi
      */
     @Override
     public ResponseEntity<byte[]> download(Long attachmentId) {
-        throw new UnsupportedOperationException("待实现标注图片下载");
+        GisMarkerAttachmentVo attachment = ensureAttachmentExists(attachmentId);
+        ensureMarkerExists(attachment.getMarkerId());
+        return ossService.download(attachment.getOssId());
     }
 
     /**
@@ -116,8 +119,26 @@ public class GisMarkerAttachmentServiceImpl implements IGisMarkerAttachmentServi
      * @return 是否删除成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean deleteWithValidByIds(Collection<Long> attachmentIds) {
-        throw new UnsupportedOperationException("待实现标注图片删除");
+        if (attachmentIds == null || attachmentIds.isEmpty()) {
+            throw new ServiceException("标注图片ID不能为空");
+        }
+        List<GisMarkerAttachmentVo> attachments = attachmentIds.stream()
+            .map(this::ensureAttachmentExists)
+            .toList();
+        attachments.forEach(item -> ensureMarkerExists(item.getMarkerId()));
+        boolean deleted = attachmentMapper.deleteByIds(attachmentIds) > 0;
+        if (deleted) {
+            List<Long> ossIds = attachments.stream()
+                .map(GisMarkerAttachmentVo::getOssId)
+                .filter(Objects::nonNull)
+                .toList();
+            if (!ossIds.isEmpty()) {
+                ossService.deleteWithValidByIds(ossIds, true);
+            }
+        }
+        return deleted;
     }
 
     /**
@@ -135,6 +156,23 @@ public class GisMarkerAttachmentServiceImpl implements IGisMarkerAttachmentServi
             throw new ServiceException("标注点不存在或无权访问");
         }
         return marker;
+    }
+
+    /**
+     * 校验标注图片存在。
+     *
+     * @param attachmentId 标注图片ID
+     * @return 标注图片详情
+     */
+    private GisMarkerAttachmentVo ensureAttachmentExists(Long attachmentId) {
+        if (attachmentId == null) {
+            throw new ServiceException("标注图片ID不能为空");
+        }
+        GisMarkerAttachmentVo attachment = attachmentMapper.selectVoById(attachmentId);
+        if (attachment == null) {
+            throw new ServiceException("标注图片不存在");
+        }
+        return attachment;
     }
 
     /**
