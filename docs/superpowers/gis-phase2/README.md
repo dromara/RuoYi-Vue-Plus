@@ -40,6 +40,7 @@
 | 计划 | [移动标注图片后端实施计划](../plans/2026-06-22-gis-phase2-marker-attachment.md) | 二期第 9 步实施拆解：图片接口契约、上传列表、鉴权下载删除、文档和最终验收 |
 | 计划 | [移动标注可见范围控制实施计划](../plans/2026-06-22-gis-phase2-marker-visibility.md) | 二期第 10 步实施拆解：标注点服务可见性、地图标注过滤、文档回归和提交 |
 | 计划 | [地图高级筛选后端实施计划](../plans/2026-06-22-gis-phase2-map-advanced-filter.md) | 二期第 11 步实施拆解：筛选接口契约、搜索过滤、图层过滤、文档回归和提交 |
+| 计划 | [标注点后台 CRUD 实施计划](../plans/2026-06-22-gis-phase2-marker-admin-page.md) | 二期第 12 步实施拆解：标注点字典/API、页面 schema、表单详情弹窗、后台列表页、验证复盘 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -73,7 +74,7 @@
 | 移动标注 | 第 9 步标注图片后端接口 | 新增 `gis_marker_attachment` 表，支持标注图片列表、上传、鉴权下载和删除；复用系统 OSS 存储，前端和移动端页面后续人工处理 | [设计](../specs/2026-06-22-gis-phase2-marker-attachment-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-attachment.md) / [GIS-CHANGE-0031](../GIS-DESIGN-CHANGES.md) | 设计 `38ebd992b`；计划 `91b09183e`；实现 `c73b8042d`、`a47f42dcc`、`e615fc612` | `GisMarkerAttachmentPolicyTest,GisMarkerAttachmentServiceImplTest` 2 个测试类、12 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 | 移动标注 | 第 10 步标注可见范围控制 | 在标注点列表、详情、修改、状态、删除和地图标注图层/检索/详情路径统一按 `visibilityScope` 收口可见范围；图片和处理记录入口复用标注点访问校验，不修改前端地图或移动端页面 | [设计](../specs/2026-06-22-gis-phase2-marker-visibility-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-visibility.md) / [GIS-CHANGE-0032](../GIS-DESIGN-CHANGES.md) | `a7bf8c50e` | `GisMarkerServiceImplTest,GisMapServiceImplTest` 2 个测试类、41 个测试通过；最终回归见验收记录 | ✅ 已完成 |
 | 高级筛选 | 第 11 步地图高级筛选后端能力 | 扩展现有 `/gis/map/search` 和 `/gis/map/layer-data` 参数，支持按通用状态、企业、河道、设备健康状态和标注处理状态筛选地图搜索结果与图层数据；不新增前端地图代码 | [设计](../specs/2026-06-22-gis-phase2-map-advanced-filter-design.md)、[计划](../plans/2026-06-22-gis-phase2-map-advanced-filter.md) / [GIS-CHANGE-0033](../GIS-DESIGN-CHANGES.md) | `91514e212`、`9d155f4be`、`02572ffbc` | `GisMapServiceImplTest,GisMapSearchPolicyTest,GisMapFeatureDetailPolicyTest,GisMapFavoritePolicyTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest,GisMarkerServiceImplTest,GisMarkerPolicyTest` 8 个测试类、69 个测试通过 | ✅ 已完成 |
-| 后台运营页面 | 第 12 步标注点后台 CRUD | 新增标注点后台管理页面，采用列表、查询表单、新增/编辑表单、详情弹窗和处理状态操作接入已完成的 `/gis/marker` 后端接口；不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md) / [GIS-CHANGE-0034](../GIS-DESIGN-CHANGES.md) | 尚未进入实现 | 设计自检 | 🔄 设计中 |
+| 后台运营页面 | 第 12 步标注点后台 CRUD | 新增标注点后台管理页面，采用列表、查询表单、新增/编辑表单、详情弹窗和处理状态操作接入已完成的 `/gis/marker` 后端接口；不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-admin-pages-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-admin-page.md) / [GIS-CHANGE-0034](../GIS-DESIGN-CHANGES.md) | 尚未进入实现 | 计划自检 | 🔄 计划完成 |
 
 ## 二期执行决策记录
 
