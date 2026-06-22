@@ -14,7 +14,7 @@
 
     <properties>
         <!-- 项目基础配置 -->
-        <revision>6.0.0</revision>
+        <revision>6.0.0-BETA</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>21</java.version>
@@ -418,13 +418,6 @@
             <dependency>
                 <groupId>org.dromara</groupId>
                 <artifactId>ruoyi-ai</artifactId>
-                <version>${revision}</version>
-            </dependency>
-
-            <!-- GIS业务模块 -->
-            <dependency>
-                <groupId>org.dromara</groupId>
-                <artifactId>ruoyi-gis</artifactId>
                 <version>${revision}</version>
             </dependency>
 
