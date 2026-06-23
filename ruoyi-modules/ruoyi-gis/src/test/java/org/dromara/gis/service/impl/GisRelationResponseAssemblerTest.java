@@ -17,6 +17,8 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.system.domain.vo.SysDeptVo;
+import org.dromara.system.service.ISysDeptService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -48,14 +50,15 @@ class GisRelationResponseAssemblerTest {
     private final GisEmergencyPoolMapper emergencyPoolMapper = mock(GisEmergencyPoolMapper.class);
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper = mock(GisHydraulicFacilityMapper.class);
     private final GisPipelineNodeMapper pipelineNodeMapper = mock(GisPipelineNodeMapper.class);
+    private final ISysDeptService deptService = mock(ISysDeptService.class);
     private GisRelationResponseAssembler assembler;
 
     @BeforeEach
     void setUp() {
         reset(enterpriseMapper, riverMapper, pipelineMapper, monitorDeviceMapper, outfallMapper,
-            emergencyPoolMapper, hydraulicFacilityMapper, pipelineNodeMapper);
+            emergencyPoolMapper, hydraulicFacilityMapper, pipelineNodeMapper, deptService);
         assembler = new GisRelationResponseAssembler(enterpriseMapper, riverMapper, pipelineMapper,
-            monitorDeviceMapper, outfallMapper, emergencyPoolMapper, hydraulicFacilityMapper, pipelineNodeMapper);
+            monitorDeviceMapper, outfallMapper, emergencyPoolMapper, hydraulicFacilityMapper, pipelineNodeMapper, deptService);
     }
 
     @Test
@@ -78,6 +81,20 @@ class GisRelationResponseAssemblerTest {
         assertThat(outfall.getEnterpriseName()).isEqualTo("企业A");
         assertThat(outfall.getRiver()).isSameAs(river);
         assertThat(outfall.getRiverName()).isEqualTo("河道A");
+    }
+
+    @Test
+    void enrichOutfallsLoadsDeptNameByBatchDeptIds() {
+        GisOutfallVo outfall = new GisOutfallVo();
+        outfall.setDeptId(1761000000000000101L);
+        SysDeptVo dept = new SysDeptVo();
+        dept.setDeptId(1761000000000000101L);
+        dept.setDeptName("江北园区");
+        when(deptService.selectDeptByIds(List.of(1761000000000000101L))).thenReturn(List.of(dept));
+
+        assembler.enrichOutfalls(List.of(outfall));
+
+        assertThat(outfall.getDeptName()).isEqualTo("江北园区");
     }
 
     @Test

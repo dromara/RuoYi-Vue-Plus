@@ -19,6 +19,8 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.system.domain.vo.SysDeptVo;
+import org.dromara.system.service.ISysDeptService;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -47,6 +49,7 @@ public class GisRelationResponseAssembler {
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
+    private final ISysDeptService deptService;
 
     /**
      * 补全排口响应中的企业和河道对象。
@@ -63,9 +66,13 @@ public class GisRelationResponseAssembler {
         Map<Long, GisRiverVo> rivers = selectRiverMap(records.stream()
             .map(GisOutfallVo::getRiverId)
             .collect(Collectors.toSet()));
+        Map<Long, String> deptNames = selectDeptNameMap(records.stream()
+            .map(GisOutfallVo::getDeptId)
+            .collect(Collectors.toSet()));
         records.forEach(item -> {
             GisEnterpriseVo enterprise = enterprises.get(item.getEnterpriseId());
             GisRiverVo river = rivers.get(item.getRiverId());
+            fillDeptName(item, deptNames);
             item.setEnterprise(enterprise);
             item.setEnterpriseName(nameOrId(enterprise == null ? null : enterprise.getEnterpriseName(), item.getEnterpriseId()));
             item.setRiver(river);
@@ -85,8 +92,12 @@ public class GisRelationResponseAssembler {
         Map<Long, GisEnterpriseVo> enterprises = selectEnterpriseMap(records.stream()
             .map(GisEmergencyPoolVo::getEnterpriseId)
             .collect(Collectors.toSet()));
+        Map<Long, String> deptNames = selectDeptNameMap(records.stream()
+            .map(GisEmergencyPoolVo::getDeptId)
+            .collect(Collectors.toSet()));
         records.forEach(item -> {
             GisEnterpriseVo enterprise = enterprises.get(item.getEnterpriseId());
+            fillDeptName(item, deptNames);
             item.setEnterprise(enterprise);
             item.setEnterpriseName(nameOrId(enterprise == null ? null : enterprise.getEnterpriseName(), item.getEnterpriseId()));
         });
@@ -104,8 +115,12 @@ public class GisRelationResponseAssembler {
         Map<Long, GisRiverVo> rivers = selectRiverMap(records.stream()
             .map(GisHydraulicFacilityVo::getRiverId)
             .collect(Collectors.toSet()));
+        Map<Long, String> deptNames = selectDeptNameMap(records.stream()
+            .map(GisHydraulicFacilityVo::getDeptId)
+            .collect(Collectors.toSet()));
         records.forEach(item -> {
             GisRiverVo river = rivers.get(item.getRiverId());
+            fillDeptName(item, deptNames);
             item.setRiver(river);
             item.setRiverName(nameOrId(river == null ? null : river.getRiverName(), item.getRiverId()));
         });
@@ -123,8 +138,12 @@ public class GisRelationResponseAssembler {
         Map<Long, GisPipelineVo> pipelines = selectPipelineMap(records.stream()
             .map(GisPipelineNodeVo::getPipelineId)
             .collect(Collectors.toSet()));
+        Map<Long, String> deptNames = selectDeptNameMap(records.stream()
+            .map(GisPipelineNodeVo::getDeptId)
+            .collect(Collectors.toSet()));
         records.forEach(item -> {
             GisPipelineVo pipeline = pipelines.get(item.getPipelineId());
+            fillDeptName(item, deptNames);
             item.setPipeline(pipeline);
             item.setPipelineName(nameOrId(pipeline == null ? null : pipeline.getPipelineName(), item.getPipelineId()));
         });
@@ -251,6 +270,45 @@ public class GisRelationResponseAssembler {
             return Collections.emptyMap();
         }
         return toMap(pipelineNodeMapper.selectVoByIds(cleanIds), GisPipelineNodeVo::getNodeId);
+    }
+
+    private Map<Long, String> selectDeptNameMap(Collection<Long> ids) {
+        List<Long> cleanIds = cleanIds(ids);
+        if (cleanIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        List<SysDeptVo> records = deptService.selectDeptByIds(cleanIds);
+        if (records == null || records.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        return records.stream()
+            .filter(Objects::nonNull)
+            .filter(item -> item.getDeptId() != null)
+            .collect(Collectors.toMap(SysDeptVo::getDeptId, SysDeptVo::getDeptName, (left, right) -> left));
+    }
+
+    private static void fillDeptName(GisOutfallVo vo, Map<Long, String> deptNames) {
+        if (vo != null && vo.getDeptId() != null) {
+            vo.setDeptName(deptNames.get(vo.getDeptId()));
+        }
+    }
+
+    private static void fillDeptName(GisEmergencyPoolVo vo, Map<Long, String> deptNames) {
+        if (vo != null && vo.getDeptId() != null) {
+            vo.setDeptName(deptNames.get(vo.getDeptId()));
+        }
+    }
+
+    private static void fillDeptName(GisHydraulicFacilityVo vo, Map<Long, String> deptNames) {
+        if (vo != null && vo.getDeptId() != null) {
+            vo.setDeptName(deptNames.get(vo.getDeptId()));
+        }
+    }
+
+    private static void fillDeptName(GisPipelineNodeVo vo, Map<Long, String> deptNames) {
+        if (vo != null && vo.getDeptId() != null) {
+            vo.setDeptName(deptNames.get(vo.getDeptId()));
+        }
     }
 
     private static List<Long> cleanIds(Collection<Long> ids) {
