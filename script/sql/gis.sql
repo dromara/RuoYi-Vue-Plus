@@ -492,6 +492,36 @@ create table gis_marker_attachment
 ) comment = 'GIS标注图片表';
 
 -- ----------------------------
+-- GIS 轻量拓扑边关系表
+-- ----------------------------
+drop table if exists gis_topology_edge;
+create table gis_topology_edge
+(
+    edge_id        bigint       not null comment '拓扑边ID',
+    dept_id        bigint       null comment '部门ID',
+    source_type    varchar(32)  not null comment '起点对象类型',
+    source_id      bigint       not null comment '起点对象ID',
+    target_type    varchar(32)  not null comment '终点对象类型',
+    target_id      bigint       not null comment '终点对象ID',
+    edge_type      varchar(32)  not null comment '关系类型',
+    flow_direction varchar(100) null comment '流向描述',
+    status         char(1)      not null default '0' comment '状态，0启用，1禁用',
+    remark         varchar(500) null comment '备注',
+    create_dept    bigint       null comment '创建部门',
+    create_by      bigint       null comment '创建者',
+    create_time    datetime     null comment '创建时间',
+    update_by      bigint       null comment '更新者',
+    update_time    datetime     null comment '更新时间',
+    del_flag       char(1)      not null default '0' comment '删除标志，0存在，1删除',
+    primary key (edge_id),
+    unique key uk_gis_topology_edge_unique (source_type, source_id, target_type, target_id, edge_type, del_flag),
+    key idx_gis_topology_edge_dept_id (dept_id),
+    key idx_gis_topology_edge_source (source_type, source_id, status, del_flag),
+    key idx_gis_topology_edge_target (target_type, target_id, status, del_flag),
+    key idx_gis_topology_edge_type (edge_type, status, del_flag)
+) comment = 'GIS轻量拓扑边关系表';
+
+-- ----------------------------
 -- GIS 地图图层配置表
 -- ----------------------------
 drop table if exists gis_map_layer_config;
@@ -587,6 +617,7 @@ insert into sys_menu values(1762500000000000110, '企业管理', 176250000000000
 insert into sys_menu values(1762500000000000120, '河道管理', 1762500000000000100, 2, 'river', 'gisControl/river/index', '', 'N', 'Y', 'C', '0', '0', 'gis:river:list', 'guide', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道管理菜单');
 insert into sys_menu values(1762500000000000130, '管网管理', 1762500000000000100, 3, 'pipeline', 'gisControl/pipeline/index', '', 'N', 'Y', 'C', '0', '0', 'gis:pipeline:list', 'tree-table', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管理菜单');
 insert into sys_menu values(1762500000000000140, '标注点管理', 1762500000000000100, 4, 'marker', 'gisControl/marker/index', '', 'N', 'Y', 'C', '0', '0', 'gis:marker:list', 'map-pin', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS标注点管理菜单');
+insert into sys_menu values(1762500000000000150, '拓扑关系维护', 1762500000000000100, 5, 'topology-edge', 'gisControl/topology-edge/index', '', 'N', 'Y', 'C', '0', '0', 'gis:topology-edge:list', 'share-2', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS拓扑关系维护菜单');
 
 insert into sys_menu values(1762500000000000210, '排口管理', 1762500000000000200, 1, 'outfall', 'gisControl/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'form', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口管理菜单');
 insert into sys_menu values(1762500000000000220, '应急池管理', 1762500000000000200, 2, 'emergency-pool', 'gisControl/emergency-pool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'dict', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池管理菜单');
@@ -615,6 +646,14 @@ insert into sys_menu values(1762500000000000124, '河道状态', 176250000000000
 insert into sys_menu values(1762500000000000125, '河道删除', 1762500000000000120, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000126, '河道导入', 1762500000000000120, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000127, '河道导出', 1762500000000000120, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+insert into sys_menu values(1762500000000000151, '拓扑关系查询', 1762500000000000150, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000152, '拓扑关系新增', 1762500000000000150, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000153, '拓扑关系修改', 1762500000000000150, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000154, '拓扑关系删除', 1762500000000000150, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000155, '拓扑关系导出', 1762500000000000150, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000156, '拓扑关系状态', 1762500000000000150, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000157, '拓扑查询接口', 1762500000000000150, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000131, '管网查询', 1762500000000000130, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000132, '管网新增', 1762500000000000130, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -708,7 +747,9 @@ delete from sys_dict_data where dict_type in (
     'gis_change_operation_type',
     'gis_marker_type',
     'gis_marker_process_status',
-    'gis_marker_visibility_scope'
+    'gis_marker_visibility_scope',
+    'gis_topology_object_type',
+    'gis_topology_edge_type'
 );
 delete from sys_dict_type where dict_type in (
     'gis_common_status',
@@ -730,7 +771,9 @@ delete from sys_dict_type where dict_type in (
     'gis_change_operation_type',
     'gis_marker_type',
     'gis_marker_process_status',
-    'gis_marker_visibility_scope'
+    'gis_marker_visibility_scope',
+    'gis_topology_object_type',
+    'gis_topology_edge_type'
 );
 
 insert into sys_dict_type values(1762510000000000001, 'GIS通用状态', 'gis_common_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用业务状态');
@@ -753,6 +796,8 @@ insert into sys_dict_type values(1762510000000000017, 'GIS变更操作类型', '
 insert into sys_dict_type values(1762510000000000018, 'GIS标注点类型', 'gis_marker_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS用户标注点类型');
 insert into sys_dict_type values(1762510000000000019, 'GIS标注点处理状态', 'gis_marker_process_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS用户标注点处理状态');
 insert into sys_dict_type values(1762510000000000020, 'GIS标注点可见范围', 'gis_marker_visibility_scope', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS用户标注点可见范围');
+insert into sys_dict_type values(1762510000000000021, 'GIS拓扑对象类型', 'gis_topology_object_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS轻量拓扑对象类型');
+insert into sys_dict_type values(1762510000000000022, 'GIS拓扑关系类型', 'gis_topology_edge_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS轻量拓扑关系类型');
 
 insert into sys_dict_data values(1762520000000000001, 1, '启用', '0', 'gis_common_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
 insert into sys_dict_data values(1762520000000000002, 2, '禁用', '1', 'gis_common_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
@@ -836,3 +881,11 @@ insert into sys_dict_data values(1762520000000000191, 1, '仅自己可见', 'PRI
 insert into sys_dict_data values(1762520000000000192, 2, '同企业用户可见', 'ENTERPRISE', 'gis_marker_visibility_scope', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '同企业用户可见');
 insert into sys_dict_data values(1762520000000000193, 3, '园区内可见', 'PARK', 'gis_marker_visibility_scope', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '园区内可见');
 insert into sys_dict_data values(1762520000000000194, 4, '全平台可见', 'PUBLIC', 'gis_marker_visibility_scope', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '全平台可见');
+insert into sys_dict_data values(1762520000000000201, 1, '排口', 'OUTFALL', 'gis_topology_object_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
+insert into sys_dict_data values(1762520000000000202, 2, '排水节点', 'PIPELINE_NODE', 'gis_topology_object_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水节点');
+insert into sys_dict_data values(1762520000000000203, 3, '管网', 'PIPELINE', 'gis_topology_object_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网');
+insert into sys_dict_data values(1762520000000000211, 1, '上游', 'UPSTREAM', 'gis_topology_edge_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '上游');
+insert into sys_dict_data values(1762520000000000212, 2, '下游', 'DOWNSTREAM', 'gis_topology_edge_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '下游');
+insert into sys_dict_data values(1762520000000000213, 3, '接入', 'CONNECT_TO', 'gis_topology_edge_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '接入');
+insert into sys_dict_data values(1762520000000000214, 4, '排向', 'DRAIN_TO', 'gis_topology_edge_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排向');
+insert into sys_dict_data values(1762520000000000215, 5, '关联', 'RELATED', 'gis_topology_edge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关联');
