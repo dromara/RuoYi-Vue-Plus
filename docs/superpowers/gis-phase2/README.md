@@ -87,7 +87,7 @@
 | 后台运营页面 | 第 14 步标注详情地图辅助面板 | 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-marker-map-panels-design.md)、[计划](../plans/2026-06-22-gis-phase2-marker-map-panels.md) / [GIS-CHANGE-0036](../GIS-DESIGN-CHANGES.md) | 前端仓库 `5d818532a`、`33a904d87` | 前端 5 个测试文件、27 个测试通过；后端 5 个地图/标注目标测试类、57 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 后台运营页面 | 第 15 步核心业务详情地图辅助面板 | 将关联设施和周边设施只读页签扩展到企业、排口、应急池、河道、水利设施、管网、排水节点和监测设备详情弹窗；通过共享面板复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-business-detail-map-panels-design.md)、[计划](../plans/2026-06-22-gis-phase2-business-detail-map-panels.md) / [GIS-CHANGE-0037](../GIS-DESIGN-CHANGES.md) | 设计 `7764569bd`；计划 `c82e64466`；前端仓库 `830aade51`、`de2109b16`、`7a320ec71` | 前端 14 个测试文件、111 个测试通过；后端 5 个地图目标测试类、50 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 轻量拓扑 | 第 16 步轻量拓扑关系 | 新增 `gis_topology_edge` 拓扑边模型、拓扑边后台 CRUD、状态修改、只读拓扑查询接口和后台维护页面；仅支持排口、排水节点和管网，不实现复杂拓扑图编辑器，不修改 GIS 地图页或地图 API 前端目录 | [设计](../specs/2026-06-23-gis-phase2-topology-edge-design.md)、[计划](../plans/2026-06-23-gis-phase2-topology-edge.md) / [GIS-CHANGE-0038](../GIS-DESIGN-CHANGES.md) | 设计 `437238ba1`；计划 `cea68874f`；后端 `e05e6302d`、`9b2e1d9d0`、`ab96ba9e4`；前端仓库 `d1657160a`、`23086476a` | 后端 5 个目标测试类、24 个测试通过；前端 4 个测试文件、12 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
-| 归属字段调整 | 所属园区字段收口 | 二期标注点、地图摘要、后台详情辅助面板和拓扑等路径同步将“所属区域”调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id` | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 待实施 | 待实施计划确认后执行 | ❌ 未开始 |
+| 归属字段调整 | 所属园区字段收口 | 二期标注点、地图摘要、后台详情辅助面板和拓扑等路径同步将“所属区域”调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id` | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `e1240322b`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
 
 ## 二期执行决策记录
 
@@ -163,6 +163,7 @@
 | 2026-06-23 | 后端 | GIS 轻量拓扑关系最终回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisTopologyEdgePolicyTest,GisTopologyEdgeServiceImplTest,GisTopologyServiceImplTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 5 个测试类、24 个测试通过，覆盖拓扑边接口策略、拓扑边服务、只读拓扑查询和既有关联/周边设施策略回归 |
 | 2026-06-23 | 前端 | GIS 轻量拓扑关系页面回归 | `NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/views/gisControl/topology-edge/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts` | ✅ 通过 | 4 个测试文件、12 个测试通过，覆盖拓扑 API、页面 schema、GIS 字典和关联选择器 schema |
 | 2026-06-23 | 代码规范 | GIS 轻量拓扑关系 diff 空白检查 | `git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check` | ✅ 通过 | 前端仓库和后端文档仓库均无输出 |
+| 2026-06-23 | 前后端 | GIS 所属园区字段收口 | 后端目标测试、前端 GIS 回归、过滤 typecheck、旧字段静态搜索、前后端 `git diff --check` | ✅ 通过 | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；`src/views/gisControl`、`src/api/gis`、`src/api/system/user` 过滤 typecheck 无输出；旧字段静态搜索无输出 |
 
 ## 后续维护模板
 
