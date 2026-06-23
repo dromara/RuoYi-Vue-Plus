@@ -82,7 +82,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             .eq(StringUtils.isNotBlank(bo.getDeviceCode()), GisMonitorDevice::getDeviceCode, bo.getDeviceCode())
             .eq(StringUtils.isNotBlank(bo.getDeviceType()), GisMonitorDevice::getDeviceType, bo.getDeviceType())
             .eq(StringUtils.isNotBlank(bo.getProtocolType()), GisMonitorDevice::getProtocolType, bo.getProtocolType())
-            .eq(bo.getRegionId() != null, GisMonitorDevice::getRegionId, bo.getRegionId())
+            .eq(bo.getDeptId() != null, GisMonitorDevice::getDeptId, bo.getDeptId())
             .eq(StringUtils.isNotBlank(bo.getHealthStatus()), GisMonitorDevice::getHealthStatus, bo.getHealthStatus())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisMonitorDevice::getStatus, bo.getStatus())
             .orderByAsc(GisMonitorDevice::getDeviceId);

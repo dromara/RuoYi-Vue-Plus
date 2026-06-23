@@ -90,7 +90,6 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
             .in(bo.getRiverId() == null && bo.getRiverIds() != null && !bo.getRiverIds().isEmpty(),
                 GisOutfall::getRiverId, bo.getRiverIds())
             .eq(bo.getDeptId() != null, GisOutfall::getDeptId, bo.getDeptId())
-            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisOutfall::getRegionName, bo.getRegionName())
             .eq(StringUtils.isNotBlank(bo.getOutfallType()), GisOutfall::getOutfallType, bo.getOutfallType())
             .eq(StringUtils.isNotBlank(bo.getDischargeType()), GisOutfall::getDischargeType, bo.getDischargeType())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisOutfall::getStatus, bo.getStatus())

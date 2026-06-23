@@ -135,7 +135,7 @@ class GisPipelineNodeServiceImplTest {
         bo.setNodeName("测试检查井");
         bo.setNodeType("INSPECTION_WELL");
         bo.setPipelineId(3L);
-        bo.setRegionName("江北新区");
+        bo.setDeptId(1761000000000000101L);
         bo.setLongitude(118.796877D);
         bo.setLatitude(32.060255D);
         bo.setWellDepth(3.5D);

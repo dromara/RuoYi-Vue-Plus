@@ -87,7 +87,6 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
             .in(bo.getRiverId() == null && bo.getRiverIds() != null && !bo.getRiverIds().isEmpty(),
                 GisHydraulicFacility::getRiverId, bo.getRiverIds())
             .eq(bo.getDeptId() != null, GisHydraulicFacility::getDeptId, bo.getDeptId())
-            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisHydraulicFacility::getRegionName, bo.getRegionName())
             .eq(StringUtils.isNotBlank(bo.getControlSupported()), GisHydraulicFacility::getControlSupported, bo.getControlSupported())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisHydraulicFacility::getStatus, bo.getStatus())
             .orderByAsc(GisHydraulicFacility::getFacilityId);

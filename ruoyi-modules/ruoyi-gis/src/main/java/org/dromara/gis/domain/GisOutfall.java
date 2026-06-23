@@ -29,7 +29,7 @@ public class GisOutfall extends BaseEntity {
     private Long outfallId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
     private Long deptId;
 
@@ -52,11 +52,6 @@ public class GisOutfall extends BaseEntity {
      * 接入河道ID。
      */
     private Long riverId;
-
-    /**
-     * 所属区域名称。
-     */
-    private String regionName;
 
     /**
      * 排口类型。

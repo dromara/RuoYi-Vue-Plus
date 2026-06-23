@@ -146,7 +146,7 @@ class GisHydraulicFacilityServiceImplTest {
         bo.setFacilityName("测试闸门");
         bo.setFacilityType("GATE");
         bo.setRiverId(2L);
-        bo.setRegionName("江北新区");
+        bo.setDeptId(1761000000000000101L);
         bo.setLongitude(118.796877D);
         bo.setLatitude(32.060255D);
         bo.setControlSupported("1");

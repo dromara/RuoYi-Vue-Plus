@@ -33,9 +33,9 @@ public class GisPipelineBo implements Serializable {
     private Long pipelineId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
-    @ExcelProperty(value = "部门ID")
+    @ExcelProperty(value = "所属园区ID（部门ID）")
     private Long deptId;
 
     /**
@@ -57,12 +57,6 @@ public class GisPipelineBo implements Serializable {
      */
     @ExcelProperty(value = "管网类型")
     private String pipelineType;
-
-    /**
-     * 所属区域名称。
-     */
-    @ExcelProperty(value = "所属区域名称")
-    private String regionName;
 
     /**
      * 起点节点ID。

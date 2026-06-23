@@ -29,7 +29,7 @@ public class GisHydraulicFacility extends BaseEntity {
     private Long facilityId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
     private Long deptId;
 
@@ -52,11 +52,6 @@ public class GisHydraulicFacility extends BaseEntity {
      * 所属河道ID。
      */
     private Long riverId;
-
-    /**
-     * 所属区域名称。
-     */
-    private String regionName;
 
     /**
      * 河道桩号。

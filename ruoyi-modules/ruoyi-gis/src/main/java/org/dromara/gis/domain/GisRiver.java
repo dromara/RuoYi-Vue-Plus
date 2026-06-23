@@ -29,7 +29,7 @@ public class GisRiver extends BaseEntity {
     private Long riverId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
     private Long deptId;
 
@@ -42,11 +42,6 @@ public class GisRiver extends BaseEntity {
      * 河道名称。
      */
     private String riverName;
-
-    /**
-     * 所属区域名称。
-     */
-    private String regionName;
 
     /**
      * 河道等级。

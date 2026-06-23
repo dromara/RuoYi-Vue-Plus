@@ -33,9 +33,9 @@ public class GisEmergencyPoolBo implements Serializable {
     private Long poolId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
-    @ExcelProperty(value = "部门ID")
+    @ExcelProperty(value = "所属园区ID（部门ID）")
     private Long deptId;
 
     /**
@@ -68,12 +68,6 @@ public class GisEmergencyPoolBo implements Serializable {
      * 所属企业ID列表。
      */
     private List<Long> enterpriseIds;
-
-    /**
-     * 所属区域名称。
-     */
-    @ExcelProperty(value = "所属区域名称")
-    private String regionName;
 
     /**
      * 位置描述。

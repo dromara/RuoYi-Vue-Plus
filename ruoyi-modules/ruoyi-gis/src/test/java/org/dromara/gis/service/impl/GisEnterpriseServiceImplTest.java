@@ -178,7 +178,7 @@ public class GisEnterpriseServiceImplTest {
         bo.setEnterpriseName("南京测试企业");
         bo.setCreditCode("91320100MA001");
         bo.setIndustry("化工");
-        bo.setRegionName("江北新区");
+        bo.setDeptId(1761000000000000101L);
         bo.setAddress("南京市江北新区测试路1号");
         bo.setLongitude(118.796877D);
         bo.setLatitude(32.060255D);

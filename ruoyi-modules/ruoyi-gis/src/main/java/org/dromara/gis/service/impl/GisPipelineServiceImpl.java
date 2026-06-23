@@ -80,7 +80,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
             .eq(StringUtils.isNotBlank(bo.getPipelineCode()), GisPipeline::getPipelineCode, bo.getPipelineCode())
             .eq(StringUtils.isNotBlank(bo.getPipelineType()), GisPipeline::getPipelineType, bo.getPipelineType())
             .eq(bo.getDeptId() != null, GisPipeline::getDeptId, bo.getDeptId())
-            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisPipeline::getRegionName, bo.getRegionName())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisPipeline::getStatus, bo.getStatus())
             .orderByAsc(GisPipeline::getPipelineId);
     }

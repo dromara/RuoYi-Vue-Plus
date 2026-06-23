@@ -148,7 +148,7 @@ class GisOutfallServiceImplTest {
         bo.setOutfallName("测试排口");
         bo.setEnterpriseId(1L);
         bo.setRiverId(2L);
-        bo.setRegionName("江北新区");
+        bo.setDeptId(1761000000000000101L);
         bo.setOutfallType("RAIN");
         bo.setDischargeType("CONTINUOUS");
         bo.setLongitude(118.796877D);

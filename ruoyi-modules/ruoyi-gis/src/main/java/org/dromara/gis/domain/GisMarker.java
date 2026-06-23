@@ -30,7 +30,7 @@ public class GisMarker extends BaseEntity {
     private Long markerId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
     private Long deptId;
 
@@ -53,11 +53,6 @@ public class GisMarker extends BaseEntity {
      * 详细描述。
      */
     private String description;
-
-    /**
-     * 所属区域名称。
-     */
-    private String regionName;
 
     /**
      * 所属企业ID。

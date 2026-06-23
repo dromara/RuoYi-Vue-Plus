@@ -1025,7 +1025,8 @@ class GisMapServiceImplTest {
         marker.setMarkerType("PROBLEM");
         marker.setProcessStatus("PENDING");
         marker.setVisibilityScope("PARK");
-        marker.setRegionName("江北新区");
+        marker.setDeptId(1761000000000000101L);
+        marker.setDeptName("江北园区");
         marker.setDescription("排口附近有异味");
         marker.setCreateUserId(0L);
         marker.setLongitude(longitude);

@@ -113,6 +113,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
             .eq(StringUtils.isNotBlank(query.getMarkerType()), GisMarker::getMarkerType, query.getMarkerType())
             .eq(StringUtils.isNotBlank(query.getProcessStatus()), GisMarker::getProcessStatus, query.getProcessStatus())
             .eq(StringUtils.isNotBlank(query.getVisibilityScope()), GisMarker::getVisibilityScope, query.getVisibilityScope())
+            .eq(query.getDeptId() != null, GisMarker::getDeptId, query.getDeptId())
             .eq(query.getEnterpriseId() != null, GisMarker::getEnterpriseId, query.getEnterpriseId())
             .eq(query.getCreateUserId() != null, GisMarker::getCreateUserId, query.getCreateUserId())
             .eq(StringUtils.isNotBlank(query.getStatus()), GisMarker::getStatus, query.getStatus())

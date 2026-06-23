@@ -1545,7 +1545,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 .eq(!includeDisabled && !criteria.hasStatuses(), GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
             .stream()
             .filter(this::canAccessMarker)
-            .filter(item -> matches(keyword, item.getMarkerName(), item.getMarkerCode(), item.getDescription(), item.getRegionName()))
+            .filter(item -> matches(keyword, item.getMarkerName(), item.getMarkerCode(), item.getDescription(), item.getDeptName(), deptIdToString(item.getDeptId())))
             .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
             .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
             .filter(item -> matchesMarkerProcessStatus(item.getProcessStatus(), criteria))
@@ -1762,7 +1762,8 @@ public class GisMapServiceImpl implements IGisMapService {
             "markerType", marker.getMarkerType(),
             "processStatus", marker.getProcessStatus(),
             "visibilityScope", marker.getVisibilityScope(),
-            "regionName", marker.getRegionName(),
+            "deptId", marker.getDeptId(),
+            "deptName", marker.getDeptName(),
             "description", marker.getDescription()
         );
     }
@@ -1881,6 +1882,13 @@ public class GisMapServiceImpl implements IGisMapService {
             }
         }
         return false;
+    }
+
+    /**
+     * 转换所属园区ID为检索文本。
+     */
+    private String deptIdToString(Long deptId) {
+        return deptId == null ? null : String.valueOf(deptId);
     }
 
     /**

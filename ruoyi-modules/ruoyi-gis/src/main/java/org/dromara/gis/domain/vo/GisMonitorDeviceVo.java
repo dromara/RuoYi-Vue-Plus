@@ -29,10 +29,16 @@ public class GisMonitorDeviceVo implements Serializable {
     private Long deviceId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
-    @ExcelProperty(value = "部门ID")
+    @ExcelProperty(value = "所属园区ID（部门ID）")
     private Long deptId;
+
+    /**
+     * 所属园区名称。
+     */
+    @ExcelProperty(value = "所属园区名称")
+    private String deptName;
 
     /**
      * 设备编号。
@@ -69,12 +75,6 @@ public class GisMonitorDeviceVo implements Serializable {
      */
     @ExcelProperty(value = "协议类型")
     private String protocolType;
-
-    /**
-     * 所属区域或园区ID。
-     */
-    @ExcelProperty(value = "所属区域或园区ID")
-    private Long regionId;
 
     /**
      * 安装位置。

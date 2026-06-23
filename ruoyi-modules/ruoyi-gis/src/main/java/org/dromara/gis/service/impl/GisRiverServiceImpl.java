@@ -82,7 +82,6 @@ public class GisRiverServiceImpl implements IGisRiverService {
             .eq(StringUtils.isNotBlank(bo.getRiverCode()), GisRiver::getRiverCode, bo.getRiverCode())
             .eq(StringUtils.isNotBlank(bo.getRiverLevel()), GisRiver::getRiverLevel, bo.getRiverLevel())
             .eq(bo.getDeptId() != null, GisRiver::getDeptId, bo.getDeptId())
-            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisRiver::getRegionName, bo.getRegionName())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisRiver::getStatus, bo.getStatus())
             .orderByAsc(GisRiver::getRiverId);
     }

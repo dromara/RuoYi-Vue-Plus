@@ -32,9 +32,9 @@ public class GisRiverBo implements Serializable {
     private Long riverId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
-    @ExcelProperty(value = "部门ID")
+    @ExcelProperty(value = "所属园区ID（部门ID）")
     private Long deptId;
 
     /**
@@ -50,12 +50,6 @@ public class GisRiverBo implements Serializable {
     @ExcelProperty(value = "河道名称")
     @NotBlank(message = "河道名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String riverName;
-
-    /**
-     * 所属区域名称。
-     */
-    @ExcelProperty(value = "所属区域名称")
-    private String regionName;
 
     /**
      * 河道等级。

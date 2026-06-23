@@ -146,7 +146,7 @@ class GisEmergencyPoolServiceImplTest {
         bo.setPoolName("测试应急池");
         bo.setPoolOwnerType("ENTERPRISE");
         bo.setEnterpriseId(1L);
-        bo.setRegionName("江北新区");
+        bo.setDeptId(1761000000000000101L);
         bo.setLongitude(118.796877D);
         bo.setLatitude(32.060255D);
         bo.setTotalCapacity(1000D);

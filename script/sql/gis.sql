@@ -5,12 +5,11 @@ drop table if exists gis_enterprise;
 create table gis_enterprise
 (
     enterprise_id                 bigint       not null comment '企业ID',
-    dept_id                       bigint       null comment '部门ID',
+    dept_id                       bigint       null comment '所属园区ID（部门ID）',
     enterprise_code               varchar(64)  not null comment '企业编号',
     enterprise_name               varchar(128) not null comment '企业名称',
     credit_code                   varchar(64)  null comment '统一社会信用代码',
     industry                      varchar(64)  null comment '所属行业',
-    region_name                   varchar(128) null comment '所属区域名称',
     address                       varchar(255) null comment '企业地址',
     legal_person                  varchar(64)  null comment '法定代表人',
     contact_person                varchar(64)  null comment '联系人',
@@ -34,7 +33,8 @@ create table gis_enterprise
     update_time                   datetime     null comment '更新时间',
     del_flag                      char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (enterprise_id),
-    unique key uk_gis_enterprise_code (enterprise_code)
+    unique key uk_gis_enterprise_code (enterprise_code),
+    key idx_gis_enterprise_dept_id (dept_id)
 ) comment = 'GIS企业基础信息表';
 
 -- ----------------------------
@@ -44,10 +44,9 @@ drop table if exists gis_river;
 create table gis_river
 (
     river_id        bigint       not null comment '河道ID',
-    dept_id         bigint       null comment '部门ID',
+    dept_id         bigint       null comment '所属园区ID（部门ID）',
     river_code      varchar(64)  not null comment '河道编号',
     river_name      varchar(128) not null comment '河道名称',
-    region_name     varchar(128) null comment '所属区域名称',
     river_level     varchar(32)  null comment '河道等级',
     start_location  varchar(255) null comment '起点描述',
     end_location    varchar(255) null comment '终点描述',
@@ -66,7 +65,8 @@ create table gis_river
     update_time     datetime     null comment '更新时间',
     del_flag        char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (river_id),
-    unique key uk_gis_river_code (river_code)
+    unique key uk_gis_river_code (river_code),
+    key idx_gis_river_dept_id (dept_id)
 ) comment = 'GIS河道基础信息表';
 
 -- ----------------------------
@@ -76,11 +76,10 @@ drop table if exists gis_pipeline;
 create table gis_pipeline
 (
     pipeline_id       bigint       not null comment '管网ID',
-    dept_id           bigint       null comment '部门ID',
+    dept_id           bigint       null comment '所属园区ID（部门ID）',
     pipeline_code     varchar(64)  not null comment '管网编号',
     pipeline_name     varchar(128) not null comment '管网名称',
     pipeline_type     varchar(32)  null comment '管网类型',
-    region_name       varchar(128) null comment '所属区域名称',
     start_node_id     bigint       null comment '起点节点ID',
     end_node_id       bigint       null comment '终点节点ID',
     total_length      double       null comment '总长度',
@@ -101,7 +100,8 @@ create table gis_pipeline
     update_time       datetime     null comment '更新时间',
     del_flag          char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (pipeline_id),
-    unique key uk_gis_pipeline_code (pipeline_code)
+    unique key uk_gis_pipeline_code (pipeline_code),
+    key idx_gis_pipeline_dept_id (dept_id)
 ) comment = 'GIS管网基础信息表';
 
 -- ----------------------------
@@ -111,12 +111,11 @@ drop table if exists gis_outfall;
 create table gis_outfall
 (
     outfall_id              bigint       not null comment '排口ID',
-    dept_id                 bigint       null comment '部门ID',
+    dept_id                 bigint       null comment '所属园区ID（部门ID）',
     outfall_code            varchar(64)  not null comment '排口编号',
     outfall_name            varchar(128) not null comment '排口名称',
     enterprise_id           bigint       null comment '所属企业ID',
     river_id                bigint       null comment '接入河道ID',
-    region_name             varchar(128) null comment '所属区域名称',
     outfall_type            varchar(32)  null comment '排口类型',
     discharge_type          varchar(32)  null comment '排放类型',
     discharge_destination   varchar(255) null comment '排放去向',
@@ -140,6 +139,7 @@ create table gis_outfall
     del_flag                char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (outfall_id),
     unique key uk_gis_outfall_code (outfall_code),
+    key idx_gis_outfall_dept_id (dept_id),
     key idx_gis_outfall_enterprise_id (enterprise_id),
     key idx_gis_outfall_river_id (river_id)
 ) comment = 'GIS排口信息表';
@@ -151,12 +151,11 @@ drop table if exists gis_emergency_pool;
 create table gis_emergency_pool
 (
     pool_id             bigint       not null comment '应急池ID',
-    dept_id             bigint       null comment '部门ID',
+    dept_id             bigint       null comment '所属园区ID（部门ID）',
     pool_code           varchar(64)  not null comment '应急池编号',
     pool_name           varchar(128) not null comment '应急池名称',
     pool_owner_type     varchar(32)  null comment '应急池归属类型',
     enterprise_id       bigint       null comment '所属企业ID',
-    region_name         varchar(128) null comment '所属区域名称',
     address             varchar(255) null comment '位置描述',
     longitude           double       null comment '经度',
     latitude            double       null comment '纬度',
@@ -177,6 +176,7 @@ create table gis_emergency_pool
     del_flag            char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (pool_id),
     unique key uk_gis_emergency_pool_code (pool_code),
+    key idx_gis_emergency_pool_dept_id (dept_id),
     key idx_gis_emergency_pool_enterprise_id (enterprise_id)
 ) comment = 'GIS应急池信息表';
 
@@ -187,12 +187,11 @@ drop table if exists gis_hydraulic_facility;
 create table gis_hydraulic_facility
 (
     facility_id       bigint       not null comment '水利设施ID',
-    dept_id           bigint       null comment '部门ID',
+    dept_id           bigint       null comment '所属园区ID（部门ID）',
     facility_code     varchar(64)  not null comment '设施编号',
     facility_name     varchar(128) not null comment '设施名称',
     facility_type     varchar(32)  null comment '设施类型',
     river_id          bigint       null comment '所属河道ID',
-    region_name       varchar(128) null comment '所属区域名称',
     stake_no          varchar(64)  null comment '河道桩号',
     address           varchar(255) null comment '位置描述',
     longitude         double       null comment '经度',
@@ -211,6 +210,7 @@ create table gis_hydraulic_facility
     del_flag          char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (facility_id),
     unique key uk_gis_hydraulic_facility_code (facility_code),
+    key idx_gis_hydraulic_facility_dept_id (dept_id),
     key idx_gis_hydraulic_facility_river_id (river_id)
 ) comment = 'GIS河道水利设施表';
 
@@ -221,12 +221,11 @@ drop table if exists gis_pipeline_node;
 create table gis_pipeline_node
 (
     node_id          bigint       not null comment '排水节点ID',
-    dept_id          bigint       null comment '部门ID',
+    dept_id          bigint       null comment '所属园区ID（部门ID）',
     node_code        varchar(64)  not null comment '节点编号',
     node_name        varchar(128) not null comment '节点名称',
     node_type        varchar(32)  null comment '节点类型',
     pipeline_id      bigint       null comment '所属管网ID',
-    region_name      varchar(128) null comment '所属区域名称',
     longitude        double       null comment '经度',
     latitude         double       null comment '纬度',
     well_depth       double       null comment '井深',
@@ -247,6 +246,7 @@ create table gis_pipeline_node
     del_flag         char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (node_id),
     unique key uk_gis_pipeline_node_code (node_code),
+    key idx_gis_pipeline_node_dept_id (dept_id),
     key idx_gis_pipeline_node_pipeline_id (pipeline_id)
 ) comment = 'GIS排水节点表';
 
@@ -257,14 +257,13 @@ drop table if exists gis_monitor_device;
 create table gis_monitor_device
 (
     device_id         bigint       not null comment '设备ID',
-    dept_id           bigint       null comment '部门ID',
+    dept_id           bigint       null comment '所属园区ID（部门ID）',
     device_code       varchar(64)  not null comment '设备编号',
     device_name       varchar(128) not null comment '设备名称',
     device_type       varchar(32)  null comment '设备类型',
     device_brand      varchar(64)  null comment '设备品牌',
     device_model      varchar(64)  null comment '设备型号',
     protocol_type     varchar(32)  null comment '协议类型',
-    region_id         bigint       null comment '所属区域或园区ID',
     install_location  varchar(255) null comment '安装位置',
     longitude         double       null comment '经度',
     latitude          double       null comment '纬度',
@@ -283,7 +282,7 @@ create table gis_monitor_device
     primary key (device_id),
     unique key uk_gis_monitor_device_code (device_code),
     key idx_gis_monitor_device_type (device_type),
-    key idx_gis_monitor_device_region_id (region_id),
+    key idx_gis_monitor_device_dept_id (dept_id),
     key idx_gis_monitor_device_health_status (health_status)
 ) comment = 'GIS监测设备表';
 
@@ -401,12 +400,11 @@ drop table if exists gis_marker;
 create table gis_marker
 (
     marker_id         bigint        not null comment '标注点ID',
-    dept_id           bigint        null comment '部门ID',
+    dept_id           bigint        null comment '所属园区ID（部门ID）',
     marker_code       varchar(64)   not null comment '标注编号',
     marker_name       varchar(128)  not null comment '标注名称',
     marker_type       varchar(32)   not null comment '标注类型',
     description       varchar(1000) null comment '详细描述',
-    region_name       varchar(128)  null comment '所属区域名称',
     enterprise_id     bigint        null comment '所属企业ID',
     longitude         double        null comment '经度',
     latitude          double        null comment '纬度',

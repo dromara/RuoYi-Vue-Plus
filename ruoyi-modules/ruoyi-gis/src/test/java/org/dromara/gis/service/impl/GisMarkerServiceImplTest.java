@@ -195,7 +195,7 @@ class GisMarkerServiceImplTest {
         bo.setMarkerName("现场问题点");
         bo.setMarkerType("PROBLEM");
         bo.setDescription("排口附近有异味");
-        bo.setRegionName("江北新区");
+        bo.setDeptId(1761000000000000101L);
         bo.setEnterpriseId(20L);
         bo.setLongitude(118.796877D);
         bo.setLatitude(32.060255D);

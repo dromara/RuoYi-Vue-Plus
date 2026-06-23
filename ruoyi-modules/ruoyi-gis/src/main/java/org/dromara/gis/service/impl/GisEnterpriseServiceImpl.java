@@ -89,7 +89,6 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
             .eq(StringUtils.isNotBlank(bo.getCreditCode()), GisEnterprise::getCreditCode, bo.getCreditCode())
             .eq(StringUtils.isNotBlank(bo.getIndustry()), GisEnterprise::getIndustry, bo.getIndustry())
             .eq(bo.getDeptId() != null, GisEnterprise::getDeptId, bo.getDeptId())
-            .eq(StringUtils.isNotBlank(bo.getRegionName()), GisEnterprise::getRegionName, bo.getRegionName())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisEnterprise::getStatus, bo.getStatus())
             .orderByAsc(GisEnterprise::getEnterpriseId);
     }

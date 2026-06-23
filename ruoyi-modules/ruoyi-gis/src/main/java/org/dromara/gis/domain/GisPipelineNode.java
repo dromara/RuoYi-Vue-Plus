@@ -29,7 +29,7 @@ public class GisPipelineNode extends BaseEntity {
     private Long nodeId;
 
     /**
-     * 部门ID。
+     * 所属园区ID（部门ID）。
      */
     private Long deptId;
 
@@ -52,11 +52,6 @@ public class GisPipelineNode extends BaseEntity {
      * 所属管网ID。
      */
     private Long pipelineId;
-
-    /**
-     * 所属区域名称。
-     */
-    private String regionName;
 
     /**
      * 经度。

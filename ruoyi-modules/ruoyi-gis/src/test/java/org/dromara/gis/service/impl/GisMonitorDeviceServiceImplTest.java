@@ -128,7 +128,7 @@ class GisMonitorDeviceServiceImplTest {
         bo.setDeviceBrand("测试品牌");
         bo.setDeviceModel("FM-100");
         bo.setProtocolType("MQTT");
-        bo.setRegionId(100L);
+        bo.setDeptId(1761000000000000101L);
         bo.setInstallLocation("一号排口");
         bo.setLongitude(118.796877D);
         bo.setLatitude(32.060255D);

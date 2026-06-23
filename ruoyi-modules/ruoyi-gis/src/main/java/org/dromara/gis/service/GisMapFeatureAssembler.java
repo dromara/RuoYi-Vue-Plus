@@ -52,7 +52,7 @@ public final class GisMapFeatureAssembler {
         }
         Map<String, Object> summary = summary(
             "企业名称", enterprise.getEnterpriseName(),
-            "所属区域", enterprise.getRegionName(),
+            "所属园区", displayDept(enterprise.getDeptName(), enterprise.getDeptId()),
             "所属行业", enterprise.getIndustry()
         );
         return point(
@@ -139,7 +139,7 @@ public final class GisMapFeatureAssembler {
         }
         Map<String, Object> summary = summary(
             "河道名称", river.getRiverName(),
-            "所属区域", river.getRegionName(),
+            "所属园区", displayDept(river.getDeptName(), river.getDeptId()),
             "河道长度", river.getLength()
         );
         return line(
@@ -285,7 +285,7 @@ public final class GisMapFeatureAssembler {
             "标注类型", marker.getMarkerType(),
             "处理状态", marker.getProcessStatus(),
             "可见范围", marker.getVisibilityScope(),
-            "所属区域", marker.getRegionName()
+            "所属园区", displayDept(marker.getDeptName(), marker.getDeptId())
         );
         return point(
             GisMapBizTypeEnum.MARKER,
@@ -370,6 +370,16 @@ public final class GisMapFeatureAssembler {
      */
     private static boolean hasCoordinate(Double longitude, Double latitude) {
         return longitude != null && latitude != null;
+    }
+
+    /**
+     * 显示所属园区。
+     */
+    private static String displayDept(String deptName, Long deptId) {
+        if (StringUtils.isNotBlank(deptName)) {
+            return deptName;
+        }
+        return deptId == null ? null : String.valueOf(deptId);
     }
 
     /**
