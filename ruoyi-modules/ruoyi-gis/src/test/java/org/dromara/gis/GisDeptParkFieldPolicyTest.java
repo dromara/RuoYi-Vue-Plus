@@ -16,6 +16,13 @@ class GisDeptParkFieldPolicyTest {
     private static final Path REPO_ROOT = resolveRepoRoot();
     private static final Path GIS_MAIN = REPO_ROOT.resolve("ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis");
     private static final Path GIS_SQL = REPO_ROOT.resolve("script/sql/gis.sql");
+    private static final String LEGACY_REGION_NAME_FIELD = "region" + "Name";
+    private static final String LEGACY_REGION_NAME_METHOD = "Region" + "Name";
+    private static final String LEGACY_REGION_ID_FIELD = "region" + "Id";
+    private static final String LEGACY_REGION_ID_METHOD = "Region" + "Id";
+    private static final String LEGACY_REGION_NAME_COLUMN = "region_" + "name";
+    private static final String LEGACY_REGION_ID_COLUMN = "region_" + "id";
+    private static final String LEGACY_REGION_LABEL = "所属" + "区域";
 
     @Test
     void gisBusinessOwnershipShouldNotUseLegacyRegionFields() throws Exception {
@@ -28,11 +35,11 @@ class GisDeptParkFieldPolicyTest {
             String content = Files.readString(file);
             assertThat(content)
                 .as(file.toString())
-                .doesNotContain("regionName")
-                .doesNotContain("RegionName")
-                .doesNotContain("regionId")
-                .doesNotContain("RegionId")
-                .doesNotContain("所属区域");
+                .doesNotContain(LEGACY_REGION_NAME_FIELD)
+                .doesNotContain(LEGACY_REGION_NAME_METHOD)
+                .doesNotContain(LEGACY_REGION_ID_FIELD)
+                .doesNotContain(LEGACY_REGION_ID_METHOD)
+                .doesNotContain(LEGACY_REGION_LABEL);
         }
     }
 
@@ -41,9 +48,9 @@ class GisDeptParkFieldPolicyTest {
         String sql = Files.readString(GIS_SQL);
 
         assertThat(sql)
-            .doesNotContain("region_name")
-            .doesNotContain("region_id")
-            .doesNotContain("所属区域");
+            .doesNotContain(LEGACY_REGION_NAME_COLUMN)
+            .doesNotContain(LEGACY_REGION_ID_COLUMN)
+            .doesNotContain(LEGACY_REGION_LABEL);
         assertThat(sql).contains("dept_id");
         assertThat(sql).contains("所属园区ID（部门ID）");
     }

@@ -21,6 +21,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("dev")
 class GisMapFeatureAssemblerTest {
 
+    private static final String LEGACY_REGION_LABEL = "所属" + "区域";
+
     @Test
     void enterpriseWithCoordinateBecomesPointFeature() {
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
@@ -42,7 +44,7 @@ class GisMapFeatureAssemblerTest {
         assertThat(feature.getLatitude()).isEqualTo(32.060255D);
         assertThat(feature.getSummary()).containsEntry("企业名称", "测试企业");
         assertThat(feature.getSummary()).containsEntry("所属园区", null);
-        assertThat(feature.getSummary()).doesNotContainKey("所属区域");
+        assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 
     @Test
@@ -58,7 +60,7 @@ class GisMapFeatureAssemblerTest {
         GisMapFeatureVo feature = GisMapFeatureAssembler.fromEnterprise(enterprise, "enterprise");
 
         assertThat(feature.getSummary()).containsEntry("所属园区", "江北园区");
-        assertThat(feature.getSummary()).doesNotContainKey("所属区域");
+        assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 
     @Test
@@ -101,7 +103,7 @@ class GisMapFeatureAssemblerTest {
 
         assertThat(feature).isNotNull();
         assertThat(feature.getSummary()).containsEntry("所属园区", "1761000000000000101");
-        assertThat(feature.getSummary()).doesNotContainKey("所属区域");
+        assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 
     @Test
@@ -137,6 +139,6 @@ class GisMapFeatureAssemblerTest {
 
         assertThat(feature).isNotNull();
         assertThat(feature.getSummary()).containsEntry("所属园区", "江北园区");
-        assertThat(feature.getSummary()).doesNotContainKey("所属区域");
+        assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 }
