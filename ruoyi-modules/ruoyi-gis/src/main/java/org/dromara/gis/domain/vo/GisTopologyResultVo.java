@@ -18,14 +18,9 @@ public class GisTopologyResultVo implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 业务对象类型。
+     * 源地图要素摘要。
      */
-    private String bizType;
-
-    /**
-     * 业务对象ID。
-     */
-    private Long bizId;
+    private GisMapSearchItemVo source;
 
     /**
      * 拓扑分组。
