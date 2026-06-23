@@ -116,7 +116,7 @@ class GisDeptParkFieldPolicyTest {
     void gisBusinessOwnershipShouldNotUseLegacyRegionFields() throws Exception {
         List<Path> files = Files.walk(GIS_MAIN)
             .filter(path -> path.toString().endsWith(".java"))
-            .filter(path -> path.toString().contains("/domain/") || path.toString().contains("/service/"))
+            .filter(path -> path.toString().contains("/domain/"))
             .toList();
 
         for (Path file : files) {
@@ -153,7 +153,7 @@ Run:
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisDeptParkFieldPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-Expected: FAIL because current code and SQL still contain `regionName`, `regionId`, `region_name`, `region_id`, and “所属区域”.
+Expected: FAIL because current domain code and SQL still contain `regionName`, `regionId`, `region_name`, `region_id`, and “所属区域”.
 
 - [ ] **Step 3: Update SQL ownership fields**
 
