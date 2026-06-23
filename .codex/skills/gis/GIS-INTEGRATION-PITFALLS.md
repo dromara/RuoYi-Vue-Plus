@@ -559,3 +559,13 @@
 **解决方案**：新增前端共享 `api/gis/map-helper` 和 `_shared/map-helper-*.vue`，只封装 `/gis/map/relations` 与 `/gis/map/nearby` 的后台详情只读展示；源码测试约束共享层和 8 个详情弹窗不得导入 `api/gis/map` 或 `gisControl/home`；业务详情弹窗只传业务类型、业务主键和点坐标，河道、管网等线要素不强行传点坐标。
 
 **相关文件**：`apps/web-antd/src/api/gis/map-helper/index.ts`、`apps/web-antd/src/api/gis/map-helper/model.d.ts`、`apps/web-antd/src/views/gisControl/_shared/map-helper-relations-panel.vue`、`apps/web-antd/src/views/gisControl/_shared/map-helper-nearby-panel.vue`、`apps/web-antd/src/views/gisControl/_shared/__tests__/business-detail-map-panels.test.ts`、`apps/web-antd/src/views/gisControl/enterprise/enterprise-detail-modal.vue`、`apps/web-antd/src/views/gisControl/outfall/outfall-detail-modal.vue`、`apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-detail-modal.vue`、`apps/web-antd/src/views/gisControl/river/river-detail-modal.vue`、`apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-detail-modal.vue`、`apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue`、`apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-detail-modal.vue`、`apps/web-antd/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue`
+
+## 轻量拓扑关系不要混入固定关联设施接口
+
+**现象**：二期已有 `/gis/map/relations` 直接关联设施接口，新增轻量拓扑时容易复用该接口或把两类关系混在一个响应里。
+
+**根因**：直接关联设施来自一期业务表天然外键关系，轻量拓扑来自 `gis_topology_edge` 人工维护有向边，二者来源、可维护性和用户语义不同。
+
+**解决方案**：第 16 步单独提供 `/gis/topology/{bizType}/{bizId}`，只读取启用的拓扑边；后台维护页单独管理 `gis_topology_edge`，不修改 `api/gis/map` 或 `gisControl/home`。
+
+**相关文件**：`GisTopologyController.java`、`GisTopologyServiceImpl.java`、`GisTopologyEdgeServiceImpl.java`、`apps/web-antd/src/views/gisControl/topology-edge/index.vue`。

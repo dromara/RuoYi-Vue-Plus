@@ -82,6 +82,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-22：GIS 二期第 13 步标注点详情子资源页面完成；`nanda-gis-web` 在标注点详情弹窗内增加处理记录和图片附件页签，处理记录支持列表/新增，图片附件支持列表/上传/下载/删除；本步不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 - 2026-06-22：GIS 二期第 14 步标注点详情地图辅助面板完成；`nanda-gis-web` 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 - 2026-06-22：GIS 二期第 15 步核心业务详情地图辅助面板完成；`nanda-gis-web` 抽出 GIS 共享地图辅助 API 和只读面板，并在企业、排口、应急池、河道、水利设施、管网、排水节点和监测设备详情弹窗内增加关联设施与周边设施页签；本步不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
+- 2026-06-23：GIS 二期第 16 步轻量拓扑关系完成；新增 `gis_topology_edge` 拓扑边模型、拓扑边 CRUD、状态修改、只读拓扑查询接口和后台维护页面；仅支持排口、排水节点和管网，不实现复杂拓扑图编辑器，不修改 GIS 地图页或地图 API 前端目录。
 
 ## 已知问题
 
@@ -123,3 +124,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 关联字段展示和导出不要再直接展示 ID；前端列表/详情应通过嵌套关联对象名称渲染并保留 ID 回退，后端 VO 导出字段使用名称字段，BO 导入字段继续使用 ID，避免导入模板被名称字段误改。
 - GIS VO 中仅用于接口响应的嵌套对象字段必须显式 `@ExcelIgnore`；不要只依赖“不写 `@ExcelProperty`”，否则 Excel 导出可能扫描对象字段并因缺少 Converter 报错。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
+- GIS 轻量拓扑关系来自 `gis_topology_edge` 人工维护边，不等同于 `/gis/map/relations` 直接关联设施；拓扑查询使用 `/gis/topology/{bizType}/{bizId}`，只读取启用拓扑边，前端后台页放在 `views/gisControl/topology-edge`，不要为此修改 `api/gis/map` 或 `gisControl/home`。

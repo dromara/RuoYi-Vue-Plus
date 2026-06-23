@@ -67,7 +67,7 @@
 
 ### Frontend
 
-- Modify: `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/packages/constants/src/core/dict.ts`
+- Modify: `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/packages/constants/src/dict-enum.ts`
   增加 `GIS_TOPOLOGY_OBJECT_TYPE`、`GIS_TOPOLOGY_EDGE_TYPE`。
 - Modify: `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/options.ts`
   增加拓扑对象类型和关系类型 options。
@@ -707,7 +707,7 @@ git commit -m "feat 增加GIS拓扑查询接口"
   - `gisTopologyObjectTypeOptions`
   - `gisTopologyEdgeTypeOptions`
 
-- [ ] **Step 1: Write failing frontend API and options tests**
+- [x] **Step 1: Write failing frontend API and options tests**
 
 Create `topology-edge-api.test.ts`:
 
@@ -772,7 +772,7 @@ expect(gisTopologyObjectTypeOptions[0]?.value).toBe('gis_topology_object_type-va
 expect(gisTopologyEdgeTypeOptions[0]?.value).toBe('gis_topology_edge_type-value');
 ```
 
-- [ ] **Step 2: Run frontend API/options tests to verify RED**
+- [x] **Step 2: Run frontend API/options tests to verify RED**
 
 From `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -782,7 +782,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because topology API and dict exports are missing.
 
-- [ ] **Step 3: Add DictEnum and shared options**
+- [x] **Step 3: Add DictEnum and shared options**
 
 Add to `DictEnum`:
 
@@ -809,7 +809,7 @@ export const gisTopologyEdgeTypeOptions = getDictOptions(
 );
 ```
 
-- [ ] **Step 4: Add topology API and models**
+- [x] **Step 4: Add topology API and models**
 
 Create `model.d.ts` with:
 
@@ -919,7 +919,7 @@ export function topologyQuery(bizType: string, bizId: ID) {
 }
 ```
 
-- [ ] **Step 5: Run frontend API/options tests to verify GREEN**
+- [x] **Step 5: Run frontend API/options tests to verify GREEN**
 
 ```bash
 NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/views/gisControl/topology-edge/__tests__/topology-edge-api.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts
@@ -927,10 +927,10 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit Task 4 in frontend repo**
+- [x] **Step 6: Commit Task 4 in frontend repo**
 
 ```bash
-git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add packages/constants/src/core/dict.ts apps/web-antd/src/views/gisControl/_shared/options.ts apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts apps/web-antd/src/api/gis/topology-edge/model.d.ts apps/web-antd/src/api/gis/topology-edge/index.ts apps/web-antd/src/views/gisControl/topology-edge/__tests__/topology-edge-api.test.ts
+git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add packages/constants/src/dict-enum.ts apps/web-antd/src/views/gisControl/_shared/options.ts apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts apps/web-antd/src/api/gis/topology-edge/model.d.ts apps/web-antd/src/api/gis/topology-edge/index.ts apps/web-antd/src/views/gisControl/topology-edge/__tests__/topology-edge-api.test.ts
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "feat 增加GIS拓扑关系API"
 ```
 
@@ -957,7 +957,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "fe
 - Produces:
   - `gisControl/topology-edge/index` dynamic route component
 
-- [ ] **Step 1: Write failing page schema test**
+- [x] **Step 1: Write failing page schema test**
 
 Create `topology-edge-schema.test.ts`:
 
@@ -1027,7 +1027,7 @@ describe('GIS topology edge admin page', () => {
 });
 ```
 
-- [ ] **Step 2: Run page schema test to verify RED**
+- [x] **Step 2: Run page schema test to verify RED**
 
 ```bash
 NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/views/gisControl/topology-edge/__tests__/topology-edge-schema.test.ts
@@ -1035,7 +1035,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: FAIL because page files are missing.
 
-- [ ] **Step 3: Implement `data.tsx`**
+- [x] **Step 3: Implement `data.tsx`**
 
 Use dynamic object selector helper:
 
@@ -1061,7 +1061,7 @@ dependencies: {
 
 Columns must include a `status` slot for `ApiSwitch`.
 
-- [ ] **Step 4: Implement modal and detail modal**
+- [x] **Step 4: Implement modal and detail modal**
 
 `topology-edge-modal.vue` follows marker modal structure:
 
@@ -1079,7 +1079,7 @@ Columns must include a `status` slot for `ApiSwitch`.
 - Use `topologyEdgeDetailFields`
 - No footer write action.
 
-- [ ] **Step 5: Implement list page**
+- [x] **Step 5: Implement list page**
 
 `index.vue` follows marker page:
 
@@ -1101,7 +1101,7 @@ Columns must include a `status` slot for `ApiSwitch`.
 </template>
 ```
 
-- [ ] **Step 6: Run frontend topology page tests**
+- [x] **Step 6: Run frontend topology page tests**
 
 ```bash
 NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/views/gisControl/topology-edge/__tests__ apps/web-antd/src/views/gisControl/_shared/__tests__/options.test.ts apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts
@@ -1109,7 +1109,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit Task 5 in frontend repo**
+- [x] **Step 7: Commit Task 5 in frontend repo**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web add apps/web-antd/src/views/gisControl/topology-edge
@@ -1136,7 +1136,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web commit -m "fe
   - Updated phase2 task ledger row for 第 16 步.
   - Updated skill progress and pitfall notes.
 
-- [ ] **Step 1: Run backend final regression**
+- [x] **Step 1: Run backend final regression**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisTopologyEdgePolicyTest,GisTopologyEdgeServiceImplTest,GisTopologyServiceImplTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test
@@ -1144,7 +1144,7 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 
 Expected: PASS.
 
-- [ ] **Step 2: Run frontend final regression**
+- [x] **Step 2: Run frontend final regression**
 
 From `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -1154,7 +1154,7 @@ NODE_PATH=node_modules node_modules/.bin/vitest run --dom apps/web-antd/src/view
 
 Expected: PASS.
 
-- [ ] **Step 3: Run diff whitespace checks**
+- [x] **Step 3: Run diff whitespace checks**
 
 ```bash
 git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check
@@ -1163,7 +1163,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check
 
 Expected: no output.
 
-- [ ] **Step 4: Update GIS design change and phase2 ledger**
+- [x] **Step 4: Update GIS design change and phase2 ledger**
 
 Update `GIS-CHANGE-0038` result to mention:
 
@@ -1178,7 +1178,7 @@ Update `gis-phase2/README.md`:
 - Add verification records with exact commands and pass counts.
 - Mark status `✅ 已完成`.
 
-- [ ] **Step 5: Update skill progress and pitfall note**
+- [x] **Step 5: Update skill progress and pitfall note**
 
 Append to `.codex/skills/gis/SKILL.md` current progress:
 
@@ -1200,7 +1200,7 @@ Append to `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`:
 **相关文件**：`GisTopologyController.java`、`GisTopologyServiceImpl.java`、`GisTopologyEdgeServiceImpl.java`、`apps/web-antd/src/views/gisControl/topology-edge/index.vue`。
 ```
 
-- [ ] **Step 6: Run documentation self-check**
+- [x] **Step 6: Run documentation self-check**
 
 ```bash
 pattern='TB''D|TO''DO|待''定|待''补|待''实现|未''指定|implement'' later|fill in'' details|add'' appropriate|Write tests for the'' above|Similar'' to'
@@ -1210,7 +1210,7 @@ git diff --check
 
 Expected: `rg` no output; `git diff --check` no output.
 
-- [ ] **Step 7: Commit Task 6 in backend repo**
+- [x] **Step 7: Commit Task 6 in backend repo**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase2/README.md docs/superpowers/plans/2026-06-23-gis-phase2-topology-edge.md .codex/skills/gis/SKILL.md .codex/skills/gis/GIS-INTEGRATION-PITFALLS.md
