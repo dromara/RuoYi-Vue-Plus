@@ -16,6 +16,7 @@ import org.dromara.gis.domain.GisMarkerProcessRecord;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
 import org.dromara.gis.domain.bo.GisDeviceBindBoToGisDeviceBindMapperImpl;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
@@ -38,6 +39,8 @@ import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapperImpl;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapperImpl;
+import org.dromara.gis.domain.bo.GisTopologyEdgeBo;
+import org.dromara.gis.domain.bo.GisTopologyEdgeBoToGisTopologyEdgeMapperImpl;
 import org.dromara.gis.domain.vo.GisMarkerAttachmentVo;
 
 import java.util.HashMap;
@@ -68,6 +71,7 @@ public class GisTestConverterFactory implements ConverterFactory {
         register(GisMarkerAttachmentBo.class, GisMarkerAttachment.class, new GisMarkerAttachmentBoToGisMarkerAttachmentMapperImpl());
         register(GisMarkerAttachment.class, GisMarkerAttachmentVo.class, new GisMarkerAttachmentToGisMarkerAttachmentVoMapperImpl());
         register(GisMarkerProcessRecordBo.class, GisMarkerProcessRecord.class, new GisMarkerProcessRecordBoToGisMarkerProcessRecordMapperImpl());
+        register(GisTopologyEdgeBo.class, GisTopologyEdge.class, new GisTopologyEdgeBoToGisTopologyEdgeMapperImpl());
     }
 
     /**
