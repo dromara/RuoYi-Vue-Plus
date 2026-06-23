@@ -23,6 +23,7 @@
 | 前端设计 | [前端后台管理界面设计](../specs/2026-06-17-gis-phase1-frontend-design.md) | 一期后台管理前端 |
 | 前后端设计 | [关联选择器扩展设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) | 关联选择器资源配置拆分、管网/设备/排口/应急池/水利设施/排水节点选择器、查询多选后端支持 |
 | 后端设计 | [关联对象返回设计](../specs/2026-06-18-gis-relation-object-response-design.md) | 关联 ID 响应额外返回实际业务对象字段 |
+| 前后端设计 | [所属园区字段收口设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) | GIS 业务“所属区域”统一调整为“所属园区”，字段继续使用 `deptId/dept_id` |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 | 后端计划 | [基础主数据计划](../plans/2026-06-16-gis-phase1-basic-master-data.md) | 第 1 步后端任务 |
 | 后端计划 | [关联数据计划](../plans/2026-06-16-gis-phase1-associated-data.md) | 第 2 步后端任务 |
@@ -78,6 +79,7 @@
 | 响应增强 | 关联对象响应补全 | 排口、应急池、水利设施、排水节点、设备绑定在保留关联 ID 的同时，额外返回对应实际业务 VO 对象；设备绑定 `target` 按 `targetType` 动态返回，嵌套对象不递归补全 | [设计](../specs/2026-06-18-gis-relation-object-response-design.md) / [GIS-CHANGE-0017](../GIS-DESIGN-CHANGES.md) | `c79d19f94`、`84a66195b`、`2114e934b`、`ace13d733`；文档 `43c9eac24` | 主代码编译；关联对象补全目标测试 | ✅ 已完成 |
 | 导入导出 | 关联字段导出名称化 | 排口、应急池、水利设施、排水节点、设备绑定导出隐藏关联 ID，新增并填充关联名称字段；导入模板和导入解析继续使用 BO 的 ID 字段 | [GIS-CHANGE-0018](../GIS-DESIGN-CHANGES.md) | `19e7ec45a`、`563988cbf` | 主代码编译；导出/导入注解策略测试 | ✅ 已完成 |
 | 权限验收 | 部门数据权限隔离 | 9 类核心业务 Mapper 的列表、分页、详情、更新和删除入口统一按 `dept_id` 接入 RuoYi-Plus 数据权限；状态修改改走 `updateById`；导入导出复用受权限约束的服务链路 | [权限验收计划](../plans/2026-06-17-gis-phase1-permission-acceptance.md) / [GIS-CHANGE-0024](../GIS-DESIGN-CHANGES.md) | `6ca2c74f6` | `GisPermissionIsolationPolicyTest,GisEnterpriseServiceImplTest,GisDeviceBindServiceImplTest` 17 个测试通过；主代码编译通过；`git diff --check` 通过 | ✅ 已完成 |
+| 归属字段调整 | 所属园区字段收口 | 9 类核心业务的“所属区域”统一调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id`，前端改为部门类别 `region` 的部门树下拉 | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 待实施 | 待实施计划确认后执行 | ❌ 未开始 |
 
 ## 前端任务台账
 
@@ -122,6 +124,7 @@
 | 2026-06-17 | 关联查看先使用提示或筛选入口，不新增后端聚合接口 | 一期后端已有列表接口，避免扩大接口范围 | 企业、河道、管网、设备、点位页面 | 后续需要弹窗聚合列表时单独设计 |
 | 2026-06-17 | 日志页面只做只读列表和详情 | 后端日志 Controller 当前只提供列表/详情 | 导入日志、导出日志、变更日志 | 后端新增日志导出/清理接口后再补 |
 | 2026-06-18 | 设备绑定状态修改改为后端真实状态接口承接 | 用户明确撤销独立解除绑定功能，并要求绑定状态列使用 `ApiSwitch` 修改状态 | 设备绑定页面、`/gis/device-bind/status`、设备绑定权限 SQL | 后续设备绑定状态变更继续复用状态接口，不恢复解除绑定按钮或 DELETE 入口 |
+| 2026-06-23 | GIS 所属园区继续使用 `deptId/dept_id` | `dept_id` 已作为一期数据权限边界，继续使用同一字段可避免业务归属和权限列分裂 | 9 类核心业务表、后台页面表单、导入导出和关联选择器 | 后续引入独立园区主数据时再重新设计 |
 
 ## 待确认事项
 
