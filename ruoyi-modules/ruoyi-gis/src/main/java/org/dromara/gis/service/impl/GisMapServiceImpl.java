@@ -306,8 +306,9 @@ public class GisMapServiceImpl implements IGisMapService {
         GisMapNearbyBo query = bo == null ? new GisMapNearbyBo() : bo;
         GisMapFeatureDetailVo sourceDetail = resolveNearbySource(query);
         GisMapSearchItemVo source = sourceDetail == null ? null : toSearchItem(sourceDetail);
-        Double centerLongitude = sourceDetail == null ? query.getLongitude() : sourceDetail.getLongitude();
-        Double centerLatitude = sourceDetail == null ? query.getLatitude() : sourceDetail.getLatitude();
+        boolean explicitCenter = hasNearbyCenterParam(query);
+        Double centerLongitude = explicitCenter || sourceDetail == null ? query.getLongitude() : sourceDetail.getLongitude();
+        Double centerLatitude = explicitCenter || sourceDetail == null ? query.getLatitude() : sourceDetail.getLatitude();
         ensureNearbyCenter(centerLongitude, centerLatitude);
         int radiusMeters = normalizeNearbyRadius(query.getRadiusMeters());
         int limit = normalizeNearbyLimit(query.getLimit());
@@ -341,6 +342,13 @@ public class GisMapServiceImpl implements IGisMapService {
             return null;
         }
         return queryFeatureDetail(featureDetailQuery(query.getBizType(), query.getBizId()));
+    }
+
+    /**
+     * 是否显式传入周边查询中心点参数。
+     */
+    private boolean hasNearbyCenterParam(GisMapNearbyBo query) {
+        return query.getLongitude() != null || query.getLatitude() != null;
     }
 
     /**

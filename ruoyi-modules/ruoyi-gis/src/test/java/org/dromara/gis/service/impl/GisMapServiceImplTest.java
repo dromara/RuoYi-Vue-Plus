@@ -800,6 +800,28 @@ class GisMapServiceImplTest {
     }
 
     @Test
+    void queryNearbyUsesExplicitCenterWhenSourceHasNoPointCoordinate() {
+        GisRiverVo river = river(101L, "RIV-101", "中心河道");
+        GisOutfallVo outfall = outfall(11L, "OF-011", "附近排口");
+        outfall.setLongitude(118.7969D);
+        outfall.setLatitude(32.0603D);
+        when(riverMapper.selectVoById(101L)).thenReturn(river);
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(outfall));
+        GisMapNearbyBo bo = nearbyBo("RIVER", 101L);
+        bo.setLongitude(118.796877D);
+        bo.setLatitude(32.060255D);
+        bo.setBizTypes(List.of("OUTFALL"));
+
+        GisMapNearbyResultVo result = service.queryNearby(bo);
+
+        assertThat(result.getSource().getFeatureId()).isEqualTo("RIVER:101");
+        assertThat(result.getCenterLongitude()).isEqualTo(118.796877D);
+        assertThat(result.getCenterLatitude()).isEqualTo(32.060255D);
+        assertThat(nearbyItems(result)).extracting(GisMapNearbyItemVo::getFeatureId)
+            .containsExactly("OUTFALL:11");
+    }
+
+    @Test
     void queryNearbyFiltersDisabledCandidatesByDefault() {
         GisOutfallVo disabled = outfall(11L, "OF-011", "禁用排口");
         disabled.setStatus("1");

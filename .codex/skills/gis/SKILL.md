@@ -83,6 +83,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-22：GIS 二期第 14 步标注点详情地图辅助面板完成；`nanda-gis-web` 在标注点详情弹窗内增加关联设施和周边设施只读页签，复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 - 2026-06-22：GIS 二期第 15 步核心业务详情地图辅助面板完成；`nanda-gis-web` 抽出 GIS 共享地图辅助 API 和只读面板，并在企业、排口、应急池、河道、水利设施、管网、排水节点和监测设备详情弹窗内增加关联设施与周边设施页签；本步不新增顶层菜单，不修改 GIS 地图页或地图 API 前端目录。
 - 2026-06-23：GIS 二期第 16 步轻量拓扑关系完成；新增 `gis_topology_edge` 拓扑边模型、拓扑边 CRUD、状态修改、只读拓扑查询接口和后台维护页面；仅支持排口、排水节点和管网，不实现复杂拓扑图编辑器，不修改 GIS 地图页或地图 API 前端目录。
+- 2026-06-23：修复 `/gis/map/nearby` 周边查询显式中心点被源要素空坐标覆盖的问题；请求传入 `longitude/latitude` 时优先使用显式中心点，河道、管网等无点坐标源要素可配合显式中心点查询周边点设施。
 
 ## 已知问题
 
@@ -118,6 +119,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 设备绑定页面已不再保留解除绑定动作；后续不要恢复 `gis:device-bind:remove`、`deviceBindRemove`、批量解除按钮或行内解除菜单。绑定状态只能通过状态列 `ApiSwitch` 调用 `/gis/device-bind/status` 修改。
 - GIS 后端关联对象响应补全只在顶层查询响应调用 `GisRelationResponseAssembler`；嵌套 VO 不递归补全内部关联，避免设备绑定 `target` 等动态对象把响应体无限展开。`MEASURE_POINT` 一期无对应 VO 时保持 `target=null`。
 - GIS 地图周边设施查询当前只基于业务表点坐标计算球面距离，不引入 PostGIS、空间索引或线要素距离计算；河道、管网等线要素不作为周边结果，作为源要素时如无显式中心点会按缺少中心点处理。
+- GIS 地图周边设施查询若同时传 `bizType + bizId` 和 `longitude/latitude`，应保持显式中心点优先；不要回退成只要有源要素就固定使用源要素坐标，否则河道、管网等线要素详情页会再次误报中心点为空。
 - GIS 标注处理记录服务调用标注状态更新时，应走 `IGisMarkerService.updateStatusDirect` 避免递归写记录；标注服务反向依赖处理记录服务时需要显式构造器并对处理记录依赖使用 `@Lazy`，避免 Spring 循环依赖。
 - GIS 标注可见范围当前不新增企业授权模型：`PRIVATE` 按创建人，`ENTERPRISE` 按当前用户部门对应的 `gis_enterprise.dept_id` 企业集合，`PARK` 仍依赖部门数据权限外层边界，`PUBLIC` 对登录用户开放。后续若出现一人多企业、跨企业授权或移动端独立角色，需要单独设计授权模型，不要在当前 wrapper 中临时堆条件。
 - GIS 轻量服务测试如果生产实现调用 `MapstructUtils.convert(Entity, Vo.class)`，`GisTestConverterFactory` 需要显式注册对应的 Entity 到 VO 生成 mapper；只注册 BO 到 Entity 会导致 Spring 测试上下文内转换器找不到映射。

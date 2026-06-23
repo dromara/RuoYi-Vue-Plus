@@ -569,3 +569,13 @@
 **解决方案**：第 16 步单独提供 `/gis/topology/{bizType}/{bizId}`，只读取启用的拓扑边；后台维护页单独管理 `gis_topology_edge`，不修改 `api/gis/map` 或 `gisControl/home`。
 
 **相关文件**：`GisTopologyController.java`、`GisTopologyServiceImpl.java`、`GisTopologyEdgeServiceImpl.java`、`apps/web-antd/src/views/gisControl/topology-edge/index.vue`。
+
+## 2026-06-23 周边查询显式中心点要优先于源要素坐标
+
+**现象**：查询周边设施时，如果请求同时传入 `bizType + bizId` 和显式 `longitude + latitude`，源要素是河道、管网等无点坐标对象时仍报 `周边查询中心点不能为空`。
+
+**根因**：`GisMapServiceImpl.queryNearby` 只要解析到源要素详情，就固定使用源要素详情里的经纬度作为中心点，忽略请求中显式传入的中心点；这与周边查询设计中“河道、管网等线要素如显式传入中心点即可查询”的约定不一致。
+
+**解决方案**：周边查询中心点解析改为请求带任一显式经纬度参数时优先使用请求参数，并继续复用原有空值和范围校验；只有未传显式中心点时才回退到源要素坐标。新增回归测试覆盖河道源要素显式中心点查询周边排口。
+
+**相关文件**：`GisMapServiceImpl.java`、`GisMapServiceImplTest.java`、`docs/superpowers/specs/2026-06-21-gis-phase2-map-nearby-design.md`
