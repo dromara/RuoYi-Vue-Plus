@@ -24,6 +24,7 @@
 | 前后端设计 | [关联选择器扩展设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) | 关联选择器资源配置拆分、管网/设备/排口/应急池/水利设施/排水节点选择器、查询多选后端支持 |
 | 后端设计 | [关联对象返回设计](../specs/2026-06-18-gis-relation-object-response-design.md) | 关联 ID 响应额外返回实际业务对象字段 |
 | 前后端设计 | [所属园区字段收口设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) | GIS 业务“所属区域”统一调整为“所属园区”，字段继续使用 `deptId/dept_id` |
+| 前后端设计 | [管网节点与起终点选择设计](../specs/2026-06-24-gis-pipeline-node-endpoint-design.md) | 排水节点产品口径调整为节点管理，新增管网端点类型，管网起点/终点节点改为弹窗选择并补齐后端校验 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 | 后端计划 | [基础主数据计划](../plans/2026-06-16-gis-phase1-basic-master-data.md) | 第 1 步后端任务 |
 | 后端计划 | [关联数据计划](../plans/2026-06-16-gis-phase1-associated-data.md) | 第 2 步后端任务 |
@@ -80,6 +81,7 @@
 | 导入导出 | 关联字段导出名称化 | 排口、应急池、水利设施、排水节点、设备绑定导出隐藏关联 ID，新增并填充关联名称字段；导入模板和导入解析继续使用 BO 的 ID 字段 | [GIS-CHANGE-0018](../GIS-DESIGN-CHANGES.md) | `19e7ec45a`、`563988cbf` | 主代码编译；导出/导入注解策略测试 | ✅ 已完成 |
 | 权限验收 | 部门数据权限隔离 | 9 类核心业务 Mapper 的列表、分页、详情、更新和删除入口统一按 `dept_id` 接入 RuoYi-Plus 数据权限；状态修改改走 `updateById`；导入导出复用受权限约束的服务链路 | [权限验收计划](../plans/2026-06-17-gis-phase1-permission-acceptance.md) / [GIS-CHANGE-0024](../GIS-DESIGN-CHANGES.md) | `6ca2c74f6` | `GisPermissionIsolationPolicyTest,GisEnterpriseServiceImplTest,GisDeviceBindServiceImplTest` 17 个测试通过；主代码编译通过；`git diff --check` 通过 | ✅ 已完成 |
 | 归属字段调整 | 所属园区字段收口 | 9 类核心业务的“所属区域”统一调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id`，前端改为部门类别 `region` 的部门树下拉 | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `ada4299e3`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
+| 管网节点调整 | 管网节点口径与起终点选择 | 将“排水节点管理”产品口径调整为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为弹窗选择并补齐后端校验 | [设计](../specs/2026-06-24-gis-pipeline-node-endpoint-design.md) / [GIS-CHANGE-0040](../GIS-DESIGN-CHANGES.md) | 待实施 | 待实施计划和目标测试 | 🔄 进行中 |
 
 ## 前端任务台账
 
@@ -125,6 +127,7 @@
 | 2026-06-17 | 日志页面只做只读列表和详情 | 后端日志 Controller 当前只提供列表/详情 | 导入日志、导出日志、变更日志 | 后端新增日志导出/清理接口后再补 |
 | 2026-06-18 | 设备绑定状态修改改为后端真实状态接口承接 | 用户明确撤销独立解除绑定功能，并要求绑定状态列使用 `ApiSwitch` 修改状态 | 设备绑定页面、`/gis/device-bind/status`、设备绑定权限 SQL | 后续设备绑定状态变更继续复用状态接口，不恢复解除绑定按钮或 DELETE 入口 |
 | 2026-06-23 | GIS 所属园区继续使用 `deptId/dept_id` | `dept_id` 已作为一期数据权限边界，继续使用同一字段可避免业务归属和权限列分裂 | 9 类核心业务表、后台页面表单、导入导出和关联选择器 | 后续引入独立园区主数据时再重新设计 |
+| 2026-06-24 | 排水节点产品口径调整为节点管理 | 当前业务确认节点用于标识管网头尾坐标点，本质可只有经纬度；“排水节点”命名和井类业务属性会误导数据录入 | `gis_pipeline_node` 页面文案、节点类型、管网起终点选择和保存校验 | 后续若重新引入排水井业务属性，再按节点类型扩展字段和校验 |
 
 ## 待确认事项
 
