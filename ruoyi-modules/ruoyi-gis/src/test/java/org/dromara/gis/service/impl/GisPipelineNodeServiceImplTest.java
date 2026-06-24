@@ -62,7 +62,7 @@ class GisPipelineNodeServiceImplTest {
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("排水节点编号已存在");
+            .hasMessage("节点编号已存在");
 
         verify(pipelineNodeMapper, never()).insert(any(GisPipelineNode.class));
     }
@@ -74,9 +74,31 @@ class GisPipelineNodeServiceImplTest {
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("排水节点类型不合法");
+            .hasMessage("节点类型不合法");
 
         verify(pipelineNodeMapper, never()).insert(any(GisPipelineNode.class));
+    }
+
+    @Test
+    void insertByBoAcceptsPipelineEndpointNodeType() {
+        GisPipelineNodeBo bo = buildBo();
+        bo.setNodeType("PIPELINE_ENDPOINT");
+        bo.setNodeName("一号管网起点");
+        bo.setWellDepth(null);
+        bo.setPipeDiameter(null);
+        bo.setInletCount(null);
+        bo.setOutletCount(null);
+        when(pipelineNodeMapper.existsByNodeCode("PN-001", null)).thenReturn(false);
+        when(pipelineNodeMapper.insert(any(GisPipelineNode.class))).thenAnswer(invocation -> {
+            GisPipelineNode node = invocation.getArgument(0);
+            node.setNodeId(15L);
+            return 1;
+        });
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        assertThat(bo.getNodeId()).isEqualTo(15L);
     }
 
     @Test

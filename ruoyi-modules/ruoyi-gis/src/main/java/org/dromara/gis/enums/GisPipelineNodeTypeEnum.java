@@ -28,6 +28,11 @@ public enum GisPipelineNodeTypeEnum {
     SEWAGE_WELL("SEWAGE_WELL", "污水井"),
 
     /**
+     * 管网端点。
+     */
+    PIPELINE_ENDPOINT("PIPELINE_ENDPOINT", "管网端点"),
+
+    /**
      * 其他节点。
      */
     OTHER("OTHER", "其他");

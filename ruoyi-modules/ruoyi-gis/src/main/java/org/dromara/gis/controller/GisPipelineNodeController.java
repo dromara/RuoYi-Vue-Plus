@@ -63,12 +63,12 @@ public class GisPipelineNodeController extends BaseController {
      * @param response HTTP响应
      */
     @SaCheckPermission("gis:pipelineNode:export")
-    @Log(title = "排水节点", businessType = BusinessType.EXPORT)
+    @Log(title = "节点", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(GisPipelineNodeBo bo, HttpServletResponse response) {
         List<GisPipelineNodeVo> list = pipelineNodeService.queryList(bo);
-        ExcelBuilder.of(list, GisPipelineNodeVo.class).sheetName("排水节点").toResponse(response);
-        auditLogService.recordExport("pipelineNode", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出排水节点");
+        ExcelBuilder.of(list, GisPipelineNodeVo.class).sheetName("节点").toResponse(response);
+        auditLogService.recordExport("pipelineNode", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出节点");
     }
 
     /**
@@ -79,7 +79,7 @@ public class GisPipelineNodeController extends BaseController {
     @SaCheckPermission("gis:pipelineNode:import")
     @GetMapping("/template")
     public void template(HttpServletResponse response) {
-        ExcelBuilder.of(new ArrayList<>(), GisPipelineNodeBo.class).sheetName("排水节点").toResponse(response);
+        ExcelBuilder.of(new ArrayList<>(), GisPipelineNodeBo.class).sheetName("节点").toResponse(response);
     }
 
     /**
@@ -88,7 +88,7 @@ public class GisPipelineNodeController extends BaseController {
      * @param file 导入文件
      */
     @SaCheckPermission("gis:pipelineNode:import")
-    @Log(title = "排水节点", businessType = BusinessType.IMPORT)
+    @Log(title = "节点", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
         ExcelResult<GisPipelineNodeBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineNodeBo.class)
@@ -113,14 +113,14 @@ public class GisPipelineNodeController extends BaseController {
      * 新增排水节点。
      */
     @SaCheckPermission("gis:pipelineNode:add")
-    @Log(title = "排水节点", businessType = BusinessType.INSERT)
+    @Log(title = "节点", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisPipelineNodeBo bo) {
         Boolean result = pipelineNodeService.insertByBo(bo);
         if (Boolean.TRUE.equals(result)) {
             auditLogService.recordChange("pipelineNode", bo.getNodeId(), GisChangeOperationTypeEnum.INSERT,
-                null, pipelineNodeService.queryById(bo.getNodeId()), "新增排水节点");
+                null, pipelineNodeService.queryById(bo.getNodeId()), "新增节点");
         }
         return toAjax(result);
     }
@@ -129,7 +129,7 @@ public class GisPipelineNodeController extends BaseController {
      * 修改排水节点。
      */
     @SaCheckPermission("gis:pipelineNode:edit")
-    @Log(title = "排水节点", businessType = BusinessType.UPDATE)
+    @Log(title = "节点", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisPipelineNodeBo bo) {
@@ -137,7 +137,7 @@ public class GisPipelineNodeController extends BaseController {
         Boolean result = pipelineNodeService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {
             auditLogService.recordChange("pipelineNode", bo.getNodeId(), GisChangeOperationTypeEnum.UPDATE,
-                before, pipelineNodeService.queryById(bo.getNodeId()), "修改排水节点");
+                before, pipelineNodeService.queryById(bo.getNodeId()), "修改节点");
         }
         return toAjax(result);
     }
@@ -146,7 +146,7 @@ public class GisPipelineNodeController extends BaseController {
      * 修改排水节点状态。
      */
     @SaCheckPermission("gis:pipelineNode:status")
-    @Log(title = "排水节点", businessType = BusinessType.UPDATE)
+    @Log(title = "节点", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisPipelineNodeBo bo) {
         GisPipelineNodeVo before = pipelineNodeService.queryById(bo.getNodeId());
@@ -155,7 +155,7 @@ public class GisPipelineNodeController extends BaseController {
             GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
                 ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
             auditLogService.recordChange("pipelineNode", bo.getNodeId(), operationType,
-                before, pipelineNodeService.queryById(bo.getNodeId()), "修改排水节点状态");
+                before, pipelineNodeService.queryById(bo.getNodeId()), "修改节点状态");
         }
         return toAjax(result);
     }
@@ -166,7 +166,7 @@ public class GisPipelineNodeController extends BaseController {
      * @param nodeIds 排水节点ID数组
      */
     @SaCheckPermission("gis:pipelineNode:remove")
-    @Log(title = "排水节点", businessType = BusinessType.DELETE)
+    @Log(title = "节点", businessType = BusinessType.DELETE)
     @DeleteMapping("/{nodeIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] nodeIds) {
         List<GisPipelineNodeVo> beforeList = List.of(nodeIds).stream().map(pipelineNodeService::queryById).toList();
@@ -175,7 +175,7 @@ public class GisPipelineNodeController extends BaseController {
             for (GisPipelineNodeVo before : beforeList) {
                 if (before != null) {
                     auditLogService.recordChange("pipelineNode", before.getNodeId(), GisChangeOperationTypeEnum.DELETE,
-                        before, null, "删除排水节点");
+                        before, null, "删除节点");
                 }
             }
         }

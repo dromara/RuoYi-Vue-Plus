@@ -144,19 +144,19 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
      */
     private void validEntityBeforeSave(GisPipelineNode entity) {
         if (entity == null) {
-            throw new ServiceException("排水节点信息不能为空");
+            throw new ServiceException("节点信息不能为空");
         }
         if (StringUtils.isBlank(entity.getNodeCode())) {
-            throw new ServiceException("排水节点编号不能为空");
+            throw new ServiceException("节点编号不能为空");
         }
         if (StringUtils.isBlank(entity.getNodeName())) {
-            throw new ServiceException("排水节点名称不能为空");
+            throw new ServiceException("节点名称不能为空");
         }
         if (pipelineNodeMapper.existsByNodeCode(entity.getNodeCode(), entity.getNodeId())) {
-            throw new ServiceException("排水节点编号已存在");
+            throw new ServiceException("节点编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getNodeType()) && !GisPipelineNodeTypeEnum.isValid(entity.getNodeType())) {
-            throw new ServiceException("排水节点类型不合法");
+            throw new ServiceException("节点类型不合法");
         }
         GisValidationSupport.validStatus(entity.getStatus());
         GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
