@@ -89,6 +89,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-23：GIS 所属园区组件口径修正为普通下拉；`deptCategory=region` 接口返回扁平园区数组时，前端将节点转为 Select options，并通过已注册的 `GisParkDeptSelect` / `park-dept-select.vue` 供表单和关联选择器查询栏复用，不再按树形部门选择展示，字段继续提交 `deptId`。
 - 2026-06-24：修复 GIS 后端 `deptId` 有值但 `deptName` 为空的问题；9 个 GIS 业务 VO 的 `deptName` 字段统一增加 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，前端继续展示 `deptName`，并通过策略测试约束后续 VO 不得漏配翻译。
 - 2026-06-24：GIS 管网节点与起终点选择调整完成；“排水节点管理”产品口径收口为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为关联选择器弹窗选择，后端补齐起终点节点存在性、同园区、不同节点和管网归属校验。
+- 2026-06-24：修复管网管理列表查询在 `GisPipelineServiceImpl.fillEndpointNode` 空指针问题；兼容历史管网数据起点/终点节点 ID 为空的场景，补齐节点映射前过滤空 ID，无有效端点时不查询节点 Mapper。
 
 ## 已知问题
 
@@ -129,6 +130,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 标注可见范围当前不新增企业授权模型：`PRIVATE` 按创建人，`ENTERPRISE` 按当前用户部门对应的 `gis_enterprise.dept_id` 企业集合，`PARK` 仍依赖部门数据权限外层边界，`PUBLIC` 对登录用户开放。后续若出现一人多企业、跨企业授权或移动端独立角色，需要单独设计授权模型，不要在当前 wrapper 中临时堆条件。
 - GIS 轻量服务测试如果生产实现调用 `MapstructUtils.convert(Entity, Vo.class)`，`GisTestConverterFactory` 需要显式注册对应的 Entity 到 VO 生成 mapper；只注册 BO 到 Entity 会导致 Spring 测试上下文内转换器找不到映射。
 - GIS 关联字段展示和导出不要再直接展示 ID；前端列表/详情应通过嵌套关联对象名称渲染并保留 ID 回退，后端 VO 导出字段使用名称字段，BO 导入字段继续使用 ID，避免导入模板被名称字段误改。
+- GIS 后端批量补齐关联对象时必须先过滤空关联 ID；如果历史数据允许关联字段为空，不能把 `null` 透传给 Mapper 或再用空 ID 调用映射 `get`，否则列表/分页查询可能在补齐 VO 时抛 NPE。
 - GIS VO 中仅用于接口响应的嵌套对象字段必须显式 `@ExcelIgnore`；不要只依赖“不写 `@ExcelProperty`”，否则 Excel 导出可能扫描对象字段并因缺少 Converter 报错。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
 - GIS 轻量拓扑关系来自 `gis_topology_edge` 人工维护边，不等同于 `/gis/map/relations` 直接关联设施；拓扑查询使用 `/gis/topology/{bizType}/{bizId}`，只读取启用拓扑边，前端后台页放在 `views/gisControl/topology-edge`，不要为此修改 `api/gis/map` 或 `gisControl/home`。

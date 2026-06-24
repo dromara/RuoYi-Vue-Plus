@@ -49,3 +49,13 @@
 **解决方案**：保留底层表名和接口路径不做破坏性迁移，产品文案收口为节点管理；新增“管网端点”节点类型用于标识纯经纬度端点；管网起点和终点改用 `GisRelationSelector` 弹窗选择节点；后端保存时统一校验起终点非空、不同、存在、同园区且未绑定其他管网；列表、详情和导出返回/展示起终点节点名称。
 
 **相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineVo.java`、`GisPipelineNodeTypeEnum.java`、`GisPipelineNodeMapper.java`、`script/sql/gis.sql`、`apps/web-antd/src/views/gisControl/pipeline/data.tsx`、`apps/web-antd/src/views/gisControl/pipeline/pipeline-modal.vue`、`apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue`、`apps/web-antd/src/views/gisControl/_shared/relation-resources.ts`、`docs/superpowers/gis-phase1/README.md`
+
+## 2026-06-24 管网列表补齐端点节点要兼容历史空 ID
+
+**现象**：管网管理列表查询时报 `java.lang.NullPointerException`，堆栈定位到 `org.dromara.gis.service.impl.GisPipelineServiceImpl.fillEndpointNode(GisPipelineServiceImpl.java:105)`。
+
+**根因**：管网起点/终点节点改为必选后，新保存数据会有 `startNodeId/endNodeId`，但历史数据可能仍为空。列表查询补齐端点节点时直接把每条记录的起点和终点 ID 加入批量查询集合，导致 `[null, null]` 或 `[有效ID, null]` 继续传入节点 Mapper；随后填充单条 VO 时也没有对空端点 ID 和空节点映射做防御。
+
+**解决方案**：`GisPipelineServiceImpl.enrichEndpointNodes` 收集节点 ID 时过滤 `null`，没有任何有效端点 ID 时直接返回，不再调用节点 Mapper；`fillEndpointNode` 对空管网对象、空端点 ID 和空节点映射做空值保护。新增回归测试覆盖历史管网无端点 ID、只有部分端点 ID 和正常双端点补齐三类场景。
+
+**相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineServiceImplTest.java`

@@ -88,9 +88,16 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         }
         List<Long> nodeIds = new ArrayList<>();
         records.forEach(item -> {
-            nodeIds.add(item.getStartNodeId());
-            nodeIds.add(item.getEndNodeId());
+            if (item != null && item.getStartNodeId() != null) {
+                nodeIds.add(item.getStartNodeId());
+            }
+            if (item != null && item.getEndNodeId() != null) {
+                nodeIds.add(item.getEndNodeId());
+            }
         });
+        if (nodeIds.isEmpty()) {
+            return;
+        }
         Map<Long, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByIds(nodeIds);
         records.forEach(item -> fillEndpointNode(item, nodeMap));
     }
@@ -102,10 +109,17 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param nodeMap  节点映射
      */
     private static void fillEndpointNode(GisPipelineVo pipeline, Map<Long, GisPipelineNodeVo> nodeMap) {
-        GisPipelineNodeVo startNode = nodeMap.get(pipeline.getStartNodeId());
+        if (pipeline == null) {
+            return;
+        }
+        GisPipelineNodeVo startNode = pipeline.getStartNodeId() == null || nodeMap == null
+            ? null
+            : nodeMap.get(pipeline.getStartNodeId());
         pipeline.setStartNode(startNode);
         pipeline.setStartNodeName(startNode == null ? null : startNode.getNodeName());
-        GisPipelineNodeVo endNode = nodeMap.get(pipeline.getEndNodeId());
+        GisPipelineNodeVo endNode = pipeline.getEndNodeId() == null || nodeMap == null
+            ? null
+            : nodeMap.get(pipeline.getEndNodeId());
         pipeline.setEndNode(endNode);
         pipeline.setEndNodeName(endNode == null ? null : endNode.getNodeName());
     }

@@ -12,6 +12,7 @@ import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.ApplicationContext;
@@ -176,6 +177,41 @@ class GisPipelineServiceImplTest {
         assertThat(result.getFirst().getEndNode().getNodeName()).isEqualTo("节点102");
         assertThat(result.getFirst().getStartNodeName()).isEqualTo("节点101");
         assertThat(result.getFirst().getEndNodeName()).isEqualTo("节点102");
+    }
+
+    @Test
+    void queryListKeepsEndpointNodesEmptyWhenEndpointIdsAreMissing() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(3L);
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of(pipeline));
+
+        List<GisPipelineVo> result = service.queryList(new GisPipelineBo());
+
+        assertThat(result.getFirst().getStartNode()).isNull();
+        assertThat(result.getFirst().getStartNodeName()).isNull();
+        assertThat(result.getFirst().getEndNode()).isNull();
+        assertThat(result.getFirst().getEndNodeName()).isNull();
+        verify(pipelineNodeMapper, never()).selectVoMapByIds(any());
+    }
+
+    @Test
+    void queryListOnlyLoadsExistingEndpointIds() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(3L);
+        pipeline.setStartNodeId(101L);
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of(pipeline));
+        when(pipelineNodeMapper.selectVoMapByIds(List.of(101L))).thenReturn(Map.of(
+            101L, endpoint(101L, 10L, 3L)
+        ));
+
+        List<GisPipelineVo> result = service.queryList(new GisPipelineBo());
+
+        ArgumentCaptor<List<Long>> nodeIdsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(pipelineNodeMapper).selectVoMapByIds(nodeIdsCaptor.capture());
+        assertThat(nodeIdsCaptor.getValue()).containsExactly(101L);
+        assertThat(result.getFirst().getStartNodeName()).isEqualTo("节点101");
+        assertThat(result.getFirst().getEndNode()).isNull();
+        assertThat(result.getFirst().getEndNodeName()).isNull();
     }
 
     @Test
