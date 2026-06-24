@@ -369,7 +369,7 @@ create table sys_business_code_segment
     rule_id           bigint       not null comment '规则ID',
     segment_order     int          not null comment '段序号',
     segment_type      varchar(32)  not null comment '段类型',
-    separator         varchar(8)   null comment '当前段前分隔符',
+    cur_separator     varchar(8)   null comment '当前段前分隔符',
     random_length     int          null comment '随机码长度',
     constant_value    varchar(128) null comment '常量值',
     date_format       varchar(32)  null comment '日期格式',

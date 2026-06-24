@@ -58,7 +58,7 @@
 | `rule_id` | 规则ID |
 | `segment_order` | 段序号，从 1 开始 |
 | `segment_type` | 段类型：随机码、常量、系统日期、业务对象字段、流水号 |
-| `separator` | 当前段前分隔符；为空时使用规则默认分隔符 |
+| `separator` | 当前段前分隔符；接口字段保持 `separator`，数据库物理列使用 `cur_separator`；为空时使用规则默认分隔符 |
 | `random_length` | 随机码长度 |
 | `constant_value` | 常量值 |
 | `date_format` | 日期格式 |

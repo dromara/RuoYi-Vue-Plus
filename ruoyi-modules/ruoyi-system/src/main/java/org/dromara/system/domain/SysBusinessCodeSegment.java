@@ -1,5 +1,6 @@
 package org.dromara.system.domain;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
@@ -45,6 +46,7 @@ public class SysBusinessCodeSegment extends BaseEntity {
     /**
      * 当前段前分隔符。
      */
+    @TableField("cur_separator")
     private String separator;
 
     /**
