@@ -21,7 +21,7 @@ create table gis_enterprise
     boundary_json                 text         null comment '企业边界JSON',
     longitude                     double       null comment '中心点经度',
     latitude                      double       null comment '中心点纬度',
-    coordinate_system             varchar(32)  null comment '坐标系',
+    coordinate_system             varchar(32)  null default 'WGS84' comment '坐标系',
     business_scope                varchar(500) null comment '经营范围',
     operation_unit                varchar(128) null comment '运维单位',
     status                        char(1)      not null default '0' comment '状态，0启用，1禁用',
