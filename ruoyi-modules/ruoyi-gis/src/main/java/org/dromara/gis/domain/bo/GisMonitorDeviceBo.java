@@ -43,7 +43,6 @@ public class GisMonitorDeviceBo implements Serializable {
      * 设备编号。
      */
     @ExcelProperty(value = "设备编号")
-    @NotBlank(message = "设备编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceCode;
 
     /**

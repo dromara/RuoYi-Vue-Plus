@@ -107,6 +107,26 @@ class SysBusinessCodeRuleServiceImplTest {
     }
 
     @Test
+    void generateCodeReturnsNullWhenRuleMissing() {
+        SysBusinessCodeGenerateBo bo = generateBo("enterprise", Map.of());
+
+        String result = service.generateCode(bo);
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
+    }
+
+    @Test
+    void previewCodeReturnsNullWhenRuleMissing() {
+        SysBusinessCodePreviewBo bo = previewBo("enterprise");
+
+        String result = service.previewCode(bo);
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
+    }
+
+    @Test
     void generateCodeAdvancesSequence() {
         savedEnabledRule("POOL", List.of(constantVo(1, "POOL"), sequenceVo(2, 3, 5L, 2L)));
         when(sequenceMapper.selectByRuleIdForUpdate(1L, "DEFAULT")).thenReturn(null);

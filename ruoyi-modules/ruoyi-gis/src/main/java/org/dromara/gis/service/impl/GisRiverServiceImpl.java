@@ -12,11 +12,13 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.bo.GisRiverBo;
 import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisRiverLevelEnum;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisRiverService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -34,6 +36,7 @@ public class GisRiverServiceImpl implements IGisRiverService {
     private final GisRiverMapper riverMapper;
     private final GisOutfallMapper outfallMapper;
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询河道基础信息。
@@ -95,6 +98,10 @@ public class GisRiverServiceImpl implements IGisRiverService {
     @Override
     public Boolean insertByBo(GisRiverBo bo) {
         GisRiver add = MapstructUtils.convert(bo, GisRiver.class);
+        if (add != null) {
+            add.setRiverCode(GisBusinessCodeSupport.generateWhenBlank(add.getRiverCode(), businessCodeService,
+                GisMapBizTypeEnum.RIVER));
+        }
         validEntityBeforeSave(add);
         boolean flag = riverMapper.insert(add) > 0;
         if (flag) {
@@ -141,13 +148,11 @@ public class GisRiverServiceImpl implements IGisRiverService {
         if (entity == null) {
             throw new ServiceException("河道信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getRiverCode())) {
-            throw new ServiceException("河道编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getRiverName())) {
             throw new ServiceException("河道名称不能为空");
         }
-        if (riverMapper.existsByRiverCode(entity.getRiverCode(), entity.getRiverId())) {
+        if (StringUtils.isNotBlank(entity.getRiverCode())
+            && riverMapper.existsByRiverCode(entity.getRiverCode(), entity.getRiverId())) {
             throw new ServiceException("河道编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getRiverLevel()) && !GisRiverLevelEnum.isValid(entity.getRiverLevel())) {

@@ -243,7 +243,10 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
     public String previewCode(SysBusinessCodePreviewBo bo) {
         SysBusinessCodeRuleBo rule = bo == null ? null : bo.getRule();
         if (rule == null) {
-            rule = loadRuleBo(bo == null ? null : bo.getBusinessType());
+            rule = loadRuleBoOrNull(bo == null ? null : bo.getBusinessType());
+        }
+        if (rule == null) {
+            return null;
         }
         fillRuleDefaults(rule);
         return buildCode(rule, bo == null ? Map.of() : bo.getFieldValues(), false);
@@ -258,7 +261,10 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String generateCode(SysBusinessCodeGenerateBo bo) {
-        SysBusinessCodeRuleBo rule = loadRuleBo(bo == null ? null : bo.getBusinessType());
+        SysBusinessCodeRuleBo rule = loadRuleBoOrNull(bo == null ? null : bo.getBusinessType());
+        if (rule == null) {
+            return null;
+        }
         if (!"0".equals(rule.getStatus())) {
             throw new ServiceException("编码规则已禁用");
         }
@@ -538,6 +544,26 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
         SysBusinessCodeRuleVo rule = ruleMapper.selectOneVoByBusinessType(businessType);
         if (rule == null) {
             throw new ServiceException("编码规则不存在");
+        }
+        fillSegments(rule);
+        SysBusinessCodeRuleBo bo = toRuleBo(rule);
+        bo.setSegments(rule.getSegments().stream().map(this::toSegmentBo).toList());
+        return bo;
+    }
+
+    /**
+     * 加载规则业务对象，未配置时返回空。
+     *
+     * @param businessType 业务类型
+     * @return 规则业务对象，未配置时为空
+     */
+    private SysBusinessCodeRuleBo loadRuleBoOrNull(String businessType) {
+        if (StringUtils.isBlank(businessType)) {
+            throw new ServiceException("业务类型不能为空");
+        }
+        SysBusinessCodeRuleVo rule = ruleMapper.selectOneVoByBusinessType(businessType);
+        if (rule == null) {
+            return null;
         }
         fillSegments(rule);
         SysBusinessCodeRuleBo bo = toRuleBo(rule);

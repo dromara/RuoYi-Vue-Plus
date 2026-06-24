@@ -42,7 +42,6 @@ public class GisPipelineNodeBo implements Serializable {
      * 节点编号。
      */
     @ExcelProperty(value = "节点编号")
-    @NotBlank(message = "排水节点编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String nodeCode;
 
     /**

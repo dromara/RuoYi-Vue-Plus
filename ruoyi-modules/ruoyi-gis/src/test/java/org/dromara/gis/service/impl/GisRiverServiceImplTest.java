@@ -4,6 +4,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -91,12 +92,18 @@ class GisRiverServiceImplTest {
         }
 
         @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
+        }
+
+        @Bean
         GisRiverServiceImpl gisRiverService(
             GisRiverMapper riverMapper,
             GisOutfallMapper outfallMapper,
-            GisHydraulicFacilityMapper hydraulicFacilityMapper
+            GisHydraulicFacilityMapper hydraulicFacilityMapper,
+            BusinessCodeService businessCodeService
         ) {
-            return new GisRiverServiceImpl(riverMapper, outfallMapper, hydraulicFacilityMapper);
+            return new GisRiverServiceImpl(riverMapper, outfallMapper, hydraulicFacilityMapper, businessCodeService);
         }
     }
 }

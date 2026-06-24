@@ -13,8 +13,10 @@ import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.enums.GisHydraulicFacilityTypeEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.service.IGisHydraulicFacilityService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -31,6 +33,7 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
 
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询河道水利设施。
@@ -101,6 +104,10 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
     @Override
     public Boolean insertByBo(GisHydraulicFacilityBo bo) {
         GisHydraulicFacility add = MapstructUtils.convert(bo, GisHydraulicFacility.class);
+        if (add != null) {
+            add.setFacilityCode(GisBusinessCodeSupport.generateWhenBlank(add.getFacilityCode(), businessCodeService,
+                GisMapBizTypeEnum.HYDRAULIC_FACILITY));
+        }
         validEntityBeforeSave(add);
         boolean flag = hydraulicFacilityMapper.insert(add) > 0;
         if (flag) {
@@ -147,13 +154,11 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
         if (entity == null) {
             throw new ServiceException("水利设施信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getFacilityCode())) {
-            throw new ServiceException("水利设施编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getFacilityName())) {
             throw new ServiceException("水利设施名称不能为空");
         }
-        if (hydraulicFacilityMapper.existsByFacilityCode(entity.getFacilityCode(), entity.getFacilityId())) {
+        if (StringUtils.isNotBlank(entity.getFacilityCode())
+            && hydraulicFacilityMapper.existsByFacilityCode(entity.getFacilityCode(), entity.getFacilityId())) {
             throw new ServiceException("水利设施编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getFacilityType()) && !GisHydraulicFacilityTypeEnum.isValid(entity.getFacilityType())) {

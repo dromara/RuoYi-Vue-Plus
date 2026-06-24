@@ -12,10 +12,12 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisOutfallService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -32,6 +34,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
 
     private final GisOutfallMapper outfallMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询排口信息。
@@ -105,6 +108,10 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
     @Override
     public Boolean insertByBo(GisOutfallBo bo) {
         GisOutfall add = MapstructUtils.convert(bo, GisOutfall.class);
+        if (add != null) {
+            add.setOutfallCode(GisBusinessCodeSupport.generateWhenBlank(add.getOutfallCode(), businessCodeService,
+                GisMapBizTypeEnum.OUTFALL));
+        }
         validEntityBeforeSave(add);
         boolean flag = outfallMapper.insert(add) > 0;
         if (flag) {
@@ -151,13 +158,11 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         if (entity == null) {
             throw new ServiceException("排口信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getOutfallCode())) {
-            throw new ServiceException("排口编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getOutfallName())) {
             throw new ServiceException("排口名称不能为空");
         }
-        if (outfallMapper.existsByOutfallCode(entity.getOutfallCode(), entity.getOutfallId())) {
+        if (StringUtils.isNotBlank(entity.getOutfallCode())
+            && outfallMapper.existsByOutfallCode(entity.getOutfallCode(), entity.getOutfallId())) {
             throw new ServiceException("排口编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getOutfallType()) && !GisOutfallTypeEnum.isValid(entity.getOutfallType())) {

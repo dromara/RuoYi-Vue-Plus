@@ -42,7 +42,6 @@ public class GisPipelineBo implements Serializable {
      * 管网编号。
      */
     @ExcelProperty(value = "管网编号")
-    @NotBlank(message = "管网编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String pipelineCode;
 
     /**

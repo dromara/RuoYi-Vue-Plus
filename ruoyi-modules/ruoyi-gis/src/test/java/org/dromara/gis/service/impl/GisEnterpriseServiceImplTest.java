@@ -14,6 +14,7 @@ import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -61,11 +63,14 @@ public class GisEnterpriseServiceImplTest {
     private GisDeviceBindMapper deviceBindMapper;
 
     @Autowired
+    private BusinessCodeService businessCodeService;
+
+    @Autowired
     private GisEnterpriseServiceImpl service;
 
     @BeforeEach
     public void resetMock() {
-        reset(enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, deviceBindMapper);
+        reset(enterpriseMapper, outfallMapper, emergencyPoolMapper, archiveMapper, deviceBindMapper, businessCodeService);
     }
 
     @Test
@@ -106,6 +111,40 @@ public class GisEnterpriseServiceImplTest {
         Boolean result = service.insertByBo(bo);
 
         assertThat(result).isTrue();
+    }
+
+    @Test
+    public void insertByBoGeneratesEnterpriseCodeWhenBlank() {
+        GisEnterpriseBo bo = buildBo();
+        bo.setEnterpriseCode(null);
+        when(businessCodeService.generateCode("enterprise", Map.of())).thenReturn("ENT-20260624-0001");
+        when(enterpriseMapper.existsByEnterpriseCode("ENT-20260624-0001", null)).thenReturn(false);
+        when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
+        when(enterpriseMapper.insert(any(GisEnterprise.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
+        verify(enterpriseMapper).insert(captor.capture());
+        assertThat(captor.getValue().getEnterpriseCode()).isEqualTo("ENT-20260624-0001");
+    }
+
+    @Test
+    public void insertByBoAllowsNullEnterpriseCodeWhenRuleMissing() {
+        GisEnterpriseBo bo = buildBo();
+        bo.setEnterpriseCode(null);
+        when(businessCodeService.generateCode("enterprise", Map.of())).thenReturn(null);
+        when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
+        when(enterpriseMapper.insert(any(GisEnterprise.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
+        verify(enterpriseMapper).insert(captor.capture());
+        assertThat(captor.getValue().getEnterpriseCode()).isNull();
+        verify(enterpriseMapper, never()).existsByEnterpriseCode(any(), any());
     }
 
     @Test
@@ -218,19 +257,26 @@ public class GisEnterpriseServiceImplTest {
         }
 
         @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
+        }
+
+        @Bean
         GisEnterpriseServiceImpl gisEnterpriseService(
             GisEnterpriseMapper enterpriseMapper,
             GisOutfallMapper outfallMapper,
             GisEmergencyPoolMapper emergencyPoolMapper,
             GisEnterpriseArchiveMapper archiveMapper,
-            GisDeviceBindMapper deviceBindMapper
+            GisDeviceBindMapper deviceBindMapper,
+            BusinessCodeService businessCodeService
         ) {
             return new GisEnterpriseServiceImpl(
                 enterpriseMapper,
                 outfallMapper,
                 emergencyPoolMapper,
                 archiveMapper,
-                deviceBindMapper
+                deviceBindMapper,
+                businessCodeService
             );
         }
 

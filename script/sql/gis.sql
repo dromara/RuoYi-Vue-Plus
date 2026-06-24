@@ -6,7 +6,7 @@ create table gis_enterprise
 (
     enterprise_id                 bigint       not null comment '企业ID',
     dept_id                       bigint       null comment '所属园区ID（部门ID）',
-    enterprise_code               varchar(64)  not null comment '企业编号',
+    enterprise_code               varchar(64)  null comment '企业编号',
     enterprise_name               varchar(128) not null comment '企业名称',
     credit_code                   varchar(64)  null comment '统一社会信用代码',
     industry                      varchar(64)  null comment '所属行业',
@@ -45,7 +45,7 @@ create table gis_river
 (
     river_id        bigint       not null comment '河道ID',
     dept_id         bigint       null comment '所属园区ID（部门ID）',
-    river_code      varchar(64)  not null comment '河道编号',
+    river_code      varchar(64)  null comment '河道编号',
     river_name      varchar(128) not null comment '河道名称',
     river_level     varchar(32)  null comment '河道等级',
     start_location  varchar(255) null comment '起点描述',
@@ -77,7 +77,7 @@ create table gis_pipeline
 (
     pipeline_id       bigint       not null comment '管网ID',
     dept_id           bigint       null comment '所属园区ID（部门ID）',
-    pipeline_code     varchar(64)  not null comment '管网编号',
+    pipeline_code     varchar(64)  null comment '管网编号',
     pipeline_name     varchar(128) not null comment '管网名称',
     pipeline_type     varchar(32)  null comment '管网类型',
     start_node_id     bigint       null comment '起点节点ID',
@@ -112,7 +112,7 @@ create table gis_outfall
 (
     outfall_id              bigint       not null comment '排口ID',
     dept_id                 bigint       null comment '所属园区ID（部门ID）',
-    outfall_code            varchar(64)  not null comment '排口编号',
+    outfall_code            varchar(64)  null comment '排口编号',
     outfall_name            varchar(128) not null comment '排口名称',
     enterprise_id           bigint       null comment '所属企业ID',
     river_id                bigint       null comment '接入河道ID',
@@ -152,7 +152,7 @@ create table gis_emergency_pool
 (
     pool_id             bigint       not null comment '应急池ID',
     dept_id             bigint       null comment '所属园区ID（部门ID）',
-    pool_code           varchar(64)  not null comment '应急池编号',
+    pool_code           varchar(64)  null comment '应急池编号',
     pool_name           varchar(128) not null comment '应急池名称',
     pool_owner_type     varchar(32)  null comment '应急池归属类型',
     enterprise_id       bigint       null comment '所属企业ID',
@@ -188,7 +188,7 @@ create table gis_hydraulic_facility
 (
     facility_id       bigint       not null comment '水利设施ID',
     dept_id           bigint       null comment '所属园区ID（部门ID）',
-    facility_code     varchar(64)  not null comment '设施编号',
+    facility_code     varchar(64)  null comment '设施编号',
     facility_name     varchar(128) not null comment '设施名称',
     facility_type     varchar(32)  null comment '设施类型',
     river_id          bigint       null comment '所属河道ID',
@@ -222,7 +222,7 @@ create table gis_pipeline_node
 (
     node_id          bigint       not null comment '排水节点ID',
     dept_id          bigint       null comment '所属园区ID（部门ID）',
-    node_code        varchar(64)  not null comment '节点编号',
+    node_code        varchar(64)  null comment '节点编号',
     node_name        varchar(128) not null comment '节点名称',
     node_type        varchar(32)  null comment '节点类型',
     pipeline_id      bigint       null comment '所属管网ID',
@@ -258,7 +258,7 @@ create table gis_monitor_device
 (
     device_id         bigint       not null comment '设备ID',
     dept_id           bigint       null comment '所属园区ID（部门ID）',
-    device_code       varchar(64)  not null comment '设备编号',
+    device_code       varchar(64)  null comment '设备编号',
     device_name       varchar(128) not null comment '设备名称',
     device_type       varchar(32)  null comment '设备类型',
     device_brand      varchar(64)  null comment '设备品牌',
@@ -401,7 +401,7 @@ create table gis_marker
 (
     marker_id         bigint        not null comment '标注点ID',
     dept_id           bigint        null comment '所属园区ID（部门ID）',
-    marker_code       varchar(64)   not null comment '标注编号',
+    marker_code       varchar(64)   null comment '标注编号',
     marker_name       varchar(128)  not null comment '标注名称',
     marker_type       varchar(32)   not null comment '标注类型',
     description       varchar(1000) null comment '详细描述',

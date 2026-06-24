@@ -619,3 +619,13 @@
 **解决方案**：在 9 个 GIS 业务 VO 的 `deptName` 字段上增加 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，并补充策略测试约束所有带 `deptName` 的 GIS VO 必须从 `deptId` 翻译，避免后续新增模块漏配。
 
 **相关文件**：`GisEnterpriseVo.java`、`GisRiverVo.java`、`GisPipelineVo.java`、`GisOutfallVo.java`、`GisEmergencyPoolVo.java`、`GisHydraulicFacilityVo.java`、`GisPipelineNodeVo.java`、`GisMonitorDeviceVo.java`、`GisMarkerVo.java`、`GisDeptParkFieldPolicyTest.java`
+
+## 2026-06-24 GIS 正式编码应由后端新增链路生成
+
+**现象**：业务编码规则完成后，如果由前端在新增表单里正式取号，可能出现表单取消、校验失败、并发提交、导入数据绕过前端等场景导致跳号、重复或编码链路不一致。
+
+**根因**：正式业务编码属于后端写入事务边界的一部分；前端只负责采集业务字段，不能作为所有新增入口的唯一来源。GIS 业务表此前还把编码字段设置为必填和数据库 `not null`，与“无配置编码规则则为空”的口径冲突。
+
+**解决方案**：`BusinessCodeService.generateCode/previewCode` 在无规则时返回 `null`，规则禁用仍抛错；GIS 企业、排口、应急池、河道、水利设施、管网、节点、监测设备和标注点在新增时仅当编码为空才按 `GisMapBizTypeEnum.layerCode` 后端取号，手工编码继续保留并唯一校验；BO 编码字段不再必填，SQL 编码列改为可空并保留唯一索引。
+
+**相关文件**：`SysBusinessCodeRuleServiceImpl.java`、`GisBusinessCodeSupport.java`、`GisEnterpriseServiceImpl.java`、`GisOutfallServiceImpl.java`、`GisEmergencyPoolServiceImpl.java`、`GisRiverServiceImpl.java`、`GisHydraulicFacilityServiceImpl.java`、`GisPipelineServiceImpl.java`、`GisPipelineNodeServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`GisMarkerServiceImpl.java`、`script/sql/gis.sql`。

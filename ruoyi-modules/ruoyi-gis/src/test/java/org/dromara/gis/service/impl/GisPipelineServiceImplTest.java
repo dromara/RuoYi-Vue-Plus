@@ -9,6 +9,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -271,9 +272,15 @@ class GisPipelineServiceImplTest {
         @Bean
         GisPipelineServiceImpl gisPipelineService(
             GisPipelineMapper pipelineMapper,
-            GisPipelineNodeMapper pipelineNodeMapper
+            GisPipelineNodeMapper pipelineNodeMapper,
+            BusinessCodeService businessCodeService
         ) {
-            return new GisPipelineServiceImpl(pipelineMapper, pipelineNodeMapper);
+            return new GisPipelineServiceImpl(pipelineMapper, pipelineNodeMapper, businessCodeService);
+        }
+
+        @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
         }
 
         @Bean

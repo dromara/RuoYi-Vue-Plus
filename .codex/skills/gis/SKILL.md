@@ -91,6 +91,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-24：GIS 管网节点与起终点选择调整完成；“排水节点管理”产品口径收口为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为关联选择器弹窗选择，后端补齐起终点节点存在性、同园区、不同节点和管网归属校验。
 - 2026-06-24：修复管网管理列表查询在 `GisPipelineServiceImpl.fillEndpointNode` 空指针问题；兼容历史管网数据起点/终点节点 ID 为空的场景，补齐节点映射前过滤空 ID，无有效端点时不查询节点 Mapper。
 - 2026-06-24：节点管理新增/编辑弹窗按节点类型隐藏井类字段；当 `nodeType=PIPELINE_ENDPOINT` 时隐藏井深、管径、井室尺寸、井底高程、地面高程，其他节点类型保持展示，前端节点 schema 回归测试覆盖。
+- 2026-06-24：GIS 业务正式编码接入后端新增链路；企业、排口、应急池、河道、水利设施、管网、节点、监测设备和标注点在编码为空时按业务类型取号，未配置编码规则则编码为空，手工编码保留并只做唯一校验。
 
 ## 已知问题
 
@@ -138,3 +139,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 轻量拓扑关系来自 `gis_topology_edge` 人工维护边，不等同于 `/gis/map/relations` 直接关联设施；拓扑查询使用 `/gis/topology/{bizType}/{bizId}`，只读取启用拓扑边，前端后台页放在 `views/gisControl/topology-edge`，不要为此修改 `api/gis/map` 或 `gisControl/home`。
 - GIS 所属园区不是完整部门树选择；`/system/user/deptTree?deptCategory=region` 当前作为扁平园区选项来源，前端应使用已注册的 `GisParkDeptSelect` 自定义表单组件，将 `id/label/disabled` 转为 `value/label/disabled`，提交字段仍为 `deptId`。不要因“参考新增用户所属部门”而恢复 `TreeSelect`，也不要用 `Select + async componentProps` 承载园区数据加载。
 - GIS 所属园区名称字段 `deptName` 是响应展示字段，不是数据库字段；只要 VO 保留 `deptId` 和 `deptName`，`deptName` 必须标注 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，不要指望 MapStruct 或前端根据 `deptId` 自动补名称。
+- GIS 正式业务编码由后端新增链路生成，前端最多做预览；后续新增带编码的 GIS 业务表时，空编码调用 `BusinessCodeService.generateCode(GisMapBizTypeEnum.*.getLayerCode(), Map.of())`，无规则返回空，非空手工编码不覆盖且唯一校验只在非空时执行。
