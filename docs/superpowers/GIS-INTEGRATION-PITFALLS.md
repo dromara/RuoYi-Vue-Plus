@@ -59,3 +59,13 @@
 **解决方案**：`GisPipelineServiceImpl.enrichEndpointNodes` 收集节点 ID 时过滤 `null`，没有任何有效端点 ID 时直接返回，不再调用节点 Mapper；`fillEndpointNode` 对空管网对象、空端点 ID 和空节点映射做空值保护。新增回归测试覆盖历史管网无端点 ID、只有部分端点 ID 和正常双端点补齐三类场景。
 
 **相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineServiceImplTest.java`
+
+## 2026-06-24 管网端点节点不应录入井类业务字段
+
+**现象**：节点管理新增/编辑时，即使节点类型选择“管网端点”，表单仍展示井深、管径、井室尺寸、井底高程、地面高程等井类字段，容易让端点节点被误填成排水井业务数据。
+
+**根因**：`gis_pipeline_node` 已被确认同时承载管网端点坐标和后续节点扩展能力，但前端 `modalSchema` 对所有节点类型使用同一组字段，没有根据 `nodeType` 区分纯端点节点和具备井类业务属性的节点。
+
+**解决方案**：在节点新增/编辑 schema 中增加 `PIPELINE_ENDPOINT` 类型判断，给五个井类字段统一配置依赖 `nodeType` 的显示条件；当节点类型为管网端点时隐藏这些字段，其他节点类型保持原展示。新增前端 schema 单测覆盖隐藏条件和触发字段，避免后续改 schema 时回归。
+
+**相关文件**：`apps/web-antd/src/views/gisControl/pipeline-node/data.tsx`、`apps/web-antd/src/views/gisControl/pipeline-node/__tests__/pipeline-node-schema.test.ts`

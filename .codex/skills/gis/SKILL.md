@@ -90,6 +90,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-24：修复 GIS 后端 `deptId` 有值但 `deptName` 为空的问题；9 个 GIS 业务 VO 的 `deptName` 字段统一增加 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，前端继续展示 `deptName`，并通过策略测试约束后续 VO 不得漏配翻译。
 - 2026-06-24：GIS 管网节点与起终点选择调整完成；“排水节点管理”产品口径收口为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为关联选择器弹窗选择，后端补齐起终点节点存在性、同园区、不同节点和管网归属校验。
 - 2026-06-24：修复管网管理列表查询在 `GisPipelineServiceImpl.fillEndpointNode` 空指针问题；兼容历史管网数据起点/终点节点 ID 为空的场景，补齐节点映射前过滤空 ID，无有效端点时不查询节点 Mapper。
+- 2026-06-24：节点管理新增/编辑弹窗按节点类型隐藏井类字段；当 `nodeType=PIPELINE_ENDPOINT` 时隐藏井深、管径、井室尺寸、井底高程、地面高程，其他节点类型保持展示，前端节点 schema 回归测试覆盖。
 
 ## 已知问题
 
@@ -113,6 +114,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 二期前端地图代码已转人工处理；除非用户重新明确授权，不要再修改 `nanda-gis-web/apps/web-antd/src/api/gis/map`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home` 或任何地图展示、图层、搜索定位、高亮相关前端文件。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。
 - GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择和管网起终点节点选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
+- GIS 节点管理新增/编辑弹窗应按 `nodeType` 控制字段展示；`PIPELINE_ENDPOINT` 是纯管网端点节点，只保留基础经纬度等字段，不能展示井深、管径、井室尺寸、井底高程、地面高程等井类业务字段。
 - `GisRelationSelector` 单选/多选都应显示表格 checkbox，并通过 Modal 的“确定/取消”完成提交或放弃；单选通过 `getGisRelationSelectedKeys(false, ...)` 保证只保留一个勾选项。
 - `GisRelationSelector` 默认不要点击输入框打开弹窗，除非显式传 `openOnInputClick: true`；清空交互应使用输入框内联 `x`，不要额外放一个“清空”按钮。
 - `GisRelationSelector` 的已选清除入口不要依赖只读输入框的 `allowClear` 渲染；当前实现使用输入框内联 `x` 覆盖展示，点击清除时需要 `stopPropagation`，避免在 `openOnInputClick=true` 时同时打开弹窗。
