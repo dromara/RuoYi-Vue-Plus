@@ -148,7 +148,7 @@ public class SysBusinessCodeRuleController extends BaseController {
      */
     @PostMapping("/preview")
     public R<String> preview(@RequestBody SysBusinessCodePreviewBo bo) {
-        return R.ok(businessCodeRuleService.previewCode(bo));
+        return R.ok("操作成功", businessCodeRuleService.previewCode(bo));
     }
 
     /**
