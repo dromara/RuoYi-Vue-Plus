@@ -14,26 +14,15 @@ insert into sys_menu values(1761400000000001070, '业务编码规则导出', 176
 insert into sys_menu values(1761400000000001071, '业务编码规则状态', 1761400000000000124, 6, '#', '', '', 'N', 'Y', 'F', '0', '0', 'system:businessCodeRule:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 -- ----------------------------
--- 超级管理员业务编码规则菜单授权
--- ----------------------------
-insert into sys_role_menu values (1761300000000000003, 1761400000000000124);
-insert into sys_role_menu values (1761300000000000003, 1761400000000001066);
-insert into sys_role_menu values (1761300000000000003, 1761400000000001067);
-insert into sys_role_menu values (1761300000000000003, 1761400000000001068);
-insert into sys_role_menu values (1761300000000000003, 1761400000000001069);
-insert into sys_role_menu values (1761300000000000003, 1761400000000001070);
-insert into sys_role_menu values (1761300000000000003, 1761400000000001071);
-
--- ----------------------------
 -- 业务编码段类型字典
 -- ----------------------------
-insert into sys_dict_type values(1761500000000000013, '业务编码段类型', 'sys_business_code_segment_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '业务编码段类型');
+insert into sys_dict_type values(1761500000000000070, '业务编码段类型', 'sys_business_code_segment_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '业务编码段类型');
 
-insert into sys_dict_data values(1761600000000000039, 1, '随机码', 'RANDOM', 'sys_business_code_segment_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '随机码');
-insert into sys_dict_data values(1761600000000000040, 2, '常量', 'CONSTANT', 'sys_business_code_segment_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '常量');
-insert into sys_dict_data values(1761600000000000041, 3, '系统日期', 'SYSTEM_DATE', 'sys_business_code_segment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '系统日期');
-insert into sys_dict_data values(1761600000000000042, 4, '业务对象字段', 'BUSINESS_FIELD', 'sys_business_code_segment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '业务对象字段');
-insert into sys_dict_data values(1761600000000000043, 5, '流水号', 'SEQUENCE', 'sys_business_code_segment_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '流水号');
+insert into sys_dict_data values(1761600000000000100, 1, '随机码', 'RANDOM', 'sys_business_code_segment_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '随机码');
+insert into sys_dict_data values(1761600000000000101, 2, '常量', 'CONSTANT', 'sys_business_code_segment_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '常量');
+insert into sys_dict_data values(1761600000000000102, 3, '系统日期', 'SYSTEM_DATE', 'sys_business_code_segment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '系统日期');
+insert into sys_dict_data values(1761600000000000103, 4, '业务对象字段', 'BUSINESS_FIELD', 'sys_business_code_segment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '业务对象字段');
+insert into sys_dict_data values(1761600000000000104, 5, '流水号', 'SEQUENCE', 'sys_business_code_segment_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '流水号');
 
 -- ----------------------------
 -- 系统业务编码规则表
