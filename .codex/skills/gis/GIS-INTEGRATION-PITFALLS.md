@@ -599,3 +599,13 @@
 **解决方案**：前端过滤函数先检测返回树中是否存在 `deptCategory` 字段；存在时继续按 `region` 做前端过滤并剔除非 region 下级，不存在时认为后端已经完成过滤，直接保留接口返回树。新增回归测试覆盖“后端已过滤但树节点不带 deptCategory”的真实响应形态。
 
 **相关文件**：`apps/web-antd/src/views/gisControl/_shared/park-dept.ts`、`apps/web-antd/src/views/gisControl/_shared/__tests__/park-dept.test.ts`、`SysDeptServiceImpl.java`
+
+## 2026-06-23 所属园区下拉应按扁平园区选项渲染
+
+**现象**：`/system/user/deptTree?deptCategory=region` 过滤后实际返回的是园区扁平数组，例如只包含 `id`、`parentId`、`label`、`weight`、`disabled` 的“测试园区一/测试园区二”。前端继续使用 `TreeSelect` 时，交互仍按树形部门选择处理；改成 `Select + async componentProps` 后，接口虽然返回数据，但 Vben 表单下拉仍没有选项。
+
+**根因**：此前需求“参考新增用户的表单-所属部门”被理解为复用 TreeSelect 组件；但 GIS 的所属园区接口已经由 `deptCategory=region` 收口到可直接选择的园区列表，不需要展示部门树和下级部门。同时 Vben schema 中的 `componentProps` 不能作为所属园区数据加载的可靠异步入口，否则表单组件渲染时拿不到已解析的 options。
+
+**解决方案**：保留接口和提交字段 `deptId` 不变，将 GIS 共用 `parkDeptTreeSelectSchema` 兼容导向已注册的 `GisParkDeptSelect` 自定义表单组件；新增独立 `park-dept-select.vue` 封装园区下拉加载和 `{ label, value, disabled }` options 转换，并在 `adapter/component/index.ts` 注册组件。关联对象选择器只绑定业务查询字段，不直接耦合园区下拉实现。新增回归测试覆盖真实扁平 region 响应转普通下拉 options 和表单组件注册。
+
+**相关文件**：`apps/web-antd/src/adapter/component/index.ts`、`apps/web-antd/src/views/gisControl/_shared/park-dept.ts`、`apps/web-antd/src/views/gisControl/_shared/park-dept-select.vue`、`apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`apps/web-antd/src/views/gisControl/_shared/__tests__/park-dept.test.ts`、`apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`

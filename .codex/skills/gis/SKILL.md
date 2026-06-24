@@ -86,6 +86,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-23：修复 `/gis/map/nearby` 周边查询显式中心点被源要素空坐标覆盖的问题；请求传入 `longitude/latitude` 时优先使用显式中心点，河道、管网等无点坐标源要素可配合显式中心点查询周边点设施。
 - 2026-06-23：GIS 所属园区字段收口完成；9 类核心业务、标注点、地图摘要和关联选择器统一将“所属区域”调整为“所属园区”，字段继续使用 `deptId/dept_id` 承载部门 ID 和数据权限，前端部门树按 `deptCategory=region` 过滤，后端 111 个目标测试和前端 118 个 GIS 测试通过。
 - 2026-06-23：修复 GIS 所属园区下拉接口有数据但组件为空的问题；`/system/user/deptTree?deptCategory=region` 已由后端过滤但返回树节点不含 `deptCategory`，前端过滤函数改为仅在响应节点包含类别字段时二次过滤，否则保留后端过滤结果，前端 GIS 回归 119 个测试通过。
+- 2026-06-23：GIS 所属园区组件口径修正为普通下拉；`deptCategory=region` 接口返回扁平园区数组时，前端将节点转为 Select options，并通过已注册的 `GisParkDeptSelect` / `park-dept-select.vue` 供表单和关联选择器查询栏复用，不再按树形部门选择展示，字段继续提交 `deptId`。
 
 ## 已知问题
 
@@ -129,3 +130,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS VO 中仅用于接口响应的嵌套对象字段必须显式 `@ExcelIgnore`；不要只依赖“不写 `@ExcelProperty`”，否则 Excel 导出可能扫描对象字段并因缺少 Converter 报错。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
 - GIS 轻量拓扑关系来自 `gis_topology_edge` 人工维护边，不等同于 `/gis/map/relations` 直接关联设施；拓扑查询使用 `/gis/topology/{bizType}/{bizId}`，只读取启用拓扑边，前端后台页放在 `views/gisControl/topology-edge`，不要为此修改 `api/gis/map` 或 `gisControl/home`。
+- GIS 所属园区不是完整部门树选择；`/system/user/deptTree?deptCategory=region` 当前作为扁平园区选项来源，前端应使用已注册的 `GisParkDeptSelect` 自定义表单组件，将 `id/label/disabled` 转为 `value/label/disabled`，提交字段仍为 `deptId`。不要因“参考新增用户所属部门”而恢复 `TreeSelect`，也不要用 `Select + async componentProps` 承载园区数据加载。
