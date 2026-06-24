@@ -28,6 +28,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -115,6 +116,46 @@ class SysBusinessCodeRuleServiceImplTest {
 
         assertThat(result).isEqualTo("POOL-005");
         verify(sequenceMapper).insert(argThat((SysBusinessCodeSequence sequence) -> sequence.getCurrentValue().equals(5L)));
+    }
+
+    @Test
+    void insertByBoRejectsDuplicateRuleCode() {
+        SysBusinessCodeRuleBo bo = ruleBo("ENTERPRISE", "ENT_RULE", "企业编号", "-", List.of(constant(1, "ENT")));
+        when(ruleMapper.existsByRuleCode("ENT_RULE", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("规则编码已存在");
+
+        verify(ruleMapper, never()).insert(any(SysBusinessCodeRule.class));
+    }
+
+    @Test
+    void insertByBoRejectsDuplicateBusinessType() {
+        SysBusinessCodeRuleBo bo = ruleBo("ENTERPRISE", "ENT_RULE", "企业编号", "-", List.of(constant(1, "ENT")));
+        when(ruleMapper.existsByRuleCode("ENT_RULE", null)).thenReturn(false);
+        when(ruleMapper.existsByBusinessType("ENTERPRISE", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("业务类型已存在");
+
+        verify(ruleMapper, never()).insert(any(SysBusinessCodeRule.class));
+    }
+
+    @Test
+    void deleteWithValidByIdsDeletesSegmentsAndSequencesBeforeRules() {
+        when(segmentMapper.delete(any())).thenReturn(1);
+        when(sequenceMapper.delete(any())).thenReturn(1);
+        when(ruleMapper.deleteByIds(List.of(1L))).thenReturn(1);
+
+        Boolean result = service.deleteWithValidByIds(List.of(1L), true);
+
+        assertThat(result).isTrue();
+        var inOrder = inOrder(segmentMapper, sequenceMapper, ruleMapper);
+        inOrder.verify(segmentMapper).delete(any());
+        inOrder.verify(sequenceMapper).delete(any());
+        inOrder.verify(ruleMapper).deleteByIds(List.of(1L));
     }
 
     private SysBusinessCodePreviewBo previewBo(String businessType) {

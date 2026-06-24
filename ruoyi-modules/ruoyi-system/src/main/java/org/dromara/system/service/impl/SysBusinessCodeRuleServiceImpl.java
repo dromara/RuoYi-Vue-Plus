@@ -131,6 +131,7 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
     public Boolean insertByBo(SysBusinessCodeRuleBo bo) {
         fillRuleDefaults(bo);
         validateRule(bo);
+        validEntityBeforeSave(bo);
         SysBusinessCodeRule entity = MapstructUtils.convert(bo, SysBusinessCodeRule.class);
         boolean result = ruleMapper.insert(entity) > 0;
         if (result && bo != null) {
@@ -151,6 +152,7 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
     public Boolean updateByBo(SysBusinessCodeRuleBo bo) {
         fillRuleDefaults(bo);
         validateRule(bo);
+        validEntityBeforeSave(bo);
         SysBusinessCodeRule entity = MapstructUtils.convert(bo, SysBusinessCodeRule.class);
         boolean result = ruleMapper.updateById(entity) > 0;
         if (result) {
@@ -402,6 +404,20 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
             throw new ServiceException("随机码段最多只能配置一个");
         }
         segments.forEach(this::validateSegment);
+    }
+
+    /**
+     * 保存前校验编码规则。
+     *
+     * @param rule 规则
+     */
+    private void validEntityBeforeSave(SysBusinessCodeRuleBo rule) {
+        if (ruleMapper.existsByRuleCode(rule.getRuleCode(), rule.getRuleId())) {
+            throw new ServiceException("规则编码已存在");
+        }
+        if (ruleMapper.existsByBusinessType(rule.getBusinessType(), rule.getRuleId())) {
+            throw new ServiceException("业务类型已存在");
+        }
     }
 
     /**
