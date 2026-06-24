@@ -14,6 +14,7 @@ import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.system.domain.SysBusinessCodeRule;
 import org.dromara.system.domain.SysBusinessCodeSegment;
 import org.dromara.system.domain.SysBusinessCodeSequence;
+import org.dromara.system.domain.SysBusinessCodeSequenceGap;
 import org.dromara.system.domain.bo.SysBusinessCodeGenerateBo;
 import org.dromara.system.domain.bo.SysBusinessCodePreviewBo;
 import org.dromara.system.domain.bo.SysBusinessCodeRuleBo;
@@ -24,6 +25,7 @@ import org.dromara.system.enums.SysBusinessCodeDateFormatEnum;
 import org.dromara.system.enums.SysBusinessCodeSegmentTypeEnum;
 import org.dromara.system.mapper.SysBusinessCodeRuleMapper;
 import org.dromara.system.mapper.SysBusinessCodeSegmentMapper;
+import org.dromara.system.mapper.SysBusinessCodeSequenceGapMapper;
 import org.dromara.system.mapper.SysBusinessCodeSequenceMapper;
 import org.dromara.system.service.ISysBusinessCodeRuleService;
 import org.springframework.stereotype.Service;
@@ -36,6 +38,8 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * 系统业务编码规则服务实现。
@@ -57,6 +61,8 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
     private final SysBusinessCodeSegmentMapper segmentMapper;
 
     private final SysBusinessCodeSequenceMapper sequenceMapper;
+
+    private final SysBusinessCodeSequenceGapMapper sequenceGapMapper;
 
     private final SecureRandom secureRandom = new SecureRandom();
 
@@ -199,6 +205,8 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
                 .eq(SysBusinessCodeSegment::getRuleId, id));
             sequenceMapper.delete(Wrappers.lambdaQuery(SysBusinessCodeSequence.class)
                 .eq(SysBusinessCodeSequence::getRuleId, id));
+            sequenceGapMapper.delete(Wrappers.lambdaQuery(SysBusinessCodeSequenceGap.class)
+                .eq(SysBusinessCodeSequenceGap::getRuleId, id));
         });
         return ruleMapper.deleteByIds(ids) > 0;
     }
@@ -231,6 +239,38 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
         bo.setBusinessType(businessType);
         bo.setFieldValues(fieldValues);
         return generateCode(bo);
+    }
+
+    /**
+     * 回收业务编码。
+     *
+     * @param businessType 业务类型
+     * @param code         业务编码
+     * @return 是否回收成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean recycleCode(String businessType, String code) {
+        SysBusinessCodeRuleBo rule = loadRuleBoOrNull(businessType);
+        if (rule == null || StringUtils.isBlank(code)) {
+            return false;
+        }
+        fillRuleDefaults(rule);
+        List<SysBusinessCodeSegmentBo> segments = normalizeSegments(rule.getSegments());
+        SysBusinessCodeSegmentBo sequenceSegment = sequenceSegmentOrNull(segments);
+        if (sequenceSegment == null || !SystemConstants.YES.equals(sequenceSegment.getGapFillEnabled())) {
+            return false;
+        }
+        Long sequenceValue = extractSequenceValue(rule, segments, code);
+        if (sequenceValue == null
+            || sequenceGapMapper.existsByRuleIdAndSequenceValue(rule.getRuleId(), DEFAULT_SEQUENCE_KEY, sequenceValue)) {
+            return false;
+        }
+        SysBusinessCodeSequenceGap gap = new SysBusinessCodeSequenceGap();
+        gap.setRuleId(rule.getRuleId());
+        gap.setSequenceKey(DEFAULT_SEQUENCE_KEY);
+        gap.setSequenceValue(sequenceValue);
+        return sequenceGapMapper.insert(gap) > 0;
     }
 
     /**
@@ -337,9 +377,16 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
      * @return 流水号
      */
     private String resolveSequence(SysBusinessCodeRuleBo rule, SysBusinessCodeSegmentBo segment, boolean advanceSequence) {
+        Long gapValue = resolveGapSequenceValue(rule, segment, advanceSequence);
+        if (gapValue != null) {
+            return padSequence(gapValue, segment.getSequenceLength());
+        }
         Long nextValue = segment.getSequenceStart();
+        SysBusinessCodeSequence sequence = sequenceMapper.selectByRuleIdForUpdate(rule.getRuleId(), DEFAULT_SEQUENCE_KEY);
+        if (sequence != null) {
+            nextValue = sequence.getCurrentValue() + segment.getSequenceStep();
+        }
         if (advanceSequence) {
-            SysBusinessCodeSequence sequence = sequenceMapper.selectByRuleIdForUpdate(rule.getRuleId(), DEFAULT_SEQUENCE_KEY);
             if (sequence == null) {
                 sequence = new SysBusinessCodeSequence();
                 sequence.setRuleId(rule.getRuleId());
@@ -347,12 +394,39 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
                 sequence.setCurrentValue(nextValue);
                 sequenceMapper.insert(sequence);
             } else {
-                nextValue = sequence.getCurrentValue() + segment.getSequenceStep();
                 sequence.setCurrentValue(nextValue);
                 sequenceMapper.updateById(sequence);
             }
         }
         return padSequence(nextValue, segment.getSequenceLength());
+    }
+
+    /**
+     * 解析断号补偿流水值。
+     *
+     * @param rule            规则
+     * @param segment         流水号段
+     * @param advanceSequence 是否正式取号
+     * @return 断号流水值
+     */
+    private Long resolveGapSequenceValue(SysBusinessCodeRuleBo rule, SysBusinessCodeSegmentBo segment, boolean advanceSequence) {
+        if (!SystemConstants.YES.equals(segment.getGapFillEnabled())) {
+            return null;
+        }
+        SysBusinessCodeSequenceGap gap = advanceSequence
+            ? sequenceGapMapper.selectFirstByRuleIdForUpdate(rule.getRuleId(), DEFAULT_SEQUENCE_KEY)
+            : sequenceGapMapper.selectOne(Wrappers.lambdaQuery(SysBusinessCodeSequenceGap.class)
+                .eq(SysBusinessCodeSequenceGap::getRuleId, rule.getRuleId())
+                .eq(SysBusinessCodeSequenceGap::getSequenceKey, DEFAULT_SEQUENCE_KEY)
+                .orderByAsc(SysBusinessCodeSequenceGap::getSequenceValue)
+                .last("limit 1"));
+        if (gap == null) {
+            return null;
+        }
+        if (advanceSequence) {
+            sequenceGapMapper.deleteById(gap.getGapId());
+        }
+        return gap.getSequenceValue();
     }
 
     /**
@@ -492,6 +566,81 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
             list.get(i).setSegmentOrder(i + 1);
         }
         return list;
+    }
+
+    /**
+     * 查询第一个流水号段。
+     *
+     * @param segments 编码段
+     * @return 流水号段
+     */
+    private SysBusinessCodeSegmentBo sequenceSegmentOrNull(List<SysBusinessCodeSegmentBo> segments) {
+        return segments.stream()
+            .filter(segment -> SysBusinessCodeSegmentTypeEnum.SEQUENCE.getCode().equals(segment.getSegmentType()))
+            .findFirst()
+            .orElse(null);
+    }
+
+    /**
+     * 从业务编码中提取流水值。
+     *
+     * @param rule     规则
+     * @param segments 编码段
+     * @param code     业务编码
+     * @return 流水值
+     */
+    private Long extractSequenceValue(SysBusinessCodeRuleBo rule, List<SysBusinessCodeSegmentBo> segments, String code) {
+        StringBuilder regex = new StringBuilder("^");
+        int sequenceGroupIndex = 0;
+        int groupIndex = 0;
+        for (SysBusinessCodeSegmentBo segment : segments) {
+            if (segment.getSegmentOrder() != null && segment.getSegmentOrder() > 1) {
+                regex.append(Pattern.quote(StringUtils.defaultIfBlank(segment.getCurSeparator(), rule.getDefaultSeparator())));
+            }
+            switch (segment.getSegmentType()) {
+                case "RANDOM" -> regex.append("[A-Z0-9]{").append(segment.getRandomLength()).append('}');
+                case "CONSTANT" -> regex.append(Pattern.quote(segment.getConstantValue()));
+                case "SYSTEM_DATE" -> regex.append(dateFormatRegex(segment.getDateFormat()));
+                case "BUSINESS_FIELD" -> regex.append(".+?");
+                case "SEQUENCE" -> {
+                    groupIndex++;
+                    sequenceGroupIndex = groupIndex;
+                    regex.append("(\\d+)");
+                }
+                default -> throw new ServiceException("编码段类型不正确");
+            }
+        }
+        regex.append('$');
+        Matcher matcher = Pattern.compile(regex.toString()).matcher(code);
+        if (!matcher.matches() || sequenceGroupIndex == 0) {
+            return null;
+        }
+        return Long.parseLong(matcher.group(sequenceGroupIndex));
+    }
+
+    /**
+     * 将日期格式转换为编码匹配正则。
+     *
+     * @param dateFormat 日期格式
+     * @return 日期正则
+     */
+    private String dateFormatRegex(String dateFormat) {
+        StringBuilder regex = new StringBuilder();
+        int index = 0;
+        while (index < dateFormat.length()) {
+            char current = dateFormat.charAt(index);
+            int next = index + 1;
+            while (next < dateFormat.length() && dateFormat.charAt(next) == current) {
+                next++;
+            }
+            if (Character.isLetter(current)) {
+                regex.append("\\d{").append(next - index).append('}');
+            } else {
+                regex.append(Pattern.quote(dateFormat.substring(index, next)));
+            }
+            index = next;
+        }
+        return regex.toString();
     }
 
     /**

@@ -188,6 +188,12 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return outfallMapper.deleteByIds(ids) > 0;
+        List<GisOutfall> records = outfallMapper.selectByIds(ids);
+        boolean result = outfallMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisOutfall::getOutfallCode, businessCodeService,
+                GisMapBizTypeEnum.OUTFALL);
+        }
+        return result;
     }
 }

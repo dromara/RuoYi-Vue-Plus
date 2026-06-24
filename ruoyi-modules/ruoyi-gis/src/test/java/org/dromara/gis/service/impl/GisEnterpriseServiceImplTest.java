@@ -198,6 +198,24 @@ public class GisEnterpriseServiceImplTest {
     }
 
     @Test
+    public void deleteWithValidByIdsRecyclesEnterpriseCodeAfterDelete() {
+        GisEnterprise enterprise = new GisEnterprise();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(archiveMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(deviceBindMapper.countEnabledByTarget("ENTERPRISE", 1L)).thenReturn(0L);
+        when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
+        when(enterpriseMapper.deleteByIds(List.of(1L))).thenReturn(1);
+
+        Boolean result = service.deleteWithValidByIds(List.of(1L), true);
+
+        assertThat(result).isTrue();
+        verify(businessCodeService).recycleCode("enterprise", "ENT-001");
+    }
+
+    @Test
     public void updateStatusUsesUpdateByIdToApplyDataPermission() {
         when(enterpriseMapper.updateById(any(GisEnterprise.class))).thenReturn(1);
 

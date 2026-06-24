@@ -186,6 +186,12 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
                 }
             }
         }
-        return monitorDeviceMapper.deleteByIds(ids) > 0;
+        List<GisMonitorDevice> records = monitorDeviceMapper.selectByIds(ids);
+        boolean result = monitorDeviceMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisMonitorDevice::getDeviceCode, businessCodeService,
+                GisMapBizTypeEnum.MONITOR_DEVICE);
+        }
+        return result;
     }
 }

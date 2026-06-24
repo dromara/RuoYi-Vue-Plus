@@ -182,6 +182,12 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return pipelineNodeMapper.deleteByIds(ids) > 0;
+        List<GisPipelineNode> records = pipelineNodeMapper.selectByIds(ids);
+        boolean result = pipelineNodeMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipelineNode::getNodeCode, businessCodeService,
+                GisMapBizTypeEnum.PIPELINE_NODE);
+        }
+        return result;
     }
 }

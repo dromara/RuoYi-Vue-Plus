@@ -26,4 +26,13 @@ public interface BusinessCodeService {
      * @return 业务编码
      */
     String generateCode(String businessType, Map<String, Object> fieldValues);
+
+    /**
+     * 回收业务编码中的流水号，用于断号补偿。
+     *
+     * @param businessType 业务类型
+     * @param code         业务编码
+     * @return 是否回收成功
+     */
+    Boolean recycleCode(String businessType, String code);
 }

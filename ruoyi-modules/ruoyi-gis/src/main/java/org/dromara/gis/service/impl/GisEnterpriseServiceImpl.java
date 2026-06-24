@@ -182,7 +182,13 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
                 }
             }
         }
-        return enterpriseMapper.deleteByIds(ids) > 0;
+        List<GisEnterprise> records = enterpriseMapper.selectByIds(ids);
+        boolean result = enterpriseMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisEnterprise::getEnterpriseCode, businessCodeService,
+                GisMapBizTypeEnum.ENTERPRISE);
+        }
+        return result;
     }
 
     /**

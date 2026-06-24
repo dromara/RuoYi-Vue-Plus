@@ -307,7 +307,13 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
         if (ids != null && Boolean.TRUE.equals(isValid)) {
             ids.forEach(this::ensureMarkerAccessible);
         }
-        return markerMapper.deleteByIds(ids) > 0;
+        List<GisMarker> records = markerMapper.selectByIds(ids);
+        boolean result = markerMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisMarker::getMarkerCode, businessCodeService,
+                GisMapBizTypeEnum.MARKER);
+        }
+        return result;
     }
 
     /**

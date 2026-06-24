@@ -93,3 +93,19 @@ create table sys_business_code_sequence
     primary key (sequence_id),
     unique key uk_sys_business_code_sequence_rule_key (rule_id, sequence_key)
 ) comment = '系统业务编码流水状态表';
+
+-- ----------------------------
+-- 系统业务编码断号池表
+-- ----------------------------
+drop table if exists sys_business_code_sequence_gap;
+create table sys_business_code_sequence_gap
+(
+    gap_id         bigint      not null comment '断号ID',
+    rule_id        bigint      not null comment '规则ID',
+    sequence_key   varchar(64) not null default 'DEFAULT' comment '流水维度键',
+    sequence_value bigint      not null comment '可补偿流水值',
+    create_time    datetime    null comment '创建时间',
+    primary key (gap_id),
+    unique key uk_sys_business_code_gap_value (rule_id, sequence_key, sequence_value),
+    key idx_sys_business_code_gap_rule_key (rule_id, sequence_key, sequence_value)
+) comment = '系统业务编码断号池表';

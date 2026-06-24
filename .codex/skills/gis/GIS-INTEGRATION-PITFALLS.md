@@ -639,3 +639,13 @@
 **解决方案**：`nanda-gis-web` 新增 GIS 共享 `business-code-preview.ts`，新增模式只调用 `/system/business-code-rule/preview`；返回非空编码时写入对应编码字段并禁用输入，返回空时恢复可编辑且不写入 `"null"`；编辑模式不重新预览，弹窗关闭时恢复字段可编辑。9 类 GIS 新增表单编码字段不再前端必填。
 
 **相关文件**：`apps/web-antd/src/views/gisControl/_shared/business-code-preview.ts`、`apps/web-antd/src/views/gisControl/_shared/__tests__/business-code-preview.test.ts`、`apps/web-antd/src/api/system/business-code-rule/model.d.ts`、`apps/web-antd/src/views/gisControl/*/*-modal.vue`、`apps/web-antd/src/views/gisControl/*/data.tsx`。
+
+## 2026-06-25 编码流水预览和断号补偿不能只靠正式取号
+
+**现象**：业务编码预览一直显示流水起始值，正式取号虽然推进流水但没有断号补偿；业务数据删除后，空出的编号不能被后续新增复用。
+
+**根因**：原 `resolveSequence` 只在正式取号时读取并推进 `sys_business_code_sequence`，预览没有读取当前流水状态；`gap_fill_enabled` 只有配置字段，没有断号池表、回收接口或 GIS 删除链路调用点。
+
+**解决方案**：新增 `sys_business_code_sequence_gap` 断号池和 Mapper；预览读取当前流水状态计算下一号但不更新，正式取号启用断号补偿时优先锁定并消费最小断号；`BusinessCodeService` 增加 `recycleCode`，GIS 9 类带编码业务删除成功后读取已删除编码并回收，未启用断号补偿或编码不匹配规则时无副作用返回。
+
+**相关文件**：`SysBusinessCodeRuleServiceImpl.java`、`BusinessCodeService.java`、`SysBusinessCodeSequenceGap.java`、`SysBusinessCodeSequenceGapMapper.java`、`SysBusinessCodeSequenceGapMapper.xml`、`GisBusinessCodeSupport.java`、`GisEnterpriseServiceImpl.java`、`GisOutfallServiceImpl.java`、`GisEmergencyPoolServiceImpl.java`、`GisRiverServiceImpl.java`、`GisHydraulicFacilityServiceImpl.java`、`GisPipelineServiceImpl.java`、`GisPipelineNodeServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`GisMarkerServiceImpl.java`、`script/sql/system_ext.sql`。

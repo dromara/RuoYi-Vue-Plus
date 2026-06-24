@@ -4,7 +4,9 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.system.api.BusinessCodeService;
 
+import java.util.Collection;
 import java.util.Map;
+import java.util.function.Function;
 
 /**
  * GIS业务编码辅助工具。
@@ -29,5 +31,25 @@ final class GisBusinessCodeSupport {
             return code;
         }
         return businessCodeService.generateCode(bizType.getLayerCode(), Map.of());
+    }
+
+    /**
+     * 回收已删除业务对象的编码。
+     *
+     * @param records             已删除业务对象
+     * @param codeGetter          编码读取函数
+     * @param businessCodeService 业务编码服务
+     * @param bizType             GIS业务类型
+     * @param <T>                 业务对象类型
+     */
+    static <T> void recycleDeletedCodes(Collection<T> records, Function<T, String> codeGetter,
+                                        BusinessCodeService businessCodeService, GisMapBizTypeEnum bizType) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        records.stream()
+            .map(codeGetter)
+            .filter(StringUtils::isNotBlank)
+            .forEach(code -> businessCodeService.recycleCode(bizType.getLayerCode(), code));
     }
 }

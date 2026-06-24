@@ -179,7 +179,13 @@ public class GisRiverServiceImpl implements IGisRiverService {
                 }
             }
         }
-        return riverMapper.deleteByIds(ids) > 0;
+        List<GisRiver> records = riverMapper.selectByIds(ids);
+        boolean result = riverMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisRiver::getRiverCode, businessCodeService,
+                GisMapBizTypeEnum.RIVER);
+        }
+        return result;
     }
 
     /**

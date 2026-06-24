@@ -274,6 +274,12 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
                 }
             }
         }
-        return pipelineMapper.deleteByIds(ids) > 0;
+        List<GisPipeline> records = pipelineMapper.selectByIds(ids);
+        boolean result = pipelineMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipeline::getPipelineCode, businessCodeService,
+                GisMapBizTypeEnum.PIPELINE);
+        }
+        return result;
     }
 }

@@ -187,6 +187,12 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return emergencyPoolMapper.deleteByIds(ids) > 0;
+        List<GisEmergencyPool> records = emergencyPoolMapper.selectByIds(ids);
+        boolean result = emergencyPoolMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisEmergencyPool::getPoolCode, businessCodeService,
+                GisMapBizTypeEnum.EMERGENCY_POOL);
+        }
+        return result;
     }
 }

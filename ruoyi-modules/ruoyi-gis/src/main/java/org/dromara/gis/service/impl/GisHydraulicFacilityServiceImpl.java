@@ -177,6 +177,12 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return hydraulicFacilityMapper.deleteByIds(ids) > 0;
+        List<GisHydraulicFacility> records = hydraulicFacilityMapper.selectByIds(ids);
+        boolean result = hydraulicFacilityMapper.deleteByIds(ids) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisHydraulicFacility::getFacilityCode, businessCodeService,
+                GisMapBizTypeEnum.HYDRAULIC_FACILITY);
+        }
+        return result;
     }
 }
