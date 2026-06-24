@@ -19,8 +19,10 @@ import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineService;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -43,7 +45,9 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      */
     @Override
     public GisPipelineVo queryById(Long pipelineId) {
-        return pipelineMapper.selectVoById(pipelineId);
+        GisPipelineVo vo = pipelineMapper.selectVoById(pipelineId);
+        enrichEndpointNodes(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -56,6 +60,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     @Override
     public PageResult<GisPipelineVo> queryPageList(GisPipelineBo bo, PageQuery pageQuery) {
         Page<GisPipelineVo> result = pipelineMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        enrichEndpointNodes(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -67,7 +72,42 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      */
     @Override
     public List<GisPipelineVo> queryList(GisPipelineBo bo) {
-        return pipelineMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisPipelineVo> records = pipelineMapper.selectVoList(buildQueryWrapper(bo));
+        enrichEndpointNodes(records);
+        return records;
+    }
+
+    /**
+     * 补全管网起点和终点节点。
+     *
+     * @param records 管网响应列表
+     */
+    private void enrichEndpointNodes(List<GisPipelineVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> nodeIds = new ArrayList<>();
+        records.forEach(item -> {
+            nodeIds.add(item.getStartNodeId());
+            nodeIds.add(item.getEndNodeId());
+        });
+        Map<Long, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByIds(nodeIds);
+        records.forEach(item -> fillEndpointNode(item, nodeMap));
+    }
+
+    /**
+     * 填充单条管网的起点和终点节点。
+     *
+     * @param pipeline 管网响应
+     * @param nodeMap  节点映射
+     */
+    private static void fillEndpointNode(GisPipelineVo pipeline, Map<Long, GisPipelineNodeVo> nodeMap) {
+        GisPipelineNodeVo startNode = nodeMap.get(pipeline.getStartNodeId());
+        pipeline.setStartNode(startNode);
+        pipeline.setStartNodeName(startNode == null ? null : startNode.getNodeName());
+        GisPipelineNodeVo endNode = nodeMap.get(pipeline.getEndNodeId());
+        pipeline.setEndNode(endNode);
+        pipeline.setEndNodeName(endNode == null ? null : endNode.getNodeName());
     }
 
     /**

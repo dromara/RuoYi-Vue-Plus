@@ -9,7 +9,11 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 排水节点Mapper接口。
@@ -67,5 +71,26 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
         }
         return selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
             .eq(GisPipelineNode::getPipelineId, pipelineId));
+    }
+
+    /**
+     * 按节点ID批量查询节点映射。
+     *
+     * @param nodeIds 节点ID集合
+     * @return 节点ID到节点视图对象的映射
+     */
+    default Map<Long, GisPipelineNodeVo> selectVoMapByIds(Collection<Long> nodeIds) {
+        if (nodeIds == null || nodeIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> cleanIds = nodeIds.stream()
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (cleanIds.isEmpty()) {
+            return Map.of();
+        }
+        return selectVoByIds(cleanIds).stream()
+            .collect(Collectors.toMap(GisPipelineNodeVo::getNodeId, item -> item, (left, right) -> left));
     }
 }

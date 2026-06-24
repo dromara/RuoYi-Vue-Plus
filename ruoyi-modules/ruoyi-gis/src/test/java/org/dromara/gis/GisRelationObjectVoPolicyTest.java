@@ -36,6 +36,8 @@ class GisRelationObjectVoPolicyTest {
         assertRelationField(GisOutfallVo.class, "river", GisRiverVo.class);
         assertRelationField(GisEmergencyPoolVo.class, "enterprise", GisEnterpriseVo.class);
         assertRelationField(GisHydraulicFacilityVo.class, "river", GisRiverVo.class);
+        assertRelationField(GisPipelineVo.class, "startNode", GisPipelineNodeVo.class);
+        assertRelationField(GisPipelineVo.class, "endNode", GisPipelineNodeVo.class);
         assertRelationField(GisPipelineNodeVo.class, "pipeline", GisPipelineVo.class);
         assertRelationField(GisDeviceBindVo.class, "device", GisMonitorDeviceVo.class);
         assertRelationField(GisDeviceBindVo.class, "target", Object.class);
@@ -47,6 +49,8 @@ class GisRelationObjectVoPolicyTest {
         assertExportNameField(GisOutfallVo.class, "riverId", "riverName", "接入河道");
         assertExportNameField(GisEmergencyPoolVo.class, "enterpriseId", "enterpriseName", "所属企业");
         assertExportNameField(GisHydraulicFacilityVo.class, "riverId", "riverName", "所属河道");
+        assertExportNameField(GisPipelineVo.class, "startNodeId", "startNodeName", "起点节点");
+        assertExportNameField(GisPipelineVo.class, "endNodeId", "endNodeName", "终点节点");
         assertExportNameField(GisPipelineNodeVo.class, "pipelineId", "pipelineName", "所属管网");
         assertExportNameField(GisDeviceBindVo.class, "deviceId", "deviceName", "设备");
         assertExportNameField(GisDeviceBindVo.class, "targetId", "targetName", "绑定对象");

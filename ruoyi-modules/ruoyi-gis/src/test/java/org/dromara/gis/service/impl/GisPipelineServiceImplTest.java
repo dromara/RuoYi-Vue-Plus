@@ -6,6 +6,7 @@ import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,6 +19,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -154,6 +156,44 @@ class GisPipelineServiceImplTest {
 
         assertThat(result).isTrue();
         verify(pipelineMapper).insert(any(GisPipeline.class));
+    }
+
+    @Test
+    void queryListEnrichesStartAndEndNodes() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(3L);
+        pipeline.setStartNodeId(101L);
+        pipeline.setEndNodeId(102L);
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of(pipeline));
+        when(pipelineNodeMapper.selectVoMapByIds(List.of(101L, 102L))).thenReturn(Map.of(
+            101L, endpoint(101L, 10L, 3L),
+            102L, endpoint(102L, 10L, 3L)
+        ));
+
+        List<GisPipelineVo> result = service.queryList(new GisPipelineBo());
+
+        assertThat(result.getFirst().getStartNode().getNodeName()).isEqualTo("节点101");
+        assertThat(result.getFirst().getEndNode().getNodeName()).isEqualTo("节点102");
+        assertThat(result.getFirst().getStartNodeName()).isEqualTo("节点101");
+        assertThat(result.getFirst().getEndNodeName()).isEqualTo("节点102");
+    }
+
+    @Test
+    void queryByIdEnrichesStartAndEndNodes() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(3L);
+        pipeline.setStartNodeId(101L);
+        pipeline.setEndNodeId(102L);
+        when(pipelineMapper.selectVoById(3L)).thenReturn(pipeline);
+        when(pipelineNodeMapper.selectVoMapByIds(List.of(101L, 102L))).thenReturn(Map.of(
+            101L, endpoint(101L, 10L, 3L),
+            102L, endpoint(102L, 10L, 3L)
+        ));
+
+        GisPipelineVo result = service.queryById(3L);
+
+        assertThat(result.getStartNodeName()).isEqualTo("节点101");
+        assertThat(result.getEndNodeName()).isEqualTo("节点102");
     }
 
     private GisPipelineBo buildBo() {
