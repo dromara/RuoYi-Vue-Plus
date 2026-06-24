@@ -629,3 +629,13 @@
 **解决方案**：`BusinessCodeService.generateCode/previewCode` 在无规则时返回 `null`，规则禁用仍抛错；GIS 企业、排口、应急池、河道、水利设施、管网、节点、监测设备和标注点在新增时仅当编码为空才按 `GisMapBizTypeEnum.layerCode` 后端取号，手工编码继续保留并唯一校验；BO 编码字段不再必填，SQL 编码列改为可空并保留唯一索引。
 
 **相关文件**：`SysBusinessCodeRuleServiceImpl.java`、`GisBusinessCodeSupport.java`、`GisEnterpriseServiceImpl.java`、`GisOutfallServiceImpl.java`、`GisEmergencyPoolServiceImpl.java`、`GisRiverServiceImpl.java`、`GisHydraulicFacilityServiceImpl.java`、`GisPipelineServiceImpl.java`、`GisPipelineNodeServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`GisMarkerServiceImpl.java`、`script/sql/gis.sql`。
+
+## 2026-06-24 前端编码预览不能替代后端正式取号
+
+**现象**：新增表单需要提前看到编码，但如果前端调用正式取号接口或让用户修改规则编码，会造成预览和最终保存链路不一致；如果无规则时仍禁用编码字段，又无法满足“未配置编码规则则为空或手工录入”的口径。
+
+**根因**：业务编码有两个不同语义：预览只用于表单展示，正式取号必须发生在后端新增写入链路。前端禁用策略也不能固定写死，必须以预览接口是否返回编码为准。
+
+**解决方案**：`nanda-gis-web` 新增 GIS 共享 `business-code-preview.ts`，新增模式只调用 `/system/business-code-rule/preview`；返回非空编码时写入对应编码字段并禁用输入，返回空时恢复可编辑且不写入 `"null"`；编辑模式不重新预览，弹窗关闭时恢复字段可编辑。9 类 GIS 新增表单编码字段不再前端必填。
+
+**相关文件**：`apps/web-antd/src/views/gisControl/_shared/business-code-preview.ts`、`apps/web-antd/src/views/gisControl/_shared/__tests__/business-code-preview.test.ts`、`apps/web-antd/src/api/system/business-code-rule/model.d.ts`、`apps/web-antd/src/views/gisControl/*/*-modal.vue`、`apps/web-antd/src/views/gisControl/*/data.tsx`。
