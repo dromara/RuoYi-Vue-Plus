@@ -4,6 +4,8 @@ import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.translation.annotation.Translation;
+import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.domain.GisHydraulicFacility;
 
 import java.io.Serial;
@@ -36,6 +38,7 @@ public class GisHydraulicFacilityVo implements Serializable {
     /**
      * 所属园区名称。
      */
+    @Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")
     @ExcelProperty(value = "所属园区名称")
     private String deptName;
 

@@ -15,6 +15,7 @@ class GisDeptParkFieldPolicyTest {
 
     private static final Path REPO_ROOT = resolveRepoRoot();
     private static final Path GIS_MAIN = REPO_ROOT.resolve("ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis");
+    private static final Path GIS_VO = GIS_MAIN.resolve("domain/vo");
     private static final Path GIS_SQL = REPO_ROOT.resolve("script/sql/gis.sql");
     private static final String LEGACY_REGION_NAME_FIELD = "region" + "Name";
     private static final String LEGACY_REGION_NAME_METHOD = "Region" + "Name";
@@ -53,6 +54,31 @@ class GisDeptParkFieldPolicyTest {
             .doesNotContain(LEGACY_REGION_LABEL);
         assertThat(sql).contains("dept_id");
         assertThat(sql).contains("所属园区ID（部门ID）");
+    }
+
+    @Test
+    void gisVoDeptNameShouldTranslateFromDeptId() throws Exception {
+        List<Path> files = Files.walk(GIS_VO)
+            .filter(path -> path.toString().endsWith("Vo.java"))
+            .filter(path -> {
+                try {
+                    return Files.readString(path).contains("private String deptName;");
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            })
+            .toList();
+
+        assertThat(files).isNotEmpty();
+        for (Path file : files) {
+            String content = Files.readString(file);
+            assertThat(content)
+                .as(file.toString())
+                .contains("import org.dromara.common.translation.annotation.Translation;")
+                .contains("import org.dromara.common.translation.constant.TransConstant;")
+                .contains("@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = \"deptId\")")
+                .contains("private String deptName;");
+        }
     }
 
     private static Path resolveRepoRoot() {

@@ -29,3 +29,13 @@
 **解决方案**：保留接口和提交字段 `deptId` 不变，将 GIS 共用 `parkDeptTreeSelectSchema` 兼容导向已注册的 `GisParkDeptSelect` 自定义表单组件；新增独立 `park-dept-select.vue` 封装园区下拉加载和 `{ label, value, disabled }` options 转换，并在 `adapter/component/index.ts` 注册组件。关联对象选择器只绑定业务查询字段，不直接耦合园区下拉实现。新增回归测试覆盖真实扁平 region 响应转普通下拉 options 和表单组件注册。
 
 **相关文件**：`apps/web-antd/src/adapter/component/index.ts`、`apps/web-antd/src/views/gisControl/_shared/park-dept.ts`、`apps/web-antd/src/views/gisControl/_shared/park-dept-select.vue`、`apps/web-antd/src/views/gisControl/_shared/relation-selector.vue`、`apps/web-antd/src/views/gisControl/_shared/__tests__/park-dept.test.ts`、`apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`
+
+## 2026-06-24 GIS 所属园区名称需要从 deptId 翻译
+
+**现象**：GIS 后端响应中 `deptId` 有值，但 `deptName` 返回 `null`；前端列表和详情按 `deptName` 展示“所属园区”，导致界面无法显示园区名称。
+
+**根因**：GIS VO 中虽然增加了 `deptName` 字段，但该字段不是数据库字段，也没有配置 RuoYi Plus 翻译注解；MapStruct 从 Entity 转 VO 时只能复制 `deptId`，不会自动把部门 ID 转成部门名称。
+
+**解决方案**：在 9 个 GIS 业务 VO 的 `deptName` 字段上增加 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，并补充策略测试约束所有带 `deptName` 的 GIS VO 必须从 `deptId` 翻译，避免后续新增模块漏配。
+
+**相关文件**：`GisEnterpriseVo.java`、`GisRiverVo.java`、`GisPipelineVo.java`、`GisOutfallVo.java`、`GisEmergencyPoolVo.java`、`GisHydraulicFacilityVo.java`、`GisPipelineNodeVo.java`、`GisMonitorDeviceVo.java`、`GisMarkerVo.java`、`GisDeptParkFieldPolicyTest.java`
