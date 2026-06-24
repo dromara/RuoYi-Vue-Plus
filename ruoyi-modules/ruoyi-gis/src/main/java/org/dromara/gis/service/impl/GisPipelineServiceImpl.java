@@ -11,6 +11,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 管网基础信息Service业务层处理。
@@ -155,6 +157,46 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         GisValidationSupport.validNonNegative(entity.getTotalLength(), "管网长度");
         GisValidationSupport.validNonNegative(entity.getPipeDiameter(), "管径");
         GisValidationSupport.validNonNegative(entity.getBuriedDepth(), "埋设深度");
+        validEndpointNodes(entity);
+    }
+
+    /**
+     * 校验管网起点和终点节点。
+     *
+     * @param entity 管网基础信息
+     */
+    private void validEndpointNodes(GisPipeline entity) {
+        if (entity.getStartNodeId() == null) {
+            throw new ServiceException("起点节点不能为空");
+        }
+        if (entity.getEndNodeId() == null) {
+            throw new ServiceException("终点节点不能为空");
+        }
+        if (Objects.equals(entity.getStartNodeId(), entity.getEndNodeId())) {
+            throw new ServiceException("起点节点和终点节点不能相同");
+        }
+        validEndpointNode(entity, entity.getStartNodeId(), "起点节点");
+        validEndpointNode(entity, entity.getEndNodeId(), "终点节点");
+    }
+
+    /**
+     * 校验单个管网端点节点。
+     *
+     * @param pipeline 管网基础信息
+     * @param nodeId   节点ID
+     * @param label    节点标签
+     */
+    private void validEndpointNode(GisPipeline pipeline, Long nodeId, String label) {
+        GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(nodeId);
+        if (node == null) {
+            throw new ServiceException(label + "不存在");
+        }
+        if (pipeline.getDeptId() != null && node.getDeptId() != null && !Objects.equals(pipeline.getDeptId(), node.getDeptId())) {
+            throw new ServiceException(label + "所属园区与管网不一致");
+        }
+        if (node.getPipelineId() != null && !Objects.equals(node.getPipelineId(), pipeline.getPipelineId())) {
+            throw new ServiceException(label + "已绑定其他管网");
+        }
     }
 
     /**

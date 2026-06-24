@@ -15,6 +15,7 @@ import org.dromara.gis.domain.GisMarkerAttachmentToGisMarkerAttachmentVoMapperIm
 import org.dromara.gis.domain.GisMarkerProcessRecord;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
@@ -37,6 +38,8 @@ import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBoToGisMonitorDeviceMapperImpl;
 import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.bo.GisOutfallBoToGisOutfallMapperImpl;
+import org.dromara.gis.domain.bo.GisPipelineBo;
+import org.dromara.gis.domain.bo.GisPipelineBoToGisPipelineMapperImpl;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapperImpl;
 import org.dromara.gis.domain.bo.GisTopologyEdgeBo;
@@ -63,6 +66,7 @@ public class GisTestConverterFactory implements ConverterFactory {
         register(GisOutfallBo.class, GisOutfall.class, new GisOutfallBoToGisOutfallMapperImpl());
         register(GisEmergencyPoolBo.class, GisEmergencyPool.class, new GisEmergencyPoolBoToGisEmergencyPoolMapperImpl());
         register(GisHydraulicFacilityBo.class, GisHydraulicFacility.class, new GisHydraulicFacilityBoToGisHydraulicFacilityMapperImpl());
+        register(GisPipelineBo.class, GisPipeline.class, new GisPipelineBoToGisPipelineMapperImpl());
         register(GisPipelineNodeBo.class, GisPipelineNode.class, new GisPipelineNodeBoToGisPipelineNodeMapperImpl());
         register(GisMonitorDeviceBo.class, GisMonitorDevice.class, new GisMonitorDeviceBoToGisMonitorDeviceMapperImpl());
         register(GisDeviceBindBo.class, GisDeviceBind.class, new GisDeviceBindBoToGisDeviceBindMapperImpl());
