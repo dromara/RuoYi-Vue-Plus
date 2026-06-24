@@ -88,6 +88,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-23：修复 GIS 所属园区下拉接口有数据但组件为空的问题；`/system/user/deptTree?deptCategory=region` 已由后端过滤但返回树节点不含 `deptCategory`，前端过滤函数改为仅在响应节点包含类别字段时二次过滤，否则保留后端过滤结果，前端 GIS 回归 119 个测试通过。
 - 2026-06-23：GIS 所属园区组件口径修正为普通下拉；`deptCategory=region` 接口返回扁平园区数组时，前端将节点转为 Select options，并通过已注册的 `GisParkDeptSelect` / `park-dept-select.vue` 供表单和关联选择器查询栏复用，不再按树形部门选择展示，字段继续提交 `deptId`。
 - 2026-06-24：修复 GIS 后端 `deptId` 有值但 `deptName` 为空的问题；9 个 GIS 业务 VO 的 `deptName` 字段统一增加 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，前端继续展示 `deptName`，并通过策略测试约束后续 VO 不得漏配翻译。
+- 2026-06-24：GIS 管网节点与起终点选择调整完成；“排水节点管理”产品口径收口为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为关联选择器弹窗选择，后端补齐起终点节点存在性、同园区、不同节点和管网归属校验。
 
 ## 已知问题
 
@@ -110,7 +111,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 二期第 2 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误；当前搜索面板已改用 `antdv-next` 和 `@antdv-next/icons`，不要再直接从 `ant-design-vue` 或 `@ant-design/icons-vue` 导入组件。
 - GIS 二期前端地图代码已转人工处理；除非用户重新明确授权，不要再修改 `nanda-gis-web/apps/web-antd/src/api/gis/map`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home` 或任何地图展示、图层、搜索定位、高亮相关前端文件。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。
-- GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
+- GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择和管网起终点节点选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
 - `GisRelationSelector` 单选/多选都应显示表格 checkbox，并通过 Modal 的“确定/取消”完成提交或放弃；单选通过 `getGisRelationSelectedKeys(false, ...)` 保证只保留一个勾选项。
 - `GisRelationSelector` 默认不要点击输入框打开弹窗，除非显式传 `openOnInputClick: true`；清空交互应使用输入框内联 `x`，不要额外放一个“清空”按钮。
 - `GisRelationSelector` 的已选清除入口不要依赖只读输入框的 `allowClear` 渲染；当前实现使用输入框内联 `x` 覆盖展示，点击清除时需要 `stopPropagation`，避免在 `openOnInputClick=true` 时同时打开弹窗。

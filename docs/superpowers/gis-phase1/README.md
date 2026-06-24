@@ -81,7 +81,7 @@
 | 导入导出 | 关联字段导出名称化 | 排口、应急池、水利设施、排水节点、设备绑定导出隐藏关联 ID，新增并填充关联名称字段；导入模板和导入解析继续使用 BO 的 ID 字段 | [GIS-CHANGE-0018](../GIS-DESIGN-CHANGES.md) | `19e7ec45a`、`563988cbf` | 主代码编译；导出/导入注解策略测试 | ✅ 已完成 |
 | 权限验收 | 部门数据权限隔离 | 9 类核心业务 Mapper 的列表、分页、详情、更新和删除入口统一按 `dept_id` 接入 RuoYi-Plus 数据权限；状态修改改走 `updateById`；导入导出复用受权限约束的服务链路 | [权限验收计划](../plans/2026-06-17-gis-phase1-permission-acceptance.md) / [GIS-CHANGE-0024](../GIS-DESIGN-CHANGES.md) | `6ca2c74f6` | `GisPermissionIsolationPolicyTest,GisEnterpriseServiceImplTest,GisDeviceBindServiceImplTest` 17 个测试通过；主代码编译通过；`git diff --check` 通过 | ✅ 已完成 |
 | 归属字段调整 | 所属园区字段收口 | 9 类核心业务的“所属区域”统一调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id`，前端改为部门类别 `region` 的部门树下拉 | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `ada4299e3`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
-| 管网节点调整 | 管网节点口径与起终点选择 | 将“排水节点管理”产品口径调整为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为弹窗选择并补齐后端校验 | [设计](../specs/2026-06-24-gis-pipeline-node-endpoint-design.md) / [GIS-CHANGE-0040](../GIS-DESIGN-CHANGES.md) | 待实施 | 待实施计划和目标测试 | 🔄 进行中 |
+| 管网节点调整 | 管网节点口径与起终点选择 | 将“排水节点管理”产品口径调整为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为弹窗选择并补齐后端校验 | [设计](../specs/2026-06-24-gis-pipeline-node-endpoint-design.md) / [计划](../plans/2026-06-24-gis-pipeline-node-endpoint.md) / [GIS-CHANGE-0040](../GIS-DESIGN-CHANGES.md) | 后端 `e44dae0c2`、`02d013796`、`b7d4055c5`；前端仓库 `197e72464`、`72fec0339` | 后端 4 个目标测试类、21 个测试通过；后端主代码编译通过；前端 4 个测试文件、27 个测试通过；GIS 路径过滤 typecheck 无输出；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 
 ## 前端任务台账
 
@@ -103,7 +103,8 @@
 | 页面 | 排口页面 | 排口列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
 | 页面 | 应急池页面 | 应急池列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
 | 页面 | 水利设施页面 | 水利设施列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
-| 页面 | 排水节点页面 | 排水节点列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志 | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) | `90309ac6` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 节点页面 | 节点列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、绑定设备、变更日志；底层继续复用 `gis_pipeline_node` 和 `/gis/pipelineNode` | [计划 Task 5](../plans/2026-06-17-gis-phase1-frontend.md#task-5-关联数据页面) / [GIS-CHANGE-0040](../GIS-DESIGN-CHANGES.md) | 前端仓库 `90309ac6`、`72fec0339`；后端 `e44dae0c2` | 权限码静态核对、构建通过；节点管理文案回归测试通过 | ✅ 已完成 |
+| 页面 | 管网起终点节点选择 | 管网新增/编辑表单的起点节点和终点节点改为节点选择器弹窗选择，列表和详情展示起终点节点名称，缺名称时回退 ID | [设计](../specs/2026-06-24-gis-pipeline-node-endpoint-design.md) / [计划](../plans/2026-06-24-gis-pipeline-node-endpoint.md) / [GIS-CHANGE-0040](../GIS-DESIGN-CHANGES.md) | 前端仓库 `197e72464`；后端 `02d013796`、`b7d4055c5` | 管网 schema 测试、关联选择器测试和后端保存校验测试通过；GIS 路径过滤 typecheck 无输出 | ✅ 已完成 |
 | 页面 | 监测设备页面 | 监测设备列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、查看绑定 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) | `c173a4d0` | 权限码静态核对、构建通过 | ✅ 已完成 |
 | 页面 | 设备绑定页面 | 设备绑定列表、搜索、新增绑定、状态列 `ApiSwitch` 修改绑定状态、按设备/业务点位查看绑定；独立解除绑定入口已撤销 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) / [GIS-CHANGE-0022](../GIS-DESIGN-CHANGES.md) | 前端仓库 `78812111c`；后端 `fdd4e3405` | 设备绑定状态切换单测、后端主代码编译、diff 检查 | ✅ 已完成 |
 | 日志 | 日志 API 和类型 | 导入日志、导出日志、变更日志 API 和类型；只封装后端已提供的列表/详情 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | `/gis/import-log`、`/gis/export-log`、`/gis/change-log` 静态核对 | ✅ 已完成 |
@@ -128,6 +129,7 @@
 | 2026-06-18 | 设备绑定状态修改改为后端真实状态接口承接 | 用户明确撤销独立解除绑定功能，并要求绑定状态列使用 `ApiSwitch` 修改状态 | 设备绑定页面、`/gis/device-bind/status`、设备绑定权限 SQL | 后续设备绑定状态变更继续复用状态接口，不恢复解除绑定按钮或 DELETE 入口 |
 | 2026-06-23 | GIS 所属园区继续使用 `deptId/dept_id` | `dept_id` 已作为一期数据权限边界，继续使用同一字段可避免业务归属和权限列分裂 | 9 类核心业务表、后台页面表单、导入导出和关联选择器 | 后续引入独立园区主数据时再重新设计 |
 | 2026-06-24 | 排水节点产品口径调整为节点管理 | 当前业务确认节点用于标识管网头尾坐标点，本质可只有经纬度；“排水节点”命名和井类业务属性会误导数据录入 | `gis_pipeline_node` 页面文案、节点类型、管网起终点选择和保存校验 | 后续若重新引入排水井业务属性，再按节点类型扩展字段和校验 |
+| 2026-06-24 | 管网起终点必须选择已有节点 | 起点和终点属于管网拓扑端点基础数据，手工输入 ID 容易造成不存在、跨园区或重复绑定的数据 | `gis_pipeline.start_node_id/end_node_id`、管网新增/编辑表单、节点选择器、保存校验 | 后续新增批量导入或自动生成管网端点时，也必须复用同一保存校验口径 |
 
 ## 待确认事项
 
@@ -183,6 +185,7 @@
 | 2026-06-21 | 后端 | GIS 一期权限隔离验收 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisPermissionIsolationPolicyTest,GisEnterpriseServiceImplTest,GisDeviceBindServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 17 个测试通过，覆盖 Mapper 数据权限注解、导入导出服务链路、企业和设备绑定状态修改 `updateById` 路径 |
 | 2026-06-21 | 后端 | GIS 一期权限验收主代码编译 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests=true compile`、`git diff --check` | ✅ 通过 | Maven `BUILD SUCCESS`；diff 空白检查无输出；状态更新绕过搜索无匹配输出 |
 | 2026-06-23 | 前后端 | GIS 所属园区字段收口 | 后端目标测试、前端 GIS 回归、过滤 typecheck、旧字段静态搜索、前后端 `git diff --check` | ✅ 通过 | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；`src/views/gisControl`、`src/api/gis`、`src/api/system/user` 过滤 typecheck 无输出；旧字段静态搜索无输出 |
+| 2026-06-24 | 前后端 | 管网节点口径与起终点选择 | 后端目标测试、后端主代码编译、前端 GIS 回归、过滤 typecheck、前后端 `git diff --check` | ✅ 通过 | 后端 `GisPipelineServiceImplTest`、`GisPipelineNodeServiceImplTest`、`GisRelationObjectVoPolicyTest`、`GisEnumTypePolicyTest` 共 21 个测试通过，主代码编译 `BUILD SUCCESS`；前端 `pipeline-schema`、`pipeline-node-copy`、`relation-selector`、`relation-selector-schema` 共 27 个测试通过；GIS 路径过滤 typecheck 无输出；前后端 diff 空白检查无输出 |
 | 2026-06-21 | 后端配置 | GIS 一期菜单和字典 SQL 台账收口 | `rg -o "gisControl/[A-Za-z0-9_-]+/index" script/sql/gis.sql`、`rg -o "gis:[A-Za-z0-9:-]+" script/sql/gis.sql`、`rg -o "'gis_[a-z_]+[_a-z]*'" script/sql/gis.sql`、`git diff --check` | ✅ 通过 | SQL 覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型；本次仅修正台账状态，不改 SQL |
 
 ## 后续维护模板

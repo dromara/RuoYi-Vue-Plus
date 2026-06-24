@@ -39,3 +39,13 @@
 **解决方案**：在 9 个 GIS 业务 VO 的 `deptName` 字段上增加 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，并补充策略测试约束所有带 `deptName` 的 GIS VO 必须从 `deptId` 翻译，避免后续新增模块漏配。
 
 **相关文件**：`GisEnterpriseVo.java`、`GisRiverVo.java`、`GisPipelineVo.java`、`GisOutfallVo.java`、`GisEmergencyPoolVo.java`、`GisHydraulicFacilityVo.java`、`GisPipelineNodeVo.java`、`GisMonitorDeviceVo.java`、`GisMarkerVo.java`、`GisDeptParkFieldPolicyTest.java`
+
+## 2026-06-24 管网起终点不能继续手工输入节点 ID
+
+**现象**：管网新增/编辑页面虽然已有 `startNodeId` 和 `endNodeId` 字段，但原交互是手工输入 ID；同时“排水节点管理”的产品文案会让用户按排水井业务理解节点，而本轮确认节点主要用于标识管网头尾坐标点。
+
+**根因**：`gis_pipeline_node` 同时承担管网端点坐标和后续节点扩展能力，但前端把基础关联字段暴露成数字输入，后端保存链路也缺少起终点节点存在性、同园区、不同节点和唯一归属校验，容易形成不存在节点、跨园区节点或一个端点被多个管网复用的数据。
+
+**解决方案**：保留底层表名和接口路径不做破坏性迁移，产品文案收口为节点管理；新增“管网端点”节点类型用于标识纯经纬度端点；管网起点和终点改用 `GisRelationSelector` 弹窗选择节点；后端保存时统一校验起终点非空、不同、存在、同园区且未绑定其他管网；列表、详情和导出返回/展示起终点节点名称。
+
+**相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineVo.java`、`GisPipelineNodeTypeEnum.java`、`GisPipelineNodeMapper.java`、`script/sql/gis.sql`、`apps/web-antd/src/views/gisControl/pipeline/data.tsx`、`apps/web-antd/src/views/gisControl/pipeline/pipeline-modal.vue`、`apps/web-antd/src/views/gisControl/pipeline/pipeline-detail-modal.vue`、`apps/web-antd/src/views/gisControl/_shared/relation-resources.ts`、`docs/superpowers/gis-phase1/README.md`
