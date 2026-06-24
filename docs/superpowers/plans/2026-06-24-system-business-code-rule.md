@@ -202,7 +202,7 @@ private String buildCode(SysBusinessCodeRuleBo rule, Map<String, Object> fieldVa
     StringBuilder builder = new StringBuilder();
     for (SysBusinessCodeSegmentBo segment : segments) {
         if (segment.getSegmentOrder() > 1) {
-            builder.append(StringUtils.defaultIfBlank(segment.getSeparator(), rule.getDefaultSeparator()));
+            builder.append(StringUtils.defaultIfBlank(segment.getCurSeparator(), rule.getDefaultSeparator()));
         }
         builder.append(resolveSegment(rule, segment, fieldValues, advanceSequence));
     }
@@ -465,7 +465,7 @@ describe('business code rule segment helpers', () => {
     expect(createDefaultSegment(1)).toMatchObject({
       segmentOrder: 1,
       segmentType: 'CONSTANT',
-      separator: '',
+      curSeparator: '',
     });
   });
 
@@ -509,7 +509,7 @@ export interface SysBusinessCodeSegment {
   ruleId?: number;
   segmentOrder: number;
   segmentType: 'RANDOM' | 'CONSTANT' | 'SYSTEM_DATE' | 'BUSINESS_FIELD' | 'SEQUENCE';
-  separator?: string;
+  curSeparator?: string;
   randomLength?: number;
   constantValue?: string;
   dateFormat?: string;
@@ -546,7 +546,7 @@ export function createDefaultSegment(order = 1): SysBusinessCodeSegment {
   return {
     segmentOrder: order,
     segmentType: 'CONSTANT',
-    separator: '',
+    curSeparator: '',
     constantValue: '',
     sequenceLength: 4,
     sequenceStart: 1,

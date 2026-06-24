@@ -2,6 +2,8 @@ package org.dromara.system;
 
 import com.baomidou.mybatisplus.annotation.TableField;
 import org.dromara.system.domain.SysBusinessCodeSegment;
+import org.dromara.system.domain.bo.SysBusinessCodeSegmentBo;
+import org.dromara.system.domain.vo.SysBusinessCodeSegmentVo;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -10,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 系统业务编码规则策略测试。
@@ -21,12 +24,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 class SysBusinessCodeRulePolicyTest {
 
     @Test
-    void segmentSeparatorUsesNonKeywordDatabaseColumn() throws Exception {
-        Field separator = SysBusinessCodeSegment.class.getDeclaredField("separator");
-        TableField tableField = separator.getAnnotation(TableField.class);
+    void segmentModelsExposeCurSeparatorFieldWithoutTableFieldOverride() throws Exception {
+        Field curSeparator = SysBusinessCodeSegment.class.getDeclaredField("curSeparator");
 
-        assertThat(tableField).isNotNull();
-        assertThat(tableField.value()).isEqualTo("cur_separator");
+        assertThat(curSeparator.getType()).isEqualTo(String.class);
+        assertThat(curSeparator.getAnnotation(TableField.class)).isNull();
+        assertThat(SysBusinessCodeSegmentBo.class.getDeclaredField("curSeparator").getType()).isEqualTo(String.class);
+        assertThat(SysBusinessCodeSegmentVo.class.getDeclaredField("curSeparator").getType()).isEqualTo(String.class);
+        assertThatThrownBy(() -> SysBusinessCodeSegment.class.getDeclaredField("separator"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> SysBusinessCodeSegmentBo.class.getDeclaredField("separator"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> SysBusinessCodeSegmentVo.class.getDeclaredField("separator"))
+            .isInstanceOf(NoSuchFieldException.class);
     }
 
     @Test

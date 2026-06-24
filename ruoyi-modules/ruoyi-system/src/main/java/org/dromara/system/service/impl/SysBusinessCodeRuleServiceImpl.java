@@ -279,7 +279,7 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
         StringBuilder builder = new StringBuilder();
         for (SysBusinessCodeSegmentBo segment : segments) {
             if (segment.getSegmentOrder() != null && segment.getSegmentOrder() > 1) {
-                builder.append(StringUtils.defaultIfBlank(segment.getSeparator(), rule.getDefaultSeparator()));
+                builder.append(StringUtils.defaultIfBlank(segment.getCurSeparator(), rule.getDefaultSeparator()));
             }
             builder.append(resolveSegment(rule, segment, fieldValues == null ? Map.of() : fieldValues, advanceSequence));
         }
@@ -589,7 +589,7 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
         bo.setRuleId(vo.getRuleId());
         bo.setSegmentOrder(vo.getSegmentOrder());
         bo.setSegmentType(vo.getSegmentType());
-        bo.setSeparator(vo.getSeparator());
+        bo.setCurSeparator(vo.getCurSeparator());
         bo.setRandomLength(vo.getRandomLength());
         bo.setConstantValue(vo.getConstantValue());
         bo.setDateFormat(vo.getDateFormat());
