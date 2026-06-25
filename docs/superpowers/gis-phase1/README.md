@@ -196,6 +196,12 @@
 | 2026-06-25 | 后端 | 业务编码流水和断号补偿 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-system -am -DskipTests=false -Dmaven.test.skip=false -Dtest=SysBusinessCodeRuleServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`；`JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests=false -Dmaven.test.skip=false -Dtest=GisEnterpriseServiceImplTest,GisOutfallServiceImplTest,GisEmergencyPoolServiceImplTest,GisRiverServiceImplTest,GisHydraulicFacilityServiceImplTest,GisPipelineServiceImplTest,GisPipelineNodeServiceImplTest,GisMonitorDeviceServiceImplTest,GisMarkerServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 系统编码规则 13 个测试通过；GIS 9 个服务测试类、64 个测试通过，覆盖企业删除后编码回收和原有删除校验 |
 | 2026-06-21 | 后端配置 | GIS 一期菜单和字典 SQL 台账收口 | `rg -o "gisControl/[A-Za-z0-9_-]+/index" script/sql/gis.sql`、`rg -o "gis:[A-Za-z0-9:-]+" script/sql/gis.sql`、`rg -o "'gis_[a-z_]+[_a-z]*'" script/sql/gis.sql`、`git diff --check` | ✅ 通过 | SQL 覆盖前端 README 的 13 个组件路径、一期页面和地图入口权限码、17 组 GIS 字典类型；本次仅修正台账状态，不改 SQL |
 
+## 新前端迁移补充记录
+
+| 日期 | 范围 | 设计/计划 | 迁移内容 | 验证记录 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| 2026-06-25 | 一期后台业务管理页面 | [设计](../specs/2026-06-25-gis-web-new-migration-design.md) / [计划](../plans/2026-06-25-gis-web-new-migration.md) / [GIS-CHANGE-0052](../GIS-DESIGN-CHANGES.md) | 已将旧前端一期核心要素、导入导出、三类日志、设备绑定、关联选择器、详情弹窗和共享测试迁移到 `nand-gis-web-new/src/views/gisControl` 与 `src/api/gis`；按新前端 `system` 原生模式重转为 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`、独立 `*-search.vue`、原生 `antdv-next Form` 弹窗；已删除 `src/adapter` 兼容层；不迁移 `gisControl/home` | `pnpm exec vitest run --dom src/views/gisControl/_shared/__tests__ src/views/gisControl/marker/__tests__ src/views/gisControl/pipeline-node/__tests__ src/views/gisControl/topology-edge/__tests__`：22 个文件、165 个测试通过；GIS 路径过滤 `vue-tsc` 无输出；静态检查无 `@/adapter`、地图页和旧路径残留；前端和后端文档仓库 `git diff --check` 无输出；全量 `vue-tsc` 仍失败在非 GIS 基线 | ✅ 已完成 |
+
 ## 后续维护模板
 
 ### 新增任务台账模板

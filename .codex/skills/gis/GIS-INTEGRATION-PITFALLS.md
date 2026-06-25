@@ -719,3 +719,63 @@
 **解决方案**：在水利设施 `controlSupported` 字段 schema 上单独设置 `componentProps.class = 'w-[44px]'`，覆盖公共 `w-full`，让 Switch 保持固定短宽度。回归测试约束表单 Switch 字段必须显式配置固定短宽度。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts`
+
+## 2026-06-25 GIS 旧后台页迁移到新前端需要保留旧 Vben 表单协议
+
+**现象**：GIS 页面迁移到 `nand-gis-web-new` 后，过滤 typecheck 报 `fieldMappingTime` 不存在、VXE ajax 查询上下文 page 类型不完整、`dependencies.show` 参数签名不兼容等错误；日志页日期范围查询也会把 `operationTimeRange` 直接提交给后端。
+
+**根因**：旧 GIS 页面依赖旧 Vben 的 `useVbenForm/useVbenVxeGrid` 行为，不只是组件渲染，还包括日期范围字段映射、表单 schema 动态隐藏、单字段无校验写入、VXE 代理查询 page 参数和 schema 更新等协议。新前端没有这些 adapter，直接替换导入只能通过运行时渲染，不能保证查询参数和类型协议正确。
+
+**解决方案**：在新前端新增 GIS 专用 `src/adapter/form.ts` 和 `src/adapter/vxe-table.ts` 最小兼容层；`VbenFormProps` 补齐 `fieldMappingTime`，查询前把 `xxxTimeRange` 映射到 `params[beginTime]/params[endTime]`，VXE 手动查询补齐默认 `currentPage/pageSize/total`，`dependencies.show` 类型兼容旧三参调用，并用 Vitest 覆盖表单、表格和日期映射行为。
+
+**相关文件**：`nand-gis-web-new/src/adapter/form.ts`、`nand-gis-web-new/src/adapter/vxe-table.ts`、`nand-gis-web-new/src/adapter/__tests__/gis-adapter.test.ts`、`nand-gis-web-new/src/views/gisControl/change-log/index.vue`、`nand-gis-web-new/src/views/gisControl/export-log/index.vue`、`nand-gis-web-new/src/views/gisControl/import-log/index.vue`
+
+## 2026-06-25 新前端 GIS 静态测试不要加载真实 UI 和请求栈
+
+**现象**：迁移后的 GIS Vitest 静态测试一开始失败，错误为 `Cannot find module dayjs/plugin/advancedFormat`；部分测试还写死旧路径 `apps/web-antd/src/views/gisControl`，导致文件不存在。
+
+**根因**：旧测试多为源码读取和纯 helper 验证，但迁移后直接导入 `data.tsx`、`park-dept.ts`、`relation-resources.ts` 时，桶导入 `@/utils` 和真实 API 模块会间接加载 `antdv-next`、`@v-c/picker`、alova 请求配置和全局 UI 上下文；这些依赖不属于测试目标，也会触发 Node ESM 对 dayjs 插件无扩展名导入的解析问题。旧路径断言也未同步到新工程单应用结构。
+
+**解决方案**：GIS 业务 helper 改为从 `@/utils/helpers` 窄导入 `getPopupContainer`；静态测试路径改为 `src/views/gisControl` 和 `src/adapter/form.ts`；纯 helper 测试 mock 系统用户 API、请求层和导出 helper，避免加载真实 UI/请求栈。Vitest 配置补充 `@` alias 和 dayjs 插件 alias，但核心仍是让测试只覆盖 GIS 逻辑本身。
+
+**相关文件**：`nand-gis-web-new/src/views/gisControl/_shared/park-dept.ts`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/action-column.test.ts`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/park-dept.test.ts`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/relation-display.test.ts`、`nand-gis-web-new/vitest.config.ts`
+
+## 2026-06-25 新前端 GIS 迁移不能用旧 adapter 硬迁移
+
+**现象**：GIS 页面首次迁移到 `nand-gis-web-new` 后虽然能用最小 `src/adapter/form.ts`、`src/adapter/vxe-table.ts` 兼容旧 schema 和旧 VXE 调用，但用户指出“迁移的内容转换不对”，要求先阅读新前端 `system` 页面并按新的编码方式转换。
+
+**根因**：兼容 adapter 只是把旧 `nanda-gis-web` 的 `useVbenForm/useVbenVxeGrid` 协议搬到新工程，页面结构、查询表单和弹窗表单仍是旧框架思路；这会让后续 GIS 页面继续依赖不存在于新框架主线的抽象，和 `src/views/system` 已采用的 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`、独立 `*-search.vue`、真实 `antdv-next Form/FormItem` 模式不一致。
+
+**解决方案**：删除 `nand-gis-web-new/src/adapter` 兼容层；14 个 GIS 列表页全部改为 `Page + Spin + SearchForm + VxeGrid` 原生结构，查询表单拆为 `*-search.vue` 并 `defineExpose({ getValues, resetFields })`，弹窗表单改为真实 `antdv-next Form` 包装的 `GisNativeForm`，保留业务编码预览、关闭前差异检查、关联选择器和园区下拉等 GIS 业务能力。新增 `native-migration.test.ts` 约束列表页不得再导入 `@/adapter/form` 或 `@/adapter/vxe-table`。
+
+**相关文件**：`nand-gis-web-new/src/views/gisControl/_shared/native-form.ts`、`nand-gis-web-new/src/views/gisControl/_shared/native-form.vue`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/native-migration.test.ts`、`nand-gis-web-new/src/views/gisControl/*/index.vue`、`nand-gis-web-new/src/views/gisControl/*/*-search.vue`、`nand-gis-web-new/src/views/gisControl/*/*-modal.vue`、`docs/superpowers/GIS-DESIGN-CHANGES.md`
+
+## 2026-06-25 新前端搜索表单不能破坏 tableSeachClass 栅格层级
+
+**现象**：GIS 新前端页面代码迁移后功能正确，但搜索区样式与 `src/views/system` 页面不一致，字段布局看起来被挤压或排列异常。
+
+**根因**：`system` 搜索页 DOM 结构是 `Card > Form > div.table-search-grid > FormItem...`，`FormItem` 是 `tableSeachClass` 栅格的实际子项；GIS 搜索页复用 `GisNativeForm` 后变成 `Card > div.table-search-grid > GisNativeForm > Form > div > FormItem...`，外层栅格只看到一个 `GisNativeForm` 子项，字段不能按 1/2/3/4 列响应式布局。
+
+**解决方案**：`GisNativeForm` 增加 `formClass` 属性；14 个 GIS `*-search.vue` 同时传 `form-class="contents"` 和 `wrapper-class="contents"`，让 `Form` 和内部 wrapper 不产生额外布局盒子，`FormItem` 重新参与外层 `tableSeachClass` 栅格。搜索区同时补齐 `@keydown.enter.prevent="handleSubmit"`，和 `system` 搜索表单行为保持一致。迁移静态测试增加搜索组件结构约束，防止回退。
+
+**相关文件**：`nand-gis-web-new/src/views/gisControl/_shared/native-form.vue`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/native-migration.test.ts`、`nand-gis-web-new/src/views/gisControl/*/*-search.vue`
+
+## 2026-06-25 新前端搜索表单不能依赖 display contents 抹平 Form 层级
+
+**现象**：上一轮把 GIS 查询栏的 `Form` 和内部 wrapper 改成 `display: contents` 后，用户仍反馈样式不对；Playwright 在 1440px 视口复现到企业查询栏 5 个字段全部堆在第一列，按钮位于最后一列但高度被撑到 224px，搜索卡片高度达到 250px，而 `system/config` 同视口下字段按 4 列排布、搜索栅格高度为 88px。
+
+**根因**：`display: contents` 没有让当前嵌套的 `Form > div > FormItem` 成为外层 `.table-search-grid` 的直接 grid 子项；浏览器实际布局中外层 grid 仍只识别到嵌套 `Form` 和按钮两个子项，内部 `FormItem` 在嵌套表单内按单列流式排列。这个结构仍不等价于 `system` 页面的 `Card > Form > div.table-search-grid > FormItem...`。
+
+**解决方案**：`GisNativeForm` 新增 `itemsOnly` 模式，仅渲染 `FormItem` 片段供查询栏复用，弹窗表单继续默认渲染完整 `Form`；`GisNativeSearchForm` 改为直接按 `system` 结构渲染 `Card > Form > tableSeachClass > GisNativeForm items-only + SearchButtonGroup`；14 个 GIS `*-search.vue` 统一改成薄包装组件，只传 `querySchema`、label 宽度和日志时间范围映射。迁移测试改为禁止 `form-class="contents"` / `wrapper-class="contents"`，并约束共享搜索组件必须包含 `Form`、`tableSeachClass` 和 `items-only`。
+
+**相关文件**：`nand-gis-web-new/src/views/gisControl/_shared/native-form.vue`、`nand-gis-web-new/src/views/gisControl/_shared/native-search-form.vue`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/native-migration.test.ts`、`nand-gis-web-new/src/views/gisControl/*/*-search.vue`
+
+## 2026-06-25 新前端弹窗表单最终按用户确认使用横向 label-control 布局
+
+**现象**：GIS 新前端查询栏样式收敛后，弹窗表单曾按 `system/role` 改为 `ant-form-vertical`，但用户明确确认“表单列的标签和输入框是左右排版而不是上下”。实际需要的是新前端原生 Form 实现，但每个表单项内部仍保持 label 在左、输入框在右。
+
+**根因**：上一轮只参考了 `system/role/role-modal.vue` 的 vertical 表单，忽略了用户对 GIS 业务表单密度和左右排版的偏好。GIS 业务弹窗字段数量多，继续使用上下 label 会显著拉长弹窗；正确口径是保留 `GisNativeForm` 的新前端原生实现和响应式两列栅格，但表单项内部使用 `ant-form-horizontal` 与固定 label 宽度。
+
+**解决方案**：`GisNativeForm` 保留 `layout?: 'horizontal' | 'vertical'` 能力；11 个 GIS 新增/编辑弹窗统一传 `layout="horizontal"`、`:label-width="110"` 和 `wrapper-class="grid-cols-1 gap-x-4 lg:grid-cols-2"`，不恢复旧 adapter，也不回退到单纯 `grid-cols-2`。迁移测试改为约束 GIS 弹窗必须 horizontal、保留 label 宽度和响应式两列栅格；Playwright 验证企业新增弹窗为 `ant-form-horizontal`，首项 label 宽 110，control 与 label 同一行。
+
+**相关文件**：`nand-gis-web-new/src/views/gisControl/_shared/native-form.vue`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/native-migration.test.ts`、`nand-gis-web-new/src/views/gisControl/*/*-modal.vue`

@@ -101,6 +101,9 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-25：GIS 前端企业选择联动园区修正完成；选择企业会无校验写入企业 `deptId` 到所属园区，清空企业会同步清空 `deptId`，接入联动的企业选择字段关闭 change/modelUpdate 即时校验，前端 3 个目标测试文件 17 个测试通过。
 - 2026-06-25：修正 GIS 前端企业选择联动园区遗留问题；联动写园区改为 `setFieldValue('deptId', value, false)` 单字段无校验写入，标注点查询栏企业选择器恢复为纯查询条件不带出园区，前端 3 个目标测试文件 17 个测试通过。
 - 2026-06-25：修复 GIS 水利设施表单 Switch 被公共 `w-full` 拉伸问题；`controlSupported` 字段显式覆盖为固定短宽度，前端关联 schema 测试 6 个通过。
+- 2026-06-25：GIS 后台业务页面已迁移到新前端 `nand-gis-web-new` 并按 `src/views/system` 原生编码方式重转；迁移 `src/api/gis`、除 `home` 外的 `src/views/gisControl`、`src/api/system/business-code-rule`，14 个 GIS 列表页改为 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`，查询表单拆为 `*-search.vue`，弹窗表单改为真实 `antdv-next Form` 包装的 `GisNativeForm`，已删除旧 `src/adapter` 兼容层；新前端 GIS 单测 22 个文件 165 个测试通过，GIS 路径过滤 typecheck 无输出，全量 typecheck 仍受非 GIS 既有基线阻塞。
+- 2026-06-25：修复 GIS 新前端查询栏样式与 `system` 页面不一致问题；Playwright 复现确认 `display: contents` 方案仍会让字段堆在第一列，最终改为 `GisNativeSearchForm` 按 `Card > Form > tableSeachClass > FormItem` 渲染，`GisNativeForm` 新增 `itemsOnly` 模式只供查询栏渲染 FormItem，14 个 `*-search.vue` 统一改为共享搜索组件薄包装，前端 GIS 目标测试 22 个文件 166 个测试通过。
+- 2026-06-25：按用户确认修正 GIS 新前端新增/编辑弹窗表单为左右排版；`GisNativeForm` 保留 `layout` 支持，11 个 GIS 业务弹窗统一使用 `layout="horizontal"`、`:label-width="110"` 和 `grid-cols-1 gap-x-4 lg:grid-cols-2`，不恢复旧 adapter；Playwright 确认 GIS 企业弹窗已为 `ant-form-horizontal`，label 宽 110 且 control 与 label 同行，前端 GIS 目标测试 22 个文件 178 个测试通过。
 
 ## 已知问题
 
@@ -122,6 +125,10 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 二期第 1 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误，但本轮新增/修改的 `src/views/gisControl` 与 `src/api/gis` 没有新增类型错误输出；不要声称前端全量 typecheck 已通过。
 - GIS 二期第 2 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误；当前搜索面板已改用 `antdv-next` 和 `@antdv-next/icons`，不要再直接从 `ant-design-vue` 或 `@ant-design/icons-vue` 导入组件。
 - GIS 二期前端地图代码已转人工处理；除非用户重新明确授权，不要再修改 `nanda-gis-web/apps/web-antd/src/api/gis/map`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home` 或任何地图展示、图层、搜索定位、高亮相关前端文件。
+- GIS 新前端仓库实际路径为 `nand-gis-web-new`；本轮只迁移后台 GIS 业务管理页和 API，不迁移 `src/views/gisControl/home` 或 `components/map`。新前端全量 `pnpm run typecheck` 当前仍失败在非 GIS 基线，包括 `components/tree`、`core/ui`、`layouts`、`dashboard`、`workflow`、`demo` 等，GIS 验收需继续使用 GIS 单测、GIS 路径过滤 typecheck、静态路径检查和 `git diff --check`。
+- GIS 新前端后台页面迁移不能再使用 `src/adapter/form.ts`、`src/adapter/vxe-table.ts` 或任何 `useVbenForm/useVbenVxeGrid` 兼容层；必须参考 `src/views/system` 页面，列表页直接使用 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`，查询表单拆成 `*-search.vue` 并通过 `defineExpose` 暴露 `getValues/resetFields`，新增/编辑弹窗使用真实 `antdv-next Form/FormItem` 或 GIS 原生 `GisNativeForm` 包装。
+- GIS 新前端查询表单不能再依赖 `form-class="contents"` / `wrapper-class="contents"` 抹平嵌套表单层级；真实浏览器中该方案仍会让 `FormItem` 在嵌套 Form 内单列排列。查询栏必须走 `_shared/native-search-form.vue`，由它按 `system` 页面结构渲染 `Card > Form > div.table-search-grid > FormItem...`；`GisNativeForm` 的 `itemsOnly` 只用于该搜索组件，弹窗表单继续使用完整 Form 包装。
+- GIS 新前端弹窗表单按用户最终确认使用左右排版；新增/编辑弹窗应传 `layout="horizontal"`、`:label-width="110"` 和 `wrapper-class="grid-cols-1 gap-x-4 lg:grid-cols-2"`。不要恢复旧 adapter，也不要把弹窗表单改回上下 label 的 `layout="vertical"`；查询栏仍继续走 `_shared/native-search-form.vue` 的 system 搜索结构。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。
 - GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择和管网起终点节点选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
 - GIS 节点管理新增/编辑弹窗应按 `nodeType` 控制字段展示；`PIPELINE_ENDPOINT` 是纯管网端点节点，只保留基础经纬度等字段，不能展示井深、管径、井室尺寸、井底高程、地面高程等井类业务字段。

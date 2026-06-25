@@ -165,6 +165,12 @@
 | 2026-06-23 | 代码规范 | GIS 轻量拓扑关系 diff 空白检查 | `git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check` | ✅ 通过 | 前端仓库和后端文档仓库均无输出 |
 | 2026-06-23 | 前后端 | GIS 所属园区字段收口 | 后端目标测试、前端 GIS 回归、过滤 typecheck、旧字段静态搜索、前后端 `git diff --check` | ✅ 通过 | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；`src/views/gisControl`、`src/api/gis`、`src/api/system/user` 过滤 typecheck 无输出；旧字段静态搜索无输出 |
 
+## 新前端迁移补充记录
+
+| 日期 | 范围 | 设计/计划 | 迁移内容 | 验证记录 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| 2026-06-25 | 二期后台运营页面 | [设计](../specs/2026-06-25-gis-web-new-migration-design.md) / [计划](../plans/2026-06-25-gis-web-new-migration.md) / [GIS-CHANGE-0052](../GIS-DESIGN-CHANGES.md) | 已将标注点后台 CRUD、标注详情子资源、地图辅助只读面板和轻量拓扑维护等后台页面随 `gisControl` 迁移到 `nand-gis-web-new`；列表、搜索和弹窗已按新前端 `system` 原生模式重转，删除旧 adapter 兼容层；GIS 首页/一张图地图展示仍按既定口径不迁移 | 新前端 GIS 单测 22 个文件、165 个测试通过；GIS 路径过滤 `vue-tsc` 无输出；静态检查确认无 `views/gisControl/home`、`components/map`、`@/adapter`、`@vben/`、`#/` 残留；全量 `vue-tsc` 仍失败在非 GIS 基线 | ✅ 已完成 |
+
 ## 后续维护模板
 
 ### 新增任务台账模板
