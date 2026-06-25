@@ -106,7 +106,7 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
         GisHydraulicFacility add = MapstructUtils.convert(bo, GisHydraulicFacility.class);
         if (add != null) {
             add.setFacilityCode(GisBusinessCodeSupport.generateWhenBlank(add.getFacilityCode(), businessCodeService,
-                GisMapBizTypeEnum.HYDRAULIC_FACILITY));
+                GisMapBizTypeEnum.HYDRAULIC_FACILITY, code -> hydraulicFacilityMapper.existsByFacilityCode(code, null)));
         }
         validEntityBeforeSave(add);
         boolean flag = hydraulicFacilityMapper.insert(add) > 0;
@@ -178,7 +178,7 @@ public class GisHydraulicFacilityServiceImpl implements IGisHydraulicFacilitySer
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisHydraulicFacility> records = hydraulicFacilityMapper.selectByIds(ids);
-        boolean result = hydraulicFacilityMapper.deleteByIds(ids) > 0;
+        boolean result = hydraulicFacilityMapper.deleteByIds(records.stream().map(GisHydraulicFacility::getFacilityId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisHydraulicFacility::getFacilityCode, businessCodeService,
                 GisMapBizTypeEnum.HYDRAULIC_FACILITY);

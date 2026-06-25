@@ -649,3 +649,33 @@
 **解决方案**：新增 `sys_business_code_sequence_gap` 断号池和 Mapper；预览读取当前流水状态计算下一号但不更新，正式取号启用断号补偿时优先锁定并消费最小断号；`BusinessCodeService` 增加 `recycleCode`，GIS 9 类带编码业务删除成功后读取已删除编码并回收，未启用断号补偿或编码不匹配规则时无副作用返回。
 
 **相关文件**：`SysBusinessCodeRuleServiceImpl.java`、`BusinessCodeService.java`、`SysBusinessCodeSequenceGap.java`、`SysBusinessCodeSequenceGapMapper.java`、`SysBusinessCodeSequenceGapMapper.xml`、`GisBusinessCodeSupport.java`、`GisEnterpriseServiceImpl.java`、`GisOutfallServiceImpl.java`、`GisEmergencyPoolServiceImpl.java`、`GisRiverServiceImpl.java`、`GisHydraulicFacilityServiceImpl.java`、`GisPipelineServiceImpl.java`、`GisPipelineNodeServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`GisMarkerServiceImpl.java`、`script/sql/system_ext.sql`。
+
+## 2026-06-25 前端预览编码提交后也必须正式取号
+
+**现象**：第一次新增企业时，前端预览显示 `NO-20260625-000001` 并随表单提交；保存成功后第二次新增企业仍预览 `NO-20260625-000001`，再次提交提示企业编号重复。
+
+**根因**：GIS 新增链路原先只在编码为空时调用 `BusinessCodeService.generateCode`；前端有规则时会把 `/preview` 返回的编码写入禁用输入框并随表单提交，后端把该非空值当成手工编码保留，导致第一次保存没有推进正式流水，后续预览仍读取到起始号。
+
+**解决方案**：`GisBusinessCodeSupport.generateWhenBlank` 在编码非空时先读取当前预览值；如果提交值等于当前预览值，视为前端预览提交，改走 `generateCode` 正式取号并推进流水；如果提交值不等于当前预览值，则继续保留手工编码并走唯一性校验。正式生成出的编码如果已被历史业务数据占用，会继续取下一号，避免旧逻辑已保存预览码但序列表未推进时再次撞号；最终保存前唯一校验仍保留作为并发兜底。新增企业服务回归测试覆盖“提交编码等于当前预览值时必须正式取号”和“序列表落后历史数据时跳过已占用生成码”。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisBusinessCodeSupport.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+## 2026-06-25 GIS 批量逻辑删除不能覆写 MyBatis-Plus 默认 deleteByIds
+
+**现象**：删除企业时报 `Error updating database. Cause: org.apache.ibatis.binding.BindingException: Parameter 'mpFillEt' not found. Available parameters are [coll, param1]`；同类 GIS 业务删除也存在相同风险。
+
+**根因**：MyBatis-Plus 3.5.16 的 `BaseMapper.deleteByIds(Collection)` 是默认方法，内部会转调 `deleteByIds(Collection, boolean)` 并在逻辑删除自动填充场景传入 `mpFillEt`。GIS 基础 Mapper 此前覆写了 `deleteByIds(@Param(Constants.COLL) Collection<?> idList)`，实际入参只剩 `coll/param1`，但框架生成的逻辑删除 SQL 仍引用 `mpFillEt`，最终绑定失败。
+
+**解决方案**：删除 `GisDeptDataPermissionMapper#deleteByIds(Collection)` 覆写，保留 MyBatis-Plus 默认方法传递 `mpFillEt`；删除权限不再放在 `deleteByIds` 注解上，而是在服务删除链路先调用已带数据权限的 `selectByIds(ids)` 筛出当前用户可见记录，再只对筛出的主键调用默认 `deleteByIds`。策略测试约束核心 Mapper 的两个 `deleteByIds` 方法声明来源必须是 `BaseMapper`，企业服务测试覆盖只删除权限可见 ID。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisDeptDataPermissionMapper.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisRiverServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPermissionIsolationPolicyTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+## 2026-06-25 前端并发新增页不能提交预览码
+
+**现象**：同时打开两个 GIS 新增页面时，两个页面都会预览到相同编码；任意一个页面先提交后，另一个页面继续提交会把旧预览码作为编码提交，后端按重复编码拦截，提示编码不能重复。
+
+**根因**：预览接口不推进流水，因此多个打开中的新增页看到相同预览码是合理现象；问题在于前端把预览展示值写入禁用输入框后仍随表单提交。第一个提交会由后端正式取号并占用该编码，第二个页面的旧预览码已经过期，不能再作为正式编码提交。
+
+**解决方案**：前端共享 `business-code-preview` helper 记录当前表单由预览写入的编码；新增提交前如果字段值仍等于这个预览码，则清空该编码字段，让后端新增链路重新正式取号。编辑模式和无规则时的手工编码不清空，继续按原唯一校验处理。9 类 GIS 带编码新增弹窗统一接入该 helper。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/business-code-preview.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/business-code-preview.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/outfall-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/river-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/pipeline-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/monitor-device-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-modal.vue`

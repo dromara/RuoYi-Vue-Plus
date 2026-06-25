@@ -276,7 +276,8 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
         if (ids != null && Boolean.TRUE.equals(isValid)) {
             ids.forEach(this::ensureEdgeExists);
         }
-        return topologyEdgeMapper.deleteByIds(ids) > 0;
+        List<GisTopologyEdge> records = topologyEdgeMapper.selectByIds(ids);
+        return topologyEdgeMapper.deleteByIds(records.stream().map(GisTopologyEdge::getEdgeId).toList()) > 0;
     }
 
     /**

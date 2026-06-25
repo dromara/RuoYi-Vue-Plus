@@ -205,10 +205,8 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
         if (entity == null) {
             return;
         }
-        if (StringUtils.isBlank(entity.getMarkerCode())) {
-            entity.setMarkerCode(GisBusinessCodeSupport.generateWhenBlank(entity.getMarkerCode(), businessCodeService,
-                GisMapBizTypeEnum.MARKER));
-        }
+        entity.setMarkerCode(GisBusinessCodeSupport.generateWhenBlank(entity.getMarkerCode(), businessCodeService,
+            GisMapBizTypeEnum.MARKER, code -> markerMapper.existsByMarkerCode(code, null)));
         if (StringUtils.isBlank(entity.getProcessStatus())) {
             entity.setProcessStatus(GisMarkerProcessStatusEnum.PENDING.getCode());
         }
@@ -308,7 +306,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
             ids.forEach(this::ensureMarkerAccessible);
         }
         List<GisMarker> records = markerMapper.selectByIds(ids);
-        boolean result = markerMapper.deleteByIds(ids) > 0;
+        boolean result = markerMapper.deleteByIds(records.stream().map(GisMarker::getMarkerId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisMarker::getMarkerCode, businessCodeService,
                 GisMapBizTypeEnum.MARKER);

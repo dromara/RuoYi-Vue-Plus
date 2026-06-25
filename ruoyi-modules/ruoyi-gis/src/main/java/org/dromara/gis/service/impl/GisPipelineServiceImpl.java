@@ -154,7 +154,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         GisPipeline add = MapstructUtils.convert(bo, GisPipeline.class);
         if (add != null) {
             add.setPipelineCode(GisBusinessCodeSupport.generateWhenBlank(add.getPipelineCode(), businessCodeService,
-                GisMapBizTypeEnum.PIPELINE));
+                GisMapBizTypeEnum.PIPELINE, code -> pipelineMapper.existsByPipelineCode(code, null)));
         }
         validEntityBeforeSave(add);
         boolean flag = pipelineMapper.insert(add) > 0;
@@ -267,15 +267,15 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        List<GisPipeline> records = pipelineMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
-            for (Long id : ids) {
-                if (pipelineNodeMapper.countByPipelineId(id) > 0) {
+            for (GisPipeline record : records) {
+                if (pipelineNodeMapper.countByPipelineId(record.getPipelineId()) > 0) {
                     throw new ServiceException("管网存在关联数据，不允许删除");
                 }
             }
         }
-        List<GisPipeline> records = pipelineMapper.selectByIds(ids);
-        boolean result = pipelineMapper.deleteByIds(ids) > 0;
+        boolean result = pipelineMapper.deleteByIds(records.stream().map(GisPipeline::getPipelineId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipeline::getPipelineCode, businessCodeService,
                 GisMapBizTypeEnum.PIPELINE);

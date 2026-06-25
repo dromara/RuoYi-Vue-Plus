@@ -107,7 +107,7 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
         GisEmergencyPool add = MapstructUtils.convert(bo, GisEmergencyPool.class);
         if (add != null) {
             add.setPoolCode(GisBusinessCodeSupport.generateWhenBlank(add.getPoolCode(), businessCodeService,
-                GisMapBizTypeEnum.EMERGENCY_POOL));
+                GisMapBizTypeEnum.EMERGENCY_POOL, code -> emergencyPoolMapper.existsByPoolCode(code, null)));
         }
         validEntityBeforeSave(add);
         boolean flag = emergencyPoolMapper.insert(add) > 0;
@@ -188,7 +188,7 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisEmergencyPool> records = emergencyPoolMapper.selectByIds(ids);
-        boolean result = emergencyPoolMapper.deleteByIds(ids) > 0;
+        boolean result = emergencyPoolMapper.deleteByIds(records.stream().map(GisEmergencyPool::getPoolId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisEmergencyPool::getPoolCode, businessCodeService,
                 GisMapBizTypeEnum.EMERGENCY_POOL);

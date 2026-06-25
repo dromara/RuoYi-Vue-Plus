@@ -111,6 +111,9 @@ class GisMonitorDeviceServiceImplTest {
 
     @Test
     void deleteWithValidByIdsRejectsDeviceWithEnabledBind() {
+        GisMonitorDevice device = new GisMonitorDevice();
+        device.setDeviceId(21L);
+        when(monitorDeviceMapper.selectByIds(List.of(21L))).thenReturn(List.of(device));
         when(deviceBindMapper.countEnabledByDeviceId(21L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(21L), true))

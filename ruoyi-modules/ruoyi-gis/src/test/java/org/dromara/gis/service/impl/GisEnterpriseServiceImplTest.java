@@ -34,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -131,6 +132,46 @@ public class GisEnterpriseServiceImplTest {
     }
 
     @Test
+    public void insertByBoGeneratesEnterpriseCodeWhenSubmittedCodeMatchesPreview() {
+        GisEnterpriseBo bo = buildBo();
+        bo.setEnterpriseCode("NO-20260625-000001");
+        when(businessCodeService.previewCode("enterprise", Map.of())).thenReturn("NO-20260625-000001");
+        when(businessCodeService.generateCode("enterprise", Map.of())).thenReturn("NO-20260625-000001");
+        when(enterpriseMapper.existsByEnterpriseCode("NO-20260625-000001", null)).thenReturn(false);
+        when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
+        when(enterpriseMapper.insert(any(GisEnterprise.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        verify(businessCodeService).generateCode("enterprise", Map.of());
+        ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
+        verify(enterpriseMapper).insert(captor.capture());
+        assertThat(captor.getValue().getEnterpriseCode()).isEqualTo("NO-20260625-000001");
+    }
+
+    @Test
+    public void insertByBoSkipsGeneratedEnterpriseCodeWhenSequenceLagsBehindExistingData() {
+        GisEnterpriseBo bo = buildBo();
+        bo.setEnterpriseCode("NO-20260625-000001");
+        when(businessCodeService.previewCode("enterprise", Map.of())).thenReturn("NO-20260625-000001");
+        when(businessCodeService.generateCode("enterprise", Map.of()))
+            .thenReturn("NO-20260625-000001", "NO-20260625-000002");
+        when(enterpriseMapper.existsByEnterpriseCode("NO-20260625-000001", null)).thenReturn(true);
+        when(enterpriseMapper.existsByEnterpriseCode("NO-20260625-000002", null)).thenReturn(false);
+        when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
+        when(enterpriseMapper.insert(any(GisEnterprise.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        verify(businessCodeService, times(2)).generateCode("enterprise", Map.of());
+        ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
+        verify(enterpriseMapper).insert(captor.capture());
+        assertThat(captor.getValue().getEnterpriseCode()).isEqualTo("NO-20260625-000002");
+    }
+
+    @Test
     public void insertByBoAllowsNullEnterpriseCodeWhenRuleMissing() {
         GisEnterpriseBo bo = buildBo();
         bo.setEnterpriseCode(null);
@@ -149,6 +190,9 @@ public class GisEnterpriseServiceImplTest {
 
     @Test
     public void deleteWithValidByIdsRejectsAssociatedEnterprise() {
+        GisEnterprise enterprise = new GisEnterprise();
+        enterprise.setEnterpriseId(1L);
+        when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
         when(outfallMapper.countByEnterpriseId(1L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
@@ -160,6 +204,9 @@ public class GisEnterpriseServiceImplTest {
 
     @Test
     public void deleteWithValidByIdsRejectsEmergencyPoolAssociatedEnterprise() {
+        GisEnterprise enterprise = new GisEnterprise();
+        enterprise.setEnterpriseId(1L);
+        when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
         when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(1L);
 
@@ -172,6 +219,9 @@ public class GisEnterpriseServiceImplTest {
 
     @Test
     public void deleteWithValidByIdsRejectsArchiveAssociatedEnterprise() {
+        GisEnterprise enterprise = new GisEnterprise();
+        enterprise.setEnterpriseId(1L);
+        when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
         when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(archiveMapper.countByEnterpriseId(1L)).thenReturn(1L);
@@ -185,6 +235,9 @@ public class GisEnterpriseServiceImplTest {
 
     @Test
     public void deleteWithValidByIdsRejectsDeviceBindAssociatedEnterprise() {
+        GisEnterprise enterprise = new GisEnterprise();
+        enterprise.setEnterpriseId(1L);
+        when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
         when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(archiveMapper.countByEnterpriseId(1L)).thenReturn(0L);
@@ -213,6 +266,27 @@ public class GisEnterpriseServiceImplTest {
 
         assertThat(result).isTrue();
         verify(businessCodeService).recycleCode("enterprise", "ENT-001");
+    }
+
+    @Test
+    public void deleteWithValidByIdsDeletesOnlyPermissionVisibleEnterpriseIds() {
+        GisEnterprise enterprise = new GisEnterprise();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseCode("ENT-001");
+        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(archiveMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(deviceBindMapper.countEnabledByTarget("ENTERPRISE", 1L)).thenReturn(0L);
+        when(enterpriseMapper.selectByIds(List.of(1L, 2L))).thenReturn(List.of(enterprise));
+        when(enterpriseMapper.deleteByIds(List.of(1L))).thenReturn(1);
+
+        Boolean result = service.deleteWithValidByIds(List.of(1L, 2L), true);
+
+        assertThat(result).isTrue();
+        verify(enterpriseMapper).deleteByIds(List.of(1L));
+        verify(enterpriseMapper, never()).deleteByIds(List.of(2L));
+        verify(businessCodeService).recycleCode("enterprise", "ENT-001");
+        verify(businessCodeService, never()).recycleCode("enterprise", "ENT-002");
     }
 
     @Test

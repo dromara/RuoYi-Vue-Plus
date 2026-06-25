@@ -105,7 +105,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         GisPipelineNode add = MapstructUtils.convert(bo, GisPipelineNode.class);
         if (add != null) {
             add.setNodeCode(GisBusinessCodeSupport.generateWhenBlank(add.getNodeCode(), businessCodeService,
-                GisMapBizTypeEnum.PIPELINE_NODE));
+                GisMapBizTypeEnum.PIPELINE_NODE, code -> pipelineNodeMapper.existsByNodeCode(code, null)));
         }
         validEntityBeforeSave(add);
         boolean flag = pipelineNodeMapper.insert(add) > 0;
@@ -183,7 +183,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisPipelineNode> records = pipelineNodeMapper.selectByIds(ids);
-        boolean result = pipelineNodeMapper.deleteByIds(ids) > 0;
+        boolean result = pipelineNodeMapper.deleteByIds(records.stream().map(GisPipelineNode::getNodeId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipelineNode::getNodeCode, businessCodeService,
                 GisMapBizTypeEnum.PIPELINE_NODE);

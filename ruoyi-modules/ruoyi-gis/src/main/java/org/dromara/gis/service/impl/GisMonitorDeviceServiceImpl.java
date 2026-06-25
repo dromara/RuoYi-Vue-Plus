@@ -102,7 +102,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         GisMonitorDevice add = MapstructUtils.convert(bo, GisMonitorDevice.class);
         if (add != null) {
             add.setDeviceCode(GisBusinessCodeSupport.generateWhenBlank(add.getDeviceCode(), businessCodeService,
-                GisMapBizTypeEnum.MONITOR_DEVICE));
+                GisMapBizTypeEnum.MONITOR_DEVICE, code -> monitorDeviceMapper.existsByDeviceCode(code, null)));
         }
         validEntityBeforeSave(add);
         boolean flag = monitorDeviceMapper.insert(add) > 0;
@@ -179,15 +179,15 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        List<GisMonitorDevice> records = monitorDeviceMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
-            for (Long id : ids) {
-                if (deviceBindMapper.countEnabledByDeviceId(id) > 0) {
+            for (GisMonitorDevice record : records) {
+                if (deviceBindMapper.countEnabledByDeviceId(record.getDeviceId()) > 0) {
                     throw new ServiceException("设备存在有效绑定，不允许删除");
                 }
             }
         }
-        List<GisMonitorDevice> records = monitorDeviceMapper.selectByIds(ids);
-        boolean result = monitorDeviceMapper.deleteByIds(ids) > 0;
+        boolean result = monitorDeviceMapper.deleteByIds(records.stream().map(GisMonitorDevice::getDeviceId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisMonitorDevice::getDeviceCode, businessCodeService,
                 GisMapBizTypeEnum.MONITOR_DEVICE);

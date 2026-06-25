@@ -100,7 +100,7 @@ public class GisRiverServiceImpl implements IGisRiverService {
         GisRiver add = MapstructUtils.convert(bo, GisRiver.class);
         if (add != null) {
             add.setRiverCode(GisBusinessCodeSupport.generateWhenBlank(add.getRiverCode(), businessCodeService,
-                GisMapBizTypeEnum.RIVER));
+                GisMapBizTypeEnum.RIVER, code -> riverMapper.existsByRiverCode(code, null)));
         }
         validEntityBeforeSave(add);
         boolean flag = riverMapper.insert(add) > 0;
@@ -172,15 +172,15 @@ public class GisRiverServiceImpl implements IGisRiverService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        List<GisRiver> records = riverMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
-            for (Long id : ids) {
-                if (hasAssociatedData(id)) {
+            for (GisRiver record : records) {
+                if (hasAssociatedData(record.getRiverId())) {
                     throw new ServiceException("河道存在关联数据，不允许删除");
                 }
             }
         }
-        List<GisRiver> records = riverMapper.selectByIds(ids);
-        boolean result = riverMapper.deleteByIds(ids) > 0;
+        boolean result = riverMapper.deleteByIds(records.stream().map(GisRiver::getRiverId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisRiver::getRiverCode, businessCodeService,
                 GisMapBizTypeEnum.RIVER);

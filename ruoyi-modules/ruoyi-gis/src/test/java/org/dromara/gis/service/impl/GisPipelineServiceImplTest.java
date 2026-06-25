@@ -58,6 +58,9 @@ class GisPipelineServiceImplTest {
 
     @Test
     void deleteWithValidByIdsRejectsNodeAssociatedPipeline() {
+        GisPipeline pipeline = new GisPipeline();
+        pipeline.setPipelineId(3L);
+        when(pipelineMapper.selectByIds(List.of(3L))).thenReturn(List.of(pipeline));
         when(pipelineNodeMapper.countByPipelineId(3L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(3L), true))

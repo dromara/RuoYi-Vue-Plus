@@ -1,6 +1,7 @@
 package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
@@ -52,6 +53,9 @@ class GisRiverServiceImplTest {
 
     @Test
     void deleteWithValidByIdsRejectsOutfallAssociatedRiver() {
+        GisRiver river = new GisRiver();
+        river.setRiverId(2L);
+        when(riverMapper.selectByIds(List.of(2L))).thenReturn(List.of(river));
         when(outfallMapper.countByRiverId(2L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(2L), true))
@@ -63,6 +67,9 @@ class GisRiverServiceImplTest {
 
     @Test
     void deleteWithValidByIdsRejectsFacilityAssociatedRiver() {
+        GisRiver river = new GisRiver();
+        river.setRiverId(2L);
+        when(riverMapper.selectByIds(List.of(2L))).thenReturn(List.of(river));
         when(outfallMapper.countByRiverId(2L)).thenReturn(0L);
         when(hydraulicFacilityMapper.countByRiverId(2L)).thenReturn(1L);
 

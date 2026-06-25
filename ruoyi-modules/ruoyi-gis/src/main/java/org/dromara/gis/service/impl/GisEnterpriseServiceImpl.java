@@ -107,7 +107,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         GisEnterprise add = MapstructUtils.convert(bo, GisEnterprise.class);
         if (add != null) {
             add.setEnterpriseCode(GisBusinessCodeSupport.generateWhenBlank(add.getEnterpriseCode(), businessCodeService,
-                GisMapBizTypeEnum.ENTERPRISE));
+                GisMapBizTypeEnum.ENTERPRISE, code -> enterpriseMapper.existsByEnterpriseCode(code, null)));
         }
         validEntityBeforeSave(add);
         return enterpriseMapper.insert(add) > 0;
@@ -175,15 +175,15 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        List<GisEnterprise> records = enterpriseMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
-            for (Long id : ids) {
-                if (hasAssociatedData(id)) {
+            for (GisEnterprise record : records) {
+                if (hasAssociatedData(record.getEnterpriseId())) {
                     throw new ServiceException("企业存在关联数据，不允许删除");
                 }
             }
         }
-        List<GisEnterprise> records = enterpriseMapper.selectByIds(ids);
-        boolean result = enterpriseMapper.deleteByIds(ids) > 0;
+        boolean result = enterpriseMapper.deleteByIds(records.stream().map(GisEnterprise::getEnterpriseId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisEnterprise::getEnterpriseCode, businessCodeService,
                 GisMapBizTypeEnum.ENTERPRISE);

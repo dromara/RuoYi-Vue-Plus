@@ -110,7 +110,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         GisOutfall add = MapstructUtils.convert(bo, GisOutfall.class);
         if (add != null) {
             add.setOutfallCode(GisBusinessCodeSupport.generateWhenBlank(add.getOutfallCode(), businessCodeService,
-                GisMapBizTypeEnum.OUTFALL));
+                GisMapBizTypeEnum.OUTFALL, code -> outfallMapper.existsByOutfallCode(code, null)));
         }
         validEntityBeforeSave(add);
         boolean flag = outfallMapper.insert(add) > 0;
@@ -189,7 +189,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisOutfall> records = outfallMapper.selectByIds(ids);
-        boolean result = outfallMapper.deleteByIds(ids) > 0;
+        boolean result = outfallMapper.deleteByIds(records.stream().map(GisOutfall::getOutfallId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisOutfall::getOutfallCode, businessCodeService,
                 GisMapBizTypeEnum.OUTFALL);
