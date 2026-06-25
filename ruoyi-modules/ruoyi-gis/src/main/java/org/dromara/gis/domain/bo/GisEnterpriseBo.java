@@ -42,7 +42,6 @@ public class GisEnterpriseBo implements Serializable {
      * 企业编号。
      */
     @ExcelProperty(value = "企业编号")
-    @NotBlank(message = "企业编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String enterpriseCode;
 
     /**

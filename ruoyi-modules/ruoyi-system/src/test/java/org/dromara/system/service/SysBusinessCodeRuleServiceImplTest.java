@@ -4,6 +4,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.system.domain.SysBusinessCodeRule;
 import org.dromara.system.domain.SysBusinessCodeSegment;
 import org.dromara.system.domain.SysBusinessCodeSequence;
+import org.dromara.system.domain.SysBusinessCodeSequenceGap;
 import org.dromara.system.domain.bo.SysBusinessCodeGenerateBo;
 import org.dromara.system.domain.bo.SysBusinessCodePreviewBo;
 import org.dromara.system.domain.bo.SysBusinessCodeRuleBo;
@@ -12,6 +13,7 @@ import org.dromara.system.domain.vo.SysBusinessCodeRuleVo;
 import org.dromara.system.domain.vo.SysBusinessCodeSegmentVo;
 import org.dromara.system.mapper.SysBusinessCodeRuleMapper;
 import org.dromara.system.mapper.SysBusinessCodeSegmentMapper;
+import org.dromara.system.mapper.SysBusinessCodeSequenceGapMapper;
 import org.dromara.system.mapper.SysBusinessCodeSequenceMapper;
 import org.dromara.system.service.impl.SysBusinessCodeRuleServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,11 +54,14 @@ class SysBusinessCodeRuleServiceImplTest {
     @Mock
     private SysBusinessCodeSequenceMapper sequenceMapper;
 
+    @Mock
+    private SysBusinessCodeSequenceGapMapper sequenceGapMapper;
+
     private SysBusinessCodeRuleServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new SysBusinessCodeRuleServiceImpl(ruleMapper, segmentMapper, sequenceMapper);
+        service = new SysBusinessCodeRuleServiceImpl(ruleMapper, segmentMapper, sequenceMapper, sequenceGapMapper);
     }
 
     @Test
@@ -70,6 +75,18 @@ class SysBusinessCodeRuleServiceImplTest {
         assertThat(result).startsWith("ENT-");
         assertThat(result).endsWith("-0001");
         verify(sequenceMapper, never()).insert(any(SysBusinessCodeSequence.class));
+    }
+
+    @Test
+    void previewCodeUsesNextSequenceWithoutAdvancingSequence() {
+        savedEnabledRule("POOL", List.of(constantVo(1, "POOL"), sequenceVo(2, 3, 5L, 2L)));
+        when(sequenceMapper.selectByRuleIdForUpdate(1L, "DEFAULT")).thenReturn(sequenceState(1L, 7L));
+
+        String result = service.previewCode(previewBo("POOL"));
+
+        assertThat(result).isEqualTo("POOL-009");
+        verify(sequenceMapper, never()).updateById(any(SysBusinessCodeSequence.class));
+        verify(sequenceGapMapper, never()).deleteById(any());
     }
 
     @Test
@@ -96,14 +113,45 @@ class SysBusinessCodeRuleServiceImplTest {
     }
 
     @Test
-    void generateCodeRejectsDisabledRule() {
-        savedRule("PIPELINE", "1", List.of(constantVo(1, "PL")));
+    void generateCodeReturnsNullWhenRuleDisabled() {
+        savedRule("PIPELINE", "1", List.of(constantVo(1, "PL"), sequenceVo(2, 3, 1L, 1L)));
 
         SysBusinessCodeGenerateBo bo = generateBo("PIPELINE", Map.of());
 
-        assertThatThrownBy(() -> service.generateCode(bo))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("编码规则已禁用");
+        String result = service.generateCode(bo);
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
+    }
+
+    @Test
+    void generateCodeReturnsNullWhenRuleMissing() {
+        SysBusinessCodeGenerateBo bo = generateBo("enterprise", Map.of());
+
+        String result = service.generateCode(bo);
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
+    }
+
+    @Test
+    void previewCodeReturnsNullWhenRuleMissing() {
+        SysBusinessCodePreviewBo bo = previewBo("enterprise");
+
+        String result = service.previewCode(bo);
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
+    }
+
+    @Test
+    void previewCodeReturnsNullWhenRuleDisabled() {
+        savedRule("enterprise", "1", List.of(constantVo(1, "ENT"), sequenceVo(2, 3, 1L, 1L)));
+
+        String result = service.previewCode(previewBo("enterprise"));
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
     }
 
     @Test
@@ -116,6 +164,55 @@ class SysBusinessCodeRuleServiceImplTest {
 
         assertThat(result).isEqualTo("POOL-005");
         verify(sequenceMapper).insert(argThat((SysBusinessCodeSequence sequence) -> sequence.getCurrentValue().equals(5L)));
+    }
+
+    @Test
+    void generateCodeUsesGapBeforeAdvancingSequenceWhenGapFillEnabled() {
+        savedEnabledRule("POOL", List.of(constantVo(1, "POOL"), sequenceVo(2, 3, 5L, 2L, "Y")));
+        when(sequenceGapMapper.selectFirstByRuleIdForUpdate(1L, "DEFAULT"))
+            .thenReturn(sequenceGap(10L, 1L, 7L));
+
+        String result = service.generateCode(generateBo("POOL", Map.of()));
+
+        assertThat(result).isEqualTo("POOL-007");
+        verify(sequenceGapMapper).deleteById(10L);
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
+        verify(sequenceMapper, never()).updateById(any(SysBusinessCodeSequence.class));
+    }
+
+    @Test
+    void recycleCodeReturnsFalseWhenRuleDisabled() {
+        savedRule("POOL", "1", List.of(constantVo(1, "POOL"), sequenceVo(2, 3, 5L, 2L, "Y")));
+
+        Boolean result = service.recycleCode("POOL", "POOL-007");
+
+        assertThat(result).isFalse();
+        verify(sequenceGapMapper, never()).insert(any(SysBusinessCodeSequenceGap.class));
+    }
+
+    @Test
+    void recycleCodeStoresSequenceGapWhenGapFillEnabled() {
+        savedEnabledRule("POOL", List.of(constantVo(1, "POOL"), sequenceVo(2, 3, 5L, 2L, "Y")));
+        when(sequenceGapMapper.existsByRuleIdAndSequenceValue(1L, "DEFAULT", 7L)).thenReturn(false);
+        when(sequenceGapMapper.insert(any(SysBusinessCodeSequenceGap.class))).thenReturn(1);
+
+        Boolean result = service.recycleCode("POOL", "POOL-007");
+
+        assertThat(result).isTrue();
+        verify(sequenceGapMapper).insert(argThat((SysBusinessCodeSequenceGap gap) ->
+            gap.getRuleId().equals(1L) && gap.getSequenceValue().equals(7L)));
+    }
+
+    @Test
+    void recycleCodeMatchesDateSegmentWithLiteralSeparator() {
+        savedEnabledRule("POOL", List.of(constantVo(1, "POOL"), dateVo(2, "yyyy-MM-dd"), sequenceVo(3, 3, 5L, 2L, "Y")));
+        when(sequenceGapMapper.existsByRuleIdAndSequenceValue(1L, "DEFAULT", 7L)).thenReturn(false);
+        when(sequenceGapMapper.insert(any(SysBusinessCodeSequenceGap.class))).thenReturn(1);
+
+        Boolean result = service.recycleCode("POOL", "POOL-2026-06-25-007");
+
+        assertThat(result).isTrue();
+        verify(sequenceGapMapper).insert(argThat((SysBusinessCodeSequenceGap gap) -> gap.getSequenceValue().equals(7L)));
     }
 
     @Test
@@ -238,6 +335,12 @@ class SysBusinessCodeRuleServiceImplTest {
         return vo;
     }
 
+    private SysBusinessCodeSegmentVo dateVo(int order, String format) {
+        SysBusinessCodeSegmentVo vo = segmentVo(order, "SYSTEM_DATE");
+        vo.setDateFormat(format);
+        return vo;
+    }
+
     private SysBusinessCodeSegmentVo sequenceVo(int order, int length, Long start, Long step) {
         SysBusinessCodeSegmentVo vo = segmentVo(order, "SEQUENCE");
         vo.setSequenceLength(length);
@@ -245,6 +348,30 @@ class SysBusinessCodeRuleServiceImplTest {
         vo.setSequenceStep(step);
         vo.setGapFillEnabled("N");
         return vo;
+    }
+
+    private SysBusinessCodeSegmentVo sequenceVo(int order, int length, Long start, Long step, String gapFillEnabled) {
+        SysBusinessCodeSegmentVo vo = sequenceVo(order, length, start, step);
+        vo.setGapFillEnabled(gapFillEnabled);
+        return vo;
+    }
+
+    private SysBusinessCodeSequence sequenceState(Long ruleId, Long currentValue) {
+        SysBusinessCodeSequence sequence = new SysBusinessCodeSequence();
+        sequence.setSequenceId(1L);
+        sequence.setRuleId(ruleId);
+        sequence.setSequenceKey("DEFAULT");
+        sequence.setCurrentValue(currentValue);
+        return sequence;
+    }
+
+    private SysBusinessCodeSequenceGap sequenceGap(Long gapId, Long ruleId, Long sequenceValue) {
+        SysBusinessCodeSequenceGap gap = new SysBusinessCodeSequenceGap();
+        gap.setGapId(gapId);
+        gap.setRuleId(ruleId);
+        gap.setSequenceKey("DEFAULT");
+        gap.setSequenceValue(sequenceValue);
+        return gap;
     }
 
     private SysBusinessCodeSegmentVo segmentVo(int order, String type) {

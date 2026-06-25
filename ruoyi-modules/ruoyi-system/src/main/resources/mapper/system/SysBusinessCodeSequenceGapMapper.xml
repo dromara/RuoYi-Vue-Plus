@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.dromara.system.mapper.SysBusinessCodeSequenceGapMapper">
+
+    <select id="selectFirstByRuleIdForUpdate" resultType="org.dromara.system.domain.SysBusinessCodeSequenceGap">
+        select gap_id,
+               rule_id,
+               sequence_key,
+               sequence_value,
+               create_time
+        from sys_business_code_sequence_gap
+        where rule_id = #{ruleId}
+          and sequence_key = #{sequenceKey}
+        order by sequence_value asc
+        limit 1
+        for update
+    </select>
+</mapper>

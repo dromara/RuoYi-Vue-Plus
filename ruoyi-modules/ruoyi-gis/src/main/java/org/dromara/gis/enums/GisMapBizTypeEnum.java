@@ -48,7 +48,7 @@ public enum GisMapBizTypeEnum {
     /**
      * 排水节点。
      */
-    PIPELINE_NODE("PIPELINE_NODE", "pipeline_node", "排水节点"),
+    PIPELINE_NODE("PIPELINE_NODE", "pipeline_node", "节点"),
 
     /**
      * 监测设备。

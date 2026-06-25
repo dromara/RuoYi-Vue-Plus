@@ -14,8 +14,10 @@ import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.enums.GisEmergencyPoolAvailableStatusEnum;
 import org.dromara.gis.enums.GisEmergencyPoolOwnerTypeEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.service.IGisEmergencyPoolService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -32,6 +34,7 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
 
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询应急池信息。
@@ -102,6 +105,10 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
     @Override
     public Boolean insertByBo(GisEmergencyPoolBo bo) {
         GisEmergencyPool add = MapstructUtils.convert(bo, GisEmergencyPool.class);
+        if (add != null) {
+            add.setPoolCode(GisBusinessCodeSupport.generateWhenBlank(add.getPoolCode(), businessCodeService,
+                GisMapBizTypeEnum.EMERGENCY_POOL, code -> emergencyPoolMapper.existsByPoolCode(code, null)));
+        }
         validEntityBeforeSave(add);
         boolean flag = emergencyPoolMapper.insert(add) > 0;
         if (flag) {
@@ -148,13 +155,11 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
         if (entity == null) {
             throw new ServiceException("应急池信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getPoolCode())) {
-            throw new ServiceException("应急池编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getPoolName())) {
             throw new ServiceException("应急池名称不能为空");
         }
-        if (emergencyPoolMapper.existsByPoolCode(entity.getPoolCode(), entity.getPoolId())) {
+        if (StringUtils.isNotBlank(entity.getPoolCode())
+            && emergencyPoolMapper.existsByPoolCode(entity.getPoolCode(), entity.getPoolId())) {
             throw new ServiceException("应急池编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getPoolOwnerType()) && !GisEmergencyPoolOwnerTypeEnum.isValid(entity.getPoolOwnerType())) {
@@ -182,6 +187,12 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return emergencyPoolMapper.deleteByIds(ids) > 0;
+        List<GisEmergencyPool> records = emergencyPoolMapper.selectByIds(ids);
+        boolean result = emergencyPoolMapper.deleteByIds(records.stream().map(GisEmergencyPool::getPoolId).toList()) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisEmergencyPool::getPoolCode, businessCodeService,
+                GisMapBizTypeEnum.EMERGENCY_POOL);
+        }
+        return result;
     }
 }

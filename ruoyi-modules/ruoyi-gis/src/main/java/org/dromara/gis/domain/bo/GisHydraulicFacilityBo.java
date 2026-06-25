@@ -42,7 +42,6 @@ public class GisHydraulicFacilityBo implements Serializable {
      * 设施编号。
      */
     @ExcelProperty(value = "设施编号")
-    @NotBlank(message = "水利设施编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String facilityCode;
 
     /**

@@ -41,7 +41,6 @@ public class GisRiverBo implements Serializable {
      * 河道编号。
      */
     @ExcelProperty(value = "河道编号")
-    @NotBlank(message = "河道编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String riverCode;
 
     /**

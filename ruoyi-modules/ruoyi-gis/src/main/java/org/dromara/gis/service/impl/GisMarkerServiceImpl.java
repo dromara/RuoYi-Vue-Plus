@@ -1,6 +1,5 @@
 package org.dromara.gis.service.impl;
 
-import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -16,6 +15,7 @@ import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.bo.GisMarkerBo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMarkerProcessStatusEnum;
 import org.dromara.gis.enums.GisMarkerTypeEnum;
 import org.dromara.gis.enums.GisMarkerVisibilityScopeEnum;
@@ -23,11 +23,11 @@ import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.service.IGisMarkerProcessRecordService;
 import org.dromara.gis.service.IGisMarkerService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.List;
 
@@ -40,13 +40,13 @@ import java.util.List;
 @Service
 public class GisMarkerServiceImpl implements IGisMarkerService {
 
-    private static final DateTimeFormatter MARKER_CODE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-
     private final GisMarkerMapper markerMapper;
 
     private final GisEnterpriseMapper enterpriseMapper;
 
     private final IGisMarkerProcessRecordService processRecordService;
+
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 创建GIS用户标注点服务。
@@ -54,13 +54,16 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      * @param markerMapper         标注点Mapper
      * @param enterpriseMapper     企业Mapper
      * @param processRecordService 标注处理记录服务
+     * @param businessCodeService  业务编码服务
      */
     public GisMarkerServiceImpl(GisMarkerMapper markerMapper,
                                 GisEnterpriseMapper enterpriseMapper,
-                                @Lazy IGisMarkerProcessRecordService processRecordService) {
+                                @Lazy IGisMarkerProcessRecordService processRecordService,
+                                BusinessCodeService businessCodeService) {
         this.markerMapper = markerMapper;
         this.enterpriseMapper = enterpriseMapper;
         this.processRecordService = processRecordService;
+        this.businessCodeService = businessCodeService;
     }
 
     /**
@@ -202,9 +205,8 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
         if (entity == null) {
             return;
         }
-        if (StringUtils.isBlank(entity.getMarkerCode())) {
-            entity.setMarkerCode(generateMarkerCode());
-        }
+        entity.setMarkerCode(GisBusinessCodeSupport.generateWhenBlank(entity.getMarkerCode(), businessCodeService,
+            GisMapBizTypeEnum.MARKER, code -> markerMapper.existsByMarkerCode(code, null)));
         if (StringUtils.isBlank(entity.getProcessStatus())) {
             entity.setProcessStatus(GisMarkerProcessStatusEnum.PENDING.getCode());
         }
@@ -292,16 +294,6 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
     }
 
     /**
-     * 生成标注编号。
-     *
-     * @return 标注编号
-     */
-    private String generateMarkerCode() {
-        return "MK" + MARKER_CODE_TIME_FORMATTER.format(LocalDateTime.now())
-            + IdUtil.fastSimpleUUID().substring(0, 6).toUpperCase();
-    }
-
-    /**
      * 校验并批量删除GIS用户标注点。
      *
      * @param ids     标注点ID集合
@@ -313,7 +305,13 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
         if (ids != null && Boolean.TRUE.equals(isValid)) {
             ids.forEach(this::ensureMarkerAccessible);
         }
-        return markerMapper.deleteByIds(ids) > 0;
+        List<GisMarker> records = markerMapper.selectByIds(ids);
+        boolean result = markerMapper.deleteByIds(records.stream().map(GisMarker::getMarkerId).toList()) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisMarker::getMarkerCode, businessCodeService,
+                GisMapBizTypeEnum.MARKER);
+        }
+        return result;
     }
 
     /**

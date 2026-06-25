@@ -75,15 +75,4 @@ public interface GisDeptDataPermissionMapper<T, V> extends BaseMapperPlus<T, V> 
     })
     List<T> selectByIds(@Param(Constants.COLL) Collection<? extends Serializable> idList);
 
-    /**
-     * 按主键集合删除并应用部门数据权限。
-     *
-     * @param idList 主键集合
-     * @return 删除行数
-     */
-    @Override
-    @DataPermission({
-        @DataColumn(key = "deptName", value = "dept_id")
-    })
-    int deleteByIds(@Param(Constants.COLL) Collection<?> idList);
 }

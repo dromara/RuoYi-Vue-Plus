@@ -12,9 +12,11 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineNodeService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -31,6 +33,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
 
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询排水节点。
@@ -100,6 +103,10 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     @Override
     public Boolean insertByBo(GisPipelineNodeBo bo) {
         GisPipelineNode add = MapstructUtils.convert(bo, GisPipelineNode.class);
+        if (add != null) {
+            add.setNodeCode(GisBusinessCodeSupport.generateWhenBlank(add.getNodeCode(), businessCodeService,
+                GisMapBizTypeEnum.PIPELINE_NODE, code -> pipelineNodeMapper.existsByNodeCode(code, null)));
+        }
         validEntityBeforeSave(add);
         boolean flag = pipelineNodeMapper.insert(add) > 0;
         if (flag) {
@@ -146,13 +153,11 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         if (entity == null) {
             throw new ServiceException("节点信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getNodeCode())) {
-            throw new ServiceException("节点编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getNodeName())) {
             throw new ServiceException("节点名称不能为空");
         }
-        if (pipelineNodeMapper.existsByNodeCode(entity.getNodeCode(), entity.getNodeId())) {
+        if (StringUtils.isNotBlank(entity.getNodeCode())
+            && pipelineNodeMapper.existsByNodeCode(entity.getNodeCode(), entity.getNodeId())) {
             throw new ServiceException("节点编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getNodeType()) && !GisPipelineNodeTypeEnum.isValid(entity.getNodeType())) {
@@ -177,6 +182,12 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return pipelineNodeMapper.deleteByIds(ids) > 0;
+        List<GisPipelineNode> records = pipelineNodeMapper.selectByIds(ids);
+        boolean result = pipelineNodeMapper.deleteByIds(records.stream().map(GisPipelineNode::getNodeId).toList()) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipelineNode::getNodeCode, businessCodeService,
+                GisMapBizTypeEnum.PIPELINE_NODE);
+        }
+        return result;
     }
 }

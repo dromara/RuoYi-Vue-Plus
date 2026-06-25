@@ -1,8 +1,8 @@
 package org.dromara.gis;
 
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.controller.GisDeviceBindController;
@@ -82,7 +82,12 @@ public class GisPermissionIsolationPolicyTest {
             assertDeptDataPermission(policy.mapperClass(), "selectById", java.io.Serializable.class);
             assertDeptDataPermission(policy.mapperClass(), "selectByIds", java.util.Collection.class);
             assertDeptDataPermission(policy.mapperClass(), "updateById", policy.entityClass());
-            assertDeptDataPermission(policy.mapperClass(), "deleteByIds", java.util.Collection.class);
+            assertThat(policy.mapperClass().getMethod("deleteByIds", java.util.Collection.class).getDeclaringClass())
+                .as("%s#deleteByIds(Collection) 应保留 MyBatis-Plus 默认方法以传递 mpFillEt", policy.mapperClass().getSimpleName())
+                .isEqualTo(BaseMapper.class);
+            assertThat(policy.mapperClass().getMethod("deleteByIds", java.util.Collection.class, boolean.class).getDeclaringClass())
+                .as("%s#deleteByIds(Collection, boolean) 应保留 MyBatis-Plus 默认方法以传递 mpFillEt", policy.mapperClass().getSimpleName())
+                .isEqualTo(BaseMapper.class);
         }
     }
 

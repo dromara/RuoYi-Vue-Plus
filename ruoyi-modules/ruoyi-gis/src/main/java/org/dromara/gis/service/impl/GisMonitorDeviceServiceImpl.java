@@ -15,9 +15,11 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.enums.GisDeviceProtocolTypeEnum;
 import org.dromara.gis.enums.GisDeviceTypeEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDeviceService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -34,6 +36,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
 
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceBindMapper deviceBindMapper;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询监测设备。
@@ -97,6 +100,10 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     public Boolean insertByBo(GisMonitorDeviceBo bo) {
         GisMonitorDevice add = MapstructUtils.convert(bo, GisMonitorDevice.class);
+        if (add != null) {
+            add.setDeviceCode(GisBusinessCodeSupport.generateWhenBlank(add.getDeviceCode(), businessCodeService,
+                GisMapBizTypeEnum.MONITOR_DEVICE, code -> monitorDeviceMapper.existsByDeviceCode(code, null)));
+        }
         validEntityBeforeSave(add);
         boolean flag = monitorDeviceMapper.insert(add) > 0;
         if (flag) {
@@ -143,13 +150,11 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         if (entity == null) {
             throw new ServiceException("设备信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getDeviceCode())) {
-            throw new ServiceException("设备编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getDeviceName())) {
             throw new ServiceException("设备名称不能为空");
         }
-        if (monitorDeviceMapper.existsByDeviceCode(entity.getDeviceCode(), entity.getDeviceId())) {
+        if (StringUtils.isNotBlank(entity.getDeviceCode())
+            && monitorDeviceMapper.existsByDeviceCode(entity.getDeviceCode(), entity.getDeviceId())) {
             throw new ServiceException("设备编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getDeviceType()) && !GisDeviceTypeEnum.isValid(entity.getDeviceType())) {
@@ -174,13 +179,19 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        List<GisMonitorDevice> records = monitorDeviceMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
-            for (Long id : ids) {
-                if (deviceBindMapper.countEnabledByDeviceId(id) > 0) {
+            for (GisMonitorDevice record : records) {
+                if (deviceBindMapper.countEnabledByDeviceId(record.getDeviceId()) > 0) {
                     throw new ServiceException("设备存在有效绑定，不允许删除");
                 }
             }
         }
-        return monitorDeviceMapper.deleteByIds(ids) > 0;
+        boolean result = monitorDeviceMapper.deleteByIds(records.stream().map(GisMonitorDevice::getDeviceId).toList()) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisMonitorDevice::getDeviceCode, businessCodeService,
+                GisMapBizTypeEnum.MONITOR_DEVICE);
+        }
+        return result;
     }
 }

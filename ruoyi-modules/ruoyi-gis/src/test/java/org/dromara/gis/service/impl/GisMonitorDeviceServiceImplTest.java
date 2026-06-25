@@ -11,6 +11,7 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapper;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapperImpl;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -110,6 +111,9 @@ class GisMonitorDeviceServiceImplTest {
 
     @Test
     void deleteWithValidByIdsRejectsDeviceWithEnabledBind() {
+        GisMonitorDevice device = new GisMonitorDevice();
+        device.setDeviceId(21L);
+        when(monitorDeviceMapper.selectByIds(List.of(21L))).thenReturn(List.of(device));
         when(deviceBindMapper.countEnabledByDeviceId(21L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(21L), true))
@@ -153,8 +157,15 @@ class GisMonitorDeviceServiceImplTest {
         }
 
         @Bean
-        GisMonitorDeviceServiceImpl gisMonitorDeviceService(GisMonitorDeviceMapper monitorDeviceMapper, GisDeviceBindMapper deviceBindMapper) {
-            return new GisMonitorDeviceServiceImpl(monitorDeviceMapper, deviceBindMapper);
+        GisMonitorDeviceServiceImpl gisMonitorDeviceService(GisMonitorDeviceMapper monitorDeviceMapper,
+                                                            GisDeviceBindMapper deviceBindMapper,
+                                                            BusinessCodeService businessCodeService) {
+            return new GisMonitorDeviceServiceImpl(monitorDeviceMapper, deviceBindMapper, businessCodeService);
+        }
+
+        @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
         }
 
         @Bean

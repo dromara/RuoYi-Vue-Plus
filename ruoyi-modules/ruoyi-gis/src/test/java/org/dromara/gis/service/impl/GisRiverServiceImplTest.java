@@ -1,9 +1,11 @@
 package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -51,6 +53,9 @@ class GisRiverServiceImplTest {
 
     @Test
     void deleteWithValidByIdsRejectsOutfallAssociatedRiver() {
+        GisRiver river = new GisRiver();
+        river.setRiverId(2L);
+        when(riverMapper.selectByIds(List.of(2L))).thenReturn(List.of(river));
         when(outfallMapper.countByRiverId(2L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(2L), true))
@@ -62,6 +67,9 @@ class GisRiverServiceImplTest {
 
     @Test
     void deleteWithValidByIdsRejectsFacilityAssociatedRiver() {
+        GisRiver river = new GisRiver();
+        river.setRiverId(2L);
+        when(riverMapper.selectByIds(List.of(2L))).thenReturn(List.of(river));
         when(outfallMapper.countByRiverId(2L)).thenReturn(0L);
         when(hydraulicFacilityMapper.countByRiverId(2L)).thenReturn(1L);
 
@@ -91,12 +99,18 @@ class GisRiverServiceImplTest {
         }
 
         @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
+        }
+
+        @Bean
         GisRiverServiceImpl gisRiverService(
             GisRiverMapper riverMapper,
             GisOutfallMapper outfallMapper,
-            GisHydraulicFacilityMapper hydraulicFacilityMapper
+            GisHydraulicFacilityMapper hydraulicFacilityMapper,
+            BusinessCodeService businessCodeService
         ) {
-            return new GisRiverServiceImpl(riverMapper, outfallMapper, hydraulicFacilityMapper);
+            return new GisRiverServiceImpl(riverMapper, outfallMapper, hydraulicFacilityMapper, businessCodeService);
         }
     }
 }

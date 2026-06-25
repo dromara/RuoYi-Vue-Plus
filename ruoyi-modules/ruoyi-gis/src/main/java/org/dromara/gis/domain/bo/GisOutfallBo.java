@@ -42,7 +42,6 @@ public class GisOutfallBo implements Serializable {
      * 排口编号。
      */
     @ExcelProperty(value = "排口编号")
-    @NotBlank(message = "排口编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String outfallCode;
 
     /**

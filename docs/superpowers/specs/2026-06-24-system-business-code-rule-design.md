@@ -58,7 +58,7 @@
 | `rule_id` | 规则ID |
 | `segment_order` | 段序号，从 1 开始 |
 | `segment_type` | 段类型：随机码、常量、系统日期、业务对象字段、流水号 |
-| `separator` | 当前段前分隔符；为空时使用规则默认分隔符 |
+| `cur_separator` | 当前段前分隔符；Java/API 字段为 `curSeparator`，数据库物理列为 `cur_separator`；为空时使用规则默认分隔符 |
 | `random_length` | 随机码长度 |
 | `constant_value` | 常量值 |
 | `date_format` | 日期格式 |
@@ -125,7 +125,7 @@ public interface BusinessCodeService {
 
 ### 段拼接
 
-后端按 `segment_order` 升序生成每个段值。第一段不添加前置分隔符；第二段开始使用段级 `separator`，段级为空时使用规则 `default_separator`。
+后端按 `segment_order` 升序生成每个段值。第一段不添加前置分隔符；第二段开始使用段级 `curSeparator`，段级为空时使用规则 `default_separator`。
 
 示例：规则默认分隔符为 `-`，段为常量 `GIS`、日期 `yyyyMMdd`、流水号 `0001`，结果为 `GIS-20260624-0001`。
 

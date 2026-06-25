@@ -45,7 +45,7 @@ public class SysBusinessCodeSegment extends BaseEntity {
     /**
      * 当前段前分隔符。
      */
-    private String separator;
+    private String curSeparator;
 
     /**
      * 随机码长度。

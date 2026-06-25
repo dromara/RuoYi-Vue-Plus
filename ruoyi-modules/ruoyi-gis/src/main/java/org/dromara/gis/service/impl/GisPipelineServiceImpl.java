@@ -13,10 +13,12 @@ import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -36,6 +38,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
 
     private final GisPipelineMapper pipelineMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询管网基础信息。
@@ -149,6 +152,10 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     @Override
     public Boolean insertByBo(GisPipelineBo bo) {
         GisPipeline add = MapstructUtils.convert(bo, GisPipeline.class);
+        if (add != null) {
+            add.setPipelineCode(GisBusinessCodeSupport.generateWhenBlank(add.getPipelineCode(), businessCodeService,
+                GisMapBizTypeEnum.PIPELINE, code -> pipelineMapper.existsByPipelineCode(code, null)));
+        }
         validEntityBeforeSave(add);
         boolean flag = pipelineMapper.insert(add) > 0;
         if (flag) {
@@ -195,13 +202,11 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         if (entity == null) {
             throw new ServiceException("管网信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getPipelineCode())) {
-            throw new ServiceException("管网编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getPipelineName())) {
             throw new ServiceException("管网名称不能为空");
         }
-        if (pipelineMapper.existsByPipelineCode(entity.getPipelineCode(), entity.getPipelineId())) {
+        if (StringUtils.isNotBlank(entity.getPipelineCode())
+            && pipelineMapper.existsByPipelineCode(entity.getPipelineCode(), entity.getPipelineId())) {
             throw new ServiceException("管网编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getPipelineType()) && !GisPipelineTypeEnum.isValid(entity.getPipelineType())) {
@@ -262,13 +267,19 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        List<GisPipeline> records = pipelineMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
-            for (Long id : ids) {
-                if (pipelineNodeMapper.countByPipelineId(id) > 0) {
+            for (GisPipeline record : records) {
+                if (pipelineNodeMapper.countByPipelineId(record.getPipelineId()) > 0) {
                     throw new ServiceException("管网存在关联数据，不允许删除");
                 }
             }
         }
-        return pipelineMapper.deleteByIds(ids) > 0;
+        boolean result = pipelineMapper.deleteByIds(records.stream().map(GisPipeline::getPipelineId).toList()) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipeline::getPipelineCode, businessCodeService,
+                GisMapBizTypeEnum.PIPELINE);
+        }
+        return result;
     }
 }

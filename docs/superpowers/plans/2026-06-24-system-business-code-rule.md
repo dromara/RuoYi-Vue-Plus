@@ -202,7 +202,7 @@ private String buildCode(SysBusinessCodeRuleBo rule, Map<String, Object> fieldVa
     StringBuilder builder = new StringBuilder();
     for (SysBusinessCodeSegmentBo segment : segments) {
         if (segment.getSegmentOrder() > 1) {
-            builder.append(StringUtils.defaultIfBlank(segment.getSeparator(), rule.getDefaultSeparator()));
+            builder.append(StringUtils.defaultIfBlank(segment.getCurSeparator(), rule.getDefaultSeparator()));
         }
         builder.append(resolveSegment(rule, segment, fieldValues, advanceSequence));
     }
@@ -369,7 +369,7 @@ create table sys_business_code_segment
     rule_id           bigint       not null comment '规则ID',
     segment_order     int          not null comment '段序号',
     segment_type      varchar(32)  not null comment '段类型',
-    separator         varchar(8)   null comment '当前段前分隔符',
+    cur_separator     varchar(8)   null comment '当前段前分隔符',
     random_length     int          null comment '随机码长度',
     constant_value    varchar(128) null comment '常量值',
     date_format       varchar(32)  null comment '日期格式',
@@ -465,7 +465,7 @@ describe('business code rule segment helpers', () => {
     expect(createDefaultSegment(1)).toMatchObject({
       segmentOrder: 1,
       segmentType: 'CONSTANT',
-      separator: '',
+      curSeparator: '',
     });
   });
 
@@ -509,7 +509,7 @@ export interface SysBusinessCodeSegment {
   ruleId?: number;
   segmentOrder: number;
   segmentType: 'RANDOM' | 'CONSTANT' | 'SYSTEM_DATE' | 'BUSINESS_FIELD' | 'SEQUENCE';
-  separator?: string;
+  curSeparator?: string;
   randomLength?: number;
   constantValue?: string;
   dateFormat?: string;
@@ -546,7 +546,7 @@ export function createDefaultSegment(order = 1): SysBusinessCodeSegment {
   return {
     segmentOrder: order,
     segmentType: 'CONSTANT',
-    separator: '',
+    curSeparator: '',
     constantValue: '',
     sequenceLength: 4,
     sequenceStart: 1,

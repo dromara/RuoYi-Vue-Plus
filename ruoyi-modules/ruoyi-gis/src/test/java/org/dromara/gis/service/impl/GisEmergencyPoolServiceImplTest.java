@@ -12,6 +12,7 @@ import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -171,9 +172,15 @@ class GisEmergencyPoolServiceImplTest {
         }
 
         @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
+        }
+
+        @Bean
         GisEmergencyPoolServiceImpl gisEmergencyPoolService(GisEmergencyPoolMapper emergencyPoolMapper,
-                                                            GisRelationResponseAssembler relationResponseAssembler) {
-            return new GisEmergencyPoolServiceImpl(emergencyPoolMapper, relationResponseAssembler);
+                                                            GisRelationResponseAssembler relationResponseAssembler,
+                                                            BusinessCodeService businessCodeService) {
+            return new GisEmergencyPoolServiceImpl(emergencyPoolMapper, relationResponseAssembler, businessCodeService);
         }
 
         @Bean

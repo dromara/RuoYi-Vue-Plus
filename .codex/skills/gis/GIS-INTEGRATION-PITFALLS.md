@@ -619,3 +619,73 @@
 **解决方案**：在 9 个 GIS 业务 VO 的 `deptName` 字段上增加 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，并补充策略测试约束所有带 `deptName` 的 GIS VO 必须从 `deptId` 翻译，避免后续新增模块漏配。
 
 **相关文件**：`GisEnterpriseVo.java`、`GisRiverVo.java`、`GisPipelineVo.java`、`GisOutfallVo.java`、`GisEmergencyPoolVo.java`、`GisHydraulicFacilityVo.java`、`GisPipelineNodeVo.java`、`GisMonitorDeviceVo.java`、`GisMarkerVo.java`、`GisDeptParkFieldPolicyTest.java`
+
+## 2026-06-24 GIS 正式编码应由后端新增链路生成
+
+**现象**：业务编码规则完成后，如果由前端在新增表单里正式取号，可能出现表单取消、校验失败、并发提交、导入数据绕过前端等场景导致跳号、重复或编码链路不一致。
+
+**根因**：正式业务编码属于后端写入事务边界的一部分；前端只负责采集业务字段，不能作为所有新增入口的唯一来源。GIS 业务表此前还把编码字段设置为必填和数据库 `not null`，与“无配置编码规则则为空”的口径冲突。
+
+**解决方案**：`BusinessCodeService.generateCode/previewCode` 在无规则时返回 `null`，规则禁用仍抛错；GIS 企业、排口、应急池、河道、水利设施、管网、节点、监测设备和标注点在新增时仅当编码为空才按 `GisMapBizTypeEnum.layerCode` 后端取号，手工编码继续保留并唯一校验；BO 编码字段不再必填，SQL 编码列改为可空并保留唯一索引。
+
+**相关文件**：`SysBusinessCodeRuleServiceImpl.java`、`GisBusinessCodeSupport.java`、`GisEnterpriseServiceImpl.java`、`GisOutfallServiceImpl.java`、`GisEmergencyPoolServiceImpl.java`、`GisRiverServiceImpl.java`、`GisHydraulicFacilityServiceImpl.java`、`GisPipelineServiceImpl.java`、`GisPipelineNodeServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`GisMarkerServiceImpl.java`、`script/sql/gis.sql`。
+
+## 2026-06-24 前端编码预览不能替代后端正式取号
+
+**现象**：新增表单需要提前看到编码，但如果前端调用正式取号接口或让用户修改规则编码，会造成预览和最终保存链路不一致；如果无规则时仍禁用编码字段，又无法满足“未配置编码规则则为空或手工录入”的口径。
+
+**根因**：业务编码有两个不同语义：预览只用于表单展示，正式取号必须发生在后端新增写入链路。前端禁用策略也不能固定写死，必须以预览接口是否返回编码为准。
+
+**解决方案**：`nanda-gis-web` 新增 GIS 共享 `business-code-preview.ts`，新增模式只调用 `/system/business-code-rule/preview`；返回非空编码时写入对应编码字段并禁用输入，返回空时恢复可编辑且不写入 `"null"`；编辑模式不重新预览，弹窗关闭时恢复字段可编辑。9 类 GIS 新增表单编码字段不再前端必填。
+
+**相关文件**：`apps/web-antd/src/views/gisControl/_shared/business-code-preview.ts`、`apps/web-antd/src/views/gisControl/_shared/__tests__/business-code-preview.test.ts`、`apps/web-antd/src/api/system/business-code-rule/model.d.ts`、`apps/web-antd/src/views/gisControl/*/*-modal.vue`、`apps/web-antd/src/views/gisControl/*/data.tsx`。
+
+## 2026-06-25 编码流水预览和断号补偿不能只靠正式取号
+
+**现象**：业务编码预览一直显示流水起始值，正式取号虽然推进流水但没有断号补偿；业务数据删除后，空出的编号不能被后续新增复用。
+
+**根因**：原 `resolveSequence` 只在正式取号时读取并推进 `sys_business_code_sequence`，预览没有读取当前流水状态；`gap_fill_enabled` 只有配置字段，没有断号池表、回收接口或 GIS 删除链路调用点。
+
+**解决方案**：新增 `sys_business_code_sequence_gap` 断号池和 Mapper；预览读取当前流水状态计算下一号但不更新，正式取号启用断号补偿时优先锁定并消费最小断号；`BusinessCodeService` 增加 `recycleCode`，GIS 9 类带编码业务删除成功后读取已删除编码并回收，未启用断号补偿或编码不匹配规则时无副作用返回。
+
+**相关文件**：`SysBusinessCodeRuleServiceImpl.java`、`BusinessCodeService.java`、`SysBusinessCodeSequenceGap.java`、`SysBusinessCodeSequenceGapMapper.java`、`SysBusinessCodeSequenceGapMapper.xml`、`GisBusinessCodeSupport.java`、`GisEnterpriseServiceImpl.java`、`GisOutfallServiceImpl.java`、`GisEmergencyPoolServiceImpl.java`、`GisRiverServiceImpl.java`、`GisHydraulicFacilityServiceImpl.java`、`GisPipelineServiceImpl.java`、`GisPipelineNodeServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`GisMarkerServiceImpl.java`、`script/sql/system_ext.sql`。
+
+## 2026-06-25 前端预览编码提交后也必须正式取号
+
+**现象**：第一次新增企业时，前端预览显示 `NO-20260625-000001` 并随表单提交；保存成功后第二次新增企业仍预览 `NO-20260625-000001`，再次提交提示企业编号重复。
+
+**根因**：GIS 新增链路原先只在编码为空时调用 `BusinessCodeService.generateCode`；前端有规则时会把 `/preview` 返回的编码写入禁用输入框并随表单提交，后端把该非空值当成手工编码保留，导致第一次保存没有推进正式流水，后续预览仍读取到起始号。
+
+**解决方案**：`GisBusinessCodeSupport.generateWhenBlank` 在编码非空时先读取当前预览值；如果提交值等于当前预览值，视为前端预览提交，改走 `generateCode` 正式取号并推进流水；如果提交值不等于当前预览值，则继续保留手工编码并走唯一性校验。正式生成出的编码如果已被历史业务数据占用，会继续取下一号，避免旧逻辑已保存预览码但序列表未推进时再次撞号；最终保存前唯一校验仍保留作为并发兜底。新增企业服务回归测试覆盖“提交编码等于当前预览值时必须正式取号”和“序列表落后历史数据时跳过已占用生成码”。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisBusinessCodeSupport.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+## 2026-06-25 GIS 批量逻辑删除不能覆写 MyBatis-Plus 默认 deleteByIds
+
+**现象**：删除企业时报 `Error updating database. Cause: org.apache.ibatis.binding.BindingException: Parameter 'mpFillEt' not found. Available parameters are [coll, param1]`；同类 GIS 业务删除也存在相同风险。
+
+**根因**：MyBatis-Plus 3.5.16 的 `BaseMapper.deleteByIds(Collection)` 是默认方法，内部会转调 `deleteByIds(Collection, boolean)` 并在逻辑删除自动填充场景传入 `mpFillEt`。GIS 基础 Mapper 此前覆写了 `deleteByIds(@Param(Constants.COLL) Collection<?> idList)`，实际入参只剩 `coll/param1`，但框架生成的逻辑删除 SQL 仍引用 `mpFillEt`，最终绑定失败。
+
+**解决方案**：删除 `GisDeptDataPermissionMapper#deleteByIds(Collection)` 覆写，保留 MyBatis-Plus 默认方法传递 `mpFillEt`；删除权限不再放在 `deleteByIds` 注解上，而是在服务删除链路先调用已带数据权限的 `selectByIds(ids)` 筛出当前用户可见记录，再只对筛出的主键调用默认 `deleteByIds`。策略测试约束核心 Mapper 的两个 `deleteByIds` 方法声明来源必须是 `BaseMapper`，企业服务测试覆盖只删除权限可见 ID。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisDeptDataPermissionMapper.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisEnterpriseServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisRiverServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPermissionIsolationPolicyTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisEnterpriseServiceImplTest.java`
+
+## 2026-06-25 前端并发新增页不能提交预览码
+
+**现象**：同时打开两个 GIS 新增页面时，两个页面都会预览到相同编码；任意一个页面先提交后，另一个页面继续提交会把旧预览码作为编码提交，后端按重复编码拦截，提示编码不能重复。
+
+**根因**：预览接口不推进流水，因此多个打开中的新增页看到相同预览码是合理现象；问题在于前端把预览展示值写入禁用输入框后仍随表单提交。第一个提交会由后端正式取号并占用该编码，第二个页面的旧预览码已经过期，不能再作为正式编码提交。
+
+**解决方案**：前端共享 `business-code-preview` helper 记录当前表单由预览写入的编码；新增提交前如果字段值仍等于这个预览码，则清空该编码字段，让后端新增链路重新正式取号。编辑模式和无规则时的手工编码不清空，继续按原唯一校验处理。9 类 GIS 带编码新增弹窗统一接入该 helper。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/business-code-preview.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/business-code-preview.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/outfall-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/river-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/pipeline-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/monitor-device-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-modal.vue`
+
+## 2026-06-25 编码规则和业务选择器必须过滤启用状态
+
+**现象**：用户确认“编码规则，业务数据选择器等都需要过滤状态为启用的”。此前 GIS 关联选择器为满足“可选择全部状态记录”的旧口径，已移除状态下拉且不再提交 `status` 参数；系统业务编码预览、正式取号和回收也只区分规则存在与否，禁用规则仍可能参与预览、正式取号或断号回收。
+
+**根因**：旧需求把选择器状态过滤理解为不应限制可选范围，但新增关联关系时选择禁用业务数据会形成新的无效引用；业务编码规则禁用后也不应继续作为 GIS 自动取号依据。编码规则管理列表需要保留启用/禁用可见性，但自动取号链路应只读取启用规则。
+
+**解决方案**：系统业务编码服务在 `loadRuleBoOrNull` 中将非启用规则视为未配置，使 `preview/generate/recycle` 在读取持久化规则时禁用即返回空或 `false`，不推进流水、不写断号池；GIS 关联选择器不恢复状态下拉，但公共资源查询构建器固定提交 `status: '0'`，只展示启用业务数据。新增后端和前端回归测试分别覆盖禁用规则不参与取号/回收，以及所有选择器资源查询默认带启用状态。
+
+**相关文件**：`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/SysBusinessCodeRuleServiceImpl.java`、`ruoyi-modules/ruoyi-system/src/test/java/org/dromara/system/service/SysBusinessCodeRuleServiceImplTest.java`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`

@@ -42,7 +42,6 @@ public class GisEmergencyPoolBo implements Serializable {
      * 应急池编号。
      */
     @ExcelProperty(value = "应急池编号")
-    @NotBlank(message = "应急池编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String poolCode;
 
     /**

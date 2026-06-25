@@ -9,6 +9,7 @@ import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.service.IGisMarkerProcessRecordService;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -18,6 +19,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -48,11 +50,14 @@ class GisMarkerServiceImplTest {
     private IGisMarkerProcessRecordService processRecordService;
 
     @jakarta.annotation.Resource
+    private BusinessCodeService businessCodeService;
+
+    @jakarta.annotation.Resource
     private GisMarkerServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(markerMapper, enterpriseMapper, processRecordService);
+        reset(markerMapper, enterpriseMapper, processRecordService, businessCodeService);
     }
 
     @Test
@@ -63,6 +68,7 @@ class GisMarkerServiceImplTest {
         bo.setMarkerTime(null);
         bo.setCreateUserId(null);
         bo.setStatus(null);
+        when(businessCodeService.generateCode("marker", Map.of())).thenReturn("MK-20260624-0001");
         when(markerMapper.insert(any(GisMarker.class))).thenAnswer(invocation -> {
             GisMarker marker = invocation.getArgument(0);
             marker.setMarkerId(1L);
@@ -74,7 +80,7 @@ class GisMarkerServiceImplTest {
         assertThat(result).isTrue();
         ArgumentCaptor<GisMarker> captor = ArgumentCaptor.forClass(GisMarker.class);
         verify(markerMapper).insert(captor.capture());
-        assertThat(captor.getValue().getMarkerCode()).startsWith("MK");
+        assertThat(captor.getValue().getMarkerCode()).isEqualTo("MK-20260624-0001");
         assertThat(captor.getValue().getProcessStatus()).isEqualTo("PENDING");
         assertThat(captor.getValue().getMarkerTime()).isNotNull();
         assertThat(captor.getValue().getCreateUserId()).isEqualTo(0L);
@@ -227,10 +233,16 @@ class GisMarkerServiceImplTest {
         }
 
         @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
+        }
+
+        @Bean
         GisMarkerServiceImpl gisMarkerService(GisMarkerMapper markerMapper,
                                               GisEnterpriseMapper enterpriseMapper,
-                                              IGisMarkerProcessRecordService processRecordService) {
-            return new GisMarkerServiceImpl(markerMapper, enterpriseMapper, processRecordService);
+                                              IGisMarkerProcessRecordService processRecordService,
+                                              BusinessCodeService businessCodeService) {
+            return new GisMarkerServiceImpl(markerMapper, enterpriseMapper, processRecordService, businessCodeService);
         }
 
         @Bean

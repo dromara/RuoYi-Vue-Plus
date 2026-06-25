@@ -15,12 +15,14 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisEnterpriseService;
+import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -41,6 +43,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisEnterpriseArchiveMapper archiveMapper;
     private final GisDeviceBindMapper deviceBindMapper;
+    private final BusinessCodeService businessCodeService;
 
     /**
      * 查询企业基础信息。
@@ -103,6 +106,10 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     @Override
     public Boolean insertByBo(GisEnterpriseBo bo) {
         GisEnterprise add = MapstructUtils.convert(bo, GisEnterprise.class);
+        if (add != null) {
+            add.setEnterpriseCode(GisBusinessCodeSupport.generateWhenBlank(add.getEnterpriseCode(), businessCodeService,
+                GisMapBizTypeEnum.ENTERPRISE, code -> enterpriseMapper.existsByEnterpriseCode(code, null)));
+        }
         validEntityBeforeSave(add);
         return enterpriseMapper.insert(add) > 0;
     }
@@ -145,13 +152,11 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         if (entity == null) {
             throw new ServiceException("企业信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getEnterpriseCode())) {
-            throw new ServiceException("企业编号不能为空");
-        }
         if (StringUtils.isBlank(entity.getEnterpriseName())) {
             throw new ServiceException("企业名称不能为空");
         }
-        if (enterpriseMapper.existsByEnterpriseCode(entity.getEnterpriseCode(), entity.getEnterpriseId())) {
+        if (StringUtils.isNotBlank(entity.getEnterpriseCode())
+            && enterpriseMapper.existsByEnterpriseCode(entity.getEnterpriseCode(), entity.getEnterpriseId())) {
             throw new ServiceException("企业编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getCreditCode())
@@ -171,14 +176,20 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        List<GisEnterprise> records = enterpriseMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
-            for (Long id : ids) {
-                if (hasAssociatedData(id)) {
+            for (GisEnterprise record : records) {
+                if (hasAssociatedData(record.getEnterpriseId())) {
                     throw new ServiceException("企业存在关联数据，不允许删除");
                 }
             }
         }
-        return enterpriseMapper.deleteByIds(ids) > 0;
+        boolean result = enterpriseMapper.deleteByIds(records.stream().map(GisEnterprise::getEnterpriseId).toList()) > 0;
+        if (result) {
+            GisBusinessCodeSupport.recycleDeletedCodes(records, GisEnterprise::getEnterpriseCode, businessCodeService,
+                GisMapBizTypeEnum.ENTERPRISE);
+        }
+        return result;
     }
 
     /**

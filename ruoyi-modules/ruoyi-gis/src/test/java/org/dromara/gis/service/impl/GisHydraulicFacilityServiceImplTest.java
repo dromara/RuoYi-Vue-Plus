@@ -12,6 +12,7 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -168,9 +169,15 @@ class GisHydraulicFacilityServiceImplTest {
         }
 
         @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
+        }
+
+        @Bean
         GisHydraulicFacilityServiceImpl gisHydraulicFacilityService(GisHydraulicFacilityMapper hydraulicFacilityMapper,
-                                                                    GisRelationResponseAssembler relationResponseAssembler) {
-            return new GisHydraulicFacilityServiceImpl(hydraulicFacilityMapper, relationResponseAssembler);
+                                                                    GisRelationResponseAssembler relationResponseAssembler,
+                                                                    BusinessCodeService businessCodeService) {
+            return new GisHydraulicFacilityServiceImpl(hydraulicFacilityMapper, relationResponseAssembler, businessCodeService);
         }
 
         @Bean
