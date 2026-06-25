@@ -113,14 +113,15 @@ class SysBusinessCodeRuleServiceImplTest {
     }
 
     @Test
-    void generateCodeRejectsDisabledRule() {
-        savedRule("PIPELINE", "1", List.of(constantVo(1, "PL")));
+    void generateCodeReturnsNullWhenRuleDisabled() {
+        savedRule("PIPELINE", "1", List.of(constantVo(1, "PL"), sequenceVo(2, 3, 1L, 1L)));
 
         SysBusinessCodeGenerateBo bo = generateBo("PIPELINE", Map.of());
 
-        assertThatThrownBy(() -> service.generateCode(bo))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("编码规则已禁用");
+        String result = service.generateCode(bo);
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
     }
 
     @Test
@@ -138,6 +139,16 @@ class SysBusinessCodeRuleServiceImplTest {
         SysBusinessCodePreviewBo bo = previewBo("enterprise");
 
         String result = service.previewCode(bo);
+
+        assertThat(result).isNull();
+        verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
+    }
+
+    @Test
+    void previewCodeReturnsNullWhenRuleDisabled() {
+        savedRule("enterprise", "1", List.of(constantVo(1, "ENT"), sequenceVo(2, 3, 1L, 1L)));
+
+        String result = service.previewCode(previewBo("enterprise"));
 
         assertThat(result).isNull();
         verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
@@ -167,6 +178,16 @@ class SysBusinessCodeRuleServiceImplTest {
         verify(sequenceGapMapper).deleteById(10L);
         verify(sequenceMapper, never()).selectByRuleIdForUpdate(any(), any());
         verify(sequenceMapper, never()).updateById(any(SysBusinessCodeSequence.class));
+    }
+
+    @Test
+    void recycleCodeReturnsFalseWhenRuleDisabled() {
+        savedRule("POOL", "1", List.of(constantVo(1, "POOL"), sequenceVo(2, 3, 5L, 2L, "Y")));
+
+        Boolean result = service.recycleCode("POOL", "POOL-007");
+
+        assertThat(result).isFalse();
+        verify(sequenceGapMapper, never()).insert(any(SysBusinessCodeSequenceGap.class));
     }
 
     @Test

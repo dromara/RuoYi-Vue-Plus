@@ -679,3 +679,13 @@
 **解决方案**：前端共享 `business-code-preview` helper 记录当前表单由预览写入的编码；新增提交前如果字段值仍等于这个预览码，则清空该编码字段，让后端新增链路重新正式取号。编辑模式和无规则时的手工编码不清空，继续按原唯一校验处理。9 类 GIS 带编码新增弹窗统一接入该 helper。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/business-code-preview.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/business-code-preview.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/enterprise/enterprise-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/outfall-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/emergency-pool-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/river/river-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/hydraulic-facility-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline/pipeline-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/pipeline-node/pipeline-node-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/monitor-device/monitor-device-modal.vue`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/marker-modal.vue`
+
+## 2026-06-25 编码规则和业务选择器必须过滤启用状态
+
+**现象**：用户确认“编码规则，业务数据选择器等都需要过滤状态为启用的”。此前 GIS 关联选择器为满足“可选择全部状态记录”的旧口径，已移除状态下拉且不再提交 `status` 参数；系统业务编码预览、正式取号和回收也只区分规则存在与否，禁用规则仍可能参与预览、正式取号或断号回收。
+
+**根因**：旧需求把选择器状态过滤理解为不应限制可选范围，但新增关联关系时选择禁用业务数据会形成新的无效引用；业务编码规则禁用后也不应继续作为 GIS 自动取号依据。编码规则管理列表需要保留启用/禁用可见性，但自动取号链路应只读取启用规则。
+
+**解决方案**：系统业务编码服务在 `loadRuleBoOrNull` 中将非启用规则视为未配置，使 `preview/generate/recycle` 在读取持久化规则时禁用即返回空或 `false`，不推进流水、不写断号池；GIS 关联选择器不恢复状态下拉，但公共资源查询构建器固定提交 `status: '0'`，只展示启用业务数据。新增后端和前端回归测试分别覆盖禁用规则不参与取号/回收，以及所有选择器资源查询默认带启用状态。
+
+**相关文件**：`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/SysBusinessCodeRuleServiceImpl.java`、`ruoyi-modules/ruoyi-system/src/test/java/org/dromara/system/service/SysBusinessCodeRuleServiceImplTest.java`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`

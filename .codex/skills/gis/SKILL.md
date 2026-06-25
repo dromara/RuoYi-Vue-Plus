@@ -97,6 +97,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-25：修复 GIS 前端预览编码提交后未推进正式流水的问题；GIS 新增链路在提交编码等于当前预览值时也会调用正式取号，正式生成码若已被历史数据占用则继续取下一号，避免第一次新增后第二次预览仍显示同一编码并触发重复校验。
 - 2026-06-25：修复 GIS 删除企业及同类批量逻辑删除 `mpFillEt` 缺参问题；`GisDeptDataPermissionMapper` 不再覆写 MyBatis-Plus 默认 `deleteByIds`，删除前统一用带数据权限的 `selectByIds` 筛出可见记录，再调用默认删除方法。
 - 2026-06-25：修复 GIS 多个新增页同时打开时提交旧预览码导致重复的问题；前端新增提交前会清空由预览接口写入并锁定的编码字段，让后端正式新增链路重新取号，编辑和手工编码不受影响。
+- 2026-06-25：GIS 编码规则和业务数据选择器收口为只使用启用状态；业务编码预览、正式取号和编码回收读取持久化规则时将禁用规则视为未配置，GIS 关联选择器弹窗不恢复状态下拉但默认提交 `status=0` 只展示启用业务数据。
 
 ## 已知问题
 
@@ -126,7 +127,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - `GisRelationSelector` 的已选清除入口不要依赖只读输入框的 `allowClear` 渲染；当前实现使用输入框内联 `x` 覆盖展示，点击清除时需要 `stopPropagation`，避免在 `openOnInputClick=true` 时同时打开弹窗。
 - `antdv-next` 的 Table 行点击回调使用 `on-row`/`onRow` 属性，不使用旧 Ant Design Vue 常见的 `custom-row`；GIS 关联选择器点击行选择必须绑定 `:on-row="customRow"`。
 - `GisRelationSelector` 弹窗状态列应使用 Table 的 `#bodyCell` 插槽渲染 Tag；GIS 通用状态 `0` 固定显示绿色“正常”，`1` 固定显示灰色“禁用”，不要依赖异步字典即时值或列 `customRender` 导致退回 `0/1`。
-- `GisRelationSelector` 只展示状态列，不做状态过滤；不要在弹窗搜索区恢复状态下拉，也不要在 `relation-resources.ts` 的资源查询构建器里默认提交 `status` 参数。
+- `GisRelationSelector` 只展示状态列，不恢复状态下拉；资源查询构建器必须默认提交 `status=0`，选择器只展示启用业务数据，避免选择禁用对象建立新关联。
 - GIS 查询栏如果使用 `GisRelationSelector` 多选，字段名不要继续沿用单值 `enterpriseId`、`riverId`；应提交 `enterpriseIds`、`riverIds` 数组参数，并在后端 BO/Service 中配套查询专用 List 字段和 `IN` 条件，否则前端多选会落到单值字段导致查询无效。
 - GIS 通用启停状态列表应参考企业管理，在 `data.tsx` 的 `status` 列使用 `slots: { default: 'status' }` 并在页面里渲染 `ApiSwitch`；不要再把“启用/禁用”按钮放回操作列。设备绑定状态列也使用 `ApiSwitch`，但字段为 `bindStatus`，接口为 `/gis/device-bind/status`。
 - GIS 业务列表操作列只保留详情、编辑、删除三类基础按钮；查看关联、绑定设备、查看绑定、变更日志等非基础动作应通过 `Dropdown` 的“更多”菜单承载。
@@ -144,8 +145,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 轻量拓扑关系来自 `gis_topology_edge` 人工维护边，不等同于 `/gis/map/relations` 直接关联设施；拓扑查询使用 `/gis/topology/{bizType}/{bizId}`，只读取启用拓扑边，前端后台页放在 `views/gisControl/topology-edge`，不要为此修改 `api/gis/map` 或 `gisControl/home`。
 - GIS 所属园区不是完整部门树选择；`/system/user/deptTree?deptCategory=region` 当前作为扁平园区选项来源，前端应使用已注册的 `GisParkDeptSelect` 自定义表单组件，将 `id/label/disabled` 转为 `value/label/disabled`，提交字段仍为 `deptId`。不要因“参考新增用户所属部门”而恢复 `TreeSelect`，也不要用 `Select + async componentProps` 承载园区数据加载。
 - GIS 所属园区名称字段 `deptName` 是响应展示字段，不是数据库字段；只要 VO 保留 `deptId` 和 `deptName`，`deptName` 必须标注 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，不要指望 MapStruct 或前端根据 `deptId` 自动补名称。
-- GIS 正式业务编码由后端新增链路生成，前端最多做预览；后续新增带编码的 GIS 业务表时，应复用 `GisBusinessCodeSupport.generateWhenBlank`，空编码调用正式取号，提交值等于当前预览值时也调用正式取号推进流水，正式生成码若已被历史数据占用则继续取下一号，无规则返回空，真正的非预览手工编码不覆盖且唯一校验只在非空时执行。
+- GIS 正式业务编码由后端新增链路生成，前端最多做预览；后续新增带编码的 GIS 业务表时，应复用 `GisBusinessCodeSupport.generateWhenBlank`，空编码调用正式取号，提交值等于当前预览值时也调用正式取号推进流水，正式生成码若已被历史业务数据占用则继续取下一号，无规则或规则禁用返回空，真正的非预览手工编码不覆盖且唯一校验只在非空时执行。
 - GIS 前端新增表单如果接入编码预览，只能调用 `/system/business-code-rule/preview`，不能调用正式取号接口；预览返回非空才禁用编码字段，返回空必须恢复可编辑并允许提交空编码，编辑模式不重新预览。
 - GIS 前端预览编码只作为展示值；新增提交前如果编码字段仍是本次预览写入的锁定值，应清空该字段交给后端正式取号，避免多个新增页同时打开后提交相同旧预览码。编辑模式和未锁定的手工编码不能清空。
-- GIS 带编码业务删除成功后应调用 `BusinessCodeService.recycleCode` 回收编码；只有规则启用断号补偿且编码匹配规则时才会入断号池，未启用补偿、未配置规则或手工编码不匹配规则时返回 `false` 且无副作用。
+- GIS 带编码业务删除成功后应调用 `BusinessCodeService.recycleCode` 回收编码；只有启用规则开启断号补偿且编码匹配规则时才会入断号池，规则禁用、未启用补偿、未配置规则或手工编码不匹配规则时返回 `false` 且无副作用。
 - GIS 核心业务 Mapper 不要覆写 MyBatis-Plus `BaseMapper.deleteByIds(Collection)` 或 `deleteByIds(Collection, boolean)`；逻辑删除自动填充依赖默认方法传入 `mpFillEt`。需要删除权限时，应先通过带 `@DataPermission` 的 `selectByIds(ids)` 筛选当前用户可见记录，再对筛出的主键调用默认 `deleteByIds`。

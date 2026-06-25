@@ -285,7 +285,7 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
         if (rule == null) {
             rule = loadRuleBoOrNull(bo == null ? null : bo.getBusinessType());
         }
-        if (rule == null) {
+        if (rule == null || !SystemConstants.NORMAL.equals(rule.getStatus())) {
             return null;
         }
         fillRuleDefaults(rule);
@@ -302,11 +302,8 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
     @Transactional(rollbackFor = Exception.class)
     public String generateCode(SysBusinessCodeGenerateBo bo) {
         SysBusinessCodeRuleBo rule = loadRuleBoOrNull(bo == null ? null : bo.getBusinessType());
-        if (rule == null) {
+        if (rule == null || !SystemConstants.NORMAL.equals(rule.getStatus())) {
             return null;
-        }
-        if (!"0".equals(rule.getStatus())) {
-            throw new ServiceException("编码规则已禁用");
         }
         return buildCode(rule, bo == null ? Map.of() : bo.getFieldValues(), true);
     }
@@ -711,7 +708,7 @@ public class SysBusinessCodeRuleServiceImpl implements ISysBusinessCodeRuleServi
             throw new ServiceException("业务类型不能为空");
         }
         SysBusinessCodeRuleVo rule = ruleMapper.selectOneVoByBusinessType(businessType);
-        if (rule == null) {
+        if (rule == null || !SystemConstants.NORMAL.equals(rule.getStatus())) {
             return null;
         }
         fillSegments(rule);
