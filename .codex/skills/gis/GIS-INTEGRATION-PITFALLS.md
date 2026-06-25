@@ -709,3 +709,13 @@
 **解决方案**：`enterprise-park-fill` 改用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入或清空园区，避免整表写值；标注点查询栏企业选择器恢复为纯 `GisRelationSelector`，不传 `formApi/onChange/formFieldProps`，只有新增/编辑表单保留联动。回归测试约束查询企业不联动园区，表单企业选择继续关闭即时校验。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/enterprise-park-fill.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/enterprise-park-fill.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`
+
+## 2026-06-25 表单 Switch 不能继承整行输入宽度
+
+**现象**：水利设施新增/编辑表单中“支持远程控制”开关随着表单项宽度被拉伸成整行宽度，交互观感不符合 Switch 应保持短固定宽度的控件特征。
+
+**根因**：GIS 弹窗表单在 `commonConfig.componentProps` 中统一设置了 `class: 'w-full'`，用于让 Input、Select、关联选择器等输入控件占满表单列宽；Vben 表单会把公共组件属性传给所有字段，`Switch` 也继承了 `w-full`。
+
+**解决方案**：在水利设施 `controlSupported` 字段 schema 上单独设置 `componentProps.class = 'w-[44px]'`，覆盖公共 `w-full`，让 Switch 保持固定短宽度。回归测试约束表单 Switch 字段必须显式配置固定短宽度。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts`
