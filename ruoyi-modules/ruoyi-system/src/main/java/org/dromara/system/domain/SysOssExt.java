@@ -72,4 +72,5 @@ public class SysOssExt implements Serializable {
      */
     private String md5;
 
+    private String originalPath;
 }

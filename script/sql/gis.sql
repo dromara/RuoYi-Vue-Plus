@@ -888,3 +888,37 @@ insert into sys_dict_data values(1762520000000000212, 2, '下游', 'DOWNSTREAM',
 insert into sys_dict_data values(1762520000000000213, 3, '接入', 'CONNECT_TO', 'gis_topology_edge_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '接入');
 insert into sys_dict_data values(1762520000000000214, 4, '排向', 'DRAIN_TO', 'gis_topology_edge_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排向');
 insert into sys_dict_data values(1762520000000000215, 5, '关联', 'RELATED', 'gis_topology_edge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关联');
+
+
+-- ----------------------------
+-- GIS 图层发布表
+-- ----------------------------
+DROP TABLE IF EXISTS `gis_layer`;
+CREATE TABLE `gis_layer`  (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `tenant_id` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '000000' COMMENT '租户编号',
+  `layer_code` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '图层编码',
+  `layer_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '图层名称',
+  `workspace` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'GeoServer 工作区',
+  `publish_shp_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '发布用 shp 文件路径',
+  `geometry_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'POINT/LINESTRING/POLYGON',
+  `srs` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT 'EPSG:4326' COMMENT '坐标系',
+  `style_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'GeoServer 样式名称',
+  `visible` tinyint(1) NULL DEFAULT 1 COMMENT '是否可见',
+  `opacity` decimal(5, 2) NULL DEFAULT 1.00 COMMENT '透明度',
+  `published` tinyint(1) NULL DEFAULT 0 COMMENT '是否已发布',
+  `version` bigint NULL DEFAULT 1 COMMENT '版本号，用于前端刷新缓存',
+  `sort_order` int NULL DEFAULT 0 COMMENT '排序',
+  `remark` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '备注',
+  `create_dept` bigint NULL DEFAULT NULL COMMENT '创建部门',
+  `create_by` bigint NULL DEFAULT NULL COMMENT '创建者',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` bigint NULL DEFAULT NULL COMMENT '更新者',
+  `update_time` datetime NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `del_flag` char(1) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT '0' COMMENT '删除标志',
+  `oss_id` bigint NULL DEFAULT NULL COMMENT 'geoJson文件',
+  `preview_url` varchar(1000) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'GeoServer WMS 预览地址',
+  PRIMARY KEY (`id`) USING BTREE,
+  INDEX `idx_gis_layer_visible`(`visible` ASC) USING BTREE,
+  INDEX `idx_gis_layer_published`(`published` ASC) USING BTREE
+) ENGINE = InnoDB AUTO_INCREMENT = 2070061488038490114 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'GIS 图层发布配置表' ROW_FORMAT = Dynamic;

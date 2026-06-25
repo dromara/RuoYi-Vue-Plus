@@ -1,7 +1,9 @@
 package org.dromara.common.oss.constant;
 
+import cn.hutool.core.util.SystemPropsUtil;
 import org.dromara.common.core.constant.GlobalConstants;
 
+import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
 
@@ -37,4 +39,20 @@ public interface OssConstant {
      */
     String[] CLOUD_SERVICE = new String[]{"aliyun", "qcloud", "qiniu", "obs"};
 
+
+    /**
+     * 本地存储资源映射虚拟路径
+     */
+    String LOCAL_RESOURCE_PATH = "/oss/local/virtualPath";
+
+    /**
+     * 本地资源目录
+     */
+    String LOCAL_RESOURCE_DIR = Paths.get(SystemPropsUtil.get("user.dir"), "upload").toString().replace("\\", "/");
+
+
+    /**
+     * 本地存储
+     */
+    String LOCAL = "local";
 }

@@ -10,6 +10,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;

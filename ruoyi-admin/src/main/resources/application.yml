@@ -373,3 +373,23 @@ spring.ai.mcp:
             - -y
             - '@modelcontextprotocol/server-filesystem'
             - D:/data
+gis:
+  geoserver:
+    # GeoServer 服务地址
+    url: http://192.168.1.124:18082/geoserver
+    # 管理账号
+    username: admin
+    # 管理密码
+    password: muniu@2022
+    # 默认工作区（未登录租户时兜底使用，正常按租户生成 uav_${tenantId}）
+    workspace: uav
+    # 默认坐标系
+    default-srs: EPSG:4326
+    # WMS 预览图宽度
+    preview-width: 256
+    # WMS 预览图高度
+    preview-height: 256
+    # WMS 预览图背景是否透明
+    preview-transparent: true
+  file:
+    gis-path: /gis
