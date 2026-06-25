@@ -689,3 +689,23 @@
 **解决方案**：系统业务编码服务在 `loadRuleBoOrNull` 中将非启用规则视为未配置，使 `preview/generate/recycle` 在读取持久化规则时禁用即返回空或 `false`，不推进流水、不写断号池；GIS 关联选择器不恢复状态下拉，但公共资源查询构建器固定提交 `status: '0'`，只展示启用业务数据。新增后端和前端回归测试分别覆盖禁用规则不参与取号/回收，以及所有选择器资源查询默认带启用状态。
 
 **相关文件**：`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/SysBusinessCodeRuleServiceImpl.java`、`ruoyi-modules/ruoyi-system/src/test/java/org/dromara/system/service/SysBusinessCodeRuleServiceImplTest.java`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector.test.ts`
+
+## 2026-06-25 企业选择联动园区要处理清空和即时校验
+
+**现象**：GIS 前端表单选择企业后出现表单校验提示；清空企业选择后，原先自动带出的“所属园区”仍保留旧值，没有同步清空。
+
+**根因**：`GisRelationSelector` 单选确认时会通过 `change` / `update:selectedRows` 发出完整企业行对象，清空时会发出 `undefined`；原 `enterprise-park-fill` helper 只在企业行存在非空 `deptId` 时写回园区，清空分支直接返回，导致旧 `deptId` 留在表单模型里。同时 Vben 表单字段在 `update:value` / `change` 时会进入字段校验链路，企业选择这种“联动填园区”的变更不应触发即时校验提示。
+
+**解决方案**：`enterprise-park-fill.ts` 在选择企业时调用 `formApi.setValues({ deptId }, true, false)` 写园区，在清空企业时调用 `formApi.setValues({ deptId: undefined }, true, false)` 清园区，显式关闭本次联动写值校验；同时导出 `enterpriseParkFillFormFieldProps`，让接入联动的企业选择字段设置 `validateOnChange=false`、`validateOnModelUpdate=false`，避免选择企业时触发表单校验。回归测试覆盖清空、无校验写值和 schema 配置。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/enterprise-park-fill.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/enterprise-park-fill.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`
+
+## 2026-06-25 企业选择联动不能污染查询栏或整表写值
+
+**现象**：上一轮企业选择带出园区后，选择企业仍可能触发表单校验；标注点查询栏选择企业也会自动带出“所属园区”，导致查询条件产生不需要的联动。
+
+**根因**：`enterprise-park-fill` 使用 `formApi.setValues` 写入 `deptId`，该 API 会合并整张表单值后写回，联动场景只需要改一个字段时容易扩大字段变更面；同时标注点查询 schema 误用了表单联动 helper，把新增/编辑表单的“企业带出园区”行为带到了查询条件。
+
+**解决方案**：`enterprise-park-fill` 改用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入或清空园区，避免整表写值；标注点查询栏企业选择器恢复为纯 `GisRelationSelector`，不传 `formApi/onChange/formFieldProps`，只有新增/编辑表单保留联动。回归测试约束查询企业不联动园区，表单企业选择继续关闭即时校验。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/enterprise-park-fill.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/enterprise-park-fill.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`

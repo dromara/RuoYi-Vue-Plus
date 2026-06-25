@@ -98,6 +98,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-25：修复 GIS 删除企业及同类批量逻辑删除 `mpFillEt` 缺参问题；`GisDeptDataPermissionMapper` 不再覆写 MyBatis-Plus 默认 `deleteByIds`，删除前统一用带数据权限的 `selectByIds` 筛出可见记录，再调用默认删除方法。
 - 2026-06-25：修复 GIS 多个新增页同时打开时提交旧预览码导致重复的问题；前端新增提交前会清空由预览接口写入并锁定的编码字段，让后端正式新增链路重新取号，编辑和手工编码不受影响。
 - 2026-06-25：GIS 编码规则和业务数据选择器收口为只使用启用状态；业务编码预览、正式取号和编码回收读取持久化规则时将禁用规则视为未配置，GIS 关联选择器弹窗不恢复状态下拉但默认提交 `status=0` 只展示启用业务数据。
+- 2026-06-25：GIS 前端企业选择联动园区修正完成；选择企业会无校验写入企业 `deptId` 到所属园区，清空企业会同步清空 `deptId`，接入联动的企业选择字段关闭 change/modelUpdate 即时校验，前端 3 个目标测试文件 17 个测试通过。
+- 2026-06-25：修正 GIS 前端企业选择联动园区遗留问题；联动写园区改为 `setFieldValue('deptId', value, false)` 单字段无校验写入，标注点查询栏企业选择器恢复为纯查询条件不带出园区，前端 3 个目标测试文件 17 个测试通过。
 
 ## 已知问题
 
@@ -150,3 +152,5 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 前端预览编码只作为展示值；新增提交前如果编码字段仍是本次预览写入的锁定值，应清空该字段交给后端正式取号，避免多个新增页同时打开后提交相同旧预览码。编辑模式和未锁定的手工编码不能清空。
 - GIS 带编码业务删除成功后应调用 `BusinessCodeService.recycleCode` 回收编码；只有启用规则开启断号补偿且编码匹配规则时才会入断号池，规则禁用、未启用补偿、未配置规则或手工编码不匹配规则时返回 `false` 且无副作用。
 - GIS 核心业务 Mapper 不要覆写 MyBatis-Plus `BaseMapper.deleteByIds(Collection)` 或 `deleteByIds(Collection, boolean)`；逻辑删除自动填充依赖默认方法传入 `mpFillEt`。需要删除权限时，应先通过带 `@DataPermission` 的 `selectByIds(ids)` 筛选当前用户可见记录，再对筛出的主键调用默认 `deleteByIds`。
+- GIS 前端表单通过 `GisRelationSelector` 选择单个企业时，如页面同时有 `deptId` 所属园区字段，应复用 `enterpriseParkFillComponentProps(formApi)` 和 `enterpriseParkFillFormFieldProps`；选择企业要无校验写回园区，清空企业要同步清空园区，避免旧 `deptId` 残留和选择时触发表单即时校验。多选 `enterpriseIds` 查询栏不要推导单个园区，schema 测试需要先解析函数型 `componentProps` 再断言。
+- GIS 前端企业带出园区只允许用于新增/编辑表单，不允许接入查询栏；联动写值应使用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入，不要用 `setValues` 合并整张表单，避免扩大字段变更面。

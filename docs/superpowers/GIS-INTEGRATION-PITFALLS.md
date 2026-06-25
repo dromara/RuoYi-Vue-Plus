@@ -69,3 +69,23 @@
 **解决方案**：在节点新增/编辑 schema 中增加 `PIPELINE_ENDPOINT` 类型判断，给五个井类字段统一配置依赖 `nodeType` 的显示条件；当节点类型为管网端点时隐藏这些字段，其他节点类型保持原展示。新增前端 schema 单测覆盖隐藏条件和触发字段，避免后续改 schema 时回归。
 
 **相关文件**：`apps/web-antd/src/views/gisControl/pipeline-node/data.tsx`、`apps/web-antd/src/views/gisControl/pipeline-node/__tests__/pipeline-node-schema.test.ts`
+
+## 2026-06-25 企业选择联动园区要处理清空和即时校验
+
+**现象**：GIS 前端表单选择企业后出现表单校验提示；清空企业选择后，原先自动带出的“所属园区”仍保留旧值，没有同步清空。
+
+**根因**：`GisRelationSelector` 单选确认时会通过 `change` / `update:selectedRows` 发出完整企业行对象，清空时会发出 `undefined`；原 `enterprise-park-fill` helper 只在企业行存在非空 `deptId` 时写回园区，清空分支直接返回，导致旧 `deptId` 留在表单模型里。同时 Vben 表单字段在 `update:value` / `change` 时会进入字段校验链路，企业选择这种“联动填园区”的变更不应触发即时校验提示。
+
+**解决方案**：`enterprise-park-fill.ts` 在选择企业时调用 `formApi.setValues({ deptId }, true, false)` 写园区，在清空企业时调用 `formApi.setValues({ deptId: undefined }, true, false)` 清园区，显式关闭本次联动写值校验；同时导出 `enterpriseParkFillFormFieldProps`，让接入联动的企业选择字段设置 `validateOnChange=false`、`validateOnModelUpdate=false`，避免选择企业时触发表单校验。回归测试覆盖清空、无校验写值和 schema 配置。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/enterprise-park-fill.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/outfall/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/emergency-pool/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/enterprise-park-fill.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`
+
+## 2026-06-25 企业选择联动不能污染查询栏或整表写值
+
+**现象**：上一轮企业选择带出园区后，选择企业仍可能触发表单校验；标注点查询栏选择企业也会自动带出“所属园区”，导致查询条件产生不需要的联动。
+
+**根因**：`enterprise-park-fill` 使用 `formApi.setValues` 写入 `deptId`，该 API 会合并整张表单值后写回，联动场景只需要改一个字段时容易扩大字段变更面；同时标注点查询 schema 误用了表单联动 helper，把新增/编辑表单的“企业带出园区”行为带到了查询条件。
+
+**解决方案**：`enterprise-park-fill` 改用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入或清空园区，避免整表写值；标注点查询栏企业选择器恢复为纯 `GisRelationSelector`，不传 `formApi/onChange/formFieldProps`，只有新增/编辑表单保留联动。回归测试约束查询企业不联动园区，表单企业选择继续关闭即时校验。
+
+**相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/enterprise-park-fill.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/enterprise-park-fill.test.ts`、`nanda-gis-web/apps/web-antd/src/views/gisControl/marker/__tests__/marker-schema.test.ts`
