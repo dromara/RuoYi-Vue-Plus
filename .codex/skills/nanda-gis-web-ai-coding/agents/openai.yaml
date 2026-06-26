@@ -1,0 +1,4 @@
+interface:
+  display_name: "nanda-gis-web AI 编码"
+  short_description: "指导 nanda-gis-web 前端开发"
+  default_prompt: "使用 $nanda-gis-web-ai-coding 修改 nanda-gis-web Vue 前端。"

@@ -75,7 +75,7 @@ Java、MyBatis-Plus、BO/VO/entity、controller、mapper、service 的具体规�
 
 ## 前端规则
 
-Vue 3、TypeScript API 文件、生成式列表页、表单状态、字典和日期范围约定见 [references/frontend.md](references/frontend.md)。
+Vue 3、TypeScript API 文件、生成式列表页、表单状态、字典和日期范围约定见 [nanda-gis-web-ai-coding/SKILL.md](../nanda-gis-web-ai-coding/SKILL.md)。
 
 ## 使用案例
 

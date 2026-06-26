@@ -98,6 +98,13 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-25：修复 GIS 删除企业及同类批量逻辑删除 `mpFillEt` 缺参问题；`GisDeptDataPermissionMapper` 不再覆写 MyBatis-Plus 默认 `deleteByIds`，删除前统一用带数据权限的 `selectByIds` 筛出可见记录，再调用默认删除方法。
 - 2026-06-25：修复 GIS 多个新增页同时打开时提交旧预览码导致重复的问题；前端新增提交前会清空由预览接口写入并锁定的编码字段，让后端正式新增链路重新取号，编辑和手工编码不受影响。
 - 2026-06-25：GIS 编码规则和业务数据选择器收口为只使用启用状态；业务编码预览、正式取号和编码回收读取持久化规则时将禁用规则视为未配置，GIS 关联选择器弹窗不恢复状态下拉但默认提交 `status=0` 只展示启用业务数据。
+- 2026-06-25：GIS 前端企业选择联动园区修正完成；选择企业会无校验写入企业 `deptId` 到所属园区，清空企业会同步清空 `deptId`，接入联动的企业选择字段关闭 change/modelUpdate 即时校验，前端 3 个目标测试文件 17 个测试通过。
+- 2026-06-25：修正 GIS 前端企业选择联动园区遗留问题；联动写园区改为 `setFieldValue('deptId', value, false)` 单字段无校验写入，标注点查询栏企业选择器恢复为纯查询条件不带出园区，前端 3 个目标测试文件 17 个测试通过。
+- 2026-06-25：修复 GIS 水利设施表单 Switch 被公共 `w-full` 拉伸问题；`controlSupported` 字段显式覆盖为固定短宽度，前端关联 schema 测试 6 个通过。
+- 2026-06-25：GIS 后台业务页面已迁移到新前端 `nand-gis-web-new` 并按 `src/views/system` 原生编码方式重转；迁移 `src/api/gis`、除 `home` 外的 `src/views/gisControl`、`src/api/system/business-code-rule`，14 个 GIS 列表页改为 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`，查询表单拆为 `*-search.vue`，弹窗表单改为真实 `antdv-next Form` 包装的 `GisNativeForm`，已删除旧 `src/adapter` 兼容层；新前端 GIS 单测 22 个文件 165 个测试通过，GIS 路径过滤 typecheck 无输出，全量 typecheck 仍受非 GIS 既有基线阻塞。
+- 2026-06-25：修复 GIS 新前端查询栏样式与 `system` 页面不一致问题；Playwright 复现确认 `display: contents` 方案仍会让字段堆在第一列，最终改为 `GisNativeSearchForm` 按 `Card > Form > tableSeachClass > FormItem` 渲染，`GisNativeForm` 新增 `itemsOnly` 模式只供查询栏渲染 FormItem，14 个 `*-search.vue` 统一改为共享搜索组件薄包装，前端 GIS 目标测试 22 个文件 166 个测试通过。
+- 2026-06-25：按用户确认修正 GIS 新前端新增/编辑弹窗表单为左右排版；`GisNativeForm` 保留 `layout` 支持，11 个 GIS 业务弹窗统一使用 `layout="horizontal"`、`:label-width="110"` 和 `grid-cols-1 gap-x-4 lg:grid-cols-2`，不恢复旧 adapter；Playwright 确认 GIS 企业弹窗已为 `ant-form-horizontal`，label 宽 110 且 control 与 label 同行，前端 GIS 目标测试 22 个文件 178 个测试通过。
+- 2026-06-26：修复 GIS 企业编辑日期字段运行时报错；`GisNativeForm` 统一将后端日期字符串转为 dayjs 供 `antdv-next DatePicker` 使用，并在提交时格式化回字符串，前端 GIS 目标测试 24 个文件 182 个测试通过，GIS 路径过滤 typecheck 无输出。
 
 ## 已知问题
 
@@ -119,6 +126,10 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 二期第 1 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误，但本轮新增/修改的 `src/views/gisControl` 与 `src/api/gis` 没有新增类型错误输出；不要声称前端全量 typecheck 已通过。
 - GIS 二期第 2 步前端过滤 typecheck 仍输出既有 `src/components/map/map_3d/data.tsx` 基线错误；当前搜索面板已改用 `antdv-next` 和 `@antdv-next/icons`，不要再直接从 `ant-design-vue` 或 `@ant-design/icons-vue` 导入组件。
 - GIS 二期前端地图代码已转人工处理；除非用户重新明确授权，不要再修改 `nanda-gis-web/apps/web-antd/src/api/gis/map`、`nanda-gis-web/apps/web-antd/src/views/gisControl/home` 或任何地图展示、图层、搜索定位、高亮相关前端文件。
+- GIS 新前端仓库实际路径为 `nand-gis-web-new`；本轮只迁移后台 GIS 业务管理页和 API，不迁移 `src/views/gisControl/home` 或 `components/map`。新前端全量 `pnpm run typecheck` 当前仍失败在非 GIS 基线，包括 `components/tree`、`core/ui`、`layouts`、`dashboard`、`workflow`、`demo` 等，GIS 验收需继续使用 GIS 单测、GIS 路径过滤 typecheck、静态路径检查和 `git diff --check`。
+- GIS 新前端后台页面迁移不能再使用 `src/adapter/form.ts`、`src/adapter/vxe-table.ts` 或任何 `useVbenForm/useVbenVxeGrid` 兼容层；必须参考 `src/views/system` 页面，列表页直接使用 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`，查询表单拆成 `*-search.vue` 并通过 `defineExpose` 暴露 `getValues/resetFields`，新增/编辑弹窗使用真实 `antdv-next Form/FormItem` 或 GIS 原生 `GisNativeForm` 包装。
+- GIS 新前端查询表单不能再依赖 `form-class="contents"` / `wrapper-class="contents"` 抹平嵌套表单层级；真实浏览器中该方案仍会让 `FormItem` 在嵌套 Form 内单列排列。查询栏必须走 `_shared/native-search-form.vue`，由它按 `system` 页面结构渲染 `Card > Form > div.table-search-grid > FormItem...`；`GisNativeForm` 的 `itemsOnly` 只用于该搜索组件，弹窗表单继续使用完整 Form 包装。
+- GIS 新前端弹窗表单按用户最终确认使用左右排版；新增/编辑弹窗应传 `layout="horizontal"`、`:label-width="110"` 和 `wrapper-class="grid-cols-1 gap-x-4 lg:grid-cols-2"`。不要恢复旧 adapter，也不要把弹窗表单改回上下 label 的 `layout="vertical"`；查询栏仍继续走 `_shared/native-search-form.vue` 的 system 搜索结构。
 - GIS 前端详情页已从编辑弹窗中拆出；后续新增业务页时不要再把 `view` 模式塞回 `*-modal.vue`，应直接新增独立 `*-detail-modal.vue` 并复用 `Descriptions` 详情风格。
 - GIS 前端关联主数据字段不要继续使用 `InputNumber` 直接输入 ID；企业/河道选择和管网起终点节点选择应复用 `_shared/relation-selector.vue`，提交保留 ID 字段，业务需要对象信息时通过 `change` 或 `update:selectedRows` 获取完整行。
 - GIS 节点管理新增/编辑弹窗应按 `nodeType` 控制字段展示；`PIPELINE_ENDPOINT` 是纯管网端点节点，只保留基础经纬度等字段，不能展示井深、管径、井室尺寸、井底高程、地面高程等井类业务字段。
@@ -150,3 +161,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 前端预览编码只作为展示值；新增提交前如果编码字段仍是本次预览写入的锁定值，应清空该字段交给后端正式取号，避免多个新增页同时打开后提交相同旧预览码。编辑模式和未锁定的手工编码不能清空。
 - GIS 带编码业务删除成功后应调用 `BusinessCodeService.recycleCode` 回收编码；只有启用规则开启断号补偿且编码匹配规则时才会入断号池，规则禁用、未启用补偿、未配置规则或手工编码不匹配规则时返回 `false` 且无副作用。
 - GIS 核心业务 Mapper 不要覆写 MyBatis-Plus `BaseMapper.deleteByIds(Collection)` 或 `deleteByIds(Collection, boolean)`；逻辑删除自动填充依赖默认方法传入 `mpFillEt`。需要删除权限时，应先通过带 `@DataPermission` 的 `selectByIds(ids)` 筛选当前用户可见记录，再对筛出的主键调用默认 `deleteByIds`。
+- GIS 前端表单通过 `GisRelationSelector` 选择单个企业时，如页面同时有 `deptId` 所属园区字段，应复用 `enterpriseParkFillComponentProps(formApi)` 和 `enterpriseParkFillFormFieldProps`；选择企业要无校验写回园区，清空企业要同步清空园区，避免旧 `deptId` 残留和选择时触发表单即时校验。多选 `enterpriseIds` 查询栏不要推导单个园区，schema 测试需要先解析函数型 `componentProps` 再断言。
+- GIS 前端企业带出园区只允许用于新增/编辑表单，不允许接入查询栏；联动写值应使用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入，不要用 `setValues` 合并整张表单，避免扩大字段变更面。
+- GIS 前端弹窗表单的 `commonConfig.componentProps.class = 'w-full'` 会传给所有字段；Switch 这类短控件不能继承整行宽度，应在字段 schema 上用固定短宽度覆盖，例如 `componentProps: { class: 'w-[44px]' }`。
+- GIS 新前端 `DatePicker/RangePicker` 默认使用 dayjs 值；后端返回的日期字符串不能直接写入表单模型，提交给后端前也不能把 dayjs 对象原样传出。共享 `GisNativeForm` 已在 `setValues/setFieldValue/getValues` 统一转换，后续新增自定义日期控件时需要保持同一边界协议。
