@@ -351,7 +351,7 @@ public class GisRelationResponseAssembler {
             return nameOrId(facility.getFacilityName(), id);
         }
         if (target instanceof GisPipelineNodeVo node) {
-            return nameOrId(node.getNodeName(), id);
+            return nameOrId(node.getPipelineNodeName(), id);
         }
         return nameOrId(null, id);
     }

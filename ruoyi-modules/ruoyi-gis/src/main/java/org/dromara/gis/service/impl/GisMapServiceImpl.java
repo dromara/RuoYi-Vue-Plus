@@ -996,14 +996,14 @@ public class GisMapServiceImpl implements IGisMapService {
             GisMapBizTypeEnum.PIPELINE_NODE,
             bizId,
             GisMapFeatureAssembler.fromPipelineNodeOrNull(node, GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode()),
-            node.getNodeName(),
+            node.getPipelineNodeName(),
             node.getNodeCode(),
             node.getStatus(),
             node.getLongitude(),
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("节点名称", node.getNodeName(), "节点编号", node.getNodeCode()),
+            searchSummary("节点名称", node.getPipelineNodeName(), "节点编号", node.getNodeCode()),
             node
         );
     }
@@ -1490,21 +1490,21 @@ public class GisMapServiceImpl implements IGisMapService {
         return pipelineNodeMapper.selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
                 .eq(!includeDisabled && !criteria.hasStatuses(), GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
             .stream()
-            .filter(item -> matches(keyword, item.getNodeName(), item.getNodeCode()))
+            .filter(item -> matches(keyword, item.getPipelineNodeName(), item.getNodeCode()))
             .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromPipelineNodeOrNull(item, GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode()),
                 GisMapBizTypeEnum.PIPELINE_NODE,
                 item.getNodeId(),
                 GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode(),
-                item.getNodeName(),
+                item.getPipelineNodeName(),
                 item.getNodeCode(),
                 item.getStatus(),
                 item.getLongitude(),
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("节点名称", item.getNodeName(), "节点编号", item.getNodeCode())
+                searchSummary("节点名称", item.getPipelineNodeName(), "节点编号", item.getNodeCode())
             ))
             .toList();
     }
@@ -1703,14 +1703,14 @@ public class GisMapServiceImpl implements IGisMapService {
             GisMapBizTypeEnum.PIPELINE_NODE,
             node.getNodeId(),
             GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode(),
-            node.getNodeName(),
+            node.getPipelineNodeName(),
             node.getNodeCode(),
             node.getStatus(),
             node.getLongitude(),
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("节点名称", node.getNodeName(), "节点编号", node.getNodeCode())
+            searchSummary("节点名称", node.getPipelineNodeName(), "节点编号", node.getNodeCode())
         );
     }
 

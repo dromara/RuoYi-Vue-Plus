@@ -41,7 +41,7 @@ public class GisPipelineNode extends BaseEntity {
     /**
      * 节点名称。
      */
-    private String nodeName;
+    private String pipelineNodeName;
 
     /**
      * 节点类型。

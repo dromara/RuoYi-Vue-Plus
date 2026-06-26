@@ -84,7 +84,7 @@ class GisPipelineNodeServiceImplTest {
     void insertByBoAcceptsPipelineEndpointNodeType() {
         GisPipelineNodeBo bo = buildBo();
         bo.setNodeType("PIPELINE_ENDPOINT");
-        bo.setNodeName("一号管网起点");
+        bo.setPipelineNodeName("一号管网起点");
         bo.setWellDepth(null);
         bo.setPipeDiameter(null);
         bo.setInletCount(null);
@@ -155,7 +155,7 @@ class GisPipelineNodeServiceImplTest {
         GisPipelineNodeBo bo = new GisPipelineNodeBo();
         bo.setDeptId(10L);
         bo.setNodeCode("PN-001");
-        bo.setNodeName("测试检查井");
+        bo.setPipelineNodeName("测试检查井");
         bo.setNodeType("INSPECTION_WELL");
         bo.setPipelineId(3L);
         bo.setDeptId(1761000000000000101L);

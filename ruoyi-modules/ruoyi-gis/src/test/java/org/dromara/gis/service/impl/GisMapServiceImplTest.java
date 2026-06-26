@@ -999,7 +999,7 @@ class GisMapServiceImplTest {
         GisPipelineNodeVo node = new GisPipelineNodeVo();
         node.setNodeId(nodeId);
         node.setNodeCode(code);
-        node.setNodeName(name);
+        node.setPipelineNodeName(name);
         node.setLongitude(118.81D);
         node.setLatitude(32.08D);
         node.setStatus("0");

@@ -166,7 +166,7 @@ class GisTopologyServiceImplTest {
         GisPipelineNodeVo vo = new GisPipelineNodeVo();
         vo.setNodeId(nodeId);
         vo.setNodeCode("PN-001");
-        vo.setNodeName("检查井B");
+        vo.setPipelineNodeName("检查井B");
         vo.setStatus("0");
         vo.setLongitude(118.797D);
         vo.setLatitude(32.061D);

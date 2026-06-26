@@ -208,7 +208,7 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
             GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(objectId);
             return node == null
                 ? TopologyObjectInfo.missing(objectId)
-                : new TopologyObjectInfo(node.getNodeName(), node.getNodeCode(), node.getStatus(),
+                : new TopologyObjectInfo(node.getPipelineNodeName(), node.getNodeCode(), node.getStatus(),
                     node.getLongitude(), node.getLatitude(), null, null, node.getLongitude() != null && node.getLatitude() != null);
         }
         if (GisMapBizTypeEnum.PIPELINE.getCode().equals(objectType)) {

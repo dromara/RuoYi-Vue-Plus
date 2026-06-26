@@ -99,3 +99,13 @@
 **解决方案**：在水利设施 `controlSupported` 字段 schema 上单独设置 `componentProps.class = 'w-[44px]'`，覆盖公共 `w-full`，让 Switch 保持固定短宽度。回归测试约束表单 Switch 字段必须显式配置固定短宽度。
 
 **相关文件**：`nanda-gis-web/apps/web-antd/src/views/gisControl/hydraulic-facility/data.tsx`、`nanda-gis-web/apps/web-antd/src/views/gisControl/_shared/__tests__/relation-selector-schema.test.ts`
+
+## 2026-06-26 节点名称字段不能用 @TableField 兼容旧列
+
+**现象**：节点管理接口字段从 `nodeName` 改为 `pipelineNodeName` 后，后端实体仍通过 `@TableField("node_name")` 映射旧数据库列；用户明确指出这种做法不符合要求，应直接调整表结构。
+
+**根因**：`nodeName` 是 DOM 标准属性，前端节点对象继续使用该名称容易和 DOM 属性语义冲突；如果后端只改 Java 字段并用 `@TableField` 兼容旧列，会让接口字段、实体字段和数据库字段语义不一致，后续建表或迁移仍保留冲突来源。
+
+**解决方案**：前后端协议统一使用 `pipelineNodeName`；`gis_pipeline_node` 建表字段同步改为 `pipeline_node_name`；移除 `GisPipelineNode.pipelineNodeName` 上的 `@TableField("node_name")`，让 MyBatis-Plus 默认驼峰下划线映射生效。使用 `rg` 约束 GIS 后端、SQL 和前端目录不再出现节点管理旧字段 `nodeName/node_name/getNodeName/setNodeName`。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisPipelineNode.java`、`script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisPipelineNodeBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPipelineNodeVo.java`、`nanda-gis-web/src/api/gis/pipeline-node/model.d.ts`、`nanda-gis-web/src/views/gisControl/pipeline-node/data.tsx`、`nanda-gis-web/src/views/gisControl/_shared/relation-resources.ts`

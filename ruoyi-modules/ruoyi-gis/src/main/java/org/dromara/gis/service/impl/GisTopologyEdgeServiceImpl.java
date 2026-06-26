@@ -320,7 +320,7 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
             GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(objectId);
             return node == null
                 ? TopologyObjectInfo.missing(objectId)
-                : new TopologyObjectInfo(true, node.getDeptId(), node.getNodeName(), node.getNodeCode(),
+                : new TopologyObjectInfo(true, node.getDeptId(), node.getPipelineNodeName(), node.getNodeCode(),
                     node.getLongitude() != null && node.getLatitude() != null);
         }
         if (GisMapBizTypeEnum.PIPELINE.getCode().equals(objectType)) {

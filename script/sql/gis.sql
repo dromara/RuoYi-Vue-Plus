@@ -223,7 +223,7 @@ create table gis_pipeline_node
     node_id          bigint       not null comment '排水节点ID',
     dept_id          bigint       null comment '所属园区ID（部门ID）',
     node_code        varchar(64)  null comment '节点编号',
-    node_name        varchar(128) not null comment '节点名称',
+    pipeline_node_name varchar(128) not null comment '节点名称',
     node_type        varchar(32)  null comment '节点类型',
     pipeline_id      bigint       null comment '所属管网ID',
     longitude        double       null comment '经度',

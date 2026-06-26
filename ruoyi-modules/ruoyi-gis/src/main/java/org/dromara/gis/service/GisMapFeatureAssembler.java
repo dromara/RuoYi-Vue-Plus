@@ -223,7 +223,7 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "节点名称", node.getNodeName(),
+            "节点名称", node.getPipelineNodeName(),
             "所属管网", node.getPipelineName(),
             "节点类型", node.getNodeType()
         );
@@ -231,7 +231,7 @@ public final class GisMapFeatureAssembler {
             GisMapBizTypeEnum.PIPELINE_NODE,
             node.getNodeId(),
             layerCode,
-            node.getNodeName(),
+            node.getPipelineNodeName(),
             node.getNodeCode(),
             node.getStatus(),
             node.getLongitude(),

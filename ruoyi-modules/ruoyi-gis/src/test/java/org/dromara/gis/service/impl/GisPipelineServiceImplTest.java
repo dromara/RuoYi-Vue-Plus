@@ -177,8 +177,8 @@ class GisPipelineServiceImplTest {
 
         List<GisPipelineVo> result = service.queryList(new GisPipelineBo());
 
-        assertThat(result.getFirst().getStartNode().getNodeName()).isEqualTo("节点101");
-        assertThat(result.getFirst().getEndNode().getNodeName()).isEqualTo("节点102");
+        assertThat(result.getFirst().getStartNode().getPipelineNodeName()).isEqualTo("节点101");
+        assertThat(result.getFirst().getEndNode().getPipelineNodeName()).isEqualTo("节点102");
         assertThat(result.getFirst().getStartNodeName()).isEqualTo("节点101");
         assertThat(result.getFirst().getEndNodeName()).isEqualTo("节点102");
     }
@@ -255,7 +255,7 @@ class GisPipelineServiceImplTest {
         vo.setDeptId(deptId);
         vo.setPipelineId(pipelineId);
         vo.setNodeCode("NODE-" + nodeId);
-        vo.setNodeName("节点" + nodeId);
+        vo.setPipelineNodeName("节点" + nodeId);
         return vo;
     }
 

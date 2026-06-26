@@ -52,7 +52,7 @@ public class GisPipelineNodeVo implements Serializable {
      * 节点名称。
      */
     @ExcelProperty(value = "节点名称")
-    private String nodeName;
+    private String pipelineNodeName;
 
     /**
      * 节点类型。

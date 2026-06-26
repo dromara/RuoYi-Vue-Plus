@@ -83,7 +83,8 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
      */
     private LambdaQueryWrapper<GisPipelineNode> buildQueryWrapper(GisPipelineNodeBo bo) {
         return Wrappers.lambdaQuery(GisPipelineNode.class)
-            .like(StringUtils.isNotBlank(bo.getNodeName()), GisPipelineNode::getNodeName, bo.getNodeName())
+            .like(StringUtils.isNotBlank(bo.getPipelineNodeName()), GisPipelineNode::getPipelineNodeName,
+                bo.getPipelineNodeName())
             .eq(StringUtils.isNotBlank(bo.getNodeCode()), GisPipelineNode::getNodeCode, bo.getNodeCode())
             .eq(StringUtils.isNotBlank(bo.getNodeType()), GisPipelineNode::getNodeType, bo.getNodeType())
             .eq(bo.getPipelineId() != null, GisPipelineNode::getPipelineId, bo.getPipelineId())
@@ -153,7 +154,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         if (entity == null) {
             throw new ServiceException("节点信息不能为空");
         }
-        if (StringUtils.isBlank(entity.getNodeName())) {
+        if (StringUtils.isBlank(entity.getPipelineNodeName())) {
             throw new ServiceException("节点名称不能为空");
         }
         if (StringUtils.isNotBlank(entity.getNodeCode())

@@ -204,7 +204,7 @@ class GisTopologyEdgeServiceImplTest {
         vo.setNodeId(nodeId);
         vo.setDeptId(20L);
         vo.setNodeCode("PN-001");
-        vo.setNodeName("检查井B");
+        vo.setPipelineNodeName("检查井B");
         vo.setLongitude(118.797D);
         vo.setLatitude(32.061D);
         return vo;

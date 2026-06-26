@@ -119,12 +119,12 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
             ? null
             : nodeMap.get(pipeline.getStartNodeId());
         pipeline.setStartNode(startNode);
-        pipeline.setStartNodeName(startNode == null ? null : startNode.getNodeName());
+        pipeline.setStartNodeName(startNode == null ? null : startNode.getPipelineNodeName());
         GisPipelineNodeVo endNode = pipeline.getEndNodeId() == null || nodeMap == null
             ? null
             : nodeMap.get(pipeline.getEndNodeId());
         pipeline.setEndNode(endNode);
-        pipeline.setEndNodeName(endNode == null ? null : endNode.getNodeName());
+        pipeline.setEndNodeName(endNode == null ? null : endNode.getPipelineNodeName());
     }
 
     /**
