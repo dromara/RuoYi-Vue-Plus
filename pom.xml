@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>org.dromara</groupId>
-    <artifactId>ruoyi-vue-plus</artifactId>
+    <artifactId>nanda-gis</artifactId>
     <version>${revision}</version>
 
     <name>RuoYi-Vue-Plus</name>
