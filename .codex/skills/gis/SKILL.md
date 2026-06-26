@@ -104,6 +104,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-25：GIS 后台业务页面已迁移到新前端 `nand-gis-web-new` 并按 `src/views/system` 原生编码方式重转；迁移 `src/api/gis`、除 `home` 外的 `src/views/gisControl`、`src/api/system/business-code-rule`，14 个 GIS 列表页改为 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`，查询表单拆为 `*-search.vue`，弹窗表单改为真实 `antdv-next Form` 包装的 `GisNativeForm`，已删除旧 `src/adapter` 兼容层；新前端 GIS 单测 22 个文件 165 个测试通过，GIS 路径过滤 typecheck 无输出，全量 typecheck 仍受非 GIS 既有基线阻塞。
 - 2026-06-25：修复 GIS 新前端查询栏样式与 `system` 页面不一致问题；Playwright 复现确认 `display: contents` 方案仍会让字段堆在第一列，最终改为 `GisNativeSearchForm` 按 `Card > Form > tableSeachClass > FormItem` 渲染，`GisNativeForm` 新增 `itemsOnly` 模式只供查询栏渲染 FormItem，14 个 `*-search.vue` 统一改为共享搜索组件薄包装，前端 GIS 目标测试 22 个文件 166 个测试通过。
 - 2026-06-25：按用户确认修正 GIS 新前端新增/编辑弹窗表单为左右排版；`GisNativeForm` 保留 `layout` 支持，11 个 GIS 业务弹窗统一使用 `layout="horizontal"`、`:label-width="110"` 和 `grid-cols-1 gap-x-4 lg:grid-cols-2`，不恢复旧 adapter；Playwright 确认 GIS 企业弹窗已为 `ant-form-horizontal`，label 宽 110 且 control 与 label 同行，前端 GIS 目标测试 22 个文件 178 个测试通过。
+- 2026-06-26：修复 GIS 企业编辑日期字段运行时报错；`GisNativeForm` 统一将后端日期字符串转为 dayjs 供 `antdv-next DatePicker` 使用，并在提交时格式化回字符串，前端 GIS 目标测试 24 个文件 182 个测试通过，GIS 路径过滤 typecheck 无输出。
 
 ## 已知问题
 
@@ -163,3 +164,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 前端表单通过 `GisRelationSelector` 选择单个企业时，如页面同时有 `deptId` 所属园区字段，应复用 `enterpriseParkFillComponentProps(formApi)` 和 `enterpriseParkFillFormFieldProps`；选择企业要无校验写回园区，清空企业要同步清空园区，避免旧 `deptId` 残留和选择时触发表单即时校验。多选 `enterpriseIds` 查询栏不要推导单个园区，schema 测试需要先解析函数型 `componentProps` 再断言。
 - GIS 前端企业带出园区只允许用于新增/编辑表单，不允许接入查询栏；联动写值应使用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入，不要用 `setValues` 合并整张表单，避免扩大字段变更面。
 - GIS 前端弹窗表单的 `commonConfig.componentProps.class = 'w-full'` 会传给所有字段；Switch 这类短控件不能继承整行宽度，应在字段 schema 上用固定短宽度覆盖，例如 `componentProps: { class: 'w-[44px]' }`。
+- GIS 新前端 `DatePicker/RangePicker` 默认使用 dayjs 值；后端返回的日期字符串不能直接写入表单模型，提交给后端前也不能把 dayjs 对象原样传出。共享 `GisNativeForm` 已在 `setValues/setFieldValue/getValues` 统一转换，后续新增自定义日期控件时需要保持同一边界协议。

@@ -779,3 +779,13 @@
 **解决方案**：`GisNativeForm` 保留 `layout?: 'horizontal' | 'vertical'` 能力；11 个 GIS 新增/编辑弹窗统一传 `layout="horizontal"`、`:label-width="110"` 和 `wrapper-class="grid-cols-1 gap-x-4 lg:grid-cols-2"`，不恢复旧 adapter，也不回退到单纯 `grid-cols-2`。迁移测试改为约束 GIS 弹窗必须 horizontal、保留 label 宽度和响应式两列栅格；Playwright 验证企业新增弹窗为 `ant-form-horizontal`，首项 label 宽 110，control 与 label 同一行。
 
 **相关文件**：`nand-gis-web-new/src/views/gisControl/_shared/native-form.vue`、`nand-gis-web-new/src/views/gisControl/_shared/__tests__/native-migration.test.ts`、`nand-gis-web-new/src/views/gisControl/*/*-modal.vue`
+
+## 2026-06-26 新前端 DatePicker 不能直接接收后端日期字符串
+
+**现象**：GIS 企业管理点击编辑时前端报 `date.isValid is not a function`；点击“许可开始日期/许可结束日期”后又报 `date.locale is not a function`、`date.year is not a function`。
+
+**根因**：企业详情接口返回 `drainagePermitStartDate`、`drainagePermitEndDate` 等日期字符串，`GisNativeForm.setValues` 原样写入模型；`antdv-next` 的 `DatePicker` 默认按 dayjs 对象处理 `value`，内部会调用 `isValid/locale/year`。同时用户选择日期后，`getValues` 原样返回 dayjs 对象，不符合后端日期字符串入参。
+
+**解决方案**：在 GIS 共享 `GisNativeForm` 的模型边界统一处理日期字段：`setValues/setFieldValue` 对 `DatePicker/RangePicker` 字符串、数字和 `Date` 转 dayjs；`getValues` 对 dayjs 按字段格式转回字符串，普通日期使用 `YYYY-MM-DD`，`showTime` 日期使用 `YYYY-MM-DD HH:mm:ss`。新增回归测试约束后端字符串进入 DatePicker 前必须是 dayjs，提交时必须序列化回日期字符串。
+
+**相关文件**：`nanda-gis-web/src/views/gisControl/_shared/native-form.vue`、`nanda-gis-web/src/views/gisControl/_shared/__tests__/native-form-date.test.ts`、`nanda-gis-web/src/views/gisControl/enterprise/data.tsx`、`nanda-gis-web/src/views/gisControl/enterprise/enterprise-modal.vue`
