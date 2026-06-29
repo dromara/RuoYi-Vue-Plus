@@ -19,6 +19,7 @@ import org.dromara.gis.service.IGisDeviceBindService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -167,6 +168,20 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
         update.setBindStatus(bindStatus);
         update.setUnbindTime(unbindTime);
         return deviceBindMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 删除设备点位绑定关系。
+     *
+     * @param ids 绑定ID集合
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new ServiceException("绑定ID不能为空");
+        }
+        return deviceBindMapper.deleteBatchIds(ids) > 0;
     }
 
     /**

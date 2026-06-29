@@ -135,6 +135,25 @@ class GisDeviceBindServiceImplTest {
     }
 
     @Test
+    void deleteWithValidByIdsRejectsEmptyIds() {
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("绑定ID不能为空");
+
+        verify(deviceBindMapper, never()).deleteBatchIds(any());
+    }
+
+    @Test
+    void deleteWithValidByIdsDeletesRecords() {
+        when(deviceBindMapper.deleteBatchIds(List.of(31L, 32L))).thenReturn(2);
+
+        Boolean result = service.deleteWithValidByIds(List.of(31L, 32L));
+
+        assertThat(result).isTrue();
+        verify(deviceBindMapper).deleteBatchIds(List.of(31L, 32L));
+    }
+
+    @Test
     void queryListSupportsDeviceIdsAndTargetIdsWhenSingleIdsAreEmpty() {
         GisDeviceBindBo bo = new GisDeviceBindBo();
         bo.setDeviceIds(List.of(21L, 22L));

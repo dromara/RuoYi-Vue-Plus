@@ -5,6 +5,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -72,5 +73,13 @@ public interface IGisDeviceBindService {
      * @return 是否修改成功
      */
     Boolean updateStatus(Long bindId, String bindStatus);
+
+    /**
+     * 删除设备点位绑定关系。
+     *
+     * @param ids 绑定ID集合
+     * @return 是否删除成功
+     */
+    Boolean deleteWithValidByIds(Collection<Long> ids);
 
 }
