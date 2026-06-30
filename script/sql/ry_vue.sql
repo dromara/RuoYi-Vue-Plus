@@ -246,7 +246,7 @@ insert into sys_menu values(1761400000000000121, 'AI控制台', 1761400000000000
 -- 三级菜单
 insert into sys_menu values(1761400000000000500, '操作日志', 1761400000000000108, 1, 'operlog', 'monitor/operlog/index', '', 'N', 'Y', 'C', '0', '0', 'monitor:operlog:list', 'form', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '操作日志菜单');
 insert into sys_menu values(1761400000000000501, '登录日志', 1761400000000000108, 2, 'logininfo', 'monitor/logininfo/index', '', 'N', 'Y', 'C', '0', '0', 'monitor:logininfo:list', 'logininfo', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '登录日志菜单');
-insert into sys_menu values(1761400000000002200, '表单编辑锁', 1761400000000000500, 8, 'form-lock', 'monitor/form-lock/index', '', 'N', 'Y', 'C', '0', '0', 'system:form-lock:list', 'lock-keyhole', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '表单编辑锁菜单');
+insert into sys_menu values(1761400000000002200, '表单编辑锁', 1761400000000000002, 8, 'form-lock', 'monitor/form-lock/index', '', 'N', 'Y', 'C', '0', '0', 'system:form-lock:list', 'lock-keyhole', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '表单编辑锁菜单');
 insert into sys_menu values(1761400000000002201, '表单编辑锁查询', 1761400000000002200, 1, '#', '', '', 'N', 'Y', 'F', '0', '0', 'system:form-lock:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1761400000000002202, '表单编辑锁踢出', 1761400000000002200, 2, '#', '', '', 'N', 'Y', 'F', '0', '0', 'system:form-lock:kick', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1761400000000002203, '表单编辑锁清理', 1761400000000002200, 3, '#', '', '', 'N', 'Y', 'F', '0', '0', 'system:form-lock:clean', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -430,6 +430,10 @@ insert into sys_role_menu values (1761300000000000003, 1761400000000000131);
 insert into sys_role_menu values (1761300000000000003, 1761400000000000133);
 insert into sys_role_menu values (1761300000000000003, 1761400000000000500);
 insert into sys_role_menu values (1761300000000000003, 1761400000000000501);
+insert into sys_role_menu values (1761300000000000003, 1761400000000002200);
+insert into sys_role_menu values (1761300000000000003, 1761400000000002201);
+insert into sys_role_menu values (1761300000000000003, 1761400000000002202);
+insert into sys_role_menu values (1761300000000000003, 1761400000000002203);
 insert into sys_role_menu values (1761300000000000003, 1761400000000001001);
 insert into sys_role_menu values (1761300000000000003, 1761400000000001002);
 insert into sys_role_menu values (1761300000000000003, 1761400000000001003);
