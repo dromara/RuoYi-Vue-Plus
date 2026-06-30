@@ -1,0 +1,163 @@
+package org.dromara.system.service;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.system.domain.SysFormLock;
+import org.dromara.system.domain.bo.SysFormLockAcquireBo;
+import org.dromara.system.domain.bo.SysFormLockHeartbeatBo;
+import org.dromara.system.domain.bo.SysFormLockReleaseBo;
+import org.dromara.system.domain.vo.SysFormLockAcquireVo;
+import org.dromara.system.mapper.SysFormLockMapper;
+import org.dromara.system.service.impl.SysFormLockServiceImpl;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@Tag("local")
+@Tag("dev")
+class SysFormLockServiceImplTest {
+
+    private SysFormLockMapper mapper;
+    private SysFormLockServiceImpl service;
+
+    @BeforeEach
+    void setUp() {
+        mapper = mock(SysFormLockMapper.class, RETURNS_DEEP_STUBS);
+        service = new SysFormLockServiceImpl(mapper);
+    }
+
+    @Test
+    void acquireCreatesLockWhenFree() {
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(null);
+        when(mapper.insert(org.mockito.ArgumentMatchers.<SysFormLock>any())).thenReturn(1);
+
+        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+
+        assertThat(result.getLocked()).isTrue();
+        assertThat(result.getLockKey()).isEqualTo("gis:enterprise:1001");
+        ArgumentCaptor<SysFormLock> captor = ArgumentCaptor.forClass(SysFormLock.class);
+        verify(mapper).insert(captor.capture());
+        assertThat(captor.getValue().getExpireTime()).isAfter(captor.getValue().getLockedTime());
+    }
+
+    @Test
+    void acquireRejectsOtherOwnerWhenNotExpired() {
+        SysFormLock lock = activeLock(2L, "other-token", LocalDateTime.now().plusMinutes(1));
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(lock);
+
+        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+
+        assertThat(result.getLocked()).isFalse();
+        assertThat(result.getOwnerNickName()).isEqualTo("用户2");
+        verify(mapper, never()).insert(org.mockito.ArgumentMatchers.<SysFormLock>any());
+    }
+
+    @Test
+    void acquireRefreshesSameUserSameToken() {
+        SysFormLock lock = activeLock(1L, "token-1", LocalDateTime.now().plusMinutes(1));
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(lock);
+        when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any())).thenReturn(1);
+
+        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+
+        assertThat(result.getLocked()).isTrue();
+        verify(mapper).updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any());
+    }
+
+    @Test
+    void acquireDeletesExpiredLockAndRetriesInsert() {
+        SysFormLock expired = activeLock(2L, "other-token", LocalDateTime.now().minusSeconds(1));
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(expired).thenReturn(null);
+        when(mapper.deleteExpiredByLockKey(eq("gis:enterprise:1001"), any())).thenReturn(1);
+        when(mapper.insert(org.mockito.ArgumentMatchers.<SysFormLock>any())).thenReturn(1);
+
+        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+
+        assertThat(result.getLocked()).isTrue();
+        verify(mapper).deleteExpiredByLockKey(eq("gis:enterprise:1001"), any());
+    }
+
+    @Test
+    void heartbeatRequiresOwner() {
+        when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any())).thenReturn(0);
+
+        assertThatThrownBy(() -> service.heartbeat(heartbeatBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("编辑锁已失效");
+    }
+
+    @Test
+    void releaseDeletesOnlyOwnedLock() {
+        when(mapper.deleteOwned(eq("gis:enterprise:1001"), eq(1L), eq("token-1"))).thenReturn(1);
+
+        service.release(releaseBo());
+
+        verify(mapper).deleteOwned("gis:enterprise:1001", 1L, "token-1");
+    }
+
+    @Test
+    void cleanExpiredLocksDeletesExpiredOnly() {
+        when(mapper.deleteExpired(any())).thenReturn(3);
+
+        assertThat(service.cleanExpiredLocks()).isEqualTo(3);
+    }
+
+    private SysFormLockAcquireBo acquireBo(String bizType, String bizId, String bizName) {
+        SysFormLockAcquireBo bo = new SysFormLockAcquireBo();
+        bo.setBizType(bizType);
+        bo.setBizId(bizId);
+        bo.setBizName(bizName);
+        bo.setOwnerUserId(1L);
+        bo.setOwnerUserName("admin");
+        bo.setOwnerNickName("管理员");
+        bo.setOwnerToken("token-1");
+        return bo;
+    }
+
+    private SysFormLockHeartbeatBo heartbeatBo() {
+        SysFormLockHeartbeatBo bo = new SysFormLockHeartbeatBo();
+        bo.setBizType("gis:enterprise");
+        bo.setBizId("1001");
+        bo.setOwnerUserId(1L);
+        bo.setOwnerToken("token-1");
+        return bo;
+    }
+
+    private SysFormLockReleaseBo releaseBo() {
+        SysFormLockReleaseBo bo = new SysFormLockReleaseBo();
+        bo.setBizType("gis:enterprise");
+        bo.setBizId("1001");
+        bo.setOwnerUserId(1L);
+        bo.setOwnerToken("token-1");
+        return bo;
+    }
+
+    private SysFormLock activeLock(Long userId, String token, LocalDateTime expireTime) {
+        SysFormLock lock = new SysFormLock();
+        lock.setLockId(10L);
+        lock.setLockKey("gis:enterprise:1001");
+        lock.setBizType("gis:enterprise");
+        lock.setBizId("1001");
+        lock.setOwnerUserId(userId);
+        lock.setOwnerUserName("user" + userId);
+        lock.setOwnerNickName("用户" + userId);
+        lock.setOwnerToken(token);
+        lock.setLockedTime(LocalDateTime.now().minusMinutes(1));
+        lock.setLastHeartbeatTime(LocalDateTime.now().minusSeconds(30));
+        lock.setExpireTime(expireTime);
+        lock.setStatus("ACTIVE");
+        return lock;
+    }
+}

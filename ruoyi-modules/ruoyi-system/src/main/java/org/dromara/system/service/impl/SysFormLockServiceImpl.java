@@ -1,0 +1,203 @@
+package org.dromara.system.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.system.domain.SysFormLock;
+import org.dromara.system.domain.bo.SysFormLockAcquireBo;
+import org.dromara.system.domain.bo.SysFormLockHeartbeatBo;
+import org.dromara.system.domain.bo.SysFormLockReleaseBo;
+import org.dromara.system.domain.vo.SysFormLockAcquireVo;
+import org.dromara.system.mapper.SysFormLockMapper;
+import org.dromara.system.service.ISysFormLockService;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+
+/**
+ * 表单编辑锁服务实现。
+ *
+ * @author Codex
+ */
+@RequiredArgsConstructor
+@Service
+public class SysFormLockServiceImpl implements ISysFormLockService {
+
+    private static final String STATUS_ACTIVE = "ACTIVE";
+    private static final long LOCK_TTL_SECONDS = 120L;
+
+    private final SysFormLockMapper formLockMapper;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public SysFormLockAcquireVo acquire(SysFormLockAcquireBo bo) {
+        String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
+        LocalDateTime now = LocalDateTime.now();
+        SysFormLock current = formLockMapper.selectByLockKey(lockKey);
+        if (current == null) {
+            return createLock(bo, lockKey, now);
+        }
+        if (isOwnedBy(current, bo.getOwnerUserId(), bo.getOwnerToken())) {
+            refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now);
+            return buildAcquireVo(true, lockKey, current);
+        }
+        if (!isExpired(current, now)) {
+            return buildAcquireVo(false, lockKey, current);
+        }
+        formLockMapper.deleteExpiredByLockKey(lockKey, now);
+        SysFormLock retried = formLockMapper.selectByLockKey(lockKey);
+        if (retried == null) {
+            return createLock(bo, lockKey, now);
+        }
+        if (isOwnedBy(retried, bo.getOwnerUserId(), bo.getOwnerToken())) {
+            refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now);
+            return buildAcquireVo(true, lockKey, retried);
+        }
+        return buildAcquireVo(false, lockKey, retried);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void heartbeat(SysFormLockHeartbeatBo bo) {
+        String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
+        LocalDateTime now = LocalDateTime.now();
+        int updated = formLockMapper.updateOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(),
+            now, now.plusSeconds(LOCK_TTL_SECONDS));
+        if (updated <= 0) {
+            throw new ServiceException("编辑锁已失效，请重新进入编辑");
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void release(SysFormLockReleaseBo bo) {
+        String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
+        formLockMapper.deleteOwned(lockKey, bo.getOwnerUserId(), bo.getOwnerToken());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean checkOwned(SysFormLockHeartbeatBo bo) {
+        String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
+        SysFormLock current = formLockMapper.selectByLockKey(lockKey);
+        return current != null
+            && !isExpired(current, LocalDateTime.now())
+            && isOwnedBy(current, bo.getOwnerUserId(), bo.getOwnerToken());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public int cleanExpiredLocks() {
+        return formLockMapper.deleteExpired(LocalDateTime.now());
+    }
+
+    /**
+     * 创建新的锁记录。
+     *
+     * @param bo      申请参数
+     * @param lockKey 锁键
+     * @param now     当前时间
+     * @return 申请结果
+     */
+    private SysFormLockAcquireVo createLock(SysFormLockAcquireBo bo, String lockKey, LocalDateTime now) {
+        SysFormLock entity = new SysFormLock();
+        entity.setLockKey(lockKey);
+        entity.setBizType(bo.getBizType());
+        entity.setBizId(bo.getBizId());
+        entity.setBizName(bo.getBizName());
+        entity.setOwnerUserId(bo.getOwnerUserId());
+        entity.setOwnerUserName(bo.getOwnerUserName());
+        entity.setOwnerNickName(bo.getOwnerNickName());
+        entity.setOwnerToken(bo.getOwnerToken());
+        entity.setLockedTime(now);
+        entity.setLastHeartbeatTime(now);
+        entity.setExpireTime(now.plusSeconds(LOCK_TTL_SECONDS));
+        entity.setStatus(STATUS_ACTIVE);
+        formLockMapper.insert(entity);
+        return buildAcquireVo(true, lockKey, entity);
+    }
+
+    /**
+     * 刷新本人持有锁的心跳信息。
+     *
+     * @param lockKey     锁键
+     * @param ownerUserId 持锁用户ID
+     * @param ownerToken  持锁令牌
+     * @param now         当前时间
+     */
+    private void refreshOwnedHeartbeat(String lockKey, Long ownerUserId, String ownerToken, LocalDateTime now) {
+        formLockMapper.updateOwnedHeartbeat(lockKey, ownerUserId, ownerToken, now, now.plusSeconds(LOCK_TTL_SECONDS));
+    }
+
+    /**
+     * 组装申请结果。
+     *
+     * @param locked  是否获取成功
+     * @param lockKey 锁键
+     * @param lock    锁记录
+     * @return 申请结果
+     */
+    private SysFormLockAcquireVo buildAcquireVo(boolean locked, String lockKey, SysFormLock lock) {
+        SysFormLockAcquireVo vo = new SysFormLockAcquireVo();
+        vo.setLocked(locked);
+        vo.setLockKey(lockKey);
+        if (lock != null) {
+            vo.setOwnerUserId(lock.getOwnerUserId());
+            vo.setOwnerUserName(lock.getOwnerUserName());
+            vo.setOwnerNickName(lock.getOwnerNickName());
+            vo.setBizName(lock.getBizName());
+            vo.setExpireTime(lock.getExpireTime());
+        }
+        return vo;
+    }
+
+    /**
+     * 判断锁是否已过期。
+     *
+     * @param lock 锁记录
+     * @param now  当前时间
+     * @return 是否过期
+     */
+    private boolean isExpired(SysFormLock lock, LocalDateTime now) {
+        return lock.getExpireTime() == null || lock.getExpireTime().isBefore(now);
+    }
+
+    /**
+     * 判断是否为同一持锁人。
+     *
+     * @param lock         锁记录
+     * @param ownerUserId  持锁用户ID
+     * @param ownerToken   持锁令牌
+     * @return 是否同一持锁人
+     */
+    private boolean isOwnedBy(SysFormLock lock, Long ownerUserId, String ownerToken) {
+        return lock != null
+            && ownerUserId != null
+            && ownerUserId.equals(lock.getOwnerUserId())
+            && StringUtils.equals(ownerToken, lock.getOwnerToken());
+    }
+
+    /**
+     * 构建锁键。
+     *
+     * @param bizType 业务类型
+     * @param bizId   业务ID
+     * @return 锁键
+     */
+    private String buildLockKey(String bizType, String bizId) {
+        if (StringUtils.isBlank(bizType) || StringUtils.isBlank(bizId)) {
+            throw new ServiceException("业务类型和业务ID不能为空");
+        }
+        return bizType + ":" + bizId;
+    }
+}
