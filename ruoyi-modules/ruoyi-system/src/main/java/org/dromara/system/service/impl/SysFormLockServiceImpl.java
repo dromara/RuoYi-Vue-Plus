@@ -1,13 +1,21 @@
 package org.dromara.system.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.system.domain.SysFormLock;
 import org.dromara.system.domain.bo.SysFormLockAcquireBo;
+import org.dromara.system.domain.bo.SysFormLockBo;
 import org.dromara.system.domain.bo.SysFormLockHeartbeatBo;
+import org.dromara.system.domain.bo.SysFormLockKickBo;
 import org.dromara.system.domain.bo.SysFormLockReleaseBo;
 import org.dromara.system.domain.vo.SysFormLockAcquireVo;
+import org.dromara.system.domain.vo.SysFormLockVo;
 import org.dromara.system.mapper.SysFormLockMapper;
 import org.dromara.system.service.ISysFormLockService;
 import org.springframework.stereotype.Service;
@@ -27,6 +35,24 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
     private static final long LOCK_TTL_SECONDS = 120L;
 
     private final SysFormLockMapper formLockMapper;
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public PageResult<SysFormLockVo> queryPageList(SysFormLockBo bo, PageQuery pageQuery) {
+        LambdaQueryWrapper<SysFormLock> lqw = buildQueryWrapper(bo);
+        Page<SysFormLockVo> result = formLockMapper.selectVoPage(pageQuery.build(), lqw);
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public SysFormLockVo queryById(Long lockId) {
+        return formLockMapper.selectVoById(lockId);
+    }
 
     /**
      * {@inheritDoc}
@@ -95,8 +121,43 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
      * {@inheritDoc}
      */
     @Override
+    public void kick(Long lockId, SysFormLockKickBo bo) {
+        if (lockId == null) {
+            throw new ServiceException("锁ID不能为空");
+        }
+        if (formLockMapper.deleteById(lockId) <= 0) {
+            throw new ServiceException("编辑锁不存在或已释放");
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public int cleanExpiredLocks() {
         return formLockMapper.deleteExpired(LocalDateTime.now());
+    }
+
+    /**
+     * 构造表单编辑锁查询条件。
+     *
+     * @param bo 查询条件
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<SysFormLock> buildQueryWrapper(SysFormLockBo bo) {
+        SysFormLockBo query = bo == null ? new SysFormLockBo() : bo;
+        return QueryBuilder.lambda(SysFormLock.class)
+            .eqIfPresent(SysFormLock::getLockId, query.getLockId())
+            .eqIfText(SysFormLock::getLockKey, query.getLockKey())
+            .eqIfText(SysFormLock::getBizType, query.getBizType())
+            .eqIfText(SysFormLock::getBizId, query.getBizId())
+            .likeIfText(SysFormLock::getBizName, query.getBizName())
+            .eqIfPresent(SysFormLock::getOwnerUserId, query.getOwnerUserId())
+            .likeIfText(SysFormLock::getOwnerUserName, query.getOwnerUserName())
+            .likeIfText(SysFormLock::getOwnerNickName, query.getOwnerNickName())
+            .eqIfText(SysFormLock::getStatus, query.getStatus())
+            .orderByDesc(SysFormLock::getLockedTime)
+            .build();
     }
 
     /**
