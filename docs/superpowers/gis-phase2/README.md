@@ -34,6 +34,7 @@
 | 设计 | [核心业务详情地图辅助面板设计](../specs/2026-06-22-gis-phase2-business-detail-map-panels-design.md) | 二期第 15 步：在 8 类一期核心业务详情弹窗内只读展示关联设施和周边设施 |
 | 设计 | [轻量拓扑关系设计](../specs/2026-06-23-gis-phase2-topology-edge-design.md) | 二期第 16 步：拓扑边后端闭环、后台维护入口和只读拓扑查询接口 |
 | 设计 | [所属园区字段收口设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) | 跨一期和二期后台页面、地图摘要、标注点的所属园区字段收口 |
+| 设计 | [后台地图弹窗模拟页设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md) | 二期后台补充：在真实地图暂未接入时，用后台页面模拟六类核心要素完整地图弹窗 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
