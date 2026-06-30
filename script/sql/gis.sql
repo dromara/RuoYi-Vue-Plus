@@ -602,6 +602,7 @@ delete from sys_role_menu where menu_id between 1762500000000000000 and 17625000
 delete from sys_menu where menu_id between 1762500000000000000 and 1762500000000000999;
 
 insert into sys_menu values(1762500000000000010, '首页', 2065264435655626754, 1, 'map-home', 'gisControl/home/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'streamline-ultimate:house-4-bold', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS首页');
+insert into sys_menu values(1762500000000010060, '地图弹窗模拟', 2065264435655626754, 6, 'map-popup-simulator', 'gisControl/map-popup-simulator/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS地图弹窗模拟页面');
 insert into sys_menu values(1762500000000000011, '地图查询', 1762500000000000010, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000012, '图层偏好保存', 1762500000000000010, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:preference', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000013, '地图收藏', 1762500000000000010, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:favorite', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
