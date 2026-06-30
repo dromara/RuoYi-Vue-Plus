@@ -66,14 +66,16 @@ class SysFormLockServiceImplTest {
 
     @Test
     void acquireRefreshesSameUserSameToken() {
-        SysFormLock lock = activeLock(1L, "token-1", LocalDateTime.now().plusMinutes(1));
+        LocalDateTime originalExpireTime = LocalDateTime.now().plusSeconds(30);
+        SysFormLock lock = activeLock(1L, "token-1", originalExpireTime);
         when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(lock);
-        when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any())).thenReturn(1);
+        when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any(), any())).thenReturn(1);
 
         SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
 
         assertThat(result.getLocked()).isTrue();
-        verify(mapper).updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any());
+        assertThat(result.getExpireTime()).isAfter(originalExpireTime);
+        verify(mapper).updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any(), any());
     }
 
     @Test
@@ -90,8 +92,8 @@ class SysFormLockServiceImplTest {
     }
 
     @Test
-    void heartbeatRequiresOwner() {
-        when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any())).thenReturn(0);
+    void heartbeatRequiresActiveOwnedLock() {
+        when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any(), any())).thenReturn(0);
 
         assertThatThrownBy(() -> service.heartbeat(heartbeatBo()))
             .isInstanceOf(ServiceException.class)

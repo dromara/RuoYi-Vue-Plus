@@ -32,14 +32,17 @@ public interface SysFormLockMapper extends BaseMapperPlus<SysFormLock, SysFormLo
      * @param ownerToken    持锁令牌
      * @param heartbeatTime 心跳时间
      * @param expireTime    过期时间
+     * @param currentTime   当前时间，仅允许未过期锁续期
      * @return 更新条数
      */
     default int updateOwnedHeartbeat(String lockKey, Long ownerUserId, String ownerToken,
-                                     LocalDateTime heartbeatTime, LocalDateTime expireTime) {
+                                     LocalDateTime heartbeatTime, LocalDateTime expireTime,
+                                     LocalDateTime currentTime) {
         return update(null, Wrappers.lambdaUpdate(SysFormLock.class)
             .eq(SysFormLock::getLockKey, lockKey)
             .eq(SysFormLock::getOwnerUserId, ownerUserId)
             .eq(SysFormLock::getOwnerToken, ownerToken)
+            .ge(SysFormLock::getExpireTime, currentTime)
             .set(SysFormLock::getLastHeartbeatTime, heartbeatTime)
             .set(SysFormLock::getExpireTime, expireTime));
     }

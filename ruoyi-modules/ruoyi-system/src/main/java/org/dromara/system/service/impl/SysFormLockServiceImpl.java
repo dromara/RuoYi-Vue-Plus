@@ -39,11 +39,10 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         if (current == null) {
             return createLock(bo, lockKey, now);
         }
-        if (isOwnedBy(current, bo.getOwnerUserId(), bo.getOwnerToken())) {
-            refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now);
-            return buildAcquireVo(true, lockKey, current);
-        }
         if (!isExpired(current, now)) {
+            if (isOwnedBy(current, bo.getOwnerUserId(), bo.getOwnerToken())) {
+                return refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now, current);
+            }
             return buildAcquireVo(false, lockKey, current);
         }
         formLockMapper.deleteExpiredByLockKey(lockKey, now);
@@ -51,9 +50,8 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         if (retried == null) {
             return createLock(bo, lockKey, now);
         }
-        if (isOwnedBy(retried, bo.getOwnerUserId(), bo.getOwnerToken())) {
-            refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now);
-            return buildAcquireVo(true, lockKey, retried);
+        if (!isExpired(retried, now) && isOwnedBy(retried, bo.getOwnerUserId(), bo.getOwnerToken())) {
+            return refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now, retried);
         }
         return buildAcquireVo(false, lockKey, retried);
     }
@@ -66,7 +64,7 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
         LocalDateTime now = LocalDateTime.now();
         int updated = formLockMapper.updateOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(),
-            now, now.plusSeconds(LOCK_TTL_SECONDS));
+            now, now.plusSeconds(LOCK_TTL_SECONDS), now);
         if (updated <= 0) {
             throw new ServiceException("编辑锁已失效，请重新进入编辑");
         }
@@ -134,9 +132,20 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
      * @param ownerUserId 持锁用户ID
      * @param ownerToken  持锁令牌
      * @param now         当前时间
+     * @param current     当前锁记录
+     * @return 刷新后的申请结果
      */
-    private void refreshOwnedHeartbeat(String lockKey, Long ownerUserId, String ownerToken, LocalDateTime now) {
-        formLockMapper.updateOwnedHeartbeat(lockKey, ownerUserId, ownerToken, now, now.plusSeconds(LOCK_TTL_SECONDS));
+    private SysFormLockAcquireVo refreshOwnedHeartbeat(String lockKey, Long ownerUserId, String ownerToken,
+                                                       LocalDateTime now, SysFormLock current) {
+        LocalDateTime refreshedExpireTime = now.plusSeconds(LOCK_TTL_SECONDS);
+        int updated = formLockMapper.updateOwnedHeartbeat(lockKey, ownerUserId, ownerToken,
+            now, refreshedExpireTime, now);
+        if (updated <= 0) {
+            throw new ServiceException("编辑锁已失效，请重新进入编辑");
+        }
+        current.setLastHeartbeatTime(now);
+        current.setExpireTime(refreshedExpireTime);
+        return buildAcquireVo(true, lockKey, current);
     }
 
     /**
