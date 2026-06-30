@@ -177,7 +177,13 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         entity.setOwnerUserId(bo.getOwnerUserId());
         entity.setOwnerUserName(bo.getOwnerUserName());
         entity.setOwnerNickName(bo.getOwnerNickName());
+        entity.setOwnerDeptId(bo.getOwnerDeptId());
+        entity.setOwnerDeptName(bo.getOwnerDeptName());
         entity.setOwnerToken(bo.getOwnerToken());
+        entity.setClientKey(bo.getClientKey());
+        entity.setIpaddr(bo.getIpaddr());
+        entity.setBrowser(bo.getBrowser());
+        entity.setOs(bo.getOs());
         entity.setLockedTime(now);
         entity.setLastHeartbeatTime(now);
         entity.setExpireTime(now.plusSeconds(LOCK_TTL_SECONDS));

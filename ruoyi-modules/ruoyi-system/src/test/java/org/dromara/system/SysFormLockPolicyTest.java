@@ -32,6 +32,10 @@ class SysFormLockPolicyTest {
         assertThat(list.getAnnotation(GetMapping.class).value()).containsExactly("/list");
         assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("system:form-lock:list");
 
+        Method getInfo = SysFormLockController.class.getDeclaredMethod("getInfo", Long.class);
+        assertThat(getInfo.getAnnotation(GetMapping.class).value()).containsExactly("/{lockId}");
+        assertThat(getInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("system:form-lock:query");
+
         Method acquire = SysFormLockController.class.getDeclaredMethod("acquire", SysFormLockAcquireBo.class);
         assertThat(acquire.getAnnotation(PostMapping.class).value()).containsExactly("/acquire");
 

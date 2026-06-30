@@ -49,6 +49,12 @@ class SysFormLockServiceImplTest {
         assertThat(result.getLockKey()).isEqualTo("gis:enterprise:1001");
         ArgumentCaptor<SysFormLock> captor = ArgumentCaptor.forClass(SysFormLock.class);
         verify(mapper).insert(captor.capture());
+        assertThat(captor.getValue().getOwnerDeptId()).isEqualTo(100L);
+        assertThat(captor.getValue().getOwnerDeptName()).isEqualTo("研发一部");
+        assertThat(captor.getValue().getClientKey()).isEqualTo("client-1");
+        assertThat(captor.getValue().getIpaddr()).isEqualTo("127.0.0.1");
+        assertThat(captor.getValue().getBrowser()).isEqualTo("Chrome");
+        assertThat(captor.getValue().getOs()).isEqualTo("macOS");
         assertThat(captor.getValue().getExpireTime()).isAfter(captor.getValue().getLockedTime());
     }
 
@@ -124,7 +130,13 @@ class SysFormLockServiceImplTest {
         bo.setOwnerUserId(1L);
         bo.setOwnerUserName("admin");
         bo.setOwnerNickName("管理员");
+        bo.setOwnerDeptId(100L);
+        bo.setOwnerDeptName("研发一部");
         bo.setOwnerToken("token-1");
+        bo.setClientKey("client-1");
+        bo.setIpaddr("127.0.0.1");
+        bo.setBrowser("Chrome");
+        bo.setOs("macOS");
         return bo;
     }
 
