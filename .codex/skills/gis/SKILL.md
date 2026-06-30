@@ -25,6 +25,7 @@ description: nanda-gis AI 编码规范、关键约束等
 10. 项目使用JDK25版本，Maven测试也需要使用这个版本。
 11. GIS 系统所有设计变更必须统一记录到 `docs/superpowers/GIS-DESIGN-CHANGES.md`，包括不限于需求变更、设计调整、延期、范围收口、撤销、跨阶段决策和验收口径变化；任何设计变动都不能只停留在聊天记录、提交信息或某一期局部 README 中。
 12. GIS 各阶段的任务状态、待确认事项和验收记录维护在 `docs/superpowers/gis-phase-期数/README.md` 台账中，例如一期为 `docs/superpowers/gis-phase1/README.md`；如果对应阶段目录不存在，需要先创建。阶段台账必须链接全局设计变更文档，但不能替代全局设计变更记录。
+13. 提交代码必须要使用中文，满足提交规范fix、update、feat、docs等
 
 ## 当前进度
 
