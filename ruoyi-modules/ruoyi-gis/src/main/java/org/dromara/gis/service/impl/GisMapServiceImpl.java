@@ -882,6 +882,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo outfallDetail(Long bizId) {
         GisOutfallVo outfall = outfallMapper.selectVoById(bizId);
         ensureFeatureExists(outfall);
+        enrichOutfallRelations(outfall);
         return toFeatureDetail(
             GisMapBizTypeEnum.OUTFALL,
             bizId,
@@ -970,6 +971,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo pipelineDetail(Long bizId) {
         GisPipelineVo pipeline = pipelineMapper.selectVoById(bizId);
         ensureFeatureExists(pipeline);
+        enrichPipelineEndpoints(pipeline);
         return toFeatureDetail(
             GisMapBizTypeEnum.PIPELINE,
             bizId,
@@ -992,6 +994,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo pipelineNodeDetail(Long bizId) {
         GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(bizId);
         ensureFeatureExists(node);
+        enrichPipelineNodeRelation(node);
         return toFeatureDetail(
             GisMapBizTypeEnum.PIPELINE_NODE,
             bizId,
@@ -1037,6 +1040,7 @@ public class GisMapServiceImpl implements IGisMapService {
         GisMarkerVo marker = markerMapper.selectVoById(bizId);
         ensureFeatureExists(marker);
         ensureMarkerVisible(marker);
+        enrichMarkerRelation(marker);
         return toFeatureDetail(
             GisMapBizTypeEnum.MARKER,
             bizId,
@@ -1051,6 +1055,80 @@ public class GisMapServiceImpl implements IGisMapService {
             markerSummary(marker),
             marker
         );
+    }
+
+    /**
+     * 补齐排口详情中的关联对象展示名称。
+     */
+    private void enrichOutfallRelations(GisOutfallVo outfall) {
+        if (outfall.getEnterpriseId() != null
+            && (StringUtils.isBlank(outfall.getEnterpriseName()) || outfall.getEnterprise() == null)) {
+            GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(outfall.getEnterpriseId());
+            if (enterprise != null) {
+                outfall.setEnterprise(enterprise);
+                outfall.setEnterpriseName(enterprise.getEnterpriseName());
+            }
+        }
+        if (outfall.getRiverId() != null
+            && (StringUtils.isBlank(outfall.getRiverName()) || outfall.getRiver() == null)) {
+            GisRiverVo river = riverMapper.selectVoById(outfall.getRiverId());
+            if (river != null) {
+                outfall.setRiver(river);
+                outfall.setRiverName(river.getRiverName());
+            }
+        }
+    }
+
+    /**
+     * 补齐管网详情中的起终点节点展示名称。
+     */
+    private void enrichPipelineEndpoints(GisPipelineVo pipeline) {
+        if (pipeline.getStartNodeId() != null
+            && (StringUtils.isBlank(pipeline.getStartNodeName()) || pipeline.getStartNode() == null)) {
+            GisPipelineNodeVo startNode = pipelineNodeMapper.selectVoById(pipeline.getStartNodeId());
+            if (startNode != null) {
+                pipeline.setStartNode(startNode);
+                pipeline.setStartNodeName(startNode.getPipelineNodeName());
+            }
+        }
+        if (pipeline.getEndNodeId() != null
+            && (StringUtils.isBlank(pipeline.getEndNodeName()) || pipeline.getEndNode() == null)) {
+            GisPipelineNodeVo endNode = pipelineNodeMapper.selectVoById(pipeline.getEndNodeId());
+            if (endNode != null) {
+                pipeline.setEndNode(endNode);
+                pipeline.setEndNodeName(endNode.getPipelineNodeName());
+            }
+        }
+    }
+
+    /**
+     * 补齐排水节点详情中的所属管网展示名称。
+     */
+    private void enrichPipelineNodeRelation(GisPipelineNodeVo node) {
+        if (node.getPipelineId() == null
+            || (StringUtils.isNotBlank(node.getPipelineName()) && node.getPipeline() != null)) {
+            return;
+        }
+        GisPipelineVo pipeline = pipelineMapper.selectVoById(node.getPipelineId());
+        if (pipeline != null) {
+            node.setPipeline(pipeline);
+            node.setPipelineName(pipeline.getPipelineName());
+        }
+    }
+
+    /**
+     * 补齐标注点详情中的所属企业展示名称。
+     */
+    private void enrichMarkerRelation(GisMarkerVo marker) {
+        if (marker.getEnterpriseId() == null
+            || (StringUtils.isNotBlank(marker.getEnterpriseName()) && marker.getEnterprise() != null)) {
+            return;
+        }
+        GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(marker.getEnterpriseId());
+        if (enterprise != null) {
+            marker.setEnterprise(enterprise);
+            marker.setEnterpriseName(enterprise.getEnterpriseName());
+        }
     }
 
     /**

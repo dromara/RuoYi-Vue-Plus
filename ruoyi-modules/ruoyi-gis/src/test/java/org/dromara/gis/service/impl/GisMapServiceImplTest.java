@@ -494,6 +494,81 @@ class GisMapServiceImplTest {
     }
 
     @Test
+    void queryFeatureDetailFillsOutfallRelationDisplayNames() {
+        GisOutfallVo outfall = outfall(1L, "OF-001", "一号排口");
+        outfall.setEnterpriseId(10L);
+        outfall.setRiverId(20L);
+        GisEnterpriseVo enterprise = enterprise(10L, "ENT-010", "南大企业");
+        GisRiverVo river = river(20L, "RV-020", "秦淮河");
+        when(outfallMapper.selectVoById(1L)).thenReturn(outfall);
+        when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise);
+        when(riverMapper.selectVoById(20L)).thenReturn(river);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("OUTFALL", 1L));
+
+        GisOutfallVo detailOutfall = (GisOutfallVo) detail.getDetail();
+        assertThat(detailOutfall.getEnterpriseName()).isEqualTo("南大企业");
+        assertThat(detailOutfall.getEnterprise()).isSameAs(enterprise);
+        assertThat(detailOutfall.getRiverName()).isEqualTo("秦淮河");
+        assertThat(detailOutfall.getRiver()).isSameAs(river);
+    }
+
+    @Test
+    void queryFeatureDetailFillsPipelineNodeRelationDisplayName() {
+        GisPipelineNodeVo node = node(1L, "NODE-001", "一号检查井");
+        node.setPipelineId(10L);
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(10L);
+        pipeline.setPipelineName("雨水管网");
+        when(pipelineNodeMapper.selectVoById(1L)).thenReturn(node);
+        when(pipelineMapper.selectVoById(10L)).thenReturn(pipeline);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("PIPELINE_NODE", 1L));
+
+        GisPipelineNodeVo detailNode = (GisPipelineNodeVo) detail.getDetail();
+        assertThat(detailNode.getPipelineName()).isEqualTo("雨水管网");
+        assertThat(detailNode.getPipeline()).isSameAs(pipeline);
+    }
+
+    @Test
+    void queryFeatureDetailFillsPipelineEndpointDisplayNames() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(1L);
+        pipeline.setPipelineCode("PIPE-001");
+        pipeline.setPipelineName("雨水管网");
+        pipeline.setStartNodeId(10L);
+        pipeline.setEndNodeId(20L);
+        GisPipelineNodeVo startNode = node(10L, "NODE-010", "起点检查井");
+        GisPipelineNodeVo endNode = node(20L, "NODE-020", "终点检查井");
+        when(pipelineMapper.selectVoById(1L)).thenReturn(pipeline);
+        when(pipelineNodeMapper.selectVoById(10L)).thenReturn(startNode);
+        when(pipelineNodeMapper.selectVoById(20L)).thenReturn(endNode);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("PIPELINE", 1L));
+
+        GisPipelineVo detailPipeline = (GisPipelineVo) detail.getDetail();
+        assertThat(detailPipeline.getStartNodeName()).isEqualTo("起点检查井");
+        assertThat(detailPipeline.getStartNode()).isSameAs(startNode);
+        assertThat(detailPipeline.getEndNodeName()).isEqualTo("终点检查井");
+        assertThat(detailPipeline.getEndNode()).isSameAs(endNode);
+    }
+
+    @Test
+    void queryFeatureDetailFillsMarkerEnterpriseDisplayName() {
+        GisMarkerVo marker = markerVo(1L, "MK-001", "现场问题点", 118.796877D, 32.060255D);
+        marker.setEnterpriseId(10L);
+        GisEnterpriseVo enterprise = enterprise(10L, "ENT-010", "南大企业");
+        when(markerMapper.selectVoById(1L)).thenReturn(marker);
+        when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("MARKER", 1L));
+
+        GisMarkerVo detailMarker = (GisMarkerVo) detail.getDetail();
+        assertThat(detailMarker.getEnterpriseName()).isEqualTo("南大企业");
+        assertThat(detailMarker.getEnterprise()).isSameAs(enterprise);
+    }
+
+    @Test
     void queryFeatureDetailReturnsUnlocatedEnterpriseDetailWhenCoordinateMissing() {
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
         enterprise.setEnterpriseId(2L);

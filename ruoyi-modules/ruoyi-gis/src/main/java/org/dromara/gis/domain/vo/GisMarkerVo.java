@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
@@ -71,6 +72,18 @@ public class GisMarkerVo implements Serializable {
      */
     @ExcelProperty(value = "所属企业ID")
     private Long enterpriseId;
+
+    /**
+     * 所属企业名称。
+     */
+    @ExcelIgnore
+    private String enterpriseName;
+
+    /**
+     * 所属企业对象。
+     */
+    @ExcelIgnore
+    private GisEnterpriseVo enterprise;
 
     /**
      * 经度。
