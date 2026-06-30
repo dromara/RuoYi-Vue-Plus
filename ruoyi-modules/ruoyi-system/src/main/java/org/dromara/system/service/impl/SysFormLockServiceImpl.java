@@ -4,10 +4,14 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.enums.PushSourceEnum;
+import org.dromara.common.core.enums.PushTypeEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
+import org.dromara.system.api.MessageService;
+import org.dromara.system.api.domain.PushPayloadDTO;
 import org.dromara.system.domain.SysFormLock;
 import org.dromara.system.domain.bo.SysFormLockAcquireBo;
 import org.dromara.system.domain.bo.SysFormLockBo;
@@ -21,6 +25,8 @@ import org.dromara.system.service.ISysFormLockService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 表单编辑锁服务实现。
@@ -33,8 +39,12 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
 
     private static final String STATUS_ACTIVE = "ACTIVE";
     private static final long LOCK_TTL_SECONDS = 120L;
+    private static final String FORM_LOCK_KICKED_ACTION = "FORM_LOCK_KICKED";
+    private static final String KICK_MESSAGE = "管理员已结束你对该数据的编辑";
+    private static final String DEFAULT_KICK_REASON = "管理员强制释放编辑锁";
 
     private final SysFormLockMapper formLockMapper;
+    private final MessageService messageService;
 
     /**
      * {@inheritDoc}
@@ -125,9 +135,27 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         if (lockId == null) {
             throw new ServiceException("锁ID不能为空");
         }
+        SysFormLock lock = formLockMapper.selectById(lockId);
+        if (lock == null) {
+            throw new ServiceException("编辑锁不存在或已释放");
+        }
         if (formLockMapper.deleteById(lockId) <= 0) {
             throw new ServiceException("编辑锁不存在或已释放");
         }
+        String reason = bo == null ? null : bo.getReason();
+        PushPayloadDTO payload = PushPayloadDTO.of(
+            PushTypeEnum.MESSAGE,
+            PushSourceEnum.BACKEND,
+            KICK_MESSAGE,
+            Map.of(
+                "action", FORM_LOCK_KICKED_ACTION,
+                "lockKey", lock.getLockKey(),
+                "bizType", lock.getBizType(),
+                "bizId", lock.getBizId(),
+                "reason", StringUtils.defaultIfBlank(reason, DEFAULT_KICK_REASON)
+            )
+        );
+        messageService.publishMessage(List.of(lock.getOwnerUserId()), payload);
     }
 
     /**

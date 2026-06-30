@@ -1,9 +1,14 @@
 package org.dromara.system.service;
 
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.enums.PushSourceEnum;
+import org.dromara.common.core.enums.PushTypeEnum;
+import org.dromara.system.api.MessageService;
+import org.dromara.system.api.domain.PushPayloadDTO;
 import org.dromara.system.domain.SysFormLock;
 import org.dromara.system.domain.bo.SysFormLockAcquireBo;
 import org.dromara.system.domain.bo.SysFormLockHeartbeatBo;
+import org.dromara.system.domain.bo.SysFormLockKickBo;
 import org.dromara.system.domain.bo.SysFormLockReleaseBo;
 import org.dromara.system.domain.vo.SysFormLockAcquireVo;
 import org.dromara.system.mapper.SysFormLockMapper;
@@ -30,12 +35,14 @@ import static org.mockito.Mockito.when;
 class SysFormLockServiceImplTest {
 
     private SysFormLockMapper mapper;
+    private MessageService messageService;
     private SysFormLockServiceImpl service;
 
     @BeforeEach
     void setUp() {
         mapper = mock(SysFormLockMapper.class, RETURNS_DEEP_STUBS);
-        service = new SysFormLockServiceImpl(mapper);
+        messageService = mock(MessageService.class);
+        service = new SysFormLockServiceImpl(mapper, messageService);
     }
 
     @Test
@@ -113,6 +120,28 @@ class SysFormLockServiceImplTest {
         service.release(releaseBo());
 
         verify(mapper).deleteOwned("gis:enterprise:1001", 1L, "token-1");
+    }
+
+    @Test
+    void kickDeletesLockAndPublishesKickedPayload() {
+        SysFormLock lock = activeLock(2L, "token-2", LocalDateTime.now().plusMinutes(1));
+        when(mapper.selectById(10L)).thenReturn(lock);
+        when(mapper.deleteById(10L)).thenReturn(1);
+
+        service.kick(10L, new SysFormLockKickBo());
+
+        ArgumentCaptor<PushPayloadDTO> captor = ArgumentCaptor.forClass(PushPayloadDTO.class);
+        verify(messageService).publishMessage(eq(java.util.List.of(2L)), captor.capture());
+        PushPayloadDTO payload = captor.getValue();
+        assertThat(payload.getType()).isEqualTo(PushTypeEnum.MESSAGE.getType());
+        assertThat(payload.getSource()).isEqualTo(PushSourceEnum.BACKEND.getSource());
+        assertThat(payload.getMessage()).isEqualTo("管理员已结束你对该数据的编辑");
+        assertThat(payload.getData()).isInstanceOfSatisfying(java.util.Map.class, data -> assertThat(data)
+            .containsEntry("action", "FORM_LOCK_KICKED")
+            .containsEntry("lockKey", "gis:enterprise:1001")
+            .containsEntry("bizType", "gis:enterprise")
+            .containsEntry("bizId", "1001")
+            .containsEntry("reason", "管理员强制释放编辑锁"));
     }
 
     @Test
