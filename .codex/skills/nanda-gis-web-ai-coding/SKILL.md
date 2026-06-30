@@ -23,5 +23,6 @@ description: 用于修改或生成 nanda-gis-web Vue 前端代码，特别是 GI
 
 阅读 `references/frontend.md`，其中包含项目架构、文件模式、API/请求规则、GIS CRUD 写法、地图边界和验证命令。
 
-VxeTable: https://vxetable.cn/v4/#/start/useTable/install
-Antdv Next: https://www.antdv-next.cn/components/overview-cn
+1. VxeTable: https://vxetable.cn/v4/#/start/useTable/install
+2. Antdv Next: https://www.antdv-next.cn/components/overview-cn
+3. Antdv Next [SKILL.md](../antdv-next/SKILL.md)
