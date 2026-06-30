@@ -35,7 +35,7 @@
 
         <dependency>
             <groupId>org.dromara</groupId>
-            <artifactId>ruoyi-system</artifactId>
+            <artifactId>ruoyi-api</artifactId>
         </dependency>
 
         <dependency>

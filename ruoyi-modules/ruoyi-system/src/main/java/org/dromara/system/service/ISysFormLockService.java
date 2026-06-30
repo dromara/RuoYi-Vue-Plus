@@ -2,6 +2,7 @@ package org.dromara.system.service;
 
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.system.api.FormLockCleanService;
 import org.dromara.system.domain.bo.SysFormLockAcquireBo;
 import org.dromara.system.domain.bo.SysFormLockBo;
 import org.dromara.system.domain.bo.SysFormLockHeartbeatBo;
@@ -15,7 +16,7 @@ import org.dromara.system.domain.vo.SysFormLockVo;
  *
  * @author Codex
  */
-public interface ISysFormLockService {
+public interface ISysFormLockService extends FormLockCleanService {
 
     /**
      * 分页查询表单编辑锁。
@@ -72,10 +73,4 @@ public interface ISysFormLockService {
      */
     void kick(Long lockId, SysFormLockKickBo bo);
 
-    /**
-     * 清理已过期锁。
-     *
-     * @return 删除数量
-     */
-    int cleanExpiredLocks();
 }

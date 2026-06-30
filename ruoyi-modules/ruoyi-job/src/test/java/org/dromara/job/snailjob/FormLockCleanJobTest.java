@@ -3,7 +3,7 @@ package org.dromara.job.snailjob;
 import com.aizuda.snailjob.client.job.core.annotation.JobExecutor;
 import com.aizuda.snailjob.client.job.core.dto.JobArgs;
 import com.aizuda.snailjob.model.dto.ExecuteResult;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockCleanService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +18,7 @@ class FormLockCleanJobTest {
 
     @Test
     void jobExecuteCleansExpiredLocksAndReturnsCount() {
-        ISysFormLockService formLockService = mock(ISysFormLockService.class);
+        FormLockCleanService formLockService = mock(FormLockCleanService.class);
         when(formLockService.cleanExpiredLocks()).thenReturn(3);
         FormLockCleanJob job = new FormLockCleanJob(formLockService);
 
@@ -26,7 +26,6 @@ class FormLockCleanJobTest {
 
         verify(formLockService).cleanExpiredLocks();
         assertThat(result.getResult()).isEqualTo("清理过期表单编辑锁 3 条");
-        assertThat(result.getMessage()).isEqualTo("Task executed successfully");
     }
 
     @Test

@@ -5,7 +5,7 @@ import com.aizuda.snailjob.client.job.core.dto.JobArgs;
 import com.aizuda.snailjob.common.log.SnailJobLog;
 import com.aizuda.snailjob.model.dto.ExecuteResult;
 import lombok.RequiredArgsConstructor;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockCleanService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 @JobExecutor(name = "formLockCleanJobExecutor")
 public class FormLockCleanJob {
 
-    private final ISysFormLockService formLockService;
+    private final FormLockCleanService formLockService;
 
     /**
      * 执行过期表单编辑锁清理。
