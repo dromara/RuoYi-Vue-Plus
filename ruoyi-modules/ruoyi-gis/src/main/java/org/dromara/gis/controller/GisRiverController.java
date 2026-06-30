@@ -24,6 +24,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisRiverService;
+import org.dromara.system.service.ISysFormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -46,6 +47,7 @@ public class GisRiverController extends BaseController {
     private final IGisRiverService riverService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
+    private final ISysFormLockService formLockService;
 
     /**
      * 查询河道基础信息列表。
@@ -133,6 +135,7 @@ public class GisRiverController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisRiverBo bo) {
+        formLockService.checkOwned("gis:river", String.valueOf(bo.getRiverId()));
         GisRiverVo before = riverService.queryById(bo.getRiverId());
         Boolean result = riverService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {

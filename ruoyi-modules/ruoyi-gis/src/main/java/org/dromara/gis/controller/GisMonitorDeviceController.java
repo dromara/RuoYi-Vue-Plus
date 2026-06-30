@@ -26,6 +26,7 @@ import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisDeviceBindService;
 import org.dromara.gis.service.IGisMonitorDeviceService;
+import org.dromara.system.service.ISysFormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -49,6 +50,7 @@ public class GisMonitorDeviceController extends BaseController {
     private final IGisDeviceBindService deviceBindService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
+    private final ISysFormLockService formLockService;
 
     /**
      * 查询监测设备列表。
@@ -136,6 +138,7 @@ public class GisMonitorDeviceController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisMonitorDeviceBo bo) {
+        formLockService.checkOwned("gis:monitor-device", String.valueOf(bo.getDeviceId()));
         GisMonitorDeviceVo before = monitorDeviceService.queryById(bo.getDeviceId());
         Boolean result = monitorDeviceService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {

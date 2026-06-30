@@ -66,6 +66,14 @@ public interface ISysFormLockService extends FormLockCleanService {
     boolean checkOwned(SysFormLockHeartbeatBo bo);
 
     /**
+     * 检查当前登录用户是否仍持有指定业务编辑锁。
+     *
+     * @param bizType 业务类型
+     * @param bizId   业务ID
+     */
+    void checkOwned(String bizType, String bizId);
+
+    /**
      * 踢出指定表单编辑锁。
      *
      * @param lockId 锁ID

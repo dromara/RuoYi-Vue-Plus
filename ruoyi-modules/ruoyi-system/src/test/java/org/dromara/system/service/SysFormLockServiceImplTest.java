@@ -1,8 +1,10 @@
 package org.dromara.system.service;
 
+import cn.dev33.satoken.stp.StpUtil;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.enums.PushSourceEnum;
 import org.dromara.common.core.enums.PushTypeEnum;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.api.MessageService;
 import org.dromara.system.api.domain.PushPayloadDTO;
 import org.dromara.system.domain.SysFormLock;
@@ -26,6 +28,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -120,6 +123,35 @@ class SysFormLockServiceImplTest {
         service.release(releaseBo());
 
         verify(mapper).deleteOwned("gis:enterprise:1001", 1L, "token-1");
+    }
+
+    @Test
+    void checkOwnedByBizTypeAndBizIdUsesCurrentLoginContext() {
+        SysFormLock lock = activeLock(1L, "token-1", LocalDateTime.now().plusMinutes(1));
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(lock);
+
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            loginHelper.when(LoginHelper::getUserId).thenReturn(1L);
+            stpUtil.when(StpUtil::getTokenValue).thenReturn("token-1");
+
+            service.checkOwned("gis:enterprise", "1001");
+        }
+    }
+
+    @Test
+    void checkOwnedByBizTypeAndBizIdRejectsMissingOwnership() {
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(null);
+
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            loginHelper.when(LoginHelper::getUserId).thenReturn(1L);
+            stpUtil.when(StpUtil::getTokenValue).thenReturn("token-1");
+
+            assertThatThrownBy(() -> service.checkOwned("gis:enterprise", "1001"))
+                .isInstanceOf(ServiceException.class)
+                .hasMessageContaining("编辑锁已失效");
+        }
     }
 
     @Test

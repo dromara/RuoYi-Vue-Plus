@@ -24,6 +24,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisEnterpriseService;
+import org.dromara.system.service.ISysFormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -54,6 +55,7 @@ public class GisEnterpriseController extends BaseController {
     private final IGisEnterpriseService enterpriseService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
+    private final ISysFormLockService formLockService;
 
     /**
      * 查询企业基础信息列表。
@@ -141,6 +143,7 @@ public class GisEnterpriseController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisEnterpriseBo bo) {
+        formLockService.checkOwned("gis:enterprise", String.valueOf(bo.getEnterpriseId()));
         GisEnterpriseVo before = enterpriseService.queryById(bo.getEnterpriseId());
         Boolean result = enterpriseService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {

@@ -24,6 +24,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisEmergencyPoolService;
+import org.dromara.system.service.ISysFormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -46,6 +47,7 @@ public class GisEmergencyPoolController extends BaseController {
     private final IGisEmergencyPoolService emergencyPoolService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
+    private final ISysFormLockService formLockService;
 
     /**
      * 查询应急池信息列表。
@@ -133,6 +135,7 @@ public class GisEmergencyPoolController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisEmergencyPoolBo bo) {
+        formLockService.checkOwned("gis:emergency-pool", String.valueOf(bo.getPoolId()));
         GisEmergencyPoolVo before = emergencyPoolService.queryById(bo.getPoolId());
         Boolean result = emergencyPoolService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {

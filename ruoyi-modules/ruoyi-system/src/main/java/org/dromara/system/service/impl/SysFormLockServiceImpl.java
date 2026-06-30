@@ -1,5 +1,6 @@
 package org.dromara.system.service.impl;
 
+import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -8,6 +9,7 @@ import org.dromara.common.core.enums.PushSourceEnum;
 import org.dromara.common.core.enums.PushTypeEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.system.api.MessageService;
@@ -125,6 +127,21 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         return current != null
             && !isExpired(current, LocalDateTime.now())
             && isOwnedBy(current, bo.getOwnerUserId(), bo.getOwnerToken());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public void checkOwned(String bizType, String bizId) {
+        SysFormLockHeartbeatBo bo = new SysFormLockHeartbeatBo();
+        bo.setBizType(bizType);
+        bo.setBizId(bizId);
+        bo.setOwnerUserId(LoginHelper.getUserId());
+        bo.setOwnerToken(StpUtil.getTokenValue());
+        if (!checkOwned(bo)) {
+            throw new ServiceException("编辑锁已失效，请重新进入编辑");
+        }
     }
 
     /**

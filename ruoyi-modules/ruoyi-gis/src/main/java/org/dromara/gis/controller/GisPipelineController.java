@@ -24,6 +24,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.system.service.ISysFormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -46,6 +47,7 @@ public class GisPipelineController extends BaseController {
     private final IGisPipelineService pipelineService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
+    private final ISysFormLockService formLockService;
 
     /**
      * 查询管网基础信息列表。
@@ -133,6 +135,7 @@ public class GisPipelineController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisPipelineBo bo) {
+        formLockService.checkOwned("gis:pipeline", String.valueOf(bo.getPipelineId()));
         GisPipelineVo before = pipelineService.queryById(bo.getPipelineId());
         Boolean result = pipelineService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {
