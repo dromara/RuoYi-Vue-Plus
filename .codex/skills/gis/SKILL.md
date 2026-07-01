@@ -17,7 +17,7 @@ description: nanda-gis AI 编码规范、关键约束等
     - 例如：gis_enterprise、gis_river、gis_pipeline等
 3. GIS相关需求和开发需要再模块ruoyi-gis中进行
 4. 所有类注释需要添加@author注解-Liu Hao，属性必须要使用JavaDoc注释，方法必须要使用JavaDoc注释
-5. Git提交信息后面的描述尽量使用中文，避免使用英文描述
+5. Git提交信息后面的描述必须要使用中文，避免使用英文描述
 6. 所有数据库表的注释都需要添加中文注释，所有数据库表的字段注释都需要添加中文注释
 7. GIS模块的数据库小数字段除金额或需要高精度计算的字段外，其余应避免使用decimal类型，而应使用float或double类型；日期时间类型字段需要使用java.time.LocalDateTime类型，时间类型字段需要使用java.time.LocalTime类型，日期类型字段需要使用java.time.LocalDate类型。
 8. 所有的类型等带枚举性质的字段都需要创建对应的枚举类，枚举类命名以Enum结尾，枚举类的注释需要添加中文注释，枚举类的字段注释也需要添加中文注释。
@@ -26,6 +26,7 @@ description: nanda-gis AI 编码规范、关键约束等
 11. GIS 系统所有设计变更必须统一记录到 `docs/superpowers/GIS-DESIGN-CHANGES.md`，包括不限于需求变更、设计调整、延期、范围收口、撤销、跨阶段决策和验收口径变化；任何设计变动都不能只停留在聊天记录、提交信息或某一期局部 README 中。
 12. GIS 各阶段的任务状态、待确认事项和验收记录维护在 `docs/superpowers/gis-phase-期数/README.md` 台账中，例如一期为 `docs/superpowers/gis-phase1/README.md`；如果对应阶段目录不存在，需要先创建。阶段台账必须链接全局设计变更文档，但不能替代全局设计变更记录。
 13. 提交代码必须要使用中文，满足提交规范fix、update、feat、docs等
+14. 系统涉及到通用的SQL脚本不能直接写入到ry_vue.sql，而是写入到system_ext.sql。GIS相关的写入到gis.sql。
 
 ## 当前进度
 
