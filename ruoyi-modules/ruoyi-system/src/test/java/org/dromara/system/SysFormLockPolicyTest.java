@@ -6,6 +6,8 @@ import org.dromara.system.domain.bo.SysFormLockAcquireBo;
 import org.dromara.system.domain.bo.SysFormLockHeartbeatBo;
 import org.dromara.system.domain.bo.SysFormLockKickBo;
 import org.dromara.system.domain.bo.SysFormLockReleaseBo;
+import org.dromara.system.domain.bo.SysFormLockBo;
+import org.dromara.system.domain.vo.SysFormLockVo;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -52,5 +54,15 @@ class SysFormLockPolicyTest {
         Method clean = SysFormLockController.class.getDeclaredMethod("cleanExpired");
         assertThat(clean.getAnnotation(DeleteMapping.class).value()).containsExactly("/expired");
         assertThat(clean.getAnnotation(SaCheckPermission.class).value()).containsExactly("system:form-lock:clean");
+    }
+
+    @Test
+    void managementVoDoesNotExposeOwnerToken() {
+        assertThat(SysFormLockVo.class.getDeclaredFields())
+            .extracting(java.lang.reflect.Field::getName)
+            .doesNotContain("ownerToken");
+        assertThat(SysFormLockBo.class.getDeclaredFields())
+            .extracting(java.lang.reflect.Field::getName)
+            .doesNotContain("ownerToken");
     }
 }

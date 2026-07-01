@@ -71,11 +71,6 @@ public class SysFormLockVo implements Serializable {
     private String ownerDeptName;
 
     /**
-     * 持锁会话令牌。
-     */
-    private String ownerToken;
-
-    /**
      * 客户端标识。
      */
     private String clientKey;

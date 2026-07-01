@@ -5,6 +5,8 @@ import lombok.Data;
 import java.io.Serial;
 import java.io.Serializable;
 
+import jakarta.validation.constraints.NotBlank;
+
 /**
  * 表单编辑锁心跳对象。
  *
@@ -19,20 +21,12 @@ public class SysFormLockHeartbeatBo implements Serializable {
     /**
      * 业务类型。
      */
+    @NotBlank(message = "业务类型不能为空")
     private String bizType;
 
     /**
      * 业务ID。
      */
+    @NotBlank(message = "业务ID不能为空")
     private String bizId;
-
-    /**
-     * 持锁用户ID。
-     */
-    private Long ownerUserId;
-
-    /**
-     * 持锁会话令牌。
-     */
-    private String ownerToken;
 }

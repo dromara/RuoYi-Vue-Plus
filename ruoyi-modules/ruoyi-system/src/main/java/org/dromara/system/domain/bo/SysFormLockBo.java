@@ -63,11 +63,6 @@ public class SysFormLockBo implements Serializable {
     private String ownerNickName;
 
     /**
-     * 持锁会话令牌。
-     */
-    private String ownerToken;
-
-    /**
      * 加锁时间。
      */
     private LocalDateTime lockedTime;

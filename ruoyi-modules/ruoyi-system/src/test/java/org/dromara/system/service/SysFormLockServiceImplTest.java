@@ -15,10 +15,12 @@ import org.dromara.system.domain.bo.SysFormLockReleaseBo;
 import org.dromara.system.domain.vo.SysFormLockAcquireVo;
 import org.dromara.system.mapper.SysFormLockMapper;
 import org.dromara.system.service.impl.SysFormLockServiceImpl;
+import org.dromara.system.api.model.LoginUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDateTime;
 
@@ -49,16 +51,25 @@ class SysFormLockServiceImplTest {
     }
 
     @Test
-    void acquireCreatesLockWhenFree() {
+    void acquireCreatesLockWithCurrentLoginContextWhenFree() {
         when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(null);
         when(mapper.insert(org.mockito.ArgumentMatchers.<SysFormLock>any())).thenReturn(1);
 
-        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        SysFormLockAcquireVo result;
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        }
 
         assertThat(result.getLocked()).isTrue();
         assertThat(result.getLockKey()).isEqualTo("gis:enterprise:1001");
         ArgumentCaptor<SysFormLock> captor = ArgumentCaptor.forClass(SysFormLock.class);
         verify(mapper).insert(captor.capture());
+        assertThat(captor.getValue().getOwnerUserId()).isEqualTo(1L);
+        assertThat(captor.getValue().getOwnerUserName()).isEqualTo("user1");
+        assertThat(captor.getValue().getOwnerNickName()).isEqualTo("用户1");
         assertThat(captor.getValue().getOwnerDeptId()).isEqualTo(100L);
         assertThat(captor.getValue().getOwnerDeptName()).isEqualTo("研发一部");
         assertThat(captor.getValue().getClientKey()).isEqualTo("client-1");
@@ -73,7 +84,13 @@ class SysFormLockServiceImplTest {
         SysFormLock lock = activeLock(2L, "other-token", LocalDateTime.now().plusMinutes(1));
         when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(lock);
 
-        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        SysFormLockAcquireVo result;
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        }
 
         assertThat(result.getLocked()).isFalse();
         assertThat(result.getOwnerNickName()).isEqualTo("用户2");
@@ -87,7 +104,13 @@ class SysFormLockServiceImplTest {
         when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(lock);
         when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any(), any())).thenReturn(1);
 
-        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        SysFormLockAcquireVo result;
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        }
 
         assertThat(result.getLocked()).isTrue();
         assertThat(result.getExpireTime()).isAfter(originalExpireTime);
@@ -101,26 +124,84 @@ class SysFormLockServiceImplTest {
         when(mapper.deleteExpiredByLockKey(eq("gis:enterprise:1001"), any())).thenReturn(1);
         when(mapper.insert(org.mockito.ArgumentMatchers.<SysFormLock>any())).thenReturn(1);
 
-        SysFormLockAcquireVo result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        SysFormLockAcquireVo result;
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        }
 
         assertThat(result.getLocked()).isTrue();
         verify(mapper).deleteExpiredByLockKey(eq("gis:enterprise:1001"), any());
     }
 
     @Test
+    void acquireIgnoresSpoofedOwnerFieldsFromClient() {
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(null);
+        when(mapper.insert(org.mockito.ArgumentMatchers.<SysFormLock>any())).thenReturn(1);
+        SysFormLockAcquireBo bo = acquireBo("gis:enterprise", "1001", "测试企业");
+
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            service.acquire(bo);
+        }
+
+        ArgumentCaptor<SysFormLock> captor = ArgumentCaptor.forClass(SysFormLock.class);
+        verify(mapper).insert(captor.capture());
+        assertThat(captor.getValue().getOwnerUserId()).isEqualTo(1L);
+        assertThat(captor.getValue().getOwnerUserName()).isEqualTo("user1");
+        assertThat(captor.getValue().getOwnerNickName()).isEqualTo("用户1");
+        assertThat(captor.getValue().getOwnerToken()).isEqualTo("token-1");
+        assertThat(captor.getValue().getClientKey()).isEqualTo("client-1");
+    }
+
+    @Test
+    void acquireReturnsCurrentOwnerWhenConcurrentInsertHitsUniqueKey() {
+        SysFormLock otherLock = activeLock(2L, "other-token", LocalDateTime.now().plusMinutes(1));
+        when(mapper.selectByLockKey("gis:enterprise:1001")).thenReturn(null).thenReturn(otherLock);
+        when(mapper.insert(org.mockito.ArgumentMatchers.<SysFormLock>any()))
+            .thenThrow(new DuplicateKeyException("Duplicate entry"));
+
+        SysFormLockAcquireVo result;
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            result = service.acquire(acquireBo("gis:enterprise", "1001", "测试企业"));
+        }
+
+        assertThat(result.getLocked()).isFalse();
+        assertThat(result.getOwnerUserId()).isEqualTo(2L);
+        assertThat(result.getOwnerNickName()).isEqualTo("用户2");
+    }
+
+    @Test
     void heartbeatRequiresActiveOwnedLock() {
         when(mapper.updateOwnedHeartbeat(eq("gis:enterprise:1001"), eq(1L), eq("token-1"), any(), any(), any())).thenReturn(0);
 
-        assertThatThrownBy(() -> service.heartbeat(heartbeatBo()))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("编辑锁已失效");
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            assertThatThrownBy(() -> service.heartbeat(heartbeatBo()))
+                .isInstanceOf(ServiceException.class)
+                .hasMessageContaining("编辑锁已失效");
+        }
     }
 
     @Test
     void releaseDeletesOnlyOwnedLock() {
         when(mapper.deleteOwned(eq("gis:enterprise:1001"), eq(1L), eq("token-1"))).thenReturn(1);
 
-        service.release(releaseBo());
+        try (var loginHelper = mockStatic(LoginHelper.class);
+             var stpUtil = mockStatic(StpUtil.class)) {
+            mockCurrentLogin(loginHelper, stpUtil, 1L, "token-1");
+
+            service.release(releaseBo());
+        }
 
         verify(mapper).deleteOwned("gis:enterprise:1001", 1L, "token-1");
     }
@@ -188,13 +269,6 @@ class SysFormLockServiceImplTest {
         bo.setBizType(bizType);
         bo.setBizId(bizId);
         bo.setBizName(bizName);
-        bo.setOwnerUserId(1L);
-        bo.setOwnerUserName("admin");
-        bo.setOwnerNickName("管理员");
-        bo.setOwnerDeptId(100L);
-        bo.setOwnerDeptName("研发一部");
-        bo.setOwnerToken("token-1");
-        bo.setClientKey("client-1");
         bo.setIpaddr("127.0.0.1");
         bo.setBrowser("Chrome");
         bo.setOs("macOS");
@@ -205,17 +279,32 @@ class SysFormLockServiceImplTest {
         SysFormLockHeartbeatBo bo = new SysFormLockHeartbeatBo();
         bo.setBizType("gis:enterprise");
         bo.setBizId("1001");
-        bo.setOwnerUserId(1L);
-        bo.setOwnerToken("token-1");
         return bo;
+    }
+
+    private void mockCurrentLogin(org.mockito.MockedStatic<LoginHelper> loginHelper,
+                                  org.mockito.MockedStatic<StpUtil> stpUtil,
+                                  Long userId,
+                                  String token) {
+        LoginUser loginUser = new LoginUser();
+        loginUser.setUserId(userId);
+        loginUser.setUsername("user" + userId);
+        loginUser.setNickname("用户" + userId);
+        loginUser.setDeptId(100L);
+        loginUser.setDeptName("研发一部");
+        loginUser.setClientKey("client-1");
+        loginHelper.when(LoginHelper::getLoginUser).thenReturn(loginUser);
+        loginHelper.when(LoginHelper::getUserId).thenReturn(userId);
+        loginHelper.when(LoginHelper::getUsername).thenReturn("user" + userId);
+        loginHelper.when(LoginHelper::getDeptId).thenReturn(100L);
+        loginHelper.when(LoginHelper::getDeptName).thenReturn("研发一部");
+        stpUtil.when(StpUtil::getTokenValue).thenReturn(token);
     }
 
     private SysFormLockReleaseBo releaseBo() {
         SysFormLockReleaseBo bo = new SysFormLockReleaseBo();
         bo.setBizType("gis:enterprise");
         bo.setBizId("1001");
-        bo.setOwnerUserId(1L);
-        bo.setOwnerToken("token-1");
         return bo;
     }
 

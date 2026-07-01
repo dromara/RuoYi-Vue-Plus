@@ -14,6 +14,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.system.api.MessageService;
 import org.dromara.system.api.domain.PushPayloadDTO;
+import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.domain.SysFormLock;
 import org.dromara.system.domain.bo.SysFormLockAcquireBo;
 import org.dromara.system.domain.bo.SysFormLockBo;
@@ -24,6 +25,7 @@ import org.dromara.system.domain.vo.SysFormLockAcquireVo;
 import org.dromara.system.domain.vo.SysFormLockVo;
 import org.dromara.system.mapper.SysFormLockMapper;
 import org.dromara.system.service.ISysFormLockService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -72,24 +74,25 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
     @Override
     public SysFormLockAcquireVo acquire(SysFormLockAcquireBo bo) {
         String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
+        LockOwner owner = currentOwner();
         LocalDateTime now = LocalDateTime.now();
         SysFormLock current = formLockMapper.selectByLockKey(lockKey);
         if (current == null) {
-            return createLock(bo, lockKey, now);
+            return createLock(bo, lockKey, now, owner);
         }
         if (!isExpired(current, now)) {
-            if (isOwnedBy(current, bo.getOwnerUserId(), bo.getOwnerToken())) {
-                return refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now, current);
+            if (isOwnedBy(current, owner)) {
+                return refreshOwnedHeartbeat(lockKey, owner, now, current);
             }
             return buildAcquireVo(false, lockKey, current);
         }
         formLockMapper.deleteExpiredByLockKey(lockKey, now);
         SysFormLock retried = formLockMapper.selectByLockKey(lockKey);
         if (retried == null) {
-            return createLock(bo, lockKey, now);
+            return createLock(bo, lockKey, now, owner);
         }
-        if (!isExpired(retried, now) && isOwnedBy(retried, bo.getOwnerUserId(), bo.getOwnerToken())) {
-            return refreshOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(), now, retried);
+        if (!isExpired(retried, now) && isOwnedBy(retried, owner)) {
+            return refreshOwnedHeartbeat(lockKey, owner, now, retried);
         }
         return buildAcquireVo(false, lockKey, retried);
     }
@@ -100,8 +103,9 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
     @Override
     public void heartbeat(SysFormLockHeartbeatBo bo) {
         String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
+        LockOwner owner = currentOwner();
         LocalDateTime now = LocalDateTime.now();
-        int updated = formLockMapper.updateOwnedHeartbeat(lockKey, bo.getOwnerUserId(), bo.getOwnerToken(),
+        int updated = formLockMapper.updateOwnedHeartbeat(lockKey, owner.userId(), owner.token(),
             now, now.plusSeconds(LOCK_TTL_SECONDS), now);
         if (updated <= 0) {
             throw new ServiceException("编辑锁已失效，请重新进入编辑");
@@ -114,7 +118,8 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
     @Override
     public void release(SysFormLockReleaseBo bo) {
         String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
-        formLockMapper.deleteOwned(lockKey, bo.getOwnerUserId(), bo.getOwnerToken());
+        LockOwner owner = currentOwner();
+        formLockMapper.deleteOwned(lockKey, owner.userId(), owner.token());
     }
 
     /**
@@ -123,10 +128,11 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
     @Override
     public boolean checkOwned(SysFormLockHeartbeatBo bo) {
         String lockKey = buildLockKey(bo.getBizType(), bo.getBizId());
+        LockOwner owner = currentOwner();
         SysFormLock current = formLockMapper.selectByLockKey(lockKey);
         return current != null
             && !isExpired(current, LocalDateTime.now())
-            && isOwnedBy(current, bo.getOwnerUserId(), bo.getOwnerToken());
+            && isOwnedBy(current, owner);
     }
 
     /**
@@ -137,8 +143,6 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         SysFormLockHeartbeatBo bo = new SysFormLockHeartbeatBo();
         bo.setBizType(bizType);
         bo.setBizId(bizId);
-        bo.setOwnerUserId(LoginHelper.getUserId());
-        bo.setOwnerToken(StpUtil.getTokenValue());
         if (!checkOwned(bo)) {
             throw new ServiceException("编辑锁已失效，请重新进入编辑");
         }
@@ -213,19 +217,19 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
      * @param now     当前时间
      * @return 申请结果
      */
-    private SysFormLockAcquireVo createLock(SysFormLockAcquireBo bo, String lockKey, LocalDateTime now) {
+    private SysFormLockAcquireVo createLock(SysFormLockAcquireBo bo, String lockKey, LocalDateTime now, LockOwner owner) {
         SysFormLock entity = new SysFormLock();
         entity.setLockKey(lockKey);
         entity.setBizType(bo.getBizType());
         entity.setBizId(bo.getBizId());
         entity.setBizName(bo.getBizName());
-        entity.setOwnerUserId(bo.getOwnerUserId());
-        entity.setOwnerUserName(bo.getOwnerUserName());
-        entity.setOwnerNickName(bo.getOwnerNickName());
-        entity.setOwnerDeptId(bo.getOwnerDeptId());
-        entity.setOwnerDeptName(bo.getOwnerDeptName());
-        entity.setOwnerToken(bo.getOwnerToken());
-        entity.setClientKey(bo.getClientKey());
+        entity.setOwnerUserId(owner.userId());
+        entity.setOwnerUserName(owner.userName());
+        entity.setOwnerNickName(owner.nickName());
+        entity.setOwnerDeptId(owner.deptId());
+        entity.setOwnerDeptName(owner.deptName());
+        entity.setOwnerToken(owner.token());
+        entity.setClientKey(owner.clientKey());
         entity.setIpaddr(bo.getIpaddr());
         entity.setBrowser(bo.getBrowser());
         entity.setOs(bo.getOs());
@@ -233,8 +237,33 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
         entity.setLastHeartbeatTime(now);
         entity.setExpireTime(now.plusSeconds(LOCK_TTL_SECONDS));
         entity.setStatus(STATUS_ACTIVE);
-        formLockMapper.insert(entity);
+        try {
+            formLockMapper.insert(entity);
+        } catch (DuplicateKeyException e) {
+            return handleConcurrentAcquire(lockKey, now, owner, e);
+        }
         return buildAcquireVo(true, lockKey, entity);
+    }
+
+    /**
+     * 并发创建同一锁时，唯一键冲突应转换为业务上的锁占用结果。
+     *
+     * @param lockKey 锁键
+     * @param now     当前时间
+     * @param owner   当前用户上下文
+     * @param cause   重复键异常
+     * @return 申请结果
+     */
+    private SysFormLockAcquireVo handleConcurrentAcquire(String lockKey, LocalDateTime now, LockOwner owner,
+                                                         DuplicateKeyException cause) {
+        SysFormLock current = formLockMapper.selectByLockKey(lockKey);
+        if (current == null) {
+            throw cause;
+        }
+        if (!isExpired(current, now) && isOwnedBy(current, owner)) {
+            return refreshOwnedHeartbeat(lockKey, owner, now, current);
+        }
+        return buildAcquireVo(false, lockKey, current);
     }
 
     /**
@@ -247,10 +276,10 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
      * @param current     当前锁记录
      * @return 刷新后的申请结果
      */
-    private SysFormLockAcquireVo refreshOwnedHeartbeat(String lockKey, Long ownerUserId, String ownerToken,
-                                                       LocalDateTime now, SysFormLock current) {
+    private SysFormLockAcquireVo refreshOwnedHeartbeat(String lockKey, LockOwner owner, LocalDateTime now,
+                                                       SysFormLock current) {
         LocalDateTime refreshedExpireTime = now.plusSeconds(LOCK_TTL_SECONDS);
-        int updated = formLockMapper.updateOwnedHeartbeat(lockKey, ownerUserId, ownerToken,
+        int updated = formLockMapper.updateOwnedHeartbeat(lockKey, owner.userId(), owner.token(),
             now, refreshedExpireTime, now);
         if (updated <= 0) {
             throw new ServiceException("编辑锁已失效，请重新进入编辑");
@@ -297,15 +326,14 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
      * 判断是否为同一持锁人。
      *
      * @param lock         锁记录
-     * @param ownerUserId  持锁用户ID
-     * @param ownerToken   持锁令牌
+     * @param owner        当前用户上下文
      * @return 是否同一持锁人
      */
-    private boolean isOwnedBy(SysFormLock lock, Long ownerUserId, String ownerToken) {
+    private boolean isOwnedBy(SysFormLock lock, LockOwner owner) {
         return lock != null
-            && ownerUserId != null
-            && ownerUserId.equals(lock.getOwnerUserId())
-            && StringUtils.equals(ownerToken, lock.getOwnerToken());
+            && owner.userId() != null
+            && owner.userId().equals(lock.getOwnerUserId())
+            && StringUtils.equals(owner.token(), lock.getOwnerToken());
     }
 
     /**
@@ -320,5 +348,35 @@ public class SysFormLockServiceImpl implements ISysFormLockService {
             throw new ServiceException("业务类型和业务ID不能为空");
         }
         return bizType + ":" + bizId;
+    }
+
+    /**
+     * 获取当前登录用户作为唯一可信持锁上下文。
+     *
+     * @return 持锁用户上下文
+     */
+    private LockOwner currentOwner() {
+        Long userId = LoginHelper.getUserId();
+        String token = StpUtil.getTokenValue();
+        if (userId == null || StringUtils.isBlank(token)) {
+            throw new ServiceException("登录状态已失效，请重新登录");
+        }
+        LoginUser loginUser = LoginHelper.getLoginUser();
+        return new LockOwner(
+            userId,
+            LoginHelper.getUsername(),
+            loginUser == null ? null : loginUser.getNickname(),
+            LoginHelper.getDeptId(),
+            LoginHelper.getDeptName(),
+            token,
+            loginUser == null ? null : loginUser.getClientKey()
+        );
+    }
+
+    /**
+     * 当前请求持锁人上下文。
+     */
+    private record LockOwner(Long userId, String userName, String nickName, Long deptId, String deptName,
+                             String token, String clientKey) {
     }
 }

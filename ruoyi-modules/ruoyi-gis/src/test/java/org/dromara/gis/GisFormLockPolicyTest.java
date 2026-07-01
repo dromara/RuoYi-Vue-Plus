@@ -4,12 +4,14 @@ import org.dromara.gis.controller.GisDeviceBindController;
 import org.dromara.gis.controller.GisEmergencyPoolController;
 import org.dromara.gis.controller.GisEnterpriseController;
 import org.dromara.gis.controller.GisHydraulicFacilityController;
+import org.dromara.gis.controller.GisMapLayerConfigController;
 import org.dromara.gis.controller.GisMarkerController;
 import org.dromara.gis.controller.GisMonitorDeviceController;
 import org.dromara.gis.controller.GisOutfallController;
 import org.dromara.gis.controller.GisPipelineController;
 import org.dromara.gis.controller.GisPipelineNodeController;
 import org.dromara.gis.controller.GisRiverController;
+import org.dromara.gis.controller.GisTopologyEdgeController;
 import org.dromara.system.service.ISysFormLockService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -40,7 +42,9 @@ class GisFormLockPolicyTest {
         new ControllerLockPolicy(GisEmergencyPoolController.class, "gis:emergency-pool", "bo.getPoolId()"),
         new ControllerLockPolicy(GisHydraulicFacilityController.class, "gis:hydraulic-facility", "bo.getFacilityId()"),
         new ControllerLockPolicy(GisMonitorDeviceController.class, "gis:monitor-device", "bo.getDeviceId()"),
-        new ControllerLockPolicy(GisMarkerController.class, "gis:marker", "bo.getMarkerId()")
+        new ControllerLockPolicy(GisMarkerController.class, "gis:marker", "bo.getMarkerId()"),
+        new ControllerLockPolicy(GisTopologyEdgeController.class, "gis:topology-edge", "bo.getEdgeId()"),
+        new ControllerLockPolicy(GisMapLayerConfigController.class, "gis:map-layer", "bo.getLayerId()")
     );
 
     @Test

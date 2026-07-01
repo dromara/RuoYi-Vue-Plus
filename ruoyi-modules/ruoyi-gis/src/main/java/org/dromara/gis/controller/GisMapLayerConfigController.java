@@ -16,6 +16,7 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMapLayerConfigBo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.service.IGisMapLayerConfigService;
+import org.dromara.system.service.ISysFormLockService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +41,7 @@ import java.util.List;
 public class GisMapLayerConfigController extends BaseController {
 
     private final IGisMapLayerConfigService layerConfigService;
+    private final ISysFormLockService formLockService;
 
     /**
      * 查询GIS地图图层配置列表。
@@ -80,6 +82,7 @@ public class GisMapLayerConfigController extends BaseController {
     @RepeatSubmit
     @PutMapping()
     public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisMapLayerConfigBo bo) {
+        formLockService.checkOwned("gis:map-layer", String.valueOf(bo.getLayerId()));
         return toAjax(layerConfigService.updateByBo(bo));
     }
 

@@ -109,3 +109,47 @@ create table sys_business_code_sequence_gap
     unique key uk_sys_business_code_gap_value (rule_id, sequence_key, sequence_value),
     key idx_sys_business_code_gap_rule_key (rule_id, sequence_key, sequence_value)
 ) comment = '系统业务编码断号池表';
+
+-- ----------------------------
+-- 表单编辑锁菜单
+-- ----------------------------
+insert into sys_menu values(1761400000000002200, '表单编辑锁', 1761400000000000002, 8, 'form-lock', 'monitor/form-lock/index', '', 'N', 'Y', 'C', '0', '0', 'system:form-lock:list', 'lock-keyhole', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '表单编辑锁菜单');
+insert into sys_menu values(1761400000000002201, '表单编辑锁查询', 1761400000000002200, 1, '#', '', '', 'N', 'Y', 'F', '0', '0', 'system:form-lock:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1761400000000002202, '表单编辑锁踢出', 1761400000000002200, 2, '#', '', '', 'N', 'Y', 'F', '0', '0', 'system:form-lock:kick', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1761400000000002203, '表单编辑锁清理', 1761400000000002200, 3, '#', '', '', 'N', 'Y', 'F', '0', '0', 'system:form-lock:clean', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+
+-- ----------------------------
+-- 表单编辑锁表
+-- ----------------------------
+create table sys_form_lock (
+    lock_id              bigint          not null                   comment '编辑锁ID',
+    lock_key             varchar(200)    not null                   comment '编辑锁唯一键',
+    biz_type             varchar(100)    not null                   comment '业务类型',
+    biz_id               varchar(100)    not null                   comment '业务ID',
+    biz_name             varchar(200)    default ''                 comment '业务名称',
+    owner_user_id        bigint          not null                   comment '持锁用户ID',
+    owner_user_name      varchar(50)     default ''                 comment '持锁用户账号',
+    owner_nick_name      varchar(50)     default ''                 comment '持锁用户昵称',
+    owner_dept_id        bigint          null                       comment '持锁部门ID',
+    owner_dept_name      varchar(100)    default ''                 comment '持锁部门名称',
+    owner_token          varchar(200)    not null                   comment '持锁会话Token',
+    client_key           varchar(32)     default ''                 comment '客户端标识',
+    ipaddr               varchar(128)    default ''                 comment 'IP地址',
+    browser              varchar(50)     default ''                 comment '浏览器',
+    os                   varchar(50)     default ''                 comment '操作系统',
+    status               varchar(20)     default 'ACTIVE'           comment '状态',
+    locked_time          datetime        not null                   comment '加锁时间',
+    last_heartbeat_time  datetime        not null                   comment '最近心跳时间',
+    expire_time          datetime        not null                   comment '过期时间',
+    create_dept          bigint          null                       comment '创建部门',
+    create_by            bigint          null                       comment '创建者',
+    create_time          datetime        null                       comment '创建时间',
+    update_by            bigint          null                       comment '更新者',
+    update_time          datetime        null                       comment '更新时间',
+    remark               varchar(500)    default null               comment '备注',
+    primary key (lock_id),
+    unique key uk_sys_form_lock_key (lock_key),
+    key idx_sys_form_lock_owner (owner_user_id),
+    key idx_sys_form_lock_expire (expire_time),
+    key idx_sys_form_lock_biz (biz_type, biz_id)
+) engine=innodb comment = '表单编辑锁表';
