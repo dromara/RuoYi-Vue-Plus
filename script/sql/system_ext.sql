@@ -132,7 +132,7 @@ create table sys_form_lock (
     owner_nick_name      varchar(50)     default ''                 comment '持锁用户昵称',
     owner_dept_id        bigint          null                       comment '持锁部门ID',
     owner_dept_name      varchar(100)    default ''                 comment '持锁部门名称',
-    owner_token          varchar(200)    not null                   comment '持锁会话Token',
+    owner_token          varchar(1000)    not null                   comment '持锁会话Token',
     client_key           varchar(32)     default ''                 comment '客户端标识',
     ipaddr               varchar(128)    default ''                 comment 'IP地址',
     browser              varchar(50)     default ''                 comment '浏览器',
