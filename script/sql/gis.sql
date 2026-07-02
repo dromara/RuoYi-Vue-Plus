@@ -220,7 +220,7 @@ create table gis_hydraulic_facility
 drop table if exists gis_pipeline_node;
 create table gis_pipeline_node
 (
-    node_id          bigint       not null comment '排水节点ID',
+    node_id          bigint       not null comment '节点ID',
     dept_id          bigint       null comment '所属园区ID（部门ID）',
     node_code        varchar(64)  null comment '节点编号',
     pipeline_node_name varchar(128) not null comment '节点名称',
@@ -248,7 +248,7 @@ create table gis_pipeline_node
     unique key uk_gis_pipeline_node_code (node_code),
     key idx_gis_pipeline_node_dept_id (dept_id),
     key idx_gis_pipeline_node_pipeline_id (pipeline_id)
-) comment = 'GIS排水节点表';
+) comment = 'GIS管网节点表';
 
 -- ----------------------------
 -- GIS 监测设备表
@@ -590,7 +590,7 @@ insert into gis_map_layer_config values(1762600000000000003, 'emergency_pool', '
 insert into gis_map_layer_config values(1762600000000000004, 'river', '河道', 'LINE', 'RIVER', '1', '', '#2d9cdb', 4, '0', '河道图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000005, 'hydraulic_facility', '河道水利设施', 'POINT', 'HYDRAULIC_FACILITY', '1', '', '#27ae60', 5, '0', '河道水利设施图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000006, 'pipeline', '管网', 'LINE', 'PIPELINE', '0', '', '#9b51e0', 6, '0', '管网图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000007, 'pipeline_node', '排水节点', 'POINT', 'PIPELINE_NODE', '0', '', '#56ccf2', 7, '0', '排水节点图层', null, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_map_layer_config values(1762600000000000007, 'pipeline_node', '管网节点', 'POINT', 'PIPELINE_NODE', '0', '', '#56ccf2', 7, '0', '管网节点图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000008, 'monitor_device', '监测设备', 'POINT', 'MONITOR_DEVICE', '1', '', '#6fcf97', 8, '0', '监测设备图层', null, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_map_layer_config values(1762600000000000009, 'marker', '用户标注点', 'POINT', 'MARKER', '1', '', '#f2c94c', 9, '0', '用户标注点图层', null, 1761100000000000001, sysdate(), null, null, '0');
 
@@ -854,7 +854,7 @@ insert into sys_dict_data values(1762520000000000123, 3, '应急池', 'EMERGENCY
 insert into sys_dict_data values(1762520000000000124, 4, '河道', 'RIVER', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道');
 insert into sys_dict_data values(1762520000000000125, 5, '水利设施', 'HYDRAULIC_FACILITY', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '水利设施');
 insert into sys_dict_data values(1762520000000000126, 6, '管网', 'PIPELINE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网');
-insert into sys_dict_data values(1762520000000000127, 7, '排水节点', 'PIPELINE_NODE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水节点');
+insert into sys_dict_data values(1762520000000000127, 7, '管网节点', 'PIPELINE_NODE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网节点');
 insert into sys_dict_data values(1762520000000000128, 8, '实测点', 'MEASURE_POINT', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '实测点');
 insert into sys_dict_data values(1762520000000000131, 1, '启用', '0', 'gis_device_bind_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
 insert into sys_dict_data values(1762520000000000132, 2, '解除', '1', 'gis_device_bind_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解除');
@@ -883,7 +883,7 @@ insert into sys_dict_data values(1762520000000000192, 2, '同企业用户可见'
 insert into sys_dict_data values(1762520000000000193, 3, '园区内可见', 'PARK', 'gis_marker_visibility_scope', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '园区内可见');
 insert into sys_dict_data values(1762520000000000194, 4, '全平台可见', 'PUBLIC', 'gis_marker_visibility_scope', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '全平台可见');
 insert into sys_dict_data values(1762520000000000201, 1, '排口', 'OUTFALL', 'gis_topology_object_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
-insert into sys_dict_data values(1762520000000000202, 2, '排水节点', 'PIPELINE_NODE', 'gis_topology_object_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水节点');
+insert into sys_dict_data values(1762520000000000202, 2, '管网节点', 'PIPELINE_NODE', 'gis_topology_object_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网节点');
 insert into sys_dict_data values(1762520000000000203, 3, '管网', 'PIPELINE', 'gis_topology_object_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网');
 insert into sys_dict_data values(1762520000000000211, 1, '上游', 'UPSTREAM', 'gis_topology_edge_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '上游');
 insert into sys_dict_data values(1762520000000000212, 2, '下游', 'DOWNSTREAM', 'gis_topology_edge_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '下游');
