@@ -61,13 +61,13 @@ public class GisPipelineBo implements Serializable {
      * 起点节点ID。
      */
     @ExcelProperty(value = "起点节点ID")
-    private Long startNodeId;
+    private String startNodeId;
 
     /**
      * 终点节点ID。
      */
     @ExcelProperty(value = "终点节点ID")
-    private Long endNodeId;
+    private String endNodeId;
 
     /**
      * 总长度。
@@ -122,6 +122,8 @@ public class GisPipelineBo implements Serializable {
      */
     @ExcelProperty(value = "运维单位")
     private String operationUnit;
+
+    private String regionName;
 
     /**
      * 状态。

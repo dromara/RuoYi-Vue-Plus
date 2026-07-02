@@ -66,7 +66,7 @@ public class GisPipelineVo implements Serializable {
      * 起点节点ID。
      */
     @ExcelIgnore
-    private Long startNodeId;
+    private String startNodeId;
 
     /**
      * 起点节点。
@@ -84,7 +84,7 @@ public class GisPipelineVo implements Serializable {
      * 终点节点ID。
      */
     @ExcelIgnore
-    private Long endNodeId;
+    private String endNodeId;
 
     /**
      * 终点节点。

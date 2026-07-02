@@ -79,11 +79,11 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
      * @param nodeIds 节点ID集合
      * @return 节点ID到节点视图对象的映射
      */
-    default Map<Long, GisPipelineNodeVo> selectVoMapByIds(Collection<Long> nodeIds) {
+    default Map<Long, GisPipelineNodeVo> selectVoMapByIds(Collection<String> nodeIds) {
         if (nodeIds == null || nodeIds.isEmpty()) {
             return Map.of();
         }
-        List<Long> cleanIds = nodeIds.stream()
+        List<String> cleanIds = nodeIds.stream()
             .filter(Objects::nonNull)
             .distinct()
             .toList();

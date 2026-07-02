@@ -73,4 +73,6 @@ public interface IGisPipelineService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    GisPipelineVo getInfo(GisPipelineBo gisPipelineBo);
 }
