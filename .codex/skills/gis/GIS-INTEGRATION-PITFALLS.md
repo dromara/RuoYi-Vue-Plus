@@ -120,6 +120,16 @@
 
 **相关文件**：`docs/superpowers/GIS-DESIGN-CHANGES.md`、`docs/superpowers/gis-phase1/README.md`、`.codex/skills/gis/SKILL.md`
 
+## 2026-07-03 管网节点移除所属管网字段
+
+**现象**：`gis_pipeline_node.pipeline_id` 移除后，除了节点 CRUD 的 Entity/BO/VO/前端表单外，地图要素摘要、地图关联设施、管网删除校验和响应关联补全仍可能隐式读取节点所属管网。
+
+**根因**：历史实现把“排水节点属于管网”和“管网起终点引用节点”两种关系同时存在，后续地图详情和关联设施查询复用了节点 `pipelineId` 反查管网；当 `start_node_id/end_node_id` 改为节点编号后，真实关系边界应只由管网表端点字段表达。
+
+**解决方案**：删除节点表 `pipeline_id` 字段、索引、BO/VO/Entity 字段、查询条件和所属管网前端字段；管网保存只校验端点节点存在及园区一致；地图关系改为管网按端点 `node_code` 查询节点，节点按自身 `node_code` 反查起点或终点等于该编号的管网；地图节点摘要不再输出“所属管网”。
+
+**相关文件**：`script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisPipelineNode.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisPipelineMapper.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`nanda-gis-web/src/views/gisControl/pipeline-node/data.tsx`
+
 ## 2026-06-17 GIS 一期菜单和字典 SQL
 
 **现象**：GIS 一期前端页面、API 和权限码已经完成，但目标环境如果只执行 GIS 业务表 SQL，后台动态菜单不可见，前端本地枚举也无法通过后端系统字典统一维护。

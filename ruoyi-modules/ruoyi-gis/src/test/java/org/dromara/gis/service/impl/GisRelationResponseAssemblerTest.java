@@ -124,18 +124,18 @@ class GisRelationResponseAssemblerTest {
     }
 
     @Test
-    void enrichPipelineNodesLoadsPipeline() {
+    void enrichPipelineNodesLoadsDeptName() {
         GisPipelineNodeVo node = new GisPipelineNodeVo();
-        node.setPipelineId(4L);
-        GisPipelineVo pipeline = new GisPipelineVo();
-        pipeline.setPipelineId(4L);
-        when(pipelineMapper.selectVoByIds(List.of(4L))).thenReturn(List.of(pipeline));
-        pipeline.setPipelineName("管网A");
+        node.setDeptId(1761000000000000101L);
+        SysDeptVo dept = new SysDeptVo();
+        dept.setDeptId(1761000000000000101L);
+        dept.setDeptName("江北园区");
+        when(deptService.selectDeptByIds(List.of(1761000000000000101L))).thenReturn(List.of(dept));
 
         assembler.enrichPipelineNodes(List.of(node));
 
-        assertThat(node.getPipeline()).isSameAs(pipeline);
-        assertThat(node.getPipelineName()).isEqualTo("管网A");
+        assertThat(node.getDeptName()).isEqualTo("江北园区");
+        verify(pipelineMapper, never()).selectVoByIds(anyCollection());
     }
 
     @Test

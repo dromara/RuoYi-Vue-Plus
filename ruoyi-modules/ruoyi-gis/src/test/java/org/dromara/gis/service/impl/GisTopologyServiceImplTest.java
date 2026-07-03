@@ -129,7 +129,6 @@ class GisTopologyServiceImplTest {
 
         assertThat(result.getSource().getFeatureId()).isEqualTo("PIPELINE:300");
         assertThat(result.getGroups()).isEmpty();
-        verify(pipelineNodeMapper, never()).selectByPipelineId(300L);
     }
 
     private GisTopologyGroupVo group(GisTopologyResultVo result, String direction, String edgeType) {

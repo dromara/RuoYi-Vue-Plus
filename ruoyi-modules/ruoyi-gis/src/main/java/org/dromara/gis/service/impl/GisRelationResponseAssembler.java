@@ -127,7 +127,7 @@ public class GisRelationResponseAssembler {
     }
 
     /**
-     * 补全排水节点响应中的管网对象。
+     * 补全排水节点响应中的园区名称。
      *
      * @param records 排水节点响应列表
      */
@@ -135,18 +135,10 @@ public class GisRelationResponseAssembler {
         if (records == null || records.isEmpty()) {
             return;
         }
-        Map<Long, GisPipelineVo> pipelines = selectPipelineMap(records.stream()
-            .map(GisPipelineNodeVo::getPipelineId)
-            .collect(Collectors.toSet()));
         Map<Long, String> deptNames = selectDeptNameMap(records.stream()
             .map(GisPipelineNodeVo::getDeptId)
             .collect(Collectors.toSet()));
-        records.forEach(item -> {
-            GisPipelineVo pipeline = pipelines.get(item.getPipelineId());
-            fillDeptName(item, deptNames);
-            item.setPipeline(pipeline);
-            item.setPipelineName(nameOrId(pipeline == null ? null : pipeline.getPipelineName(), item.getPipelineId()));
-        });
+        records.forEach(item -> fillDeptName(item, deptNames));
     }
 
     /**

@@ -224,7 +224,6 @@ public final class GisMapFeatureAssembler {
         }
         Map<String, Object> summary = summary(
             "节点名称", node.getPipelineNodeName(),
-            "所属管网", node.getPipelineName(),
             "节点类型", node.getNodeType()
         );
         return point(

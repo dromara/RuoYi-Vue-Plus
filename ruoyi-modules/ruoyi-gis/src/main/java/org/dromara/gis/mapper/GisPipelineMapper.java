@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 
+import java.util.List;
+
 /**
  * 管网基础信息Mapper接口。
  *
@@ -40,5 +42,22 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
         return exists(Wrappers.lambdaQuery(GisPipeline.class)
             .eq(GisPipeline::getPipelineCode, pipelineCode)
             .ne(excludeId != null, GisPipeline::getPipelineId, excludeId));
+    }
+
+    /**
+     * 按起点或终点节点编号查询管网。
+     *
+     * @param nodeCode 节点编号
+     * @return 使用该节点作为起点或终点的管网列表
+     */
+    default List<GisPipelineVo> selectByEndpointNodeCode(String nodeCode) {
+        if (nodeCode == null || nodeCode.isBlank()) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
+            .and(wrapper -> wrapper
+                .eq(GisPipeline::getStartNodeId, nodeCode)
+                .or()
+                .eq(GisPipeline::getEndNodeId, nodeCode)));
     }
 }

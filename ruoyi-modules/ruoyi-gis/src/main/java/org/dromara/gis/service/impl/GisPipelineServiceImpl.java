@@ -249,9 +249,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         if (pipeline.getDeptId() != null && node.getDeptId() != null && !Objects.equals(pipeline.getDeptId(), node.getDeptId())) {
             throw new ServiceException(label + "所属园区与管网不一致");
         }
-        if (node.getPipelineId() != null && !Objects.equals(node.getPipelineId(), pipeline.getPipelineId())) {
-            throw new ServiceException(label + "已绑定其他管网");
-        }
     }
 
     /**
@@ -264,13 +261,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisPipeline> records = pipelineMapper.selectByIds(ids);
-        if (Boolean.TRUE.equals(isValid)) {
-            for (GisPipeline record : records) {
-                if (pipelineNodeMapper.countByPipelineId(record.getPipelineId()) > 0) {
-                    throw new ServiceException("管网存在关联数据，不允许删除");
-                }
-            }
-        }
         boolean result = pipelineMapper.deleteByIds(records.stream().map(GisPipeline::getPipelineId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipeline::getPipelineCode, businessCodeService,

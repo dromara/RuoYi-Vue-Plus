@@ -225,7 +225,6 @@ create table gis_pipeline_node
     node_code        varchar(64)  null comment '节点编号',
     pipeline_node_name varchar(128) not null comment '节点名称',
     node_type        varchar(32)  null comment '节点类型',
-    pipeline_id      bigint       null comment '所属管网ID',
     longitude        double       null comment '经度',
     latitude         double       null comment '纬度',
     well_depth       double       null comment '井深',
@@ -246,8 +245,7 @@ create table gis_pipeline_node
     del_flag         char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (node_id),
     unique key uk_gis_pipeline_node_code (node_code),
-    key idx_gis_pipeline_node_dept_id (dept_id),
-    key idx_gis_pipeline_node_pipeline_id (pipeline_id)
+    key idx_gis_pipeline_node_dept_id (dept_id)
 ) comment = 'GIS管网节点表';
 
 -- ----------------------------

@@ -53,6 +53,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -514,20 +515,15 @@ class GisMapServiceImplTest {
     }
 
     @Test
-    void queryFeatureDetailFillsPipelineNodeRelationDisplayName() {
+    void queryFeatureDetailKeepsPipelineNodeIndependent() {
         GisPipelineNodeVo node = node(1L, "NODE-001", "一号检查井");
-        node.setPipelineId(10L);
-        GisPipelineVo pipeline = new GisPipelineVo();
-        pipeline.setPipelineId(10L);
-        pipeline.setPipelineName("雨水管网");
         when(pipelineNodeMapper.selectVoById(1L)).thenReturn(node);
-        when(pipelineMapper.selectVoById(10L)).thenReturn(pipeline);
 
         GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("PIPELINE_NODE", 1L));
 
         GisPipelineNodeVo detailNode = (GisPipelineNodeVo) detail.getDetail();
-        assertThat(detailNode.getPipelineName()).isEqualTo("雨水管网");
-        assertThat(detailNode.getPipeline()).isSameAs(pipeline);
+        assertThat(detailNode.getNodeCode()).isEqualTo("NODE-001");
+        verify(pipelineMapper, never()).selectVoById(10L);
     }
 
     @Test
@@ -536,13 +532,13 @@ class GisMapServiceImplTest {
         pipeline.setPipelineId(1L);
         pipeline.setPipelineCode("PIPE-001");
         pipeline.setPipelineName("雨水管网");
-        pipeline.setStartNodeId(10L);
-        pipeline.setEndNodeId(20L);
+        pipeline.setStartNodeId("NODE-010");
+        pipeline.setEndNodeId("NODE-020");
         GisPipelineNodeVo startNode = node(10L, "NODE-010", "起点检查井");
         GisPipelineNodeVo endNode = node(20L, "NODE-020", "终点检查井");
         when(pipelineMapper.selectVoById(1L)).thenReturn(pipeline);
-        when(pipelineNodeMapper.selectVoById(10L)).thenReturn(startNode);
-        when(pipelineNodeMapper.selectVoById(20L)).thenReturn(endNode);
+        when(pipelineNodeMapper.selectVoByNodeCode("NODE-010")).thenReturn(startNode);
+        when(pipelineNodeMapper.selectVoByNodeCode("NODE-020")).thenReturn(endNode);
 
         GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("PIPELINE", 1L));
 
@@ -783,10 +779,12 @@ class GisMapServiceImplTest {
         pipeline.setPipelineId(5L);
         pipeline.setPipelineCode("PIPE-005");
         pipeline.setPipelineName("测试管网");
+        pipeline.setStartNodeId("NODE-051");
         pipeline.setLineJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
         pipeline.setStatus("0");
         when(pipelineMapper.selectVoById(5L)).thenReturn(pipeline);
-        when(pipelineNodeMapper.selectByPipelineId(5L)).thenReturn(List.of(node(51L, "NODE-051", "检查井")));
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(List.of("NODE-051")))
+            .thenReturn(Map.of("NODE-051", node(51L, "NODE-051", "检查井")));
 
         GisMapRelationResultVo result = service.queryRelations(relationBo("PIPELINE", 5L));
 

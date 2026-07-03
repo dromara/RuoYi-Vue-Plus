@@ -11,7 +11,6 @@ import org.dromara.gis.domain.GisPipelineNode;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.List;
 
 /**
  * 排水节点业务对象 gis_pipeline_node。
@@ -56,17 +55,6 @@ public class GisPipelineNodeBo implements Serializable {
      */
     @ExcelProperty(value = "节点类型")
     private String nodeType;
-
-    /**
-     * 所属管网ID。
-     */
-    @ExcelProperty(value = "所属管网ID")
-    private Long pipelineId;
-
-    /**
-     * 所属管网ID列表。
-     */
-    private List<Long> pipelineIds;
 
     /**
      * 经度。

@@ -622,7 +622,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> pipelineRelationGroups(GisPipelineVo pipeline) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long pipelineId = pipeline.getPipelineId();
-        addRelationGroup(groups, GisMapBizTypeEnum.PIPELINE_NODE, pipelineNodeMapper.selectByPipelineId(pipelineId).stream()
+        addRelationGroup(groups, GisMapBizTypeEnum.PIPELINE_NODE, pipelineEndpointNodes(pipeline).stream()
             .map(this::pipelineNodeSearchItem)
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.PIPELINE, pipelineId));
@@ -630,11 +630,29 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
+     * 查询管网起终点节点。
+     */
+    private List<GisPipelineNodeVo> pipelineEndpointNodes(GisPipelineVo pipeline) {
+        List<String> nodeCodes = new ArrayList<>();
+        if (StringUtils.isNotBlank(pipeline.getStartNodeId())) {
+            nodeCodes.add(pipeline.getStartNodeId());
+        }
+        if (StringUtils.isNotBlank(pipeline.getEndNodeId())) {
+            nodeCodes.add(pipeline.getEndNodeId());
+        }
+        Map<String, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByNodeCodes(nodeCodes);
+        return nodeCodes.stream()
+            .map(nodeMap::get)
+            .filter(item -> item != null)
+            .toList();
+    }
+
+    /**
      * 查询排水节点关联设施分组。
      */
     private List<GisMapRelationGroupVo> pipelineNodeRelationGroups(GisPipelineNodeVo node) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
-        addRelationGroup(groups, GisMapBizTypeEnum.PIPELINE, oneOrEmpty(pipelineMapper.selectVoById(node.getPipelineId())).stream()
+        addRelationGroup(groups, GisMapBizTypeEnum.PIPELINE, pipelineMapper.selectByEndpointNodeCode(node.getNodeCode()).stream()
             .map(this::pipelineSearchItem)
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.PIPELINE_NODE, node.getNodeId()));
@@ -994,7 +1012,6 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo pipelineNodeDetail(Long bizId) {
         GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(bizId);
         ensureFeatureExists(node);
-        enrichPipelineNodeRelation(node);
         return toFeatureDetail(
             GisMapBizTypeEnum.PIPELINE_NODE,
             bizId,
@@ -1085,7 +1102,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private void enrichPipelineEndpoints(GisPipelineVo pipeline) {
         if (pipeline.getStartNodeId() != null
             && (StringUtils.isBlank(pipeline.getStartNodeName()) || pipeline.getStartNode() == null)) {
-            GisPipelineNodeVo startNode = pipelineNodeMapper.selectVoById(pipeline.getStartNodeId());
+            GisPipelineNodeVo startNode = pipelineNodeMapper.selectVoByNodeCode(pipeline.getStartNodeId());
             if (startNode != null) {
                 pipeline.setStartNode(startNode);
                 pipeline.setStartNodeName(startNode.getPipelineNodeName());
@@ -1093,26 +1110,11 @@ public class GisMapServiceImpl implements IGisMapService {
         }
         if (pipeline.getEndNodeId() != null
             && (StringUtils.isBlank(pipeline.getEndNodeName()) || pipeline.getEndNode() == null)) {
-            GisPipelineNodeVo endNode = pipelineNodeMapper.selectVoById(pipeline.getEndNodeId());
+            GisPipelineNodeVo endNode = pipelineNodeMapper.selectVoByNodeCode(pipeline.getEndNodeId());
             if (endNode != null) {
                 pipeline.setEndNode(endNode);
                 pipeline.setEndNodeName(endNode.getPipelineNodeName());
             }
-        }
-    }
-
-    /**
-     * 补齐排水节点详情中的所属管网展示名称。
-     */
-    private void enrichPipelineNodeRelation(GisPipelineNodeVo node) {
-        if (node.getPipelineId() == null
-            || (StringUtils.isNotBlank(node.getPipelineName()) && node.getPipeline() != null)) {
-            return;
-        }
-        GisPipelineVo pipeline = pipelineMapper.selectVoById(node.getPipelineId());
-        if (pipeline != null) {
-            node.setPipeline(pipeline);
-            node.setPipelineName(pipeline.getPipelineName());
         }
     }
 

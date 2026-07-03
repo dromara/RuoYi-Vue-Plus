@@ -131,16 +131,6 @@ class GisPipelineNodeServiceImplTest {
     }
 
     @Test
-    void queryListSupportsPipelineIdsWhenSinglePipelineIdIsEmpty() {
-        GisPipelineNodeBo bo = new GisPipelineNodeBo();
-        bo.setPipelineIds(List.of(3L, 4L));
-
-        service.queryList(bo);
-
-        verify(pipelineNodeMapper).selectVoList(any());
-    }
-
-    @Test
     void queryListEnrichesRelationObjects() {
         GisPipelineNodeVo vo = new GisPipelineNodeVo();
         when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of(vo));
@@ -157,7 +147,6 @@ class GisPipelineNodeServiceImplTest {
         bo.setNodeCode("PN-001");
         bo.setPipelineNodeName("测试检查井");
         bo.setNodeType("INSPECTION_WELL");
-        bo.setPipelineId(3L);
         bo.setDeptId(1761000000000000101L);
         bo.setLongitude(118.796877D);
         bo.setLatitude(32.060255D);

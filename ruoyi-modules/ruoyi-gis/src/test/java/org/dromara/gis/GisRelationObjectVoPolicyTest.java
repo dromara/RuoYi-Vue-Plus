@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * GIS关联对象响应VO字段策略测试。
@@ -38,7 +39,7 @@ class GisRelationObjectVoPolicyTest {
         assertRelationField(GisHydraulicFacilityVo.class, "river", GisRiverVo.class);
         assertRelationField(GisPipelineVo.class, "startNode", GisPipelineNodeVo.class);
         assertRelationField(GisPipelineVo.class, "endNode", GisPipelineNodeVo.class);
-        assertRelationField(GisPipelineNodeVo.class, "pipeline", GisPipelineVo.class);
+        assertNoField(GisPipelineNodeVo.class, "pipeline");
         assertRelationField(GisDeviceBindVo.class, "device", GisMonitorDeviceVo.class);
         assertRelationField(GisDeviceBindVo.class, "target", Object.class);
     }
@@ -51,7 +52,8 @@ class GisRelationObjectVoPolicyTest {
         assertExportNameField(GisHydraulicFacilityVo.class, "riverId", "riverName", "所属河道");
         assertExportNameField(GisPipelineVo.class, "startNodeId", "startNodeName", "起点节点");
         assertExportNameField(GisPipelineVo.class, "endNodeId", "endNodeName", "终点节点");
-        assertExportNameField(GisPipelineNodeVo.class, "pipelineId", "pipelineName", "所属管网");
+        assertNoField(GisPipelineNodeVo.class, "pipelineId");
+        assertNoField(GisPipelineNodeVo.class, "pipelineName");
         assertExportNameField(GisDeviceBindVo.class, "deviceId", "deviceName", "设备");
         assertExportNameField(GisDeviceBindVo.class, "targetId", "targetName", "绑定对象");
 
@@ -59,9 +61,14 @@ class GisRelationObjectVoPolicyTest {
         assertImportIdField(GisOutfallBo.class, "riverId", "接入河道ID");
         assertImportIdField(GisEmergencyPoolBo.class, "enterpriseId", "所属企业ID");
         assertImportIdField(GisHydraulicFacilityBo.class, "riverId", "所属河道ID");
-        assertImportIdField(GisPipelineNodeBo.class, "pipelineId", "所属管网ID");
+        assertNoField(GisPipelineNodeBo.class, "pipelineId");
         assertImportIdField(GisDeviceBindBo.class, "deviceId", "设备ID");
         assertImportIdField(GisDeviceBindBo.class, "targetId", "绑定对象ID");
+    }
+
+    private static void assertNoField(Class<?> clazz, String fieldName) {
+        assertThatThrownBy(() -> clazz.getDeclaredField(fieldName))
+            .isInstanceOf(NoSuchFieldException.class);
     }
 
     private static void assertRelationField(Class<?> voClass, String fieldName, Class<?> expectedType)

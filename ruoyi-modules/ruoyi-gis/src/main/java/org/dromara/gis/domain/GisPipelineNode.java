@@ -49,11 +49,6 @@ public class GisPipelineNode extends BaseEntity {
     private String nodeType;
 
     /**
-     * 所属管网ID。
-     */
-    private Long pipelineId;
-
-    /**
      * 经度。
      */
     private Double longitude;

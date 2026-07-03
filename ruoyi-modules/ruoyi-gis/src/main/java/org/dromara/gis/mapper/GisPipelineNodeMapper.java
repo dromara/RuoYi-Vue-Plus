@@ -48,31 +48,6 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
     }
 
     /**
-     * 按管网统计排水节点数量。
-     *
-     * @param pipelineId 管网ID
-     * @return 排水节点数量
-     */
-    default Long countByPipelineId(Long pipelineId) {
-        return selectCount(Wrappers.lambdaQuery(GisPipelineNode.class)
-            .eq(GisPipelineNode::getPipelineId, pipelineId));
-    }
-
-    /**
-     * 按管网查询排水节点列表。
-     *
-     * @param pipelineId 管网ID
-     * @return 排水节点列表
-     */
-    default List<GisPipelineNodeVo> selectByPipelineId(Long pipelineId) {
-        if (pipelineId == null) {
-            return List.of();
-        }
-        return selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
-            .eq(GisPipelineNode::getPipelineId, pipelineId));
-    }
-
-    /**
      * 按节点编号查询排水节点。
      *
      * @param nodeCode 节点编号

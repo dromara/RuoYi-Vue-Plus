@@ -2,7 +2,6 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
-import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
@@ -59,24 +58,6 @@ public class GisPipelineNodeVo implements Serializable {
      */
     @ExcelProperty(value = "节点类型")
     private String nodeType;
-
-    /**
-     * 所属管网ID。
-     */
-    @ExcelIgnore
-    private Long pipelineId;
-
-    /**
-     * 所属管网名称。
-     */
-    @ExcelProperty(value = "所属管网")
-    private String pipelineName;
-
-    /**
-     * 所属管网对象。
-     */
-    @ExcelIgnore
-    private GisPipelineVo pipeline;
 
     /**
      * 经度。

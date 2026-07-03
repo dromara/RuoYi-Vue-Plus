@@ -87,9 +87,6 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
                 bo.getPipelineNodeName())
             .eq(StringUtils.isNotBlank(bo.getNodeCode()), GisPipelineNode::getNodeCode, bo.getNodeCode())
             .eq(StringUtils.isNotBlank(bo.getNodeType()), GisPipelineNode::getNodeType, bo.getNodeType())
-            .eq(bo.getPipelineId() != null, GisPipelineNode::getPipelineId, bo.getPipelineId())
-            .in(bo.getPipelineId() == null && bo.getPipelineIds() != null && !bo.getPipelineIds().isEmpty(),
-                GisPipelineNode::getPipelineId, bo.getPipelineIds())
             .eq(bo.getDeptId() != null, GisPipelineNode::getDeptId, bo.getDeptId())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisPipelineNode::getStatus, bo.getStatus())
             .orderByAsc(GisPipelineNode::getNodeId);

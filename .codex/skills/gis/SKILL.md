@@ -107,11 +107,13 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-25：修复 GIS 新前端查询栏样式与 `system` 页面不一致问题；Playwright 复现确认 `display: contents` 方案仍会让字段堆在第一列，最终改为 `GisNativeSearchForm` 按 `Card > Form > tableSeachClass > FormItem` 渲染，`GisNativeForm` 新增 `itemsOnly` 模式只供查询栏渲染 FormItem，14 个 `*-search.vue` 统一改为共享搜索组件薄包装，前端 GIS 目标测试 22 个文件 166 个测试通过。
 - 2026-06-25：按用户确认修正 GIS 新前端新增/编辑弹窗表单为左右排版；`GisNativeForm` 保留 `layout` 支持，11 个 GIS 业务弹窗统一使用 `layout="horizontal"`、`:label-width="110"` 和 `grid-cols-1 gap-x-4 lg:grid-cols-2`，不恢复旧 adapter；Playwright 确认 GIS 企业弹窗已为 `ant-form-horizontal`，label 宽 110 且 control 与 label 同行，前端 GIS 目标测试 22 个文件 178 个测试通过。
 - 2026-06-26：修复 GIS 企业编辑日期字段运行时报错；`GisNativeForm` 统一将后端日期字符串转为 dayjs 供 `antdv-next DatePicker` 使用，并在提交时格式化回字符串，前端 GIS 目标测试 24 个文件 182 个测试通过，GIS 路径过滤 typecheck 无输出。
+- 2026-07-03：GIS 管网节点关系收口完成；`gis_pipeline_node` 移除 `pipeline_id`，节点不再保存所属管网，管网与节点关系只通过 `gis_pipeline.start_node_id/end_node_id` 指向 `gis_pipeline_node.node_code` 表达；节点前端移除所属管网查询、列表、详情和弹窗字段，地图关联改为按端点编号双向查询。
 
 ## 已知问题
 
 - 早期 GIS 指定测试曾因 `testCompile` 阶段编译全部测试源码被无关测试阻断；2026-06-21 已修复已知抽象类实例化、SQL 路径和 MyBatis-Plus lambda cache 测试环境问题。后续指定测试仍需以最新 Maven 输出为准，不能沿用历史阻塞结论。
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
+- 2026-07-03：后端 Maven 目标测试可能在依赖解析阶段被华为云 Maven 仓库中的 `org.eclipse.imagen:imagen-core:0.9.0`、`org.eclipse.imagen:utilities:0.9.0`、`it.geosolutions.jgridshift:jgridshift-core:1.3` 解析失败阻塞；遇到该输出时需明确记录为外部依赖解析限制，并继续执行可用的前端目标测试、静态引用扫描和 `git diff --check`。
 - JDK25 下 Mockito 5 inline mock maker 运行时自附加可能失败；`ruoyi-gis` 模块 Surefire 已显式配置 Mockito javaagent。若后续升级 Spring Boot/Mockito，需要同步核对 `ruoyi-modules/ruoyi-gis/pom.xml` 中的 `mockito.version` 与实际测试依赖版本。
 - 最小化 Spring 单元测试上下文中，`MapstructUtils` 静态持有的 `Converter` 可能无法通过 `SpringConverterFactory` 泛型查找到生成 Mapper；GIS 服务单测已新增 `GisTestConverterFactory` 显式注册 BO 到 Entity 转换器。
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。
