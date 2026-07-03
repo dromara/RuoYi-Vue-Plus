@@ -58,15 +58,15 @@ public class GisPipelineBo implements Serializable {
     private String pipelineType;
 
     /**
-     * 起点节点ID。
+     * 起点节点编号。
      */
-    @ExcelProperty(value = "起点节点ID")
+    @ExcelProperty(value = "起点节点编号")
     private String startNodeId;
 
     /**
-     * 终点节点ID。
+     * 终点节点编号。
      */
-    @ExcelProperty(value = "终点节点ID")
+    @ExcelProperty(value = "终点节点编号")
     private String endNodeId;
 
     /**

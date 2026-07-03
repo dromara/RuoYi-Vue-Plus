@@ -52,12 +52,12 @@ public class GisPipeline extends BaseEntity {
     private String regionName;
 
     /**
-     * 起点节点ID。
+     * 起点节点编号。
      */
     private String startNodeId;
 
     /**
-     * 终点节点ID。
+     * 终点节点编号。
      */
     private String endNodeId;
 

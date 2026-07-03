@@ -94,19 +94,19 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         if (records == null || records.isEmpty()) {
             return;
         }
-        List<String> nodeIds = new ArrayList<>();
+        List<String> nodeCodes = new ArrayList<>();
         records.forEach(item -> {
-            if (item != null && item.getStartNodeId() != null) {
-                nodeIds.add(item.getStartNodeId());
+            if (item != null && StringUtils.isNotBlank(item.getStartNodeId())) {
+                nodeCodes.add(item.getStartNodeId());
             }
-            if (item != null && item.getEndNodeId() != null) {
-                nodeIds.add(item.getEndNodeId());
+            if (item != null && StringUtils.isNotBlank(item.getEndNodeId())) {
+                nodeCodes.add(item.getEndNodeId());
             }
         });
-        if (nodeIds.isEmpty()) {
+        if (nodeCodes.isEmpty()) {
             return;
         }
-        Map<Long, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByIds(nodeIds);
+        Map<String, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByNodeCodes(nodeCodes);
         records.forEach(item -> fillEndpointNode(item, nodeMap));
     }
 
@@ -116,16 +116,16 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param pipeline 管网响应
      * @param nodeMap  节点映射
      */
-    private static void fillEndpointNode(GisPipelineVo pipeline, Map<Long, GisPipelineNodeVo> nodeMap) {
+    private static void fillEndpointNode(GisPipelineVo pipeline, Map<String, GisPipelineNodeVo> nodeMap) {
         if (pipeline == null) {
             return;
         }
-        GisPipelineNodeVo startNode = pipeline.getStartNodeId() == null || nodeMap == null
+        GisPipelineNodeVo startNode = StringUtils.isBlank(pipeline.getStartNodeId()) || nodeMap == null
             ? null
             : nodeMap.get(pipeline.getStartNodeId());
         pipeline.setStartNode(startNode);
         pipeline.setStartNodeName(startNode == null ? null : startNode.getPipelineNodeName());
-        GisPipelineNodeVo endNode = pipeline.getEndNodeId() == null || nodeMap == null
+        GisPipelineNodeVo endNode = StringUtils.isBlank(pipeline.getEndNodeId()) || nodeMap == null
             ? null
             : nodeMap.get(pipeline.getEndNodeId());
         pipeline.setEndNode(endNode);
@@ -236,10 +236,10 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param entity 管网基础信息
      */
     private void validEndpointNodes(GisPipeline entity) {
-        if (entity.getStartNodeId() == null) {
+        if (StringUtils.isBlank(entity.getStartNodeId())) {
             throw new ServiceException("起点节点不能为空");
         }
-        if (entity.getEndNodeId() == null) {
+        if (StringUtils.isBlank(entity.getEndNodeId())) {
             throw new ServiceException("终点节点不能为空");
         }
         if (Objects.equals(entity.getStartNodeId(), entity.getEndNodeId())) {
@@ -253,11 +253,11 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * 校验单个管网端点节点。
      *
      * @param pipeline 管网基础信息
-     * @param nodeId   节点ID
+     * @param nodeCode 节点编号
      * @param label    节点标签
      */
-    private void validEndpointNode(GisPipeline pipeline, Long nodeId, String label) {
-        GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(nodeId);
+    private void validEndpointNode(GisPipeline pipeline, String nodeCode, String label) {
+        GisPipelineNodeVo node = pipelineNodeMapper.selectVoByNodeCode(nodeCode);
         if (node == null) {
             throw new ServiceException(label + "不存在");
         }

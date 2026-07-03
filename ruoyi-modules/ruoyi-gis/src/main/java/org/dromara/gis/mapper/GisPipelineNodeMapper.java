@@ -12,7 +12,6 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
@@ -74,23 +73,40 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
     }
 
     /**
-     * 按节点ID批量查询节点映射。
+     * 按节点编号查询排水节点。
      *
-     * @param nodeIds 节点ID集合
-     * @return 节点ID到节点视图对象的映射
+     * @param nodeCode 节点编号
+     * @return 排水节点
      */
-    default Map<Long, GisPipelineNodeVo> selectVoMapByIds(Collection<String> nodeIds) {
-        if (nodeIds == null || nodeIds.isEmpty()) {
+    default GisPipelineNodeVo selectVoByNodeCode(String nodeCode) {
+        if (nodeCode == null || nodeCode.isBlank()) {
+            return null;
+        }
+        return selectVoOne(Wrappers.lambdaQuery(GisPipelineNode.class)
+            .eq(GisPipelineNode::getNodeCode, nodeCode));
+    }
+
+    /**
+     * 按节点编号批量查询节点映射。
+     *
+     * @param nodeCodes 节点编号集合
+     * @return 节点编号到节点视图对象的映射
+     */
+    default Map<String, GisPipelineNodeVo> selectVoMapByNodeCodes(Collection<String> nodeCodes) {
+        if (nodeCodes == null || nodeCodes.isEmpty()) {
             return Map.of();
         }
-        List<String> cleanIds = nodeIds.stream()
-            .filter(Objects::nonNull)
+        List<String> cleanCodes = nodeCodes.stream()
+            .filter(item -> item != null && !item.isBlank())
             .distinct()
             .toList();
-        if (cleanIds.isEmpty()) {
+        if (cleanCodes.isEmpty()) {
             return Map.of();
         }
-        return selectVoByIds(cleanIds).stream()
-            .collect(Collectors.toMap(GisPipelineNodeVo::getNodeId, item -> item, (left, right) -> left));
+        return selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
+            .in(GisPipelineNode::getNodeCode, cleanCodes))
+            .stream()
+            .filter(item -> item.getNodeCode() != null)
+            .collect(Collectors.toMap(GisPipelineNodeVo::getNodeCode, item -> item, (left, right) -> left));
     }
 }
