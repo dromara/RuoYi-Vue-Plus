@@ -10,6 +10,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapper;
 import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapperImpl;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -46,6 +48,9 @@ class GisPipelineNodeServiceImplTest {
     private GisPipelineNodeMapper pipelineNodeMapper;
 
     @Autowired
+    private GisPipelineMapper pipelineMapper;
+
+    @Autowired
     private GisRelationResponseAssembler relationResponseAssembler;
 
     @Autowired
@@ -53,7 +58,7 @@ class GisPipelineNodeServiceImplTest {
 
     @BeforeEach
     void resetMock() {
-        reset(pipelineNodeMapper, relationResponseAssembler);
+        reset(pipelineNodeMapper, pipelineMapper, relationResponseAssembler);
     }
 
     @Test
@@ -141,6 +146,21 @@ class GisPipelineNodeServiceImplTest {
         verify(relationResponseAssembler).enrichPipelineNodes(result);
     }
 
+    @Test
+    void deleteWithValidByIdsRejectsReferencedEndpointNode() {
+        GisPipelineNode node = new GisPipelineNode();
+        node.setNodeId(1L);
+        node.setNodeCode("PN-001");
+        when(pipelineNodeMapper.selectByIds(List.of(1L))).thenReturn(List.of(node));
+        when(pipelineMapper.existsByEndpointNodeCode("PN-001")).thenReturn(true);
+
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("节点已被管网引用，不允许删除");
+
+        verify(pipelineNodeMapper, never()).deleteByIds(anyCollection());
+    }
+
     private GisPipelineNodeBo buildBo() {
         GisPipelineNodeBo bo = new GisPipelineNodeBo();
         bo.setDeptId(10L);
@@ -167,6 +187,11 @@ class GisPipelineNodeServiceImplTest {
         }
 
         @Bean
+        GisPipelineMapper pipelineMapper() {
+            return mock(GisPipelineMapper.class);
+        }
+
+        @Bean
         GisRelationResponseAssembler relationResponseAssembler() {
             return mock(GisRelationResponseAssembler.class);
         }
@@ -178,9 +203,10 @@ class GisPipelineNodeServiceImplTest {
 
         @Bean
         GisPipelineNodeServiceImpl gisPipelineNodeService(GisPipelineNodeMapper pipelineNodeMapper,
+                                                          GisPipelineMapper pipelineMapper,
                                                           GisRelationResponseAssembler relationResponseAssembler,
                                                           BusinessCodeService businessCodeService) {
-            return new GisPipelineNodeServiceImpl(pipelineNodeMapper, relationResponseAssembler, businessCodeService);
+            return new GisPipelineNodeServiceImpl(pipelineNodeMapper, pipelineMapper, relationResponseAssembler, businessCodeService);
         }
 
         @Bean

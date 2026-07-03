@@ -60,4 +60,21 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
                 .or()
                 .eq(GisPipeline::getEndNodeId, nodeCode)));
     }
+
+    /**
+     * 判断节点编号是否被管网起点或终点引用。
+     *
+     * @param nodeCode 节点编号
+     * @return true 表示已被引用
+     */
+    default boolean existsByEndpointNodeCode(String nodeCode) {
+        if (nodeCode == null || nodeCode.isBlank()) {
+            return false;
+        }
+        return exists(Wrappers.lambdaQuery(GisPipeline.class)
+            .and(wrapper -> wrapper
+                .eq(GisPipeline::getStartNodeId, nodeCode)
+                .or()
+                .eq(GisPipeline::getEndNodeId, nodeCode)));
+    }
 }

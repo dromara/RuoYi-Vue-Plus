@@ -108,6 +108,17 @@ public class GisPipelineController extends BaseController {
     }
 
     /**
+     * 按管网ID或起终点节点编号查询管网基础信息。
+     *
+     * @param bo 查询条件
+     */
+    @SaCheckPermission("gis:pipeline:query")
+    @GetMapping("/info")
+    public R<GisPipelineVo> getInfo(GisPipelineBo bo) {
+        return R.ok(pipelineService.getInfo(bo));
+    }
+
+    /**
      * 获取管网基础信息详情。
      *
      * @param pipelineId 管网ID

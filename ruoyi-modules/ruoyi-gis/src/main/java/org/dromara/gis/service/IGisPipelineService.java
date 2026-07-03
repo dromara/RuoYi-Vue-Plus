@@ -74,5 +74,11 @@ public interface IGisPipelineService {
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 
+    /**
+     * 按管网ID或起终点节点编号查询管网基础信息。
+     *
+     * @param gisPipelineBo 查询条件
+     * @return 管网基础信息
+     */
     GisPipelineVo getInfo(GisPipelineBo gisPipelineBo);
 }

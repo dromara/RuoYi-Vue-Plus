@@ -14,6 +14,7 @@ import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
+import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.system.api.BusinessCodeService;
@@ -32,6 +33,7 @@ import java.util.List;
 public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
 
     private final GisPipelineNodeMapper pipelineNodeMapper;
+    private final GisPipelineMapper pipelineMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
     private final BusinessCodeService businessCodeService;
 
@@ -181,11 +183,28 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisPipelineNode> records = pipelineNodeMapper.selectByIds(ids);
+        if (Boolean.TRUE.equals(isValid)) {
+            validBeforeDelete(records);
+        }
         boolean result = pipelineNodeMapper.deleteByIds(records.stream().map(GisPipelineNode::getNodeId).toList()) > 0;
         if (result) {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipelineNode::getNodeCode, businessCodeService,
                 GisMapBizTypeEnum.PIPELINE_NODE);
         }
         return result;
+    }
+
+    /**
+     * 删除前校验节点是否被管网起终点引用。
+     *
+     * @param records 待删除节点
+     */
+    private void validBeforeDelete(List<GisPipelineNode> records) {
+        for (GisPipelineNode record : records) {
+            if (StringUtils.isNotBlank(record.getNodeCode())
+                && pipelineMapper.existsByEndpointNodeCode(record.getNodeCode())) {
+                throw new ServiceException("节点已被管网引用，不允许删除");
+            }
+        }
     }
 }

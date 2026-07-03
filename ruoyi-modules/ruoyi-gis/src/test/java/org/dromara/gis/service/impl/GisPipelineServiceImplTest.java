@@ -1,5 +1,8 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
@@ -9,6 +12,7 @@ import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -83,6 +88,46 @@ class GisPipelineServiceImplTest {
         assertThat(result.getFirst().getEndNode()).isNull();
         assertThat(result.getFirst().getEndNodeName()).isNull();
         verify(pipelineNodeMapper, never()).selectVoMapByNodeCodes(any());
+    }
+
+    @Test
+    void queryListSupportsEndpointNodeCodeFilters() {
+        GisPipelineBo bo = new GisPipelineBo();
+        bo.setStartNodeId("PN-START");
+        bo.setEndNodeId("PN-END");
+
+        service.queryList(bo);
+
+        ArgumentCaptor<LambdaQueryWrapper<GisPipeline>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(pipelineMapper).selectVoList(captor.capture());
+        assertThat(captor.getValue().getParamNameValuePairs())
+            .containsValue("PN-START")
+            .containsValue("PN-END");
+    }
+
+    @Test
+    void getInfoSupportsEndpointNodeCodeFilters() {
+        GisPipelineBo bo = new GisPipelineBo();
+        bo.setStartNodeId("PN-START");
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setStartNodeId("PN-START");
+        when(pipelineMapper.selectVoOne(any())).thenReturn(pipeline);
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(List.of("PN-START")))
+            .thenReturn(Map.of("PN-START", endpoint(101L, "PN-START", "起点节点")));
+
+        GisPipelineVo result = service.getInfo(bo);
+
+        assertThat(result.getStartNodeName()).isEqualTo("起点节点");
+        ArgumentCaptor<LambdaQueryWrapper<GisPipeline>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(pipelineMapper).selectVoOne(captor.capture());
+        assertThat(captor.getValue().getParamNameValuePairs()).containsValue("PN-START");
+    }
+
+    @Test
+    void getInfoRejectsEmptyQueryCondition() {
+        assertThatThrownBy(() -> service.getInfo(new GisPipelineBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("查询条件不能为空");
     }
 
     private GisPipelineNodeVo endpoint(Long nodeId, String nodeCode, String name) {

@@ -130,12 +130,15 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @return 查询包装器
      */
     private LambdaQueryWrapper<GisPipeline> buildQueryWrapper(GisPipelineBo bo) {
+        GisPipelineBo query = bo == null ? new GisPipelineBo() : bo;
         return Wrappers.lambdaQuery(GisPipeline.class)
-            .like(StringUtils.isNotBlank(bo.getPipelineName()), GisPipeline::getPipelineName, bo.getPipelineName())
-            .eq(StringUtils.isNotBlank(bo.getPipelineCode()), GisPipeline::getPipelineCode, bo.getPipelineCode())
-            .eq(StringUtils.isNotBlank(bo.getPipelineType()), GisPipeline::getPipelineType, bo.getPipelineType())
-            .eq(bo.getDeptId() != null, GisPipeline::getDeptId, bo.getDeptId())
-            .eq(StringUtils.isNotBlank(bo.getStatus()), GisPipeline::getStatus, bo.getStatus())
+            .like(StringUtils.isNotBlank(query.getPipelineName()), GisPipeline::getPipelineName, query.getPipelineName())
+            .eq(StringUtils.isNotBlank(query.getPipelineCode()), GisPipeline::getPipelineCode, query.getPipelineCode())
+            .eq(StringUtils.isNotBlank(query.getPipelineType()), GisPipeline::getPipelineType, query.getPipelineType())
+            .eq(StringUtils.isNotBlank(query.getStartNodeId()), GisPipeline::getStartNodeId, query.getStartNodeId())
+            .eq(StringUtils.isNotBlank(query.getEndNodeId()), GisPipeline::getEndNodeId, query.getEndNodeId())
+            .eq(query.getDeptId() != null, GisPipeline::getDeptId, query.getDeptId())
+            .eq(StringUtils.isNotBlank(query.getStatus()), GisPipeline::getStatus, query.getStatus())
             .orderByAsc(GisPipeline::getPipelineId);
     }
 
@@ -271,16 +274,24 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
 
     @Override
     public GisPipelineVo getInfo(GisPipelineBo gisPipelineBo) {
+        GisPipelineBo query = gisPipelineBo == null ? new GisPipelineBo() : gisPipelineBo;
+        if (query.getPipelineId() == null
+            && StringUtils.isBlank(query.getStartNodeId())
+            && StringUtils.isBlank(query.getEndNodeId())) {
+            throw new ServiceException("查询条件不能为空");
+        }
         LambdaQueryWrapper<GisPipeline> wrapper = new LambdaQueryWrapper<>();
-        if (gisPipelineBo.getPipelineId() != null) {
-            wrapper.eq(GisPipeline::getPipelineId, gisPipelineBo.getPipelineId());
+        if (query.getPipelineId() != null) {
+            wrapper.eq(GisPipeline::getPipelineId, query.getPipelineId());
         }
-        if (StringUtils.isNotEmpty(gisPipelineBo.getStartNodeId())) {
-            wrapper.eq(GisPipeline::getStartNodeId, gisPipelineBo.getStartNodeId());
+        if (StringUtils.isNotEmpty(query.getStartNodeId())) {
+            wrapper.eq(GisPipeline::getStartNodeId, query.getStartNodeId());
         }
-        if (StringUtils.isNotEmpty(gisPipelineBo.getEndNodeId())) {
-            wrapper.eq(GisPipeline::getEndNodeId, gisPipelineBo.getEndNodeId());
+        if (StringUtils.isNotEmpty(query.getEndNodeId())) {
+            wrapper.eq(GisPipeline::getEndNodeId, query.getEndNodeId());
         }
-        return pipelineMapper.selectVoOne(wrapper);
+        GisPipelineVo vo = pipelineMapper.selectVoOne(wrapper);
+        enrichEndpointNodes(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 }
