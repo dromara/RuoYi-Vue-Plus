@@ -13,9 +13,9 @@ services:
       - "3306:3306"
     volumes:
       # 数据挂载
-      - /Users/ahao/docker/mysql/data/:/var/lib/mysql/
+      - /docker/mysql/data/:/var/lib/mysql/
       # 配置挂载
-      - /Users/ahao/docker/mysql/conf/:/etc/mysql/conf.d/
+      - /docker/mysql/conf/:/etc/mysql/conf.d/
     command:
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_general_ci
@@ -55,9 +55,9 @@ services:
       TZ: Asia/Shanghai
     volumes:
       # 配置文件
-      - /Users/ahao/docker/redis/conf:/redis/config:rw
+      - /docker/redis/conf:/redis/config:rw
       # 数据文件
-      - /Users/ahao/docker/redis/data/:/redis/data/:rw
+      - /docker/redis/data/:/redis/data/:rw
     command: "redis-server /redis/config/redis.conf"
     privileged: true
     network_mode: "host"
@@ -89,9 +89,9 @@ services:
       MINIO_COMPRESS_MIME_TYPES: ""
     volumes:
       # 映射当前目录下的data目录至容器内/data目录
-      - /Users/ahao/docker/minio/data:/data
+      - /docker/minio/data:/data
       # 映射配置目录
-      - /Users/ahao/docker/minio/config:/root/.minio/
+      - /docker/minio/config:/root/.minio/
     command: server --address ':9000' --console-address ':9001' /data  # 指定容器中的目录 /data
     privileged: true
     network_mode: "host"
