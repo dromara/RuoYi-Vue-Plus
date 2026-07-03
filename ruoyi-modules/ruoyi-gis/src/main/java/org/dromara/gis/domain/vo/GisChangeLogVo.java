@@ -2,6 +2,8 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.dromara.common.translation.annotation.Translation;
+import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.domain.GisChangeLog;
 
 import java.io.Serial;
@@ -54,6 +56,12 @@ public class GisChangeLogVo implements Serializable {
      * 操作人ID。
      */
     private Long operationUserId;
+
+    /**
+     * 操作人名称。
+     */
+    @Translation(type = TransConstant.USER_ID_TO_NAME, mapper = "operationUserId")
+    private String operationUserName;
 
     /**
      * 操作时间。
