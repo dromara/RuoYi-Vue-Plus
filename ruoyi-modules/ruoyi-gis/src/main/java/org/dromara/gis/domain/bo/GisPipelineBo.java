@@ -7,6 +7,8 @@ import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.gis.domain.GisPipeline;
 
 import java.io.Serial;
@@ -84,7 +86,8 @@ public class GisPipelineBo implements Serializable {
     /**
      * 管材。
      */
-    @ExcelProperty(value = "管材")
+    @ExcelProperty(value = "管材", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_material")
     private String pipeMaterial;
 
     /**

@@ -11,6 +11,7 @@ import org.dromara.gis.enums.GisEmergencyPoolOwnerTypeEnum;
 import org.dromara.gis.enums.GisHydraulicFacilityTypeEnum;
 import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
+import org.dromara.gis.enums.GisPipelineMaterialEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,7 @@ class GisEnumTypePolicyTest {
         assertEnumContract(GisEmergencyPoolOwnerTypeEnum.class);
         assertEnumContract(GisEmergencyPoolAvailableStatusEnum.class);
         assertEnumContract(GisHydraulicFacilityTypeEnum.class);
+        assertEnumContract(GisPipelineMaterialEnum.class);
         assertEnumContract(GisPipelineNodeTypeEnum.class);
         assertEnumContract(GisDeviceTypeEnum.class);
         assertEnumContract(GisDeviceProtocolTypeEnum.class);
