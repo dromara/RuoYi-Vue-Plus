@@ -108,6 +108,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-06-25：按用户确认修正 GIS 新前端新增/编辑弹窗表单为左右排版；`GisNativeForm` 保留 `layout` 支持，11 个 GIS 业务弹窗统一使用 `layout="horizontal"`、`:label-width="110"` 和 `grid-cols-1 gap-x-4 lg:grid-cols-2`，不恢复旧 adapter；Playwright 确认 GIS 企业弹窗已为 `ant-form-horizontal`，label 宽 110 且 control 与 label 同行，前端 GIS 目标测试 22 个文件 178 个测试通过。
 - 2026-06-26：修复 GIS 企业编辑日期字段运行时报错；`GisNativeForm` 统一将后端日期字符串转为 dayjs 供 `antdv-next DatePicker` 使用，并在提交时格式化回字符串，前端 GIS 目标测试 24 个文件 182 个测试通过，GIS 路径过滤 typecheck 无输出。
 - 2026-07-03：GIS 管网节点关系收口完成；`gis_pipeline_node` 移除 `pipeline_id`，节点不再保存所属管网，管网与节点关系只通过 `gis_pipeline.start_node_id/end_node_id` 指向 `gis_pipeline_node.node_code` 表达；节点前端移除所属管网查询、列表、详情和弹窗字段，地图关联改为按端点编号双向查询。
+- 2026-07-03：GIS 管网端点查询和节点删除引用校验完成；管网列表和 `/gis/pipeline/info` 支持按起点/终点节点编码过滤，前端管网查询栏新增端点编码条件，节点删除前按 `node_code` 反查管网起终点引用并拒绝删除被引用节点。
 
 ## 已知问题
 

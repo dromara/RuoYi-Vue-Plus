@@ -799,3 +799,13 @@
 **解决方案**：在 GIS 共享 `GisNativeForm` 的模型边界统一处理日期字段：`setValues/setFieldValue` 对 `DatePicker/RangePicker` 字符串、数字和 `Date` 转 dayjs；`getValues` 对 dayjs 按字段格式转回字符串，普通日期使用 `YYYY-MM-DD`，`showTime` 日期使用 `YYYY-MM-DD HH:mm:ss`。新增回归测试约束后端字符串进入 DatePicker 前必须是 dayjs，提交时必须序列化回日期字符串。
 
 **相关文件**：`nanda-gis-web/src/views/gisControl/_shared/native-form.vue`、`nanda-gis-web/src/views/gisControl/_shared/__tests__/native-form-date.test.ts`、`nanda-gis-web/src/views/gisControl/enterprise/data.tsx`、`nanda-gis-web/src/views/gisControl/enterprise/enterprise-modal.vue`
+
+## 2026-07-03 管网节点删除保护必须按端点编码反查管网
+
+**现象**：`gis_pipeline_node.pipeline_id` 移除后，节点删除链路只删除节点自身记录，未阻止删除仍被 `gis_pipeline.start_node_id/end_node_id` 引用的端点节点；同时管网列表只能按管网自身编号/名称筛选，不能直接按端点节点编码定位管网。
+
+**根因**：管网与节点关系已收口为“管网端点字段指向节点 `node_code`”，引用关系不再存放在节点表。删除节点时如果仍沿用节点表字段判断，会漏掉从管网表反向引用的关系；查询管网时如果不把 `startNodeId/endNodeId` 作为节点编码过滤条件，也无法按端点定位。
+
+**解决方案**：管网查询 wrapper 增加 `startNodeId/endNodeId` 精确过滤，前端管网查询栏新增“起点节点编码/终点节点编码”；节点删除前读取待删节点 `nodeCode`，通过 `GisPipelineMapper.existsByEndpointNodeCode` 反查是否存在起点或终点引用，存在时抛出业务异常并中止删除。
+
+**相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineMapper.java`、`GisPipelineNodeServiceImpl.java`、`GisPipelineServiceImplTest.java`、`GisPipelineNodeServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/pipeline/data.tsx`
