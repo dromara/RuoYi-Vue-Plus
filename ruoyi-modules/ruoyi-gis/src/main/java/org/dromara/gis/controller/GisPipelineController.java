@@ -110,12 +110,12 @@ public class GisPipelineController extends BaseController {
     /**
      * 获取管网基础信息详情。
      *
-     * @param gisPipelineBo 管网ID
+     * @param pipelineId 管网ID
      */
     @SaCheckPermission("gis:pipeline:query")
-    @GetMapping("/info")
-    public R<GisPipelineVo> getInfo(GisPipelineBo gisPipelineBo) {
-        return R.ok(pipelineService.getInfo(gisPipelineBo));
+    @GetMapping("/{pipelineId}")
+    public R<GisPipelineVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long pipelineId) {
+        return R.ok(pipelineService.queryById(pipelineId));
     }
 
 

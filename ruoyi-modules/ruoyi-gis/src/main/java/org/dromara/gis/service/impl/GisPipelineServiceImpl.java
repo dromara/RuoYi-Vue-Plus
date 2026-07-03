@@ -1,17 +1,14 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.DateUtils;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
-import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -22,15 +19,9 @@ import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineService;
 import org.dromara.system.api.BusinessCodeService;
-import org.dromara.system.api.model.LoginUser;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 
 /**
  * 管网基础信息Service业务层处理。
@@ -157,17 +148,11 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     @Override
     public Boolean insertByBo(GisPipelineBo bo) {
         GisPipeline add = MapstructUtils.convert(bo, GisPipeline.class);
-        LoginUser loginUser = LoginHelper.getLoginUser();
-        add.setCreateBy(loginUser.getUserId());
-        add.setUpdateBy(loginUser.getUserId());
-        add.setCreateTime(LocalDateTime.now());
-        add.setUpdateTime(LocalDateTime.now());
-        add.setDeptId(loginUser.getDeptId());
-//        if (add != null) {
-//            add.setPipelineCode(GisBusinessCodeSupport.generateWhenBlank(add.getPipelineCode(), businessCodeService,
-//                GisMapBizTypeEnum.PIPELINE, code -> pipelineMapper.existsByPipelineCode(code, null)));
-//        }
-//        validEntityBeforeSave(add);
+        if (add != null) {
+            add.setPipelineCode(GisBusinessCodeSupport.generateWhenBlank(add.getPipelineCode(), businessCodeService,
+                GisMapBizTypeEnum.PIPELINE, code -> pipelineMapper.existsByPipelineCode(code, null)));
+        }
+        validEntityBeforeSave(add);
         boolean flag = pipelineMapper.insert(add) > 0;
         if (flag) {
             bo.setPipelineId(add.getPipelineId());
@@ -184,7 +169,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     @Override
     public Boolean updateByBo(GisPipelineBo bo) {
         GisPipeline update = MapstructUtils.convert(bo, GisPipeline.class);
-//        validEntityBeforeSave(update);
+        validEntityBeforeSave(update);
         return pipelineMapper.updateById(update) > 0;
     }
 
@@ -209,26 +194,26 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      *
      * @param entity 管网基础信息
      */
-//    private void validEntityBeforeSave(GisPipeline entity) {
-//        if (entity == null) {
-//            throw new ServiceException("管网信息不能为空");
-//        }
-//        if (StringUtils.isBlank(entity.getPipelineName())) {
-//            throw new ServiceException("管网名称不能为空");
-//        }
-//        if (StringUtils.isNotBlank(entity.getPipelineCode())
-//            && pipelineMapper.existsByPipelineCode(entity.getPipelineCode(), entity.getPipelineId())) {
-//            throw new ServiceException("管网编号已存在");
-//        }
-//        if (StringUtils.isNotBlank(entity.getPipelineType()) && !GisPipelineTypeEnum.isValid(entity.getPipelineType())) {
-//            throw new ServiceException("管网类型不合法");
-//        }
-//        GisValidationSupport.validStatus(entity.getStatus());
-//        GisValidationSupport.validNonNegative(entity.getTotalLength(), "管网长度");
-//        GisValidationSupport.validNonNegative(entity.getPipeDiameter(), "管径");
-//        GisValidationSupport.validNonNegative(entity.getBuriedDepth(), "埋设深度");
-//        validEndpointNodes(entity);
-//    }
+    private void validEntityBeforeSave(GisPipeline entity) {
+        if (entity == null) {
+            throw new ServiceException("管网信息不能为空");
+        }
+        if (StringUtils.isBlank(entity.getPipelineName())) {
+            throw new ServiceException("管网名称不能为空");
+        }
+        if (StringUtils.isNotBlank(entity.getPipelineCode())
+            && pipelineMapper.existsByPipelineCode(entity.getPipelineCode(), entity.getPipelineId())) {
+            throw new ServiceException("管网编号已存在");
+        }
+        if (StringUtils.isNotBlank(entity.getPipelineType()) && !GisPipelineTypeEnum.isValid(entity.getPipelineType())) {
+            throw new ServiceException("管网类型不合法");
+        }
+        GisValidationSupport.validStatus(entity.getStatus());
+        GisValidationSupport.validNonNegative(entity.getTotalLength(), "管网长度");
+        GisValidationSupport.validNonNegative(entity.getPipeDiameter(), "管径");
+        GisValidationSupport.validNonNegative(entity.getBuriedDepth(), "埋设深度");
+        validEndpointNodes(entity);
+    }
 
     /**
      * 校验管网起点和终点节点。
@@ -245,8 +230,8 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         if (Objects.equals(entity.getStartNodeId(), entity.getEndNodeId())) {
             throw new ServiceException("起点节点和终点节点不能相同");
         }
-//        validEndpointNode(entity, entity.getStartNodeId(), "起点节点");
-//        validEndpointNode(entity, entity.getEndNodeId(), "终点节点");
+        validEndpointNode(entity, entity.getStartNodeId(), "起点节点");
+        validEndpointNode(entity, entity.getEndNodeId(), "终点节点");
     }
 
     /**
@@ -297,13 +282,13 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     @Override
     public GisPipelineVo getInfo(GisPipelineBo gisPipelineBo) {
         LambdaQueryWrapper<GisPipeline> wrapper = new LambdaQueryWrapper<>();
-        if (gisPipelineBo.getPipelineId() != null){
+        if (gisPipelineBo.getPipelineId() != null) {
             wrapper.eq(GisPipeline::getPipelineId, gisPipelineBo.getPipelineId());
         }
-        if (StringUtils.isNotEmpty(gisPipelineBo.getStartNodeId())){
+        if (StringUtils.isNotEmpty(gisPipelineBo.getStartNodeId())) {
             wrapper.eq(GisPipeline::getStartNodeId, gisPipelineBo.getStartNodeId());
         }
-        if (StringUtils.isNotEmpty(gisPipelineBo.getEndNodeId())){
+        if (StringUtils.isNotEmpty(gisPipelineBo.getEndNodeId())) {
             wrapper.eq(GisPipeline::getEndNodeId, gisPipelineBo.getEndNodeId());
         }
         return pipelineMapper.selectVoOne(wrapper);
