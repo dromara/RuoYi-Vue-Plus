@@ -1,0 +1,85 @@
+package org.dromara.gis.domain.bo;
+
+import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelProperty;
+
+import java.io.Serial;
+import java.io.Serializable;
+
+/**
+ * 管线节点Excel导入业务对象。
+ *
+ * @author wangjun
+ */
+@Data
+public class PipelineNodeExcelBo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 物探点号。
+     */
+    @ExcelProperty(value = "物探点号")
+    private String pointNo;
+
+    /**
+     * 附属物。
+     */
+    @ExcelProperty(value = "附属物")
+    private String annex;
+
+    /**
+     * X坐标。
+     */
+    @ExcelProperty(value = "X")
+    private Double x;
+
+    /**
+     * Y坐标。
+     */
+    @ExcelProperty(value = "Y")
+    private Double y;
+
+    /**
+     * 地面高程。
+     */
+    @ExcelProperty(value = "地面高程")
+    private Double groundElevation;
+
+    /**
+     * 所在道路。
+     */
+    @ExcelProperty(value = "所在道路")
+    private String road;
+
+    /**
+     * 井盖材质。
+     */
+    @ExcelProperty(value = "井盖材质")
+    private String coverMaterial;
+
+    /**
+     * 井盖形状。
+     */
+    @ExcelProperty(value = "井盖形状")
+    private String coverShape;
+
+    /**
+     * 井盖尺寸。
+     */
+    @ExcelProperty(value = "井盖尺寸")
+    private Double coverSize;
+
+    /**
+     * 井深。
+     */
+    @ExcelProperty(value = "井深")
+    private Double wellDepth;
+
+    /**
+     * 所含管类。
+     */
+    @ExcelProperty(value = "所含管类")
+    private String pipeType;
+}

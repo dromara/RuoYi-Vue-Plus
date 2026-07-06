@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -8,9 +9,14 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.excel.core.ExcelResult;
+import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
+import org.dromara.gis.domain.bo.PipelineExcelBo;
+import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
@@ -18,9 +24,15 @@ import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.system.api.BusinessCodeService;
+import org.dromara.system.api.model.LoginUser;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Date;
 import java.util.List;
 
 /**
@@ -192,6 +204,39 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
                 GisMapBizTypeEnum.PIPELINE_NODE);
         }
         return result;
+    }
+
+    @Override
+    public void importExcel(MultipartFile file) throws IOException {
+        ExcelResult<PipelineNodeExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineNodeExcelBo.class)
+            .validate(false)
+            .failFast(false)
+            .doRead();
+        LoginUser loginUser = LoginHelper.getLoginUser();
+        LocalDateTime now = LocalDateTime.now();
+        ArrayList<GisPipelineNode> gisPipelineNodes = new ArrayList<>();
+        result.getList().forEach(bo -> {
+            GisPipelineNode gisPipelineNode = new GisPipelineNode();
+            gisPipelineNode.setNodeId(IdUtil.getSnowflakeNextId());
+            gisPipelineNode.setDeptId(loginUser.getDeptId());
+            gisPipelineNode.setNodeCode(bo.getPointNo());
+            gisPipelineNode.setPipelineNodeName(bo.getAnnex());
+            gisPipelineNode.setNodeType(GisPipelineNodeTypeEnum.SEWAGE_WELL.getCode());
+            gisPipelineNode.setLatitude(bo.getY());
+            gisPipelineNode.setLongitude(bo.getX());
+            gisPipelineNode.setWellDepth(bo.getWellDepth());
+            gisPipelineNode.setChamberSize(String.valueOf(bo.getCoverSize()));
+            gisPipelineNode.setGroundElevation(bo.getGroundElevation());
+            gisPipelineNode.setStatus("1");
+            gisPipelineNode.setCreateBy(loginUser.getUserId());
+            gisPipelineNode.setCreateTime(now);
+            gisPipelineNode.setUpdateTime(now);
+            gisPipelineNode.setUpdateBy(loginUser.getUserId());
+            gisPipelineNode.setCreateDept(loginUser.getDeptId());
+            gisPipelineNode.setDelFlag("0");
+            gisPipelineNodes.add(gisPipelineNode);
+        });
+        pipelineNodeMapper.insertOrUpdateBatchByCode(gisPipelineNodes);
     }
 
     /**

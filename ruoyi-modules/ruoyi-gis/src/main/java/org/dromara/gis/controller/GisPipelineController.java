@@ -199,4 +199,10 @@ public class GisPipelineController extends BaseController {
         }
         return toAjax(result);
     }
+
+    @PostMapping(value = "/importExcel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<Void> importExcel(@RequestPart("file") MultipartFile file) throws Exception {
+        pipelineService.importExcel(file);
+        return R.ok();
+    }
 }

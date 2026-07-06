@@ -56,4 +56,19 @@ public enum GisPipelineTypeEnum {
         }
         return false;
     }
+
+    /**
+     * 根据类型说明获取类型编码。
+     *
+     * @param info 类型说明
+     * @return 类型编码，未找到则返回 null
+     */
+    public static String getCodeByInfo(String info) {
+        for (GisPipelineTypeEnum item : values()) {
+            if (item.getInfo().equals(info)) {
+                return item.getCode();
+            }
+        }
+        return null;
+    }
 }

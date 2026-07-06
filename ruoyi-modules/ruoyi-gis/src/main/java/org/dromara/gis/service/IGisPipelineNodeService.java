@@ -4,6 +4,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collection;
 import java.util.List;
@@ -73,4 +74,6 @@ public interface IGisPipelineNodeService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    void importExcel(MultipartFile file) throws Exception;
 }

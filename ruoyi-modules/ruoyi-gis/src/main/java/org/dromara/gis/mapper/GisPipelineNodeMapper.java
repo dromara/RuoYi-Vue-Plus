@@ -9,6 +9,7 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -84,4 +85,6 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
             .filter(item -> item.getNodeCode() != null)
             .collect(Collectors.toMap(GisPipelineNodeVo::getNodeCode, item -> item, (left, right) -> left));
     }
+
+    void insertOrUpdateBatchByCode(ArrayList<GisPipelineNode> gisPipelineNodes);
 }

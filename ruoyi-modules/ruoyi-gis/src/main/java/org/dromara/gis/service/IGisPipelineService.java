@@ -4,6 +4,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collection;
 import java.util.List;
@@ -81,4 +82,6 @@ public interface IGisPipelineService {
      * @return 管网基础信息
      */
     GisPipelineVo getInfo(GisPipelineBo gisPipelineBo);
+
+    void importExcel(MultipartFile file) throws Exception;
 }
