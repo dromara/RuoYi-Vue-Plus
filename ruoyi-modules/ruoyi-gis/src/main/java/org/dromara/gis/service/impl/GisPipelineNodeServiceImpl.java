@@ -221,7 +221,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
             gisPipelineNode.setDeptId(loginUser.getDeptId());
             gisPipelineNode.setNodeCode(bo.getPointNo());
             gisPipelineNode.setPipelineNodeName(bo.getAnnex());
-            gisPipelineNode.setNodeType(GisPipelineNodeTypeEnum.SEWAGE_WELL.getCode());
+            gisPipelineNode.setNodeType(GisPipelineNodeTypeEnum.RAIN_WELL.getCode());
             gisPipelineNode.setLatitude(bo.getY());
             gisPipelineNode.setLongitude(bo.getX());
             gisPipelineNode.setWellDepth(bo.getWellDepth());

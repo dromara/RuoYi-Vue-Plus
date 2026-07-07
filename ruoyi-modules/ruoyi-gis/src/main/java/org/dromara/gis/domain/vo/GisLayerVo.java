@@ -1,17 +1,18 @@
-package org.dromara.layer.domain.vo;
+package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
-import org.dromara.layer.domain.GisLayer;
+import org.dromara.gis.domain.GisLayer;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.Date;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
- * GIS 图层发布配置视图对象。
+ * GIS图层发布配置视图对象 gis_layer。
  *
- * @author gssong
+ * @author Liu Hao
  */
 @Data
 @AutoMapper(target = GisLayer.class)
@@ -41,17 +42,12 @@ public class GisLayerVo implements Serializable {
     private String workspace;
 
     /**
-     * 源 GeoJSON 文件 OSS ID。
-     */
-    private Long ossId;
-
-    /**
-     * 发布用 Shapefile 的 shp 文件路径。
+     * 发布用 shp 文件路径。
      */
     private String publishShpPath;
 
     /**
-     * 几何类型。
+     * 几何类型 POINT/LINESTRING/POLYGON。
      */
     private String geometryType;
 
@@ -61,9 +57,9 @@ public class GisLayerVo implements Serializable {
     private String srs;
 
     /**
-     * GeoServer WMS 预览地址。
+     * GeoServer 样式名称。
      */
-    private String previewUrl;
+    private String styleName;
 
     /**
      * 是否可见。
@@ -71,12 +67,22 @@ public class GisLayerVo implements Serializable {
     private Boolean visible;
 
     /**
+     * 透明度。
+     */
+    private BigDecimal opacity;
+
+    /**
      * 是否已发布。
      */
     private Boolean published;
 
     /**
-     * 排序值。
+     * 版本号，用于前端刷新缓存。
+     */
+    private Long version;
+
+    /**
+     * 排序。
      */
     private Integer sortOrder;
 
@@ -86,12 +92,37 @@ public class GisLayerVo implements Serializable {
     private String remark;
 
     /**
+     * 创建部门。
+     */
+    private Long createDept;
+
+    /**
+     * 创建者。
+     */
+    private Long createBy;
+
+    /**
      * 创建时间。
      */
-    private Date createTime;
+    private LocalDateTime createTime;
+
+    /**
+     * 更新者。
+     */
+    private Long updateBy;
 
     /**
      * 更新时间。
      */
-    private Date updateTime;
+    private LocalDateTime updateTime;
+
+    /**
+     * geoJson文件OSS ID。
+     */
+    private Long ossId;
+
+    /**
+     * GeoServer WMS 预览地址。
+     */
+    private String previewUrl;
 }

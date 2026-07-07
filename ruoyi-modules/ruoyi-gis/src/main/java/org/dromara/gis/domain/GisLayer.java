@@ -1,4 +1,4 @@
-package org.dromara.layer.domain;
+package org.dromara.gis.domain;
 
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
@@ -8,11 +8,12 @@ import lombok.EqualsAndHashCode;
 import org.dromara.common.mybatis.core.domain.BaseEntity;
 
 import java.io.Serial;
+import java.math.BigDecimal;
 
 /**
- * GIS 图层发布配置对象 gis_layer。
+ * GIS图层发布配置对象 gis_layer。
  *
- * @author gssong
+ * @author Liu Hao
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
@@ -22,16 +23,19 @@ public class GisLayer extends BaseEntity {
     @Serial
     private static final long serialVersionUID = 1L;
 
+    /**
+     * 主键。
+     */
     @TableId(value = "id")
     private Long id;
 
     /**
-     * 图层编码，作为业务唯一标识。
+     * 图层编码。
      */
     private String layerCode;
 
     /**
-     * 图层名称，用于前端展示。
+     * 图层名称。
      */
     private String layerName;
 
@@ -41,42 +45,47 @@ public class GisLayer extends BaseEntity {
     private String workspace;
 
     /**
-     * 源 GeoJSON 文件 OSS ID。
-     */
-    private Long ossId;
-
-    /**
-     * 发布用 Shapefile 的 shp 文件路径。
+     * 发布用 shp 文件路径。
      */
     private String publishShpPath;
 
     /**
-     * 几何类型：POINT、LINESTRING、POLYGON。
+     * 几何类型 POINT/LINESTRING/POLYGON。
      */
     private String geometryType;
 
     /**
-     * 坐标系，默认 EPSG:4326。
+     * 坐标系。
      */
     private String srs;
 
     /**
-     * GeoServer WMS 预览地址。
+     * GeoServer 样式名称。
      */
-    private String previewUrl;
+    private String styleName;
 
     /**
-     * 是否在地图中默认显示。
+     * 是否可见。
      */
     private Boolean visible;
 
     /**
-     * 是否已发布到 GeoServer。
+     * 透明度。
+     */
+    private BigDecimal opacity;
+
+    /**
+     * 是否已发布。
      */
     private Boolean published;
 
     /**
-     * 排序值，越小越靠前。
+     * 版本号，用于前端刷新缓存。
+     */
+    private Long version;
+
+    /**
+     * 排序。
      */
     private Integer sortOrder;
 
@@ -90,4 +99,14 @@ public class GisLayer extends BaseEntity {
      */
     @TableLogic
     private String delFlag;
+
+    /**
+     * geoJson文件OSS ID。
+     */
+    private Long ossId;
+
+    /**
+     * GeoServer WMS 预览地址。
+     */
+    private String previewUrl;
 }
