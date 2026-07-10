@@ -9,10 +9,12 @@ import org.dromara.gis.enums.GisDeviceTypeEnum;
 import org.dromara.gis.enums.GisEmergencyPoolAvailableStatusEnum;
 import org.dromara.gis.enums.GisEmergencyPoolOwnerTypeEnum;
 import org.dromara.gis.enums.GisHydraulicFacilityTypeEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
 import org.dromara.gis.enums.GisPipelineMaterialEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
+import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -42,12 +44,29 @@ class GisEnumTypePolicyTest {
         assertEnumContract(GisEmergencyPoolAvailableStatusEnum.class);
         assertEnumContract(GisHydraulicFacilityTypeEnum.class);
         assertEnumContract(GisPipelineMaterialEnum.class);
+        assertEnumContract(GisPipelineTypeEnum.class);
         assertEnumContract(GisPipelineNodeTypeEnum.class);
+        assertEnumContract(GisMapBizTypeEnum.class);
         assertEnumContract(GisDeviceTypeEnum.class);
         assertEnumContract(GisDeviceProtocolTypeEnum.class);
         assertEnumContract(GisDeviceHealthStatusEnum.class);
         assertEnumContract(GisDeviceBindTargetTypeEnum.class);
         assertEnumContract(GisDeviceBindStatusEnum.class);
+    }
+
+    @Test
+    void gisEnumsDoNotExposeStaticCodeConstants() throws IOException {
+        Path enumRoot = Path.of("").toAbsolutePath().resolve("src/main/java/org/dromara/gis/enums");
+
+        List<String> offenders = Files.walk(enumRoot)
+            .filter(Files::isRegularFile)
+            .filter(path -> path.toString().endsWith("Enum.java"))
+            .filter(path -> contains(path, "public static final String") && contains(path, "_CODE"))
+            .map(enumRoot::relativize)
+            .map(Path::toString)
+            .toList();
+
+        assertThat(offenders).isEmpty();
     }
 
     @Test

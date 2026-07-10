@@ -3,6 +3,9 @@ package org.dromara.gis.enums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.Arrays;
+import java.util.Optional;
+
 /**
  * GIS排水节点类型枚举。
  *
@@ -37,17 +40,6 @@ public enum GisPipelineNodeTypeEnum {
      */
     OTHER("OTHER", "其他");
 
-    /** 检查井编码常量。 */
-    public static final String INSPECTION_WELL_CODE = "INSPECTION_WELL";
-    /** 雨水井编码常量。 */
-    public static final String RAIN_WELL_CODE = "RAIN_WELL";
-    /** 污水井编码常量。 */
-    public static final String SEWAGE_WELL_CODE = "SEWAGE_WELL";
-    /** 管网端点编码常量。 */
-    public static final String PIPELINE_ENDPOINT_CODE = "PIPELINE_ENDPOINT";
-    /** 其他节点编码常量。 */
-    public static final String OTHER_CODE = "OTHER";
-
     /**
      * 类型编码。
      */
@@ -65,11 +57,18 @@ public enum GisPipelineNodeTypeEnum {
      * @return true 表示合法
      */
     public static boolean isValid(String code) {
-        for (GisPipelineNodeTypeEnum item : values()) {
-            if (item.getCode().equals(code)) {
-                return true;
-            }
-        }
-        return false;
+        return fromCode(code).isPresent();
+    }
+
+    /**
+     * 根据编码查询节点类型。
+     *
+     * @param code 类型编码
+     * @return 节点类型
+     */
+    public static Optional<GisPipelineNodeTypeEnum> fromCode(String code) {
+        return Arrays.stream(values())
+            .filter(item -> item.getCode().equals(code))
+            .findFirst();
     }
 }

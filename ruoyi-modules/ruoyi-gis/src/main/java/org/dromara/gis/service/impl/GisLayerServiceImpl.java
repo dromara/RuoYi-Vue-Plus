@@ -453,87 +453,91 @@ public class GisLayerServiceImpl implements IGisLayerService {
      */
     @Override
     public Object layerInfo(String id, String type) {
-        return switch (type) {
-            case GisPipelineNodeTypeEnum.SEWAGE_WELL_CODE, GisPipelineNodeTypeEnum.RAIN_WELL_CODE ->
-                gisPipelineNodeMapper.selectOne(new LambdaQueryWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode, id).eq(GisPipelineNode::getNodeType, type));
-            case GisPipelineTypeEnum.RAIN_CODE, GisPipelineTypeEnum.SEWAGE_CODE ->
-                gisPipelineMapper.selectOne(new LambdaQueryWrapper<GisPipeline>().eq(GisPipeline::getPipelineCode, id).eq(GisPipeline::getPipelineType, type));
-            case GisMapBizTypeEnum.ENTERPRISE_CODE ->
-                enterpriseMapper.selectOne(new LambdaQueryWrapper<GisEnterprise>().eq(GisEnterprise::getEnterpriseId, id));
-            case GisMapBizTypeEnum.OUTFALL_CODE ->
-                outfallMapper.selectOne(new LambdaQueryWrapper<GisOutfall>().eq(GisOutfall::getOutfallId, id));
-            case GisMapBizTypeEnum.EMERGENCY_POOL_CODE ->
-                gisEmergencyPoolMapper.selectOne(new LambdaQueryWrapper<GisEmergencyPool>().eq(GisEmergencyPool::getPoolId, id));
-            case GisMapBizTypeEnum.HYDRAULIC_FACILITY_CODE ->
-                gisHydraulicFacilityMapper.selectOne(new LambdaQueryWrapper<GisHydraulicFacility>().eq(GisHydraulicFacility::getFacilityId, id));
-            case GisMapBizTypeEnum.MARKER_CODE ->
-                markerMapper.selectOne(new LambdaQueryWrapper<GisMarker>().eq(GisMarker::getMarkerId, id));
-            default -> null;
-        };
+        GisPipelineNodeTypeEnum nodeType = GisPipelineNodeTypeEnum.fromCode(type).orElse(null);
+        if (nodeType == GisPipelineNodeTypeEnum.SEWAGE_WELL || nodeType == GisPipelineNodeTypeEnum.RAIN_WELL) {
+            return gisPipelineNodeMapper.selectOne(new LambdaQueryWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode, id).eq(GisPipelineNode::getNodeType, type));
+        }
+        GisPipelineTypeEnum pipelineType = GisPipelineTypeEnum.fromCode(type).orElse(null);
+        if (pipelineType == GisPipelineTypeEnum.RAIN || pipelineType == GisPipelineTypeEnum.SEWAGE) {
+            return gisPipelineMapper.selectOne(new LambdaQueryWrapper<GisPipeline>().eq(GisPipeline::getPipelineCode, id).eq(GisPipeline::getPipelineType, type));
+        }
+        return GisMapBizTypeEnum.fromCode(type)
+            .map(bizType -> switch (bizType) {
+                case ENTERPRISE ->
+                    enterpriseMapper.selectOne(new LambdaQueryWrapper<GisEnterprise>().eq(GisEnterprise::getEnterpriseId, id));
+                case OUTFALL ->
+                    outfallMapper.selectOne(new LambdaQueryWrapper<GisOutfall>().eq(GisOutfall::getOutfallId, id));
+                case EMERGENCY_POOL ->
+                    gisEmergencyPoolMapper.selectOne(new LambdaQueryWrapper<GisEmergencyPool>().eq(GisEmergencyPool::getPoolId, id));
+                case HYDRAULIC_FACILITY ->
+                    gisHydraulicFacilityMapper.selectOne(new LambdaQueryWrapper<GisHydraulicFacility>().eq(GisHydraulicFacility::getFacilityId, id));
+                case MARKER ->
+                    markerMapper.selectOne(new LambdaQueryWrapper<GisMarker>().eq(GisMarker::getMarkerId, id));
+                default -> null;
+            })
+            .orElse(null);
     }
 
     @Override
     public Object dataList(String bizType) {
-        return switch (bizType) {
-            case GisMapBizTypeEnum.ENTERPRISE_CODE -> {
-                List<GisEnterpriseVo> gisEnterpriseVos = enterpriseMapper.selectVoList();
-                gisEnterpriseVos.forEach(vo -> {
-                    vo.setId(vo.getEnterpriseId());
-                    vo.setBizType(bizType);
-                    vo.setName(vo.getEnterpriseName());
-                });
-                yield gisEnterpriseVos;
-            }
-            case GisMapBizTypeEnum.OUTFALL_CODE -> {
-                List<GisOutfallVo> gisOutfallVos = outfallMapper.selectVoList();
-                gisOutfallVos.forEach(vo -> {
-                    vo.setId(vo.getOutfallId());
-                    vo.setBizType(bizType);
-                    vo.setName(vo.getOutfallName());
-                });
-                yield gisOutfallVos;
-            }
-            case GisMapBizTypeEnum.EMERGENCY_POOL_CODE -> {
-                List<GisEmergencyPoolVo> gisEmergencyPoolVos = gisEmergencyPoolMapper.selectVoList();
-                gisEmergencyPoolVos.forEach(vo -> {
-                    vo.setId(vo.getPoolId());
-                    vo.setBizType(bizType);
-                    vo.setName(vo.getPoolName());
-                });
-                yield gisEmergencyPoolVos;
-            }
-            case GisMapBizTypeEnum.HYDRAULIC_FACILITY_CODE -> {
-                List<GisHydraulicFacilityVo> gisHydraulicFacilityVos = gisHydraulicFacilityMapper.selectVoList();
-                gisHydraulicFacilityVos.forEach(vo -> {
-                    vo.setId(vo.getFacilityId());
-                    vo.setBizType(bizType);
-                    vo.setName(vo.getFacilityName());
-                });
-                yield gisHydraulicFacilityVos;
-            }
-            case GisMapBizTypeEnum.MARKER_CODE -> {
-                List<GisMarkerVo> gisMarkerVos = markerMapper.selectVoList();
-                gisMarkerVos.forEach(vo -> {
-                    vo.setId(vo.getMarkerId());
-                    vo.setBizType(bizType);
-                    vo.setName(vo.getMarkerName());
-                });
-                yield gisMarkerVos;
-            }
-            default -> null;
-        };
+        return GisMapBizTypeEnum.fromCode(bizType)
+            .map(type -> switch (type) {
+                case ENTERPRISE -> {
+                    List<GisEnterpriseVo> gisEnterpriseVos = enterpriseMapper.selectVoList();
+                    gisEnterpriseVos.forEach(vo -> {
+                        vo.setId(vo.getEnterpriseId());
+                        vo.setBizType(bizType);
+                        vo.setName(vo.getEnterpriseName());
+                    });
+                    yield gisEnterpriseVos;
+                }
+                case OUTFALL -> {
+                    List<GisOutfallVo> gisOutfallVos = outfallMapper.selectVoList();
+                    gisOutfallVos.forEach(vo -> {
+                        vo.setId(vo.getOutfallId());
+                        vo.setBizType(bizType);
+                        vo.setName(vo.getOutfallName());
+                    });
+                    yield gisOutfallVos;
+                }
+                case EMERGENCY_POOL -> {
+                    List<GisEmergencyPoolVo> gisEmergencyPoolVos = gisEmergencyPoolMapper.selectVoList();
+                    gisEmergencyPoolVos.forEach(vo -> {
+                        vo.setId(vo.getPoolId());
+                        vo.setBizType(bizType);
+                        vo.setName(vo.getPoolName());
+                    });
+                    yield gisEmergencyPoolVos;
+                }
+                case HYDRAULIC_FACILITY -> {
+                    List<GisHydraulicFacilityVo> gisHydraulicFacilityVos = gisHydraulicFacilityMapper.selectVoList();
+                    gisHydraulicFacilityVos.forEach(vo -> {
+                        vo.setId(vo.getFacilityId());
+                        vo.setBizType(bizType);
+                        vo.setName(vo.getFacilityName());
+                    });
+                    yield gisHydraulicFacilityVos;
+                }
+                case MARKER -> {
+                    List<GisMarkerVo> gisMarkerVos = markerMapper.selectVoList();
+                    gisMarkerVos.forEach(vo -> {
+                        vo.setId(vo.getMarkerId());
+                        vo.setBizType(bizType);
+                        vo.setName(vo.getMarkerName());
+                    });
+                    yield gisMarkerVos;
+                }
+                default -> null;
+            })
+            .orElse(null);
     }
 
     @Override
     public Object dataInfo(Long id, String bizType) {
-         switch (bizType){
-            case "ENTERPRISE":
-                return enterpriseMapper.selectVoById(id);
-
-            default:
-                return null;
-        }
-
+        return GisMapBizTypeEnum.fromCode(bizType)
+            .filter(GisMapBizTypeEnum.ENTERPRISE::equals)
+            .map(type -> enterpriseMapper.selectVoById(id))
+            .orElse(null);
     }
 
     /**

@@ -60,25 +60,6 @@ public enum GisMapBizTypeEnum {
      */
     MARKER("MARKER", "marker", "用户标注点");
 
-    /** 企业编码常量。 */
-    public static final String ENTERPRISE_CODE = "ENTERPRISE";
-    /** 排口编码常量。 */
-    public static final String OUTFALL_CODE = "OUTFALL";
-    /** 应急池编码常量。 */
-    public static final String EMERGENCY_POOL_CODE = "EMERGENCY_POOL";
-    /** 河道编码常量。 */
-    public static final String RIVER_CODE = "RIVER";
-    /** 河道水利设施编码常量。 */
-    public static final String HYDRAULIC_FACILITY_CODE = "HYDRAULIC_FACILITY";
-    /** 管网编码常量。 */
-    public static final String PIPELINE_CODE = "PIPELINE";
-    /** 排水节点编码常量。 */
-    public static final String PIPELINE_NODE_CODE = "PIPELINE_NODE";
-    /** 监测设备编码常量。 */
-    public static final String MONITOR_DEVICE_CODE = "MONITOR_DEVICE";
-    /** 用户标注点编码常量。 */
-    public static final String MARKER_CODE = "MARKER";
-
     /**
      * 编码。
      */

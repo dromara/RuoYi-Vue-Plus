@@ -3,6 +3,9 @@ package org.dromara.gis.enums;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
+import java.util.Arrays;
+import java.util.Optional;
+
 /**
  * GIS管网类型枚举。
  *
@@ -32,15 +35,6 @@ public enum GisPipelineTypeEnum {
      */
     COMMUNITY("COMMUNITY", "小区");
 
-    /** 雨水管网编码常量。 */
-    public static final String RAIN_CODE = "RAIN";
-    /** 污水管网编码常量。 */
-    public static final String SEWAGE_CODE = "SEWAGE";
-    /** 合流管网编码常量。 */
-    public static final String COMBINED_CODE = "COMBINED";
-    /** 小区管网编码常量。 */
-    public static final String COMMUNITY_CODE = "COMMUNITY";
-
     /**
      * 类型编码。
      */
@@ -58,12 +52,19 @@ public enum GisPipelineTypeEnum {
      * @return true 表示合法
      */
     public static boolean isValid(String code) {
-        for (GisPipelineTypeEnum item : values()) {
-            if (item.getCode().equals(code)) {
-                return true;
-            }
-        }
-        return false;
+        return fromCode(code).isPresent();
+    }
+
+    /**
+     * 根据编码查询管网类型。
+     *
+     * @param code 类型编码
+     * @return 管网类型
+     */
+    public static Optional<GisPipelineTypeEnum> fromCode(String code) {
+        return Arrays.stream(values())
+            .filter(item -> item.getCode().equals(code))
+            .findFirst();
     }
 
     /**
