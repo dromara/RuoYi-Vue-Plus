@@ -2,7 +2,11 @@ package org.dromara.gis.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-
+/**
+ * 管网流量方向枚举。
+ *
+ * @author Liu Hao
+ */
 @Getter
 @AllArgsConstructor
 public enum GisPipelineFlowDirectionEnum {

@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -212,6 +213,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         gisPipelineNode.setWellDepth(bo.getWellDepth());
         gisPipelineNode.setChamberSize(String.valueOf(bo.getCoverSize()));
         gisPipelineNode.setGroundElevation(bo.getGroundElevation());
+        gisPipelineNode.setStatus(SystemConstants.NORMAL);
         saveImportedNodeByCode(gisPipelineNode);
         return true;
     }
