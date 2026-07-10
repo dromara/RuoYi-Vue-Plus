@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -337,8 +338,8 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         pipeline.setUpdateTime(now);
         pipeline.setUpdateBy(loginUser.getUserId());
         pipeline.setCreateDept(loginUser.getDeptId());
-        pipeline.setStatus("1");
-        pipeline.setDelFlag("0");
+        pipeline.setStatus(SystemConstants.NORMAL);
+        pipeline.setDelFlag(SystemConstants.NORMAL);
         saveImportedPipelineByCode(pipeline);
         return true;
     }
