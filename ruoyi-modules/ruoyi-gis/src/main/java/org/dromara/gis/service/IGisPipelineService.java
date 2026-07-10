@@ -83,5 +83,11 @@ public interface IGisPipelineService {
      */
     GisPipelineVo getInfo(GisPipelineBo gisPipelineBo);
 
+    /**
+     * 导入官网数据
+     *
+     * @param file 文件信息
+     * @throws Exception 导入异常
+     */
     void importExcel(MultipartFile file) throws Exception;
 }
