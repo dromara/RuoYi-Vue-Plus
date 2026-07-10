@@ -26,7 +26,8 @@ class GisPipelineExcelImportPolicyTest {
         assertThat(source).doesNotContain("public R<Void> importExcel");
         assertThat(source).contains("ExcelBuilder.of(new ArrayList<>(), PipelineExcelBo.class)");
         assertThat(source).contains("ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)");
-        assertThat(source).contains("pipelineService::importExcelRow");
+        assertThat(source).contains("excelImportService.importBatchData");
+        assertThat(source).contains("pipelineService::importExcelRows");
     }
 
     @Test
@@ -37,30 +38,30 @@ class GisPipelineExcelImportPolicyTest {
         assertThat(source).doesNotContain("public R<Void> importExcel");
         assertThat(source).contains("ExcelBuilder.of(new ArrayList<>(), PipelineNodeExcelBo.class)");
         assertThat(source).contains("ExcelResult<PipelineNodeExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineNodeExcelBo.class)");
-        assertThat(source).contains("pipelineNodeService::importExcelRow");
+        assertThat(source).contains("excelImportService.importBatchData");
+        assertThat(source).contains("pipelineNodeService::importExcelRows");
     }
 
     @Test
-    void pipelineServicesExposeSingleRowExcelImportOnly() throws IOException {
+    void pipelineServicesExposeBatchExcelImport() throws IOException {
         String pipelineService = read("src/main/java/org/dromara/gis/service/IGisPipelineService.java");
         String pipelineNodeService = read("src/main/java/org/dromara/gis/service/IGisPipelineNodeService.java");
-        String pipelineImpl = read("src/main/java/org/dromara/gis/service/impl/GisPipelineServiceImpl.java");
-        String pipelineNodeImpl = read("src/main/java/org/dromara/gis/service/impl/GisPipelineNodeServiceImpl.java");
 
         assertThat(pipelineService).doesNotContain("MultipartFile");
         assertThat(pipelineNodeService).doesNotContain("MultipartFile");
         assertThat(pipelineService).contains("Boolean importExcelRow(PipelineExcelBo bo);");
         assertThat(pipelineNodeService).contains("Boolean importExcelRow(PipelineNodeExcelBo bo);");
-        assertThat(pipelineImpl).doesNotContain("importPipelineExcelRows(List<PipelineExcelBo>");
-        assertThat(pipelineNodeImpl).doesNotContain("importPipelineNodeExcelRows(List<PipelineNodeExcelBo>");
+        assertThat(pipelineService).contains("Boolean importExcelRows(List<PipelineExcelBo> rows);");
+        assertThat(pipelineNodeService).contains("Boolean importExcelRows(List<PipelineNodeExcelBo> rows);");
     }
 
     @Test
-    void gisExcelImportServiceDoesNotExposeBatchImporterOverload() throws IOException {
+    void gisExcelImportServiceExposesBatchImportMethodWithoutCustomImporterType() throws IOException {
         String importService = read("src/main/java/org/dromara/gis/service/GisExcelImportService.java");
         Path batchImporter = Path.of("").toAbsolutePath()
             .resolve("src/main/java/org/dromara/gis/service/GisExcelBatchImporter.java");
 
+        assertThat(importService).contains("String importBatchData(");
         assertThat(importService).doesNotContain("GisExcelBatchImporter");
         assertThat(Files.exists(batchImporter)).isFalse();
     }

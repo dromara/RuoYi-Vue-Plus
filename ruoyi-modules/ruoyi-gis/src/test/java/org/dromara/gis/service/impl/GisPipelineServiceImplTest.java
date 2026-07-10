@@ -11,7 +11,6 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.system.api.BusinessCodeService;
-import org.dromara.system.api.model.LoginUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -22,17 +21,21 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
-import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -137,58 +140,75 @@ class GisPipelineServiceImplTest {
     }
 
     @Test
-    void importExcelRowUpdatesExistingPipelineByPipelineCode() {
-        LocalDateTime createTime = LocalDateTime.of(2026, 7, 1, 10, 0);
+    void importExcelRowsSplitsExistingAndNewPipelinesByPipelineCode() {
         GisPipeline existing = new GisPipeline();
         existing.setPipelineId(99L);
-        existing.setCreateBy(11L);
-        existing.setCreateDept(22L);
-        existing.setCreateTime(createTime);
-        when(pipelineMapper.selectOne(any())).thenReturn(existing);
-        when(pipelineMapper.updateById(any(GisPipeline.class))).thenReturn(1);
+        existing.setPipelineCode("PN-START_PN-END");
+        when(pipelineMapper.selectList(any())).thenReturn(List.of(existing));
+        when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+        when(pipelineMapper.updateBatchById(anyCollection(), anyInt())).thenReturn(true);
 
         try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
-            loginHelper.when(LoginHelper::getLoginUser).thenReturn(loginUser());
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
 
-            Boolean result = service.importExcelRow(pipelineExcelBo());
+            Boolean result = service.importExcelRows(List.of(
+                pipelineExcelBo("PN-START", "PN-END"),
+                pipelineExcelBo("PN-NEW-START", "PN-NEW-END")
+            ));
 
             assertThat(result).isTrue();
         }
 
-        ArgumentCaptor<GisPipeline> captor = ArgumentCaptor.forClass(GisPipeline.class);
-        verify(pipelineMapper).updateById(captor.capture());
+        ArgumentCaptor<Collection<GisPipeline>> updateCaptor = ArgumentCaptor.forClass(Collection.class);
+        ArgumentCaptor<Collection<GisPipeline>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineMapper).updateBatchById(updateCaptor.capture(), eq(500));
+        verify(pipelineMapper).insertBatch(insertCaptor.capture(), eq(500));
+        verify(pipelineMapper, never()).updateById(any(GisPipeline.class));
         verify(pipelineMapper, never()).insert(any(GisPipeline.class));
-        GisPipeline updated = captor.getValue();
+        GisPipeline updated = updateCaptor.getValue().iterator().next();
         assertThat(updated.getPipelineId()).isEqualTo(99L);
         assertThat(updated.getPipelineCode()).isEqualTo("PN-START_PN-END");
         assertThat(updated.getPipelineName()).isEqualTo("雨水管");
-        assertThat(updated.getCreateBy()).isEqualTo(11L);
-        assertThat(updated.getCreateDept()).isEqualTo(22L);
-        assertThat(updated.getCreateTime()).isEqualTo(createTime);
-        assertThat(updated.getUpdateBy()).isEqualTo(1001L);
+        assertThat(updated.getDeptId()).isEqualTo(2001L);
+        assertThat(updated.getStatus()).isEqualTo("0");
+        assertThat(updated.getCreateBy()).isNull();
+        assertThat(updated.getCreateDept()).isNull();
+        assertThat(updated.getCreateTime()).isNull();
+        assertThat(updated.getUpdateBy()).isNull();
+        assertThat(updated.getUpdateTime()).isNull();
+        assertThat(updated.getDelFlag()).isNull();
+        GisPipeline inserted = insertCaptor.getValue().iterator().next();
+        assertThat(inserted.getPipelineCode()).isEqualTo("PN-NEW-START_PN-NEW-END");
+        assertThat(inserted.getDeptId()).isEqualTo(2001L);
+        assertThat(inserted.getStatus()).isEqualTo("0");
+        assertThat(inserted.getCreateBy()).isNull();
+        assertThat(inserted.getCreateDept()).isNull();
+        assertThat(inserted.getCreateTime()).isNull();
+        assertThat(inserted.getUpdateBy()).isNull();
+        assertThat(inserted.getUpdateTime()).isNull();
+        assertThat(inserted.getDelFlag()).isNull();
     }
 
     @Test
-    void importExcelRowInsertsNewPipelineWhenPipelineCodeDoesNotExist() {
-        when(pipelineMapper.selectOne(any())).thenReturn(null);
-        when(pipelineMapper.insert(any(GisPipeline.class))).thenReturn(1);
+    void importExcelRowsProcessesLargeRowsInPartitions() {
+        List<PipelineExcelBo> rows = new java.util.ArrayList<>();
+        for (int i = 0; i < 501; i++) {
+            rows.add(pipelineExcelBo("PN-START-" + i, "PN-END-" + i));
+        }
+        when(pipelineMapper.selectList(any())).thenReturn(List.of());
+        when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
 
         try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
-            loginHelper.when(LoginHelper::getLoginUser).thenReturn(loginUser());
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
 
-            Boolean result = service.importExcelRow(pipelineExcelBo());
+            Boolean result = service.importExcelRows(rows);
 
             assertThat(result).isTrue();
         }
 
-        ArgumentCaptor<GisPipeline> captor = ArgumentCaptor.forClass(GisPipeline.class);
-        verify(pipelineMapper).insert(captor.capture());
-        verify(pipelineMapper, never()).updateById(any(GisPipeline.class));
-        GisPipeline inserted = captor.getValue();
-        assertThat(inserted.getPipelineId()).isNotNull();
-        assertThat(inserted.getPipelineCode()).isEqualTo("PN-START_PN-END");
-        assertThat(inserted.getCreateBy()).isEqualTo(1001L);
-        assertThat(inserted.getCreateDept()).isEqualTo(2001L);
+        verify(pipelineMapper, times(2)).selectList(any());
+        verify(pipelineMapper, times(2)).insertBatch(anyCollection(), eq(500));
+        verify(pipelineMapper, never()).updateBatchById(anyCollection(), anyInt());
     }
 
     private GisPipelineNodeVo endpoint(Long nodeId, String nodeCode, String name) {
@@ -199,17 +219,14 @@ class GisPipelineServiceImplTest {
         return vo;
     }
 
-    private LoginUser loginUser() {
-        LoginUser loginUser = new LoginUser();
-        loginUser.setUserId(1001L);
-        loginUser.setDeptId(2001L);
-        return loginUser;
+    private PipelineExcelBo pipelineExcelBo() {
+        return pipelineExcelBo("PN-START", "PN-END");
     }
 
-    private PipelineExcelBo pipelineExcelBo() {
+    private PipelineExcelBo pipelineExcelBo(String startPointNo, String endPointNo) {
         PipelineExcelBo bo = new PipelineExcelBo();
-        bo.setStartPointNo("PN-START");
-        bo.setEndPointNo("PN-END");
+        bo.setStartPointNo(startPointNo);
+        bo.setEndPointNo(endPointNo);
         bo.setPipeType("雨水管");
         bo.setType("RAIN");
         bo.setRoad("测试道路");

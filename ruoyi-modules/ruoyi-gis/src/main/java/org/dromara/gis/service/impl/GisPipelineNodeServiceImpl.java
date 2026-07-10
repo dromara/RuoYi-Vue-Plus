@@ -22,11 +22,14 @@ import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.system.api.BusinessCodeService;
-import org.dromara.system.api.model.LoginUser;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 排水节点Service业务层处理。
@@ -36,6 +39,8 @@ import java.util.List;
 @RequiredArgsConstructor
 @Service
 public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
+
+    private static final int IMPORT_BATCH_SIZE = 500;
 
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisPipelineMapper pipelineMapper;
@@ -201,10 +206,36 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
 
     @Override
     public Boolean importExcelRow(PipelineNodeExcelBo bo) {
-        LoginUser loginUser = LoginHelper.getLoginUser();
+        return importExcelRows(List.of(bo));
+    }
+
+    @Override
+    public Boolean importExcelRows(List<PipelineNodeExcelBo> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return true;
+        }
+        Long deptId = LoginHelper.getDeptId();
+        List<GisPipelineNode> pipelineNodes = rows.stream()
+            .map(bo -> buildImportedNode(bo, deptId))
+            .toList();
+        for (int fromIndex = 0; fromIndex < pipelineNodes.size(); fromIndex += IMPORT_BATCH_SIZE) {
+            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, pipelineNodes.size());
+            saveImportedNodesByCode(pipelineNodes.subList(fromIndex, toIndex));
+        }
+        return true;
+    }
+
+    /**
+     * 构建导入节点实体。
+     *
+     * @param bo     管线节点Excel行
+     * @param deptId 当前部门ID
+     * @return 节点实体
+     */
+    private GisPipelineNode buildImportedNode(PipelineNodeExcelBo bo, Long deptId) {
         GisPipelineNode gisPipelineNode = new GisPipelineNode();
         gisPipelineNode.setNodeId(IdUtil.getSnowflakeNextId());
-        gisPipelineNode.setDeptId(loginUser.getDeptId());
+        gisPipelineNode.setDeptId(deptId);
         gisPipelineNode.setNodeCode(bo.getPointNo());
         gisPipelineNode.setPipelineNodeName(bo.getAnnex());
         gisPipelineNode.setNodeType(bo.getType());
@@ -214,28 +245,43 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         gisPipelineNode.setChamberSize(String.valueOf(bo.getCoverSize()));
         gisPipelineNode.setGroundElevation(bo.getGroundElevation());
         gisPipelineNode.setStatus(SystemConstants.NORMAL);
-        saveImportedNodeByCode(gisPipelineNode);
-        return true;
+        return gisPipelineNode;
     }
 
     /**
-     * 按节点编号保存导入节点。
+     * 按节点编号批量保存导入节点。
      *
-     * @param pipelineNode 导入节点
+     * @param pipelineNodes 导入节点列表
      */
-    private void saveImportedNodeByCode(GisPipelineNode pipelineNode) {
-        GisPipelineNode existing = pipelineNodeMapper.selectOne(Wrappers.lambdaQuery(GisPipelineNode.class)
-            .eq(GisPipelineNode::getNodeCode, pipelineNode.getNodeCode()));
-        if (existing == null) {
-            pipelineNodeMapper.insert(pipelineNode);
+    private void saveImportedNodesByCode(List<GisPipelineNode> pipelineNodes) {
+        Map<String, GisPipelineNode> importingMap = new LinkedHashMap<>();
+        pipelineNodes.forEach(pipelineNode -> importingMap.put(pipelineNode.getNodeCode(), pipelineNode));
+        if (importingMap.isEmpty()) {
             return;
         }
-        pipelineNode.setNodeId(existing.getNodeId());
-        pipelineNode.setCreateBy(existing.getCreateBy());
-        pipelineNode.setCreateDept(existing.getCreateDept());
-        pipelineNode.setCreateTime(existing.getCreateTime());
-        pipelineNode.setDelFlag(existing.getDelFlag());
-        pipelineNodeMapper.updateById(pipelineNode);
+        List<GisPipelineNode> existingRecords = pipelineNodeMapper.selectList(Wrappers.lambdaQuery(GisPipelineNode.class)
+            .in(GisPipelineNode::getNodeCode, importingMap.keySet()));
+        Map<String, GisPipelineNode> existingMap = new HashMap<>();
+        if (existingRecords != null) {
+            existingRecords.forEach(item -> existingMap.put(item.getNodeCode(), item));
+        }
+        List<GisPipelineNode> insertRecords = new ArrayList<>();
+        List<GisPipelineNode> updateRecords = new ArrayList<>();
+        importingMap.forEach((nodeCode, pipelineNode) -> {
+            GisPipelineNode existing = existingMap.get(nodeCode);
+            if (existing == null) {
+                insertRecords.add(pipelineNode);
+                return;
+            }
+            pipelineNode.setNodeId(existing.getNodeId());
+            updateRecords.add(pipelineNode);
+        });
+        if (!insertRecords.isEmpty()) {
+            pipelineNodeMapper.insertBatch(insertRecords, IMPORT_BATCH_SIZE);
+        }
+        if (!updateRecords.isEmpty()) {
+            pipelineNodeMapper.updateBatchById(updateRecords, IMPORT_BATCH_SIZE);
+        }
     }
 
     /**

@@ -98,8 +98,8 @@ public class GisPipelineController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData("pipelineExcel", file.getOriginalFilename(), result,
-            pipelineService::importExcelRow, this::pipelineExcelLabel));
+        return R.ok(excelImportService.importBatchData("pipelineExcel", file.getOriginalFilename(), result,
+            pipelineService::importExcelRows, this::pipelineExcelLabel, 500));
     }
 
     /**

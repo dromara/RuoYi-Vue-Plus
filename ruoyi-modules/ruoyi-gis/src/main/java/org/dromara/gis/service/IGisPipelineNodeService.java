@@ -82,4 +82,12 @@ public interface IGisPipelineNodeService {
      * @return 是否导入成功
      */
     Boolean importExcelRow(PipelineNodeExcelBo bo);
+
+    /**
+     * 批量导入管线节点Excel行。
+     *
+     * @param rows 管线节点Excel行列表
+     * @return 是否导入成功
+     */
+    Boolean importExcelRows(List<PipelineNodeExcelBo> rows);
 }

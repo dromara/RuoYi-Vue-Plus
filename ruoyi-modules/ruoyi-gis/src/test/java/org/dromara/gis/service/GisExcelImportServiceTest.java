@@ -96,4 +96,54 @@ public class GisExcelImportServiceTest {
             "很抱歉，导入失败！共 1 条数据未写入，错误如下：\n1、第3行[ENT-002]导入失败：企业编号已存在"
         );
     }
+
+    @Test
+    public void importBatchDataCallsImporterByBatchSize() {
+        DefaultExcelResult<String> result = new DefaultExcelResult<>(List.of("ENT-001", "ENT-002", "ENT-003"), List.of());
+        AtomicInteger importedBatchCount = new AtomicInteger();
+        AtomicInteger importedRowCount = new AtomicInteger();
+
+        String analysis = service.importBatchData("enterprise", "企业.xlsx", result, rows -> {
+            importedBatchCount.incrementAndGet();
+            importedRowCount.addAndGet(rows.size());
+            return true;
+        }, row -> row, 2);
+
+        assertThat(analysis).isEqualTo("恭喜您，数据已全部导入成功！共 3 条");
+        assertThat(importedBatchCount).hasValue(2);
+        assertThat(importedRowCount).hasValue(3);
+        verify(auditLogService).recordImport(
+            "enterprise",
+            "企业.xlsx",
+            3,
+            3,
+            0,
+            GisImportResultStatusEnum.SUCCESS.getCode(),
+            analysis
+        );
+    }
+
+    @Test
+    public void importBatchDataMarksRowsInFailedBatchAsFailed() {
+        DefaultExcelResult<String> result = new DefaultExcelResult<>(List.of("ENT-001", "ENT-002", "ENT-003"), List.of());
+
+        assertThatThrownBy(() -> service.importBatchData("enterprise", "企业.xlsx", result, rows -> {
+            if (rows.contains("ENT-003")) {
+                throw new ServiceException("批量写入失败");
+            }
+            return true;
+        }, row -> row, 2))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("很抱歉，导入失败")
+            .hasMessageContaining("第4行[ENT-003]导入失败：批量写入失败");
+        verify(auditLogService).recordImport(
+            "enterprise",
+            "企业.xlsx",
+            3,
+            0,
+            1,
+            GisImportResultStatusEnum.FAIL.getCode(),
+            "很抱歉，导入失败！共 1 条数据未写入，错误如下：\n1、第4行[ENT-003]导入失败：批量写入失败"
+        );
+    }
 }

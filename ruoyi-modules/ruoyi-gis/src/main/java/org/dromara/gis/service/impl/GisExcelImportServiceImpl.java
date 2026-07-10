@@ -75,6 +75,55 @@ public class GisExcelImportServiceImpl implements GisExcelImportService {
     }
 
     /**
+     * 分批导入Excel解析结果。
+     *
+     * @param importType    导入类型
+     * @param fileName      文件名称
+     * @param excelResult   Excel解析结果
+     * @param batchImporter 批量导入函数
+     * @param rowLabel      行标识函数
+     * @param batchSize     每批处理数量
+     * @param <T>           导入行类型
+     * @return 导入回执
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public <T> String importBatchData(
+        String importType,
+        String fileName,
+        ExcelResult<T> excelResult,
+        Function<List<T>, Boolean> batchImporter,
+        Function<T, String> rowLabel,
+        int batchSize
+    ) {
+        List<T> rows = validateRows(importType, fileName, excelResult);
+        int effectiveBatchSize = batchSize <= 0 ? rows.size() : batchSize;
+        StringBuilder failureMsg = new StringBuilder();
+        int failureNum = 0;
+        for (int fromIndex = 0; fromIndex < rows.size(); fromIndex += effectiveBatchSize) {
+            int toIndex = Math.min(fromIndex + effectiveBatchSize, rows.size());
+            List<T> batchRows = rows.subList(fromIndex, toIndex);
+            try {
+                Boolean imported = batchImporter.apply(batchRows);
+                if (!Boolean.TRUE.equals(imported)) {
+                    failureNum = appendBatchFailure(failureMsg, failureNum, fromIndex, batchRows, rowLabel, "写入失败");
+                }
+            } catch (Exception e) {
+                failureNum = appendBatchFailure(failureMsg, failureNum, fromIndex, batchRows, rowLabel, e.getMessage());
+            }
+        }
+        if (failureNum > 0) {
+            failureMsg.insert(0, "很抱歉，导入失败！共 " + failureNum + " 条数据未写入，错误如下：");
+            String message = failureMsg.toString();
+            auditLogService.recordImport(importType, fileName, rows.size(), 0, failureNum, GisImportResultStatusEnum.FAIL.getCode(), message);
+            throw new ServiceException(message);
+        }
+        String message = "恭喜您，数据已全部导入成功！共 " + rows.size() + " 条";
+        auditLogService.recordImport(importType, fileName, rows.size(), rows.size(), 0, GisImportResultStatusEnum.SUCCESS.getCode(), message);
+        return message;
+    }
+
+    /**
      * 校验Excel解析结果并返回导入行列表。
      *
      * @param importType  导入类型
@@ -133,5 +182,33 @@ public class GisExcelImportServiceImpl implements GisExcelImportService {
             .append(rowDesc)
             .append("导入失败：")
             .append(StringUtils.blankToDefault(reason, "未知错误"));
+    }
+
+    /**
+     * 追加整批导入失败信息。
+     *
+     * @param failureMsg 失败消息
+     * @param failureNum 当前失败数量
+     * @param fromIndex  批次起始下标
+     * @param rows       批次行
+     * @param rowLabel   行标识函数
+     * @param reason     失败原因
+     * @param <T>        导入行类型
+     * @return 追加后的失败数量
+     */
+    private <T> int appendBatchFailure(
+        StringBuilder failureMsg,
+        int failureNum,
+        int fromIndex,
+        List<T> rows,
+        Function<T, String> rowLabel,
+        String reason
+    ) {
+        int currentFailureNum = failureNum;
+        for (int i = 0; i < rows.size(); i++) {
+            currentFailureNum++;
+            appendFailure(failureMsg, currentFailureNum, fromIndex + i, rows.get(i), rowLabel, reason);
+        }
+        return currentFailureNum;
     }
 }
