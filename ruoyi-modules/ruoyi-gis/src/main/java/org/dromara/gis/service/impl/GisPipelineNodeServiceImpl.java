@@ -15,13 +15,13 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
-import org.dromara.gis.domain.bo.PipelineExcelBo;
 import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.system.api.BusinessCodeService;
 import org.dromara.system.api.model.LoginUser;
@@ -32,7 +32,6 @@ import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Date;
 import java.util.List;
 
 /**
@@ -48,6 +47,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     private final GisPipelineMapper pipelineMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
     private final BusinessCodeService businessCodeService;
+    private final GisExcelImportService excelImportService;
 
     /**
      * 查询排水节点。
@@ -212,10 +212,20 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
             .validate(false)
             .failFast(false)
             .doRead();
+        excelImportService.importData("pipelineNodeExcel", file.getOriginalFilename(), result, this::importPipelineNodeExcelRows);
+    }
+
+    /**
+     * 导入管线节点Excel行。
+     *
+     * @param rows 管线节点Excel行
+     * @return true 表示导入成功
+     */
+    private Boolean importPipelineNodeExcelRows(List<PipelineNodeExcelBo> rows) {
         LoginUser loginUser = LoginHelper.getLoginUser();
         LocalDateTime now = LocalDateTime.now();
         ArrayList<GisPipelineNode> gisPipelineNodes = new ArrayList<>();
-        result.getList().forEach(bo -> {
+        rows.forEach(bo -> {
             GisPipelineNode gisPipelineNode = new GisPipelineNode();
             gisPipelineNode.setNodeId(IdUtil.getSnowflakeNextId());
             gisPipelineNode.setDeptId(loginUser.getDeptId());
@@ -237,6 +247,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
             gisPipelineNodes.add(gisPipelineNode);
         });
         pipelineNodeMapper.insertOrUpdateBatchByCode(gisPipelineNodes);
+        return true;
     }
 
     /**
