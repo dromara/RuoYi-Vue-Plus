@@ -11,8 +11,6 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
-import org.dromara.common.excel.core.ExcelResult;
-import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisPipeline;
@@ -25,14 +23,11 @@ import org.dromara.gis.enums.GisPipelineFlowDirectionEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
-import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisPipelineService;
 import org.dromara.system.api.BusinessCodeService;
 import org.dromara.system.api.model.LoginUser;
 import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -49,7 +44,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     private final GisPipelineMapper pipelineMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final BusinessCodeService businessCodeService;
-    private final GisExcelImportService excelImportService;
 
     /**
      * 查询管网基础信息。
@@ -311,58 +305,42 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     }
 
     @Override
-    public void importExcel(MultipartFile file) throws IOException {
-        ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)
-            .validate(false)
-            .failFast(false)
-            .doRead();
-        excelImportService.importData("pipelineExcel", file.getOriginalFilename(), result, this::importPipelineExcelRows);
-    }
-
-    /**
-     * 导入管线Excel行。
-     *
-     * @param rows 管线Excel行
-     * @return true 表示导入成功
-     */
-    private Boolean importPipelineExcelRows(List<PipelineExcelBo> rows) {
+    public Boolean importExcelRow(PipelineExcelBo bo) {
         LoginUser loginUser = LoginHelper.getLoginUser();
         LocalDateTime now = LocalDateTime.now();
         ArrayList<GisPipeline> gisPipelines = new ArrayList<>();
-        rows.forEach(bo -> {
-            GisPipeline pipeline = new GisPipeline();
-            pipeline.setPipelineId(IdUtil.getSnowflakeNextId());
-            pipeline.setDeptId(loginUser.getDeptId());
-            pipeline.setPipelineCode(bo.getStartPointNo() + "_" + bo.getEndPointNo());
-            pipeline.setPipelineName(bo.getPipeType());
-            pipeline.setPipelineType(bo.getType());
-            pipeline.setRegionName(bo.getRoad());
-            pipeline.setStartNodeId(bo.getStartPointNo());
-            pipeline.setEndNodeId(bo.getEndPointNo());
-            pipeline.setTotalLength(bo.getLength());
-            pipeline.setPipeDiameter(bo.getPipeDiameter());
-            pipeline.setPipeMaterial(bo.getMaterial());
-            if (bo.getStartBurialDepth() != null && bo.getEndBurialDepth() != null) {
-                pipeline.setBuriedDepth((bo.getStartBurialDepth() + bo.getEndBurialDepth()) / 2);
-            } else if (bo.getStartBurialDepth() != null) {
-                pipeline.setBuriedDepth(bo.getStartBurialDepth());
-            } else if (bo.getEndBurialDepth() != null) {
-                pipeline.setBuriedDepth(bo.getEndBurialDepth());
-            }
-            if (StringUtils.isNotEmpty(bo.getFlowDirection()) && bo.getFlowDirection().equals(GisPipelineFlowDirectionEnum.AGAINST.getInfo())) {
-                pipeline.setFlowDirection(GisPipelineFlowDirectionEnum.AGAINST.getCode());
-            } else {
-                pipeline.setFlowDirection(GisPipelineFlowDirectionEnum.WITH.getCode());
-            }
-            pipeline.setCreateBy(loginUser.getUserId());
-            pipeline.setCreateTime(now);
-            pipeline.setUpdateTime(now);
-            pipeline.setUpdateBy(loginUser.getUserId());
-            pipeline.setCreateDept(loginUser.getDeptId());
-            pipeline.setStatus("1");
-            pipeline.setDelFlag("0");
-            gisPipelines.add(pipeline);
-        });
+        GisPipeline pipeline = new GisPipeline();
+        pipeline.setPipelineId(IdUtil.getSnowflakeNextId());
+        pipeline.setDeptId(loginUser.getDeptId());
+        pipeline.setPipelineCode(bo.getStartPointNo() + "_" + bo.getEndPointNo());
+        pipeline.setPipelineName(bo.getPipeType());
+        pipeline.setPipelineType(bo.getType());
+        pipeline.setRegionName(bo.getRoad());
+        pipeline.setStartNodeId(bo.getStartPointNo());
+        pipeline.setEndNodeId(bo.getEndPointNo());
+        pipeline.setTotalLength(bo.getLength());
+        pipeline.setPipeDiameter(bo.getPipeDiameter());
+        pipeline.setPipeMaterial(bo.getMaterial());
+        if (bo.getStartBurialDepth() != null && bo.getEndBurialDepth() != null) {
+            pipeline.setBuriedDepth((bo.getStartBurialDepth() + bo.getEndBurialDepth()) / 2);
+        } else if (bo.getStartBurialDepth() != null) {
+            pipeline.setBuriedDepth(bo.getStartBurialDepth());
+        } else if (bo.getEndBurialDepth() != null) {
+            pipeline.setBuriedDepth(bo.getEndBurialDepth());
+        }
+        if (StringUtils.isNotEmpty(bo.getFlowDirection()) && bo.getFlowDirection().equals(GisPipelineFlowDirectionEnum.AGAINST.getInfo())) {
+            pipeline.setFlowDirection(GisPipelineFlowDirectionEnum.AGAINST.getCode());
+        } else {
+            pipeline.setFlowDirection(GisPipelineFlowDirectionEnum.WITH.getCode());
+        }
+        pipeline.setCreateBy(loginUser.getUserId());
+        pipeline.setCreateTime(now);
+        pipeline.setUpdateTime(now);
+        pipeline.setUpdateBy(loginUser.getUserId());
+        pipeline.setCreateDept(loginUser.getDeptId());
+        pipeline.setStatus("1");
+        pipeline.setDelFlag("0");
+        gisPipelines.add(pipeline);
         pipelineMapper.insertOrUpdateBatchByCode(gisPipelines);
         return true;
     }

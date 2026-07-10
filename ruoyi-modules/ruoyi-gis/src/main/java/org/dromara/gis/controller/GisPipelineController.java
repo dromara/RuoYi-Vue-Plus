@@ -1,7 +1,6 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
@@ -18,6 +17,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisPipelineBo;
+import org.dromara.gis.domain.bo.PipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
@@ -49,7 +49,6 @@ public class GisPipelineController extends BaseController {
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
     private final ISysFormLockService formLockService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     /**
      * 查询管网基础信息列表。
@@ -83,7 +82,7 @@ public class GisPipelineController extends BaseController {
     @SaCheckPermission("gis:pipeline:import")
     @GetMapping("/template")
     public void template(HttpServletResponse response) {
-        ExcelBuilder.of(new ArrayList<>(), GisPipelineBo.class).sheetName("管网基础信息").toResponse(response);
+        ExcelBuilder.of(new ArrayList<>(), PipelineExcelBo.class).sheetName("管网基础信息").toResponse(response);
     }
 
     /**
@@ -95,11 +94,12 @@ public class GisPipelineController extends BaseController {
     @Log(title = "管网基础信息", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
-        ExcelResult<GisPipelineBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineBo.class)
+        ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData("pipeline", file.getOriginalFilename(), result, pipelineService::insertByBo, GisPipelineBo::getPipelineCode));
+        return R.ok(excelImportService.importData("pipelineExcel", file.getOriginalFilename(), result,
+            pipelineService::importExcelRow, this::pipelineExcelLabel));
     }
 
     /**
@@ -200,9 +200,13 @@ public class GisPipelineController extends BaseController {
         return toAjax(result);
     }
 
-    @PostMapping(value = "/importExcel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public R<Void> importExcel(@RequestPart("file") MultipartFile file) throws Exception {
-        pipelineService.importExcel(file);
-        return R.ok();
+    /**
+     * 构建管线Excel导入行标识。
+     *
+     * @param bo 管线Excel行
+     * @return 行标识
+     */
+    private String pipelineExcelLabel(PipelineExcelBo bo) {
+        return bo.getStartPointNo() + "_" + bo.getEndPointNo();
     }
 }

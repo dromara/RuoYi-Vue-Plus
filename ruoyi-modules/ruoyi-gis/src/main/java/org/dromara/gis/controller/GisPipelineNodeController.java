@@ -17,6 +17,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
+import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
@@ -81,7 +82,7 @@ public class GisPipelineNodeController extends BaseController {
     @SaCheckPermission("gis:pipelineNode:import")
     @GetMapping("/template")
     public void template(HttpServletResponse response) {
-        ExcelBuilder.of(new ArrayList<>(), GisPipelineNodeBo.class).sheetName("节点").toResponse(response);
+        ExcelBuilder.of(new ArrayList<>(), PipelineNodeExcelBo.class).sheetName("节点").toResponse(response);
     }
 
     /**
@@ -93,11 +94,12 @@ public class GisPipelineNodeController extends BaseController {
     @Log(title = "节点", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
-        ExcelResult<GisPipelineNodeBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineNodeBo.class)
+        ExcelResult<PipelineNodeExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineNodeExcelBo.class)
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData("pipelineNode", file.getOriginalFilename(), result, pipelineNodeService::insertByBo, GisPipelineNodeBo::getNodeCode));
+        return R.ok(excelImportService.importData("pipelineNodeExcel", file.getOriginalFilename(), result,
+            pipelineNodeService::importExcelRow, PipelineNodeExcelBo::getPointNo));
     }
 
     /**
@@ -185,9 +187,4 @@ public class GisPipelineNodeController extends BaseController {
         return toAjax(result);
     }
 
-    @PostMapping(value = "/importExcel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public R<Void> importExcel(@RequestPart("file") MultipartFile file) throws Exception {
-        pipelineNodeService.importExcel(file);
-        return R.ok();
-    }
 }

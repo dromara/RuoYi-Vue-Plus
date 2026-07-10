@@ -3,8 +3,8 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
+import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collection;
 import java.util.List;
@@ -75,5 +75,11 @@ public interface IGisPipelineNodeService {
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 
-    void importExcel(MultipartFile file) throws Exception;
+    /**
+     * 导入单条管线节点Excel行。
+     *
+     * @param bo 管线节点Excel行
+     * @return 是否导入成功
+     */
+    Boolean importExcelRow(PipelineNodeExcelBo bo);
 }

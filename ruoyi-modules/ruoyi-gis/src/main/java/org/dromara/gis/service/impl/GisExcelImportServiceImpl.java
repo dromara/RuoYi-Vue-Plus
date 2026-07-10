@@ -7,7 +7,6 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.excel.core.ExcelResult;
 import org.dromara.gis.enums.GisImportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
-import org.dromara.gis.service.GisExcelBatchImporter;
 import org.dromara.gis.service.GisExcelImportService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,41 +67,6 @@ public class GisExcelImportServiceImpl implements GisExcelImportService {
             failureMsg.insert(0, "很抱歉，导入失败！共 " + failureNum + " 条数据未写入，错误如下：");
             String message = failureMsg.toString();
             auditLogService.recordImport(importType, fileName, rows.size(), 0, failureNum, GisImportResultStatusEnum.FAIL.getCode(), message);
-            throw new ServiceException(message);
-        }
-        String message = "恭喜您，数据已全部导入成功！共 " + rows.size() + " 条";
-        auditLogService.recordImport(importType, fileName, rows.size(), rows.size(), 0, GisImportResultStatusEnum.SUCCESS.getCode(), message);
-        return message;
-    }
-
-    /**
-     * 导入Excel解析结果，支持自定义批量入库逻辑。
-     *
-     * @param importType    导入类型
-     * @param fileName      文件名称
-     * @param excelResult   Excel解析结果
-     * @param batchImporter 批量入库函数
-     * @param <T>           导入行类型
-     * @return 导入回执
-     */
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public <T> String importData(
-        String importType,
-        String fileName,
-        ExcelResult<T> excelResult,
-        GisExcelBatchImporter<T> batchImporter
-    ) {
-        List<T> rows = validateRows(importType, fileName, excelResult);
-        try {
-            Boolean imported = batchImporter.importRows(rows);
-            if (!Boolean.TRUE.equals(imported)) {
-                throw new ServiceException("写入失败");
-            }
-        } catch (Exception e) {
-            String message = "很抱歉，导入失败！共 " + rows.size() + " 条数据未写入，错误如下：" + NL
-                + "1、批量入库失败：" + StringUtils.blankToDefault(e.getMessage(), "未知错误");
-            auditLogService.recordImport(importType, fileName, rows.size(), 0, rows.size(), GisImportResultStatusEnum.FAIL.getCode(), message);
             throw new ServiceException(message);
         }
         String message = "恭喜您，数据已全部导入成功！共 " + rows.size() + " 条";

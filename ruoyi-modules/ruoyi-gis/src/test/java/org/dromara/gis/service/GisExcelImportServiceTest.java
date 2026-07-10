@@ -50,30 +50,6 @@ public class GisExcelImportServiceTest {
     }
 
     @Test
-    public void importDataSupportsCustomBatchImporter() {
-        DefaultExcelResult<String> result = new DefaultExcelResult<>(List.of("PIPE-001", "PIPE-002"), List.of());
-        AtomicInteger importedCount = new AtomicInteger();
-
-        String analysis = service.importData("pipeline", "管线.xlsx", result, rows -> {
-            assertThat(rows).containsExactly("PIPE-001", "PIPE-002");
-            importedCount.incrementAndGet();
-            return true;
-        });
-
-        assertThat(analysis).isEqualTo("恭喜您，数据已全部导入成功！共 2 条");
-        assertThat(importedCount).hasValue(1);
-        verify(auditLogService).recordImport(
-            "pipeline",
-            "管线.xlsx",
-            2,
-            2,
-            0,
-            GisImportResultStatusEnum.SUCCESS.getCode(),
-            analysis
-        );
-    }
-
-    @Test
     public void importDataRejectsReadErrorsBeforeWritingRows() {
         DefaultExcelResult<String> result = new DefaultExcelResult<>(List.of("ENT-001"), List.of("第2行数据校验异常: 企业编号不能为空"));
         AtomicInteger importedCount = new AtomicInteger();

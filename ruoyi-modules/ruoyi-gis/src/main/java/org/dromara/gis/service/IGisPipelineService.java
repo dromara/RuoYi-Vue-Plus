@@ -3,8 +3,8 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisPipelineBo;
+import org.dromara.gis.domain.bo.PipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Collection;
 import java.util.List;
@@ -84,10 +84,10 @@ public interface IGisPipelineService {
     GisPipelineVo getInfo(GisPipelineBo gisPipelineBo);
 
     /**
-     * 导入官网数据
+     * 导入单条管线Excel行。
      *
-     * @param file 文件信息
-     * @throws Exception 导入异常
+     * @param bo 管线Excel行
+     * @return 是否导入成功
      */
-    void importExcel(MultipartFile file) throws Exception;
+    Boolean importExcelRow(PipelineExcelBo bo);
 }
