@@ -166,7 +166,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
     /**
      * 修改图层可见状态。
      *
-     * @param id     图层ID
+     * @param id      图层ID
      * @param visible 是否可见
      * @return 是否修改成功
      */
@@ -313,8 +313,8 @@ public class GisLayerServiceImpl implements IGisLayerService {
 
             // 10. 保存图层配置到数据库
             GisLayer layer = new GisLayer();
-            layer.setLayerCode(bo.getLayerCode().replace(",",""));
-            layer.setLayerName(layerName.replace(",",""));
+            layer.setLayerCode(bo.getLayerCode().replace(",", ""));
+            layer.setLayerName(layerName.replace(",", ""));
             layer.setWorkspace(workspace);
             layer.setPublishShpPath(zipFile.getAbsolutePath());
             layer.setGeometryType("LINESTRING");
@@ -347,11 +347,11 @@ public class GisLayerServiceImpl implements IGisLayerService {
      * 解析上传的 Excel 文件，生成 Shapefile 并发布到 GeoServer。
      * </p>
      *
-     * @param file       Excel 文件（.xlsx/.xls）
-     * @param layerName  图层名称（GeoServer 发布名称）
-     * @param layerCode  图层编码（数据库唯一标识）
-     * @param workspace  工作区名称（可选，默认 nandaGIS）
-     * @param srs        坐标系（可选，默认 EPSG:4548）
+     * @param file      Excel 文件（.xlsx/.xls）
+     * @param layerName 图层名称（GeoServer 发布名称）
+     * @param layerCode 图层编码（数据库唯一标识）
+     * @param workspace 工作区名称（可选，默认 nandaGIS）
+     * @param srs       坐标系（可选，默认 EPSG:4548）
      * @return 发布后的图层信息
      */
     @Override
@@ -386,12 +386,12 @@ public class GisLayerServiceImpl implements IGisLayerService {
     /**
      * 从 Excel 文件导入并发布 GIS 数据（通用方法）。
      *
-     * @param file       Excel 文件
-     * @param layerName  图层名称
-     * @param layerCode  图层编码
-     * @param dataType   数据类型：pipeline 或 point
-     * @param workspace  工作区
-     * @param srs        坐标系
+     * @param file      Excel 文件
+     * @param layerName 图层名称
+     * @param layerCode 图层编码
+     * @param dataType  数据类型：pipeline 或 point
+     * @param workspace 工作区
+     * @param srs       坐标系
      * @return 发布后的图层信息
      */
     @Override
@@ -653,8 +653,10 @@ public class GisLayerServiceImpl implements IGisLayerService {
         }
         // 移除前后的逗号和其他非法字符，只保留字母、数字、下划线、连字符
         String sanitized = rawName.trim()
-            .replaceAll("^[^a-zA-Z0-9]+", "")  // 移除开头的非法字符
-            .replaceAll("[^a-zA-Z0-9_-]", "_"); // 将中间的非法字符替换为下划线
+            // 移除开头的非法字符
+            .replaceAll("^[^a-zA-Z0-9]+", "")
+            // 将中间的非法字符替换为下划线
+            .replaceAll("[^a-zA-Z0-9_-]", "_");
         if (StringUtils.isBlank(sanitized)) {
             throw new ServiceException("图层名称清理后为空，请使用合法的名称（字母、数字、下划线、连字符）");
         }

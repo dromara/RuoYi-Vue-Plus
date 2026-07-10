@@ -74,12 +74,7 @@ import org.dromara.gis.service.IGisMapService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -230,8 +225,8 @@ public class GisMapServiceImpl implements IGisMapService {
         Set<String> bizTypes = query.getBizTypes() == null || query.getBizTypes().isEmpty()
             ? Set.of()
             : query.getBizTypes().stream()
-                .filter(StringUtils::isNotBlank)
-                .collect(Collectors.toSet());
+            .filter(StringUtils::isNotBlank)
+            .collect(Collectors.toSet());
         List<GisMapSearchItemVo> items = new ArrayList<>();
         addIfSupported(items, GisMapBizTypeEnum.ENTERPRISE, bizTypes, () -> searchEnterprises(keyword, includeDisabled, criteria));
         addIfSupported(items, GisMapBizTypeEnum.OUTFALL, bizTypes, () -> searchOutfalls(keyword, includeDisabled, criteria));
@@ -368,29 +363,32 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapSearchItemVo> queryNearbyCandidates(GisMapBizTypeEnum bizType, boolean includeDisabled) {
         return switch (bizType) {
             case ENTERPRISE -> safeList(enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
-                    .eq(!includeDisabled, GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .eq(!includeDisabled, GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
                 .map(this::enterpriseSearchItem)
                 .toList();
             case OUTFALL -> safeList(outfallMapper.selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
-                    .eq(!includeDisabled, GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .eq(!includeDisabled, GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
                 .map(this::outfallSearchItem)
                 .toList();
-            case EMERGENCY_POOL -> safeList(emergencyPoolMapper.selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
+            case EMERGENCY_POOL ->
+                safeList(emergencyPoolMapper.selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
                     .eq(!includeDisabled, GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                .map(this::emergencyPoolSearchItem)
-                .toList();
-            case HYDRAULIC_FACILITY -> safeList(hydraulicFacilityMapper.selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
+                    .map(this::emergencyPoolSearchItem)
+                    .toList();
+            case HYDRAULIC_FACILITY ->
+                safeList(hydraulicFacilityMapper.selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
                     .eq(!includeDisabled, GisHydraulicFacility::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                .map(this::hydraulicFacilitySearchItem)
-                .toList();
+                    .map(this::hydraulicFacilitySearchItem)
+                    .toList();
             case PIPELINE_NODE -> safeList(pipelineNodeMapper.selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
-                    .eq(!includeDisabled, GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+                .eq(!includeDisabled, GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
                 .map(this::pipelineNodeSearchItem)
                 .toList();
-            case MONITOR_DEVICE -> safeList(monitorDeviceMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            case MONITOR_DEVICE ->
+                safeList(monitorDeviceMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
                     .eq(!includeDisabled, GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                .map(this::monitorDeviceSearchItem)
-                .toList();
+                    .map(this::monitorDeviceSearchItem)
+                    .toList();
             case RIVER, PIPELINE, MARKER -> List.of();
         };
     }
@@ -643,7 +641,7 @@ public class GisMapServiceImpl implements IGisMapService {
         Map<String, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByNodeCodes(nodeCodes);
         return nodeCodes.stream()
             .map(nodeMap::get)
-            .filter(item -> item != null)
+            .filter(Objects::nonNull)
             .toList();
     }
 
@@ -665,7 +663,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> monitorDeviceRelationGroups(GisMonitorDeviceVo device) {
         List<GisMapSearchItemVo> items = deviceBindMapper.selectEnabledByDeviceId(device.getDeviceId()).stream()
             .map(this::targetByBind)
-            .filter(item -> item != null)
+            .filter(Objects::nonNull)
             .toList();
         Map<String, List<GisMapSearchItemVo>> grouped = items.stream()
             .collect(Collectors.groupingBy(GisMapSearchItemVo::getBizType, LinkedHashMap::new, Collectors.toList()));
@@ -681,7 +679,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapSearchItemVo> devicesByTarget(GisMapBizTypeEnum targetType, Long targetId) {
         return deviceBindMapper.selectEnabledByTarget(targetType.getCode(), targetId).stream()
             .map(bind -> monitorDeviceMapper.selectVoById(bind.getDeviceId()))
-            .filter(item -> item != null)
+            .filter(Objects::nonNull)
             .map(this::monitorDeviceSearchItem)
             .toList();
     }
@@ -703,14 +701,22 @@ public class GisMapServiceImpl implements IGisMapService {
      */
     private GisMapSearchItemVo targetSearchItem(GisMapBizTypeEnum bizType, Long targetId) {
         return switch (bizType) {
-            case ENTERPRISE -> oneOrEmpty(enterpriseMapper.selectVoById(targetId)).stream().findFirst().map(this::enterpriseSearchItem).orElse(null);
-            case OUTFALL -> oneOrEmpty(outfallMapper.selectVoById(targetId)).stream().findFirst().map(this::outfallSearchItem).orElse(null);
-            case EMERGENCY_POOL -> oneOrEmpty(emergencyPoolMapper.selectVoById(targetId)).stream().findFirst().map(this::emergencyPoolSearchItem).orElse(null);
-            case RIVER -> oneOrEmpty(riverMapper.selectVoById(targetId)).stream().findFirst().map(this::riverSearchItem).orElse(null);
-            case HYDRAULIC_FACILITY -> oneOrEmpty(hydraulicFacilityMapper.selectVoById(targetId)).stream().findFirst().map(this::hydraulicFacilitySearchItem).orElse(null);
-            case PIPELINE -> oneOrEmpty(pipelineMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineSearchItem).orElse(null);
-            case PIPELINE_NODE -> oneOrEmpty(pipelineNodeMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineNodeSearchItem).orElse(null);
-            case MONITOR_DEVICE -> oneOrEmpty(monitorDeviceMapper.selectVoById(targetId)).stream().findFirst().map(this::monitorDeviceSearchItem).orElse(null);
+            case ENTERPRISE ->
+                oneOrEmpty(enterpriseMapper.selectVoById(targetId)).stream().findFirst().map(this::enterpriseSearchItem).orElse(null);
+            case OUTFALL ->
+                oneOrEmpty(outfallMapper.selectVoById(targetId)).stream().findFirst().map(this::outfallSearchItem).orElse(null);
+            case EMERGENCY_POOL ->
+                oneOrEmpty(emergencyPoolMapper.selectVoById(targetId)).stream().findFirst().map(this::emergencyPoolSearchItem).orElse(null);
+            case RIVER ->
+                oneOrEmpty(riverMapper.selectVoById(targetId)).stream().findFirst().map(this::riverSearchItem).orElse(null);
+            case HYDRAULIC_FACILITY ->
+                oneOrEmpty(hydraulicFacilityMapper.selectVoById(targetId)).stream().findFirst().map(this::hydraulicFacilitySearchItem).orElse(null);
+            case PIPELINE ->
+                oneOrEmpty(pipelineMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineSearchItem).orElse(null);
+            case PIPELINE_NODE ->
+                oneOrEmpty(pipelineNodeMapper.selectVoById(targetId)).stream().findFirst().map(this::pipelineNodeSearchItem).orElse(null);
+            case MONITOR_DEVICE ->
+                oneOrEmpty(monitorDeviceMapper.selectVoById(targetId)).stream().findFirst().map(this::monitorDeviceSearchItem).orElse(null);
             case MARKER -> null;
         };
     }
@@ -1347,7 +1353,7 @@ public class GisMapServiceImpl implements IGisMapService {
             return Set.of();
         }
         return values.stream()
-            .filter(value -> value != null)
+            .filter(Objects::nonNull)
             .collect(Collectors.toSet());
     }
 
@@ -1872,7 +1878,7 @@ public class GisMapServiceImpl implements IGisMapService {
             return true;
         }
         Long userId = currentUserId();
-        if (userId != null && userId.equals(marker.getCreateUserId())) {
+        if (userId.equals(marker.getCreateUserId())) {
             return true;
         }
         Long deptId = LoginHelper.getDeptId();
@@ -1895,7 +1901,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 .eq(GisEnterprise::getDeptId, deptId))
             .stream()
             .map(GisEnterpriseVo::getEnterpriseId)
-            .filter(item -> item != null)
+            .filter(Objects::nonNull)
             .toList();
     }
 
