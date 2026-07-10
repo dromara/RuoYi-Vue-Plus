@@ -32,6 +32,15 @@ public enum GisPipelineTypeEnum {
      */
     COMMUNITY("COMMUNITY", "小区");
 
+    /** 雨水管网编码常量。 */
+    public static final String RAIN_CODE = "RAIN";
+    /** 污水管网编码常量。 */
+    public static final String SEWAGE_CODE = "SEWAGE";
+    /** 合流管网编码常量。 */
+    public static final String COMBINED_CODE = "COMBINED";
+    /** 小区管网编码常量。 */
+    public static final String COMMUNITY_CODE = "COMMUNITY";
+
     /**
      * 类型编码。
      */

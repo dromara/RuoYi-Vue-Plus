@@ -18,7 +18,7 @@ import java.io.Serializable;
  */
 @Data
 @AutoMapper(target = GisEmergencyPool.class)
-public class GisEmergencyPoolVo implements Serializable {
+public class GisEmergencyPoolVo extends LayerBaseVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;

@@ -323,7 +323,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
               pipeline.setDeptId(loginUser.getDeptId());
               pipeline.setPipelineCode(bo.getStartPointNo()+"_"+bo.getEndPointNo());
               pipeline.setPipelineName(bo.getPipeType());
-              pipeline.setPipelineType("RAIN");
+              pipeline.setPipelineType(bo.getType());
               pipeline.setRegionName(bo.getRoad());
               pipeline.setStartNodeId(bo.getStartPointNo());
               pipeline.setEndNodeId(bo.getEndPointNo());

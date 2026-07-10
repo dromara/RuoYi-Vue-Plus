@@ -18,7 +18,7 @@ import java.io.Serializable;
  */
 @Data
 @AutoMapper(target = GisOutfall.class)
-public class GisOutfallVo implements Serializable {
+public class GisOutfallVo extends LayerBaseVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;

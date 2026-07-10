@@ -82,4 +82,7 @@ public class PipelineNodeExcelBo implements Serializable {
      */
     @ExcelProperty(value = "所含管类")
     private String pipeType;
+
+    @ExcelProperty(value = "type")
+    private String type;
 }

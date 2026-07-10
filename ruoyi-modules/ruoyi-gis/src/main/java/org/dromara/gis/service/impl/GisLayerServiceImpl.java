@@ -9,14 +9,26 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.excel.core.ExcelResult;
+import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
-import org.dromara.gis.domain.GisLayer;
-import org.dromara.gis.domain.bo.GisLayerBo;
-import org.dromara.gis.domain.vo.GisLayerVo;
-import org.dromara.gis.mapper.GisLayerMapper;
+import org.dromara.gis.client.GeoServerRestClient;
+import org.dromara.gis.config.GeoServerProperties;
+import org.dromara.gis.domain.*;
+import org.dromara.gis.domain.bo.*;
+import org.dromara.gis.domain.vo.*;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
+import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
+import org.dromara.gis.enums.GisPipelineTypeEnum;
+import org.dromara.gis.mapper.*;
 import org.dromara.gis.service.IGisLayerService;
+import org.dromara.gis.util.ShapefileGeneratorUtil;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.File;
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
@@ -32,6 +44,15 @@ import java.util.List;
 public class GisLayerServiceImpl implements IGisLayerService {
 
     private final GisLayerMapper layerMapper;
+    private final GeoServerRestClient geoServerClient;
+    private final GeoServerProperties geoServerProperties;
+    private final GisPipelineMapper gisPipelineMapper;
+    private final GisPipelineNodeMapper gisPipelineNodeMapper;
+    private final GisEnterpriseMapper enterpriseMapper;
+    private final GisOutfallMapper outfallMapper;
+    private final GisEmergencyPoolMapper gisEmergencyPoolMapper;
+    private final GisHydraulicFacilityMapper gisHydraulicFacilityMapper;
+    private final GisMarkerMapper markerMapper;
 
     /**
      * 查询GIS图层发布配置。
@@ -239,4 +260,401 @@ public class GisLayerServiceImpl implements IGisLayerService {
         // TODO: 可添加关联校验逻辑
         return layerMapper.deleteByIds(ids) > 0;
     }
+
+    /**
+     * 发布管线数据到 GeoServer。
+     * <p>
+     * 将管线数据生成 Shapefile 并发布到 GeoServer，同时保存图层配置到数据库。
+     * </p>
+     *
+     * @param bo 管线发布请求（包含 layerName、layerCode、pipelines 等）
+     * @return 发布后的图层信息
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GisLayerVo publishPipelineData(PipelinePublishBo bo) {
+        // 1. 参数校验和默认值设置
+        String workspace = StringUtils.isNotBlank(bo.getWorkspace())
+            ? bo.getWorkspace() : "nandaGIS";
+        String srs = StringUtils.isNotBlank(bo.getSrs())
+            ? bo.getSrs() : "EPSG:4548";
+        String styleName = StringUtils.isNotBlank(bo.getStyleName())
+            ? bo.getStyleName() : geoServerProperties.getDefaultStyle();
+
+        // 2. 清理和校验图层名称（移除非法字符）
+        String layerName = sanitizeLayerName(bo.getLayerName());
+
+        // 3. 校验管线数据
+        if (bo.getPipelines() == null || bo.getPipelines().isEmpty()) {
+            throw new ServiceException("管线数据不能为空");
+        }
+
+        // 4. 确保工作区存在
+        geoServerClient.ensureWorkspaceExists(workspace);
+
+        // 5. 生成临时目录和 Shapefile
+        String tempPath = ShapefileGeneratorUtil.createTempOutputPath();
+        try {
+            File shpFile = ShapefileGeneratorUtil.generatePipelineShapefile(
+                bo.getPipelines(), tempPath, layerName, srs
+            );
+
+            // 6. 打包为 ZIP（GeoServer 上传需要）
+            File zipFile = ShapefileGeneratorUtil.packageShapefileZip(shpFile);
+
+            // 7. 上传 ZIP 到 OSS（可选，用于备份）
+
+
+            // 8. 在 GeoServer 创建 DataStore
+            geoServerClient.createShapefileDataStore(workspace, layerName, zipFile);
+
+            // 9. 生成预览 URL
+            String previewUrl = geoServerClient.buildPreviewUrl(workspace, layerName, srs);
+
+            // 10. 保存图层配置到数据库
+            GisLayer layer = new GisLayer();
+            layer.setLayerCode(bo.getLayerCode().replace(",",""));
+            layer.setLayerName(layerName.replace(",",""));
+            layer.setWorkspace(workspace);
+            layer.setPublishShpPath(zipFile.getAbsolutePath());
+            layer.setGeometryType("LINESTRING");
+            layer.setSrs(srs);
+            layer.setStyleName(styleName);
+            layer.setVisible(true);
+            layer.setOpacity(BigDecimal.ONE);
+            layer.setPublished(true);
+            layer.setVersion(1L);
+            layer.setSortOrder(bo.getSortOrder() != null ? bo.getSortOrder() : 0);
+            layer.setPreviewUrl(previewUrl);
+            layer.setRemark(bo.getRemark());
+            layerMapper.insert(layer);
+
+            log.info("管线数据发布成功: layerName={}, workspace={}, previewUrl={}",
+                layerName, workspace, previewUrl);
+
+            return MapstructUtils.convert(layer, GisLayerVo.class);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            // 11. 清理临时文件
+            ShapefileGeneratorUtil.cleanupTempFiles(tempPath);
+        }
+    }
+
+    /**
+     * 从 Excel 文件导入并发布管线数据。
+     * <p>
+     * 解析上传的 Excel 文件，生成 Shapefile 并发布到 GeoServer。
+     * </p>
+     *
+     * @param file       Excel 文件（.xlsx/.xls）
+     * @param layerName  图层名称（GeoServer 发布名称）
+     * @param layerCode  图层编码（数据库唯一标识）
+     * @param workspace  工作区名称（可选，默认 nandaGIS）
+     * @param srs        坐标系（可选，默认 EPSG:4548）
+     * @return 发布后的图层信息
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GisLayerVo importAndPublishPipeline(MultipartFile file, String layerName, String layerCode, String workspace, String srs) throws IOException {
+        // 1. 校验文件
+        validateImportFile(file);
+
+        // 2. 解析 Excel 文件
+        ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)
+            .validate(false)
+            .failFast(false)
+            .doRead();
+        if (result.getList().isEmpty()) {
+            throw new ServiceException("Excel 文件中没有有效的管线数据");
+        }
+        List<PipelineExcelBo> pipelines = result.getList();
+        // 3. 构建发布请求
+        PipelinePublishBo bo = new PipelinePublishBo();
+        bo.setLayerName(layerName);
+        bo.setLayerCode(layerCode);
+        bo.setWorkspace(workspace);
+        bo.setSrs(srs);
+        bo.setPipelines(pipelines);
+
+        log.info("从 Excel 导入管线数据: fileName={}, count={}", file.getOriginalFilename(), pipelines.size());
+
+        // 4. 调用发布方法
+        return publishPipelineData(bo);
+    }
+
+    /**
+     * 从 Excel 文件导入并发布 GIS 数据（通用方法）。
+     *
+     * @param file       Excel 文件
+     * @param layerName  图层名称
+     * @param layerCode  图层编码
+     * @param dataType   数据类型：pipeline 或 point
+     * @param workspace  工作区
+     * @param srs        坐标系
+     * @return 发布后的图层信息
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType, String workspace, String srs) throws IOException {
+        // 1. 校验文件
+        validateImportFile(file);
+
+        // 2. 根据数据类型解析 Excel 并发布
+        if ("point".equalsIgnoreCase(dataType)) {
+            // 解析管点数据
+            ExcelResult<PipelineNodeExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineNodeExcelBo.class)
+                .validate(false)
+                .failFast(false)
+                .doRead();
+            if (result.getList().isEmpty()) {
+                throw new ServiceException("Excel 文件中没有有效的管点数据");
+            }
+            List<PipelineNodeExcelBo> points = result.getList();
+            log.info("从 Excel 导入管点数据: fileName={}, count={}", file.getOriginalFilename(), points.size());
+
+            // 构建发布请求并发布
+            PointPublishBo bo = new PointPublishBo();
+            bo.setLayerName(layerName);
+            bo.setLayerCode(layerCode);
+            bo.setWorkspace(workspace);
+            bo.setSrs(srs);
+            bo.setPoints(points);
+            return publishPointData(bo);
+        } else {
+            // 默认处理管线数据
+            ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)
+                .validate(false)
+                .failFast(false)
+                .doRead();
+            if (result.getList().isEmpty()) {
+                throw new ServiceException("Excel 文件中没有有效的管线数据");
+            }
+            List<PipelineExcelBo> pipelines = result.getList();
+            log.info("从 Excel 导入管线数据: fileName={}, count={}", file.getOriginalFilename(), pipelines.size());
+
+            // 构建发布请求并发布
+            PipelinePublishBo bo = new PipelinePublishBo();
+            bo.setLayerName(layerName);
+            bo.setLayerCode(layerCode);
+            bo.setWorkspace(workspace);
+            bo.setSrs(srs);
+            bo.setPipelines(pipelines);
+            return publishPipelineData(bo);
+        }
+    }
+
+    /**
+     * 查询图层详情。
+     *
+     * @param id   业务ID或编码
+     * @param type 业务类型
+     * @return 业务详情
+     */
+    @Override
+    public Object layerInfo(String id, String type) {
+        return switch (type) {
+            case GisPipelineNodeTypeEnum.SEWAGE_WELL_CODE, GisPipelineNodeTypeEnum.RAIN_WELL_CODE ->
+                gisPipelineNodeMapper.selectOne(new LambdaQueryWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode, id).eq(GisPipelineNode::getNodeType, type));
+            case GisPipelineTypeEnum.RAIN_CODE, GisPipelineTypeEnum.SEWAGE_CODE ->
+                gisPipelineMapper.selectOne(new LambdaQueryWrapper<GisPipeline>().eq(GisPipeline::getPipelineCode, id).eq(GisPipeline::getPipelineType, type));
+            case GisMapBizTypeEnum.ENTERPRISE_CODE ->
+                enterpriseMapper.selectOne(new LambdaQueryWrapper<GisEnterprise>().eq(GisEnterprise::getEnterpriseId, id));
+            case GisMapBizTypeEnum.OUTFALL_CODE ->
+                outfallMapper.selectOne(new LambdaQueryWrapper<GisOutfall>().eq(GisOutfall::getOutfallId, id));
+            case GisMapBizTypeEnum.EMERGENCY_POOL_CODE ->
+                gisEmergencyPoolMapper.selectOne(new LambdaQueryWrapper<GisEmergencyPool>().eq(GisEmergencyPool::getPoolId, id));
+            case GisMapBizTypeEnum.HYDRAULIC_FACILITY_CODE ->
+                gisHydraulicFacilityMapper.selectOne(new LambdaQueryWrapper<GisHydraulicFacility>().eq(GisHydraulicFacility::getFacilityId, id));
+            case GisMapBizTypeEnum.MARKER_CODE ->
+                markerMapper.selectOne(new LambdaQueryWrapper<GisMarker>().eq(GisMarker::getMarkerId, id));
+            default -> null;
+        };
+    }
+
+    @Override
+    public Object dataList(String bizType) {
+        return switch (bizType) {
+            case GisMapBizTypeEnum.ENTERPRISE_CODE -> {
+                List<GisEnterpriseVo> gisEnterpriseVos = enterpriseMapper.selectVoList();
+                gisEnterpriseVos.forEach(vo -> {
+                    vo.setId(vo.getEnterpriseId());
+                    vo.setBizType(bizType);
+                    vo.setName(vo.getEnterpriseName());
+                });
+                yield gisEnterpriseVos;
+            }
+            case GisMapBizTypeEnum.OUTFALL_CODE -> {
+                List<GisOutfallVo> gisOutfallVos = outfallMapper.selectVoList();
+                gisOutfallVos.forEach(vo -> {
+                    vo.setId(vo.getOutfallId());
+                    vo.setBizType(bizType);
+                    vo.setName(vo.getOutfallName());
+                });
+                yield gisOutfallVos;
+            }
+            case GisMapBizTypeEnum.EMERGENCY_POOL_CODE -> {
+                List<GisEmergencyPoolVo> gisEmergencyPoolVos = gisEmergencyPoolMapper.selectVoList();
+                gisEmergencyPoolVos.forEach(vo -> {
+                    vo.setId(vo.getPoolId());
+                    vo.setBizType(bizType);
+                    vo.setName(vo.getPoolName());
+                });
+                yield gisEmergencyPoolVos;
+            }
+            case GisMapBizTypeEnum.HYDRAULIC_FACILITY_CODE -> {
+                List<GisHydraulicFacilityVo> gisHydraulicFacilityVos = gisHydraulicFacilityMapper.selectVoList();
+                gisHydraulicFacilityVos.forEach(vo -> {
+                    vo.setId(vo.getFacilityId());
+                    vo.setBizType(bizType);
+                    vo.setName(vo.getFacilityName());
+                });
+                yield gisHydraulicFacilityVos;
+            }
+            case GisMapBizTypeEnum.MARKER_CODE -> {
+                List<GisMarkerVo> gisMarkerVos = markerMapper.selectVoList();
+                gisMarkerVos.forEach(vo -> {
+                    vo.setId(vo.getMarkerId());
+                    vo.setBizType(bizType);
+                    vo.setName(vo.getMarkerName());
+                });
+                yield gisMarkerVos;
+            }
+            default -> null;
+        };
+    }
+
+    @Override
+    public Object dataInfo(Long id, String bizType) {
+         switch (bizType){
+            case "ENTERPRISE":
+                return enterpriseMapper.selectVoById(id);
+
+            default:
+                return null;
+        }
+
+    }
+
+    /**
+     * 发布管点数据到 GeoServer。
+     *
+     * @param bo 管点发布请求
+     * @return 发布后的图层信息
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GisLayerVo publishPointData(PointPublishBo bo) {
+        // 1. 参数校验和默认值设置
+        String workspace = StringUtils.isNotBlank(bo.getWorkspace())
+            ? bo.getWorkspace() : "nandaGIS";
+        String srs = StringUtils.isNotBlank(bo.getSrs())
+            ? bo.getSrs() : "EPSG:4548";
+        String styleName = StringUtils.isNotBlank(bo.getStyleName())
+            ? bo.getStyleName() : geoServerProperties.getDefaultStyle();
+
+        // 2. 清理和校验图层名称
+        String layerName = sanitizeLayerName(bo.getLayerName());
+
+        // 3. 校验管点数据
+        if (bo.getPoints() == null || bo.getPoints().isEmpty()) {
+            throw new ServiceException("管点数据不能为空");
+        }
+
+        // 4. 确保工作区存在
+        geoServerClient.ensureWorkspaceExists(workspace);
+
+        // 5. 生成临时目录和 Shapefile
+        String tempPath = ShapefileGeneratorUtil.createTempOutputPath();
+        try {
+            File shpFile = ShapefileGeneratorUtil.generatePointShapefile(
+                bo.getPoints(), tempPath, layerName, srs
+            );
+
+            // 6. 打包为 ZIP
+            File zipFile = ShapefileGeneratorUtil.packageShapefileZip(shpFile);
+
+            // 7. 在 GeoServer 创建 DataStore
+            geoServerClient.createShapefileDataStore(workspace, layerName, zipFile);
+
+            // 8. 生成预览 URL
+            String previewUrl = geoServerClient.buildPreviewUrl(workspace, layerName, srs);
+
+            // 9. 保存图层配置到数据库
+            GisLayer layer = new GisLayer();
+            layer.setLayerCode(bo.getLayerCode());
+            layer.setLayerName(layerName);
+            layer.setWorkspace(workspace);
+            layer.setPublishShpPath(zipFile.getAbsolutePath());
+            layer.setGeometryType("POINT");
+            layer.setSrs(srs);
+            layer.setStyleName(styleName);
+            layer.setVisible(true);
+            layer.setOpacity(BigDecimal.ONE);
+            layer.setPublished(true);
+            layer.setVersion(1L);
+            layer.setSortOrder(bo.getSortOrder() != null ? bo.getSortOrder() : 0);
+            layer.setPreviewUrl(previewUrl);
+            layer.setRemark(bo.getRemark());
+            layerMapper.insert(layer);
+
+            log.info("管点数据发布成功: layerName={}, workspace={}, previewUrl={}",
+                layerName, workspace, previewUrl);
+
+            return MapstructUtils.convert(layer, GisLayerVo.class);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        } finally {
+            // 10. 清理临时文件
+            ShapefileGeneratorUtil.cleanupTempFiles(tempPath);
+        }
+    }
+
+    /**
+     * 校验导入文件。
+     *
+     * @param file 上传的文件
+     */
+    private void validateImportFile(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ServiceException("导入文件不能为空");
+        }
+        String filename = file.getOriginalFilename();
+        if (filename == null) {
+            throw new ServiceException("文件名不能为空");
+        }
+        String lowerName = filename.toLowerCase();
+        if (!lowerName.endsWith(".xlsx") && !lowerName.endsWith(".xls")) {
+            throw new ServiceException("文件格式不正确，仅支持 Excel 格式（.xlsx/.xls）");
+        }
+        if (file.getSize() > 50 * 1024 * 1024) {
+            throw new ServiceException("文件大小不能超过50MB");
+        }
+    }
+
+    /**
+     * 清理图层名称，移除非法字符。
+     * <p>
+     * GeoServer DataStore 名称只能包含字母、数字、下划线和连字符，
+     * 且不能以特殊字符开头。
+     * </p>
+     *
+     * @param rawName 原始名称
+     * @return 清理后的合法名称
+     * @throws ServiceException 名称清理后为空时抛出
+     */
+    private String sanitizeLayerName(String rawName) {
+        if (StringUtils.isBlank(rawName)) {
+            throw new ServiceException("图层名称不能为空");
+        }
+        // 移除前后的逗号和其他非法字符，只保留字母、数字、下划线、连字符
+        String sanitized = rawName.trim()
+            .replaceAll("^[^a-zA-Z0-9]+", "")  // 移除开头的非法字符
+            .replaceAll("[^a-zA-Z0-9_-]", "_"); // 将中间的非法字符替换为下划线
+        if (StringUtils.isBlank(sanitized)) {
+            throw new ServiceException("图层名称清理后为空，请使用合法的名称（字母、数字、下划线、连字符）");
+        }
+        return sanitized;
+    }
+
 }

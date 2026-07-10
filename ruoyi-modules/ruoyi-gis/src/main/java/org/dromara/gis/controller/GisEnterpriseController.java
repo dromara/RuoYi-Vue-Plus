@@ -67,6 +67,16 @@ public class GisEnterpriseController extends BaseController {
     }
 
     /**
+     * 查询企业基础信息列表（不分页）。
+     *
+     * @param bo 查询条件
+     */
+    @GetMapping("/listAll")
+    public R<List<GisEnterpriseVo>> listAll(GisEnterpriseBo bo) {
+        return R.ok(enterpriseService.queryList(bo));
+    }
+
+    /**
      * 导出企业基础信息列表。
      *
      * @param bo       查询条件

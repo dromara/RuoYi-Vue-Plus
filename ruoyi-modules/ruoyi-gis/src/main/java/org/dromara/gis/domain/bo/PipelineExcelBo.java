@@ -130,4 +130,7 @@ public class PipelineExcelBo implements Serializable {
      */
     @ExcelProperty(value = "H2")
     private Double h2;
+
+    @ExcelProperty(value = "type")
+    private String type;
 }

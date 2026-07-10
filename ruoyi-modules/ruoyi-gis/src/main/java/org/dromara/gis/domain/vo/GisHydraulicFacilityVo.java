@@ -18,7 +18,7 @@ import java.io.Serializable;
  */
 @Data
 @AutoMapper(target = GisHydraulicFacility.class)
-public class GisHydraulicFacilityVo implements Serializable {
+public class GisHydraulicFacilityVo extends LayerBaseVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;

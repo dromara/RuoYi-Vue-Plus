@@ -14,8 +14,10 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisLayerBo;
+import org.dromara.gis.domain.bo.PipelinePublishBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
 import org.dromara.gis.service.IGisLayerService;
+import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,8 +26,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 /**
@@ -133,4 +139,81 @@ public class GisLayerController extends BaseController {
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] ids) {
         return toAjax(layerService.deleteWithValidByIds(List.of(ids), true));
     }
+
+    /**
+     * 发布管线数据到 GeoServer。
+     * <p>
+     * 传入已解析的管线数据列表，生成 Shapefile 并发布到 GeoServer。
+     * </p>
+     */
+    @SaCheckPermission("gis:layer:publish")
+    @Log(title = "管线数据发布", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping("/publishPipeline")
+    public R<GisLayerVo> publishPipeline(@Validated(AddGroup.class) @RequestBody PipelinePublishBo bo) {
+        return R.ok(layerService.publishPipelineData(bo));
+    }
+
+    /**
+     * 从 Excel 文件导入并发布 GIS 数据。
+     * <p>
+     * 解析上传的 Excel 文件，生成 Shapefile 并发布到 GeoServer。
+     * 支持管线数据（dataType=pipeline）和管点数据（dataType=point）。
+     * </p>
+     *
+     * @param file       Excel 文件（.xlsx/.xls）
+     * @param layerName  图层名称（GeoServer 发布名称）
+     * @param layerCode  图层编码（数据库唯一标识）
+     * @param dataType   数据类型：pipeline（管线，默认）或 point（管点）
+     * @param workspace  工作区名称（可选，默认 nandaGIS）
+     * @param srs        坐标系（可选，默认 EPSG:4548）
+     * @return 发布后的图层信息
+     */
+    @SaCheckPermission("gis:layer:publish")
+    @Log(title = "GIS数据Excel导入发布", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping(value = "/importAndPublish", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<GisLayerVo> importAndPublish(
+        @NotNull(message = "文件不能为空") @RequestPart("file") MultipartFile file,
+        @jakarta.validation.constraints.NotBlank(message = "图层名称不能为空") @RequestParam("layerName") String layerName,
+        @jakarta.validation.constraints.NotBlank(message = "图层编码不能为空") @RequestParam("layerCode") String layerCode,
+        @RequestParam(value = "dataType", required = false, defaultValue = "pipeline") String dataType,
+        @RequestParam(value = "workspace", required = false) String workspace,
+        @RequestParam(value = "srs", required = false) String srs) throws IOException {
+        return R.ok(layerService.importAndPublishGisData(file, layerName, layerCode, dataType, workspace, srs));
+    }
+
+    /**
+     * 图层详情
+     * @param id 管线ID 就是起点加下划线加上终点，如果是管点，ID就是点位
+     * @param type
+     * @return
+     */
+    @GetMapping("/layerInfo")
+    public R layerInfo(@RequestParam("id")String id,@RequestParam("type") String type){
+        return R.ok(layerService.layerInfo(id,type));
+    }
+    /**
+     *  数据列表
+     *  @author: wang jun
+     *  @Date: 2026/7/9
+     *  @Description: 数据列表
+     */
+    @GetMapping("/dataList")
+    public R dataList(@RequestParam("bizType")String bizType){
+        return R.ok(layerService.dataList(bizType));
+    }
+
+    /**
+     * 数据详情
+     * @param id
+     * @param bizType
+     * @return
+     */
+    @GetMapping("/dataInfo")
+    public R dataInfo(@RequestParam("id") Long id,@RequestParam("bizType") String bizType){
+        return R.ok(layerService.dataInfo(id,bizType));
+    }
+
+
 }

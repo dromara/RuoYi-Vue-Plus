@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @AutoMapper(target = GisMarker.class)
-public class GisMarkerVo implements Serializable {
+public class GisMarkerVo extends LayerBaseVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;

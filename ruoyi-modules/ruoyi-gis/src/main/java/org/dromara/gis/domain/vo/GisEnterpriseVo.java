@@ -19,7 +19,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @AutoMapper(target = GisEnterprise.class)
-public class GisEnterpriseVo implements Serializable {
+public class GisEnterpriseVo extends LayerBaseVO implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -192,4 +192,6 @@ public class GisEnterpriseVo implements Serializable {
      */
     @ExcelProperty(value = "更新时间")
     private LocalDateTime updateTime;
+
+
 }

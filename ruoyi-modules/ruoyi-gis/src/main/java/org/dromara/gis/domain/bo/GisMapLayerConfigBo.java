@@ -67,6 +67,11 @@ public class GisMapLayerConfigBo implements Serializable {
     private String color;
 
     /**
+     * 数据来源（1-图层 2-接口数据）。
+     */
+    private Integer dataSource;
+
+    /**
      * 排序。
      */
     private Integer sortOrder;

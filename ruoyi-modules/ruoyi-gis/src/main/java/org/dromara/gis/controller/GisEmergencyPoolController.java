@@ -59,6 +59,16 @@ public class GisEmergencyPoolController extends BaseController {
     }
 
     /**
+     * 查询应急池信息列表（不分页）。
+     *
+     * @param bo 查询条件
+     */
+    @GetMapping("/listAll")
+    public R<List<GisEmergencyPoolVo>> listAll(GisEmergencyPoolBo bo) {
+        return R.ok(emergencyPoolService.queryList(bo));
+    }
+
+    /**
      * 导出应急池信息列表。
      *
      * @param bo       查询条件

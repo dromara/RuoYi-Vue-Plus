@@ -37,6 +37,17 @@ public enum GisPipelineNodeTypeEnum {
      */
     OTHER("OTHER", "其他");
 
+    /** 检查井编码常量。 */
+    public static final String INSPECTION_WELL_CODE = "INSPECTION_WELL";
+    /** 雨水井编码常量。 */
+    public static final String RAIN_WELL_CODE = "RAIN_WELL";
+    /** 污水井编码常量。 */
+    public static final String SEWAGE_WELL_CODE = "SEWAGE_WELL";
+    /** 管网端点编码常量。 */
+    public static final String PIPELINE_ENDPOINT_CODE = "PIPELINE_ENDPOINT";
+    /** 其他节点编码常量。 */
+    public static final String OTHER_CODE = "OTHER";
+
     /**
      * 类型编码。
      */

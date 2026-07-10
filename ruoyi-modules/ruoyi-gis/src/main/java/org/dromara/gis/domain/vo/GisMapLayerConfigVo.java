@@ -61,6 +61,11 @@ public class GisMapLayerConfigVo implements Serializable {
     private String color;
 
     /**
+     * 数据来源（1-图层 2-接口数据）。
+     */
+    private Integer dataSource;
+
+    /**
      * 排序。
      */
     private Integer sortOrder;
@@ -99,4 +104,5 @@ public class GisMapLayerConfigVo implements Serializable {
      * 更新时间。
      */
     private LocalDateTime updateTime;
+
 }

@@ -3,8 +3,12 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisLayerBo;
+import org.dromara.gis.domain.bo.PipelinePublishBo;
+import org.dromara.gis.domain.bo.PointPublishBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.Collection;
 import java.util.List;
 
@@ -89,4 +93,64 @@ public interface IGisLayerService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 发布管线数据到 GeoServer。
+     * <p>
+     * 将管线数据生成 Shapefile 并发布到 GeoServer，同时保存图层配置到数据库。
+     * </p>
+     *
+     * @param bo 管线发布请求（包含 layerName、layerCode、pipelines 等）
+     * @return 发布后的图层信息
+     */
+    GisLayerVo publishPipelineData(PipelinePublishBo bo);
+
+    /**
+     * 发布管点数据到 GeoServer。
+     * <p>
+     * 将管点数据生成 Shapefile 并发布到 GeoServer，同时保存图层配置到数据库。
+     * </p>
+     *
+     * @param bo 管点发布请求（包含 layerName、layerCode、points 等）
+     * @return 发布后的图层信息
+     */
+    GisLayerVo publishPointData(PointPublishBo bo);
+
+    /**
+     * 从 Excel 文件导入并发布管线数据。
+     * <p>
+     * 解析上传的 Excel 文件，生成 Shapefile 并发布到 GeoServer。
+     * </p>
+     *
+     * @param file       Excel 文件（.xlsx/.xls）
+     * @param layerName  图层名称（GeoServer 发布名称）
+     * @param layerCode  图层编码（数据库唯一标识）
+     * @param workspace  工作区名称（可选，默认 nandaGIS）
+     * @param srs        坐标系（可选，默认 EPSG:4548）
+     * @return 发布后的图层信息
+     */
+    GisLayerVo importAndPublishPipeline(MultipartFile file, String layerName, String layerCode, String workspace, String srs) throws IOException;
+
+    /**
+     * 从 Excel 文件导入并发布 GIS 数据（通用方法）。
+     * <p>
+     * 解析上传的 Excel 文件，生成 Shapefile 并发布到 GeoServer。
+     * 支持管线数据（dataType=pipeline）和管点数据（dataType=point）。
+     * </p>
+     *
+     * @param file       Excel 文件（.xlsx/.xls）
+     * @param layerName  图层名称（GeoServer 发布名称）
+     * @param layerCode  图层编码（数据库唯一标识）
+     * @param dataType   数据类型：pipeline（管线）或 point（管点）
+     * @param workspace  工作区名称（可选，默认 nandaGIS）
+     * @param srs        坐标系（可选，默认 EPSG:4548）
+     * @return 发布后的图层信息
+     */
+    GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType, String workspace, String srs) throws IOException;
+
+    Object layerInfo(String id, String type);
+
+    Object dataList(String bizType);
+
+    Object dataInfo( Long id, String bizType);
 }
