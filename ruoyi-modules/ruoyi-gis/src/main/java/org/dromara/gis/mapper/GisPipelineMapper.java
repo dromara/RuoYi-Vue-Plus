@@ -1,7 +1,7 @@
 package org.dromara.gis.mapper;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.annotation.DataColumn;
@@ -9,7 +9,6 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -78,6 +77,4 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
                 .or()
                 .eq(GisPipeline::getEndNodeId, nodeCode)));
     }
-
-    void insertOrUpdateBatchByCode(ArrayList<GisPipeline> gisPipelines);
 }

@@ -25,7 +25,6 @@ import org.dromara.system.api.model.LoginUser;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
@@ -204,7 +203,6 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     public Boolean importExcelRow(PipelineNodeExcelBo bo) {
         LoginUser loginUser = LoginHelper.getLoginUser();
         LocalDateTime now = LocalDateTime.now();
-        ArrayList<GisPipelineNode> gisPipelineNodes = new ArrayList<>();
         GisPipelineNode gisPipelineNode = new GisPipelineNode();
         gisPipelineNode.setNodeId(IdUtil.getSnowflakeNextId());
         gisPipelineNode.setDeptId(loginUser.getDeptId());
@@ -223,9 +221,28 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         gisPipelineNode.setUpdateBy(loginUser.getUserId());
         gisPipelineNode.setCreateDept(loginUser.getDeptId());
         gisPipelineNode.setDelFlag("0");
-        gisPipelineNodes.add(gisPipelineNode);
-        pipelineNodeMapper.insertOrUpdateBatchByCode(gisPipelineNodes);
+        saveImportedNodeByCode(gisPipelineNode);
         return true;
+    }
+
+    /**
+     * 按节点编号保存导入节点。
+     *
+     * @param pipelineNode 导入节点
+     */
+    private void saveImportedNodeByCode(GisPipelineNode pipelineNode) {
+        GisPipelineNode existing = pipelineNodeMapper.selectOne(Wrappers.lambdaQuery(GisPipelineNode.class)
+            .eq(GisPipelineNode::getNodeCode, pipelineNode.getNodeCode()));
+        if (existing == null) {
+            pipelineNodeMapper.insert(pipelineNode);
+            return;
+        }
+        pipelineNode.setNodeId(existing.getNodeId());
+        pipelineNode.setCreateBy(existing.getCreateBy());
+        pipelineNode.setCreateDept(existing.getCreateDept());
+        pipelineNode.setCreateTime(existing.getCreateTime());
+        pipelineNode.setDelFlag(existing.getDelFlag());
+        pipelineNodeMapper.updateById(pipelineNode);
     }
 
     /**

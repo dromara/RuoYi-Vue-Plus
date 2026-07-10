@@ -308,7 +308,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     public Boolean importExcelRow(PipelineExcelBo bo) {
         LoginUser loginUser = LoginHelper.getLoginUser();
         LocalDateTime now = LocalDateTime.now();
-        ArrayList<GisPipeline> gisPipelines = new ArrayList<>();
         GisPipeline pipeline = new GisPipeline();
         pipeline.setPipelineId(IdUtil.getSnowflakeNextId());
         pipeline.setDeptId(loginUser.getDeptId());
@@ -340,9 +339,28 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         pipeline.setCreateDept(loginUser.getDeptId());
         pipeline.setStatus("1");
         pipeline.setDelFlag("0");
-        gisPipelines.add(pipeline);
-        pipelineMapper.insertOrUpdateBatchByCode(gisPipelines);
+        saveImportedPipelineByCode(pipeline);
         return true;
+    }
+
+    /**
+     * 按管网编号保存导入管网。
+     *
+     * @param pipeline 导入管网
+     */
+    private void saveImportedPipelineByCode(GisPipeline pipeline) {
+        GisPipeline existing = pipelineMapper.selectOne(Wrappers.lambdaQuery(GisPipeline.class)
+            .eq(GisPipeline::getPipelineCode, pipeline.getPipelineCode()));
+        if (existing == null) {
+            pipelineMapper.insert(pipeline);
+            return;
+        }
+        pipeline.setPipelineId(existing.getPipelineId());
+        pipeline.setCreateBy(existing.getCreateBy());
+        pipeline.setCreateDept(existing.getCreateDept());
+        pipeline.setCreateTime(existing.getCreateTime());
+        pipeline.setDelFlag(existing.getDelFlag());
+        pipelineMapper.updateById(pipeline);
     }
 
 }

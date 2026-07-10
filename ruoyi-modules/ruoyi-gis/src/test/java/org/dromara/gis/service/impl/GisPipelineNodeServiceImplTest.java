@@ -2,26 +2,32 @@ package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapper;
 import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapperImpl;
+import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapper;
 import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapperImpl;
-import org.dromara.gis.domain.vo.GisPipelineNodeVo;
-import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.system.api.BusinessCodeService;
+import org.dromara.system.api.model.LoginUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -161,6 +168,61 @@ class GisPipelineNodeServiceImplTest {
         verify(pipelineNodeMapper, never()).deleteByIds(anyCollection());
     }
 
+    @Test
+    void importExcelRowUpdatesExistingNodeByNodeCode() {
+        LocalDateTime createTime = LocalDateTime.of(2026, 7, 1, 10, 0);
+        GisPipelineNode existing = new GisPipelineNode();
+        existing.setNodeId(88L);
+        existing.setCreateBy(11L);
+        existing.setCreateDept(22L);
+        existing.setCreateTime(createTime);
+        when(pipelineNodeMapper.selectOne(any())).thenReturn(existing);
+        when(pipelineNodeMapper.updateById(any(GisPipelineNode.class))).thenReturn(1);
+
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getLoginUser).thenReturn(loginUser());
+
+            Boolean result = service.importExcelRow(pipelineNodeExcelBo());
+
+            assertThat(result).isTrue();
+        }
+
+        ArgumentCaptor<GisPipelineNode> captor = ArgumentCaptor.forClass(GisPipelineNode.class);
+        verify(pipelineNodeMapper).updateById(captor.capture());
+        verify(pipelineNodeMapper, never()).insert(any(GisPipelineNode.class));
+        GisPipelineNode updated = captor.getValue();
+        assertThat(updated.getNodeId()).isEqualTo(88L);
+        assertThat(updated.getNodeCode()).isEqualTo("PN-001");
+        assertThat(updated.getPipelineNodeName()).isEqualTo("检查井");
+        assertThat(updated.getCreateBy()).isEqualTo(11L);
+        assertThat(updated.getCreateDept()).isEqualTo(22L);
+        assertThat(updated.getCreateTime()).isEqualTo(createTime);
+        assertThat(updated.getUpdateBy()).isEqualTo(1001L);
+    }
+
+    @Test
+    void importExcelRowInsertsNewNodeWhenNodeCodeDoesNotExist() {
+        when(pipelineNodeMapper.selectOne(any())).thenReturn(null);
+        when(pipelineNodeMapper.insert(any(GisPipelineNode.class))).thenReturn(1);
+
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getLoginUser).thenReturn(loginUser());
+
+            Boolean result = service.importExcelRow(pipelineNodeExcelBo());
+
+            assertThat(result).isTrue();
+        }
+
+        ArgumentCaptor<GisPipelineNode> captor = ArgumentCaptor.forClass(GisPipelineNode.class);
+        verify(pipelineNodeMapper).insert(captor.capture());
+        verify(pipelineNodeMapper, never()).updateById(any(GisPipelineNode.class));
+        GisPipelineNode inserted = captor.getValue();
+        assertThat(inserted.getNodeId()).isNotNull();
+        assertThat(inserted.getNodeCode()).isEqualTo("PN-001");
+        assertThat(inserted.getCreateBy()).isEqualTo(1001L);
+        assertThat(inserted.getCreateDept()).isEqualTo(2001L);
+    }
+
     private GisPipelineNodeBo buildBo() {
         GisPipelineNodeBo bo = new GisPipelineNodeBo();
         bo.setDeptId(10L);
@@ -175,6 +237,26 @@ class GisPipelineNodeServiceImplTest {
         bo.setInletCount(1);
         bo.setOutletCount(1);
         bo.setStatus("0");
+        return bo;
+    }
+
+    private LoginUser loginUser() {
+        LoginUser loginUser = new LoginUser();
+        loginUser.setUserId(1001L);
+        loginUser.setDeptId(2001L);
+        return loginUser;
+    }
+
+    private PipelineNodeExcelBo pipelineNodeExcelBo() {
+        PipelineNodeExcelBo bo = new PipelineNodeExcelBo();
+        bo.setPointNo("PN-001");
+        bo.setAnnex("检查井");
+        bo.setType("INSPECTION_WELL");
+        bo.setX(118.796877D);
+        bo.setY(32.060255D);
+        bo.setWellDepth(3.5D);
+        bo.setCoverSize(700D);
+        bo.setGroundElevation(12.3D);
         return bo;
     }
 

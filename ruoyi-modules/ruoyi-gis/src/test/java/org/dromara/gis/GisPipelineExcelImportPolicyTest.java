@@ -65,7 +65,25 @@ class GisPipelineExcelImportPolicyTest {
         assertThat(Files.exists(batchImporter)).isFalse();
     }
 
+    @Test
+    void pipelineExcelImportDoesNotUseCustomUpsertSql() throws IOException {
+        String pipelineMapper = read("src/main/java/org/dromara/gis/mapper/GisPipelineMapper.java");
+        String pipelineNodeMapper = read("src/main/java/org/dromara/gis/mapper/GisPipelineNodeMapper.java");
+        String pipelineXml = readIfExists("src/main/resources/mapper/pipeline/GisPipelineMapper.xml");
+        String pipelineNodeXml = readIfExists("src/main/resources/mapper/pipelinenode/GisPipelineNodeMapper.xml");
+
+        assertThat(pipelineMapper).doesNotContain("insertOrUpdateBatchByCode");
+        assertThat(pipelineNodeMapper).doesNotContain("insertOrUpdateBatchByCode");
+        assertThat(pipelineXml).doesNotContain("insertOrUpdateBatchByCode", "ON DUPLICATE KEY UPDATE");
+        assertThat(pipelineNodeXml).doesNotContain("insertOrUpdateBatchByCode", "ON DUPLICATE KEY UPDATE");
+    }
+
     private String read(String relativePath) throws IOException {
         return Files.readString(Path.of("").toAbsolutePath().resolve(relativePath));
+    }
+
+    private String readIfExists(String relativePath) throws IOException {
+        Path path = Path.of("").toAbsolutePath().resolve(relativePath);
+        return Files.exists(path) ? Files.readString(path) : "";
     }
 }
