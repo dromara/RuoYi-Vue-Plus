@@ -5,7 +5,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
-import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -25,7 +24,6 @@ import org.dromara.system.api.BusinessCodeService;
 import org.dromara.system.api.model.LoginUser;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -203,7 +201,6 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     @Override
     public Boolean importExcelRow(PipelineNodeExcelBo bo) {
         LoginUser loginUser = LoginHelper.getLoginUser();
-        LocalDateTime now = LocalDateTime.now();
         GisPipelineNode gisPipelineNode = new GisPipelineNode();
         gisPipelineNode.setNodeId(IdUtil.getSnowflakeNextId());
         gisPipelineNode.setDeptId(loginUser.getDeptId());
@@ -215,13 +212,6 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         gisPipelineNode.setWellDepth(bo.getWellDepth());
         gisPipelineNode.setChamberSize(String.valueOf(bo.getCoverSize()));
         gisPipelineNode.setGroundElevation(bo.getGroundElevation());
-        gisPipelineNode.setCreateBy(loginUser.getUserId());
-        gisPipelineNode.setCreateTime(now);
-        gisPipelineNode.setUpdateTime(now);
-        gisPipelineNode.setUpdateBy(loginUser.getUserId());
-        gisPipelineNode.setCreateDept(loginUser.getDeptId());
-        gisPipelineNode.setStatus(SystemConstants.NORMAL);
-        gisPipelineNode.setDelFlag(SystemConstants.NORMAL);
         saveImportedNodeByCode(gisPipelineNode);
         return true;
     }

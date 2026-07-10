@@ -1,13 +1,11 @@
 package org.dromara.gis.service.impl;
 
 import cn.hutool.core.util.IdUtil;
-import cn.hutool.json.JSONUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -333,13 +331,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         } else {
             pipeline.setFlowDirection(GisPipelineFlowDirectionEnum.WITH.getCode());
         }
-        pipeline.setCreateBy(loginUser.getUserId());
-        pipeline.setCreateTime(now);
-        pipeline.setUpdateTime(now);
-        pipeline.setUpdateBy(loginUser.getUserId());
-        pipeline.setCreateDept(loginUser.getDeptId());
-        pipeline.setStatus(SystemConstants.NORMAL);
-        pipeline.setDelFlag(SystemConstants.NORMAL);
         saveImportedPipelineByCode(pipeline);
         return true;
     }
