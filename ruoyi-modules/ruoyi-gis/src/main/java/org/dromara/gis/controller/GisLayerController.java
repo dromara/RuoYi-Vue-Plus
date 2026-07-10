@@ -1,6 +1,7 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
@@ -175,8 +176,8 @@ public class GisLayerController extends BaseController {
     @PostMapping(value = "/importAndPublish", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<GisLayerVo> importAndPublish(
         @NotNull(message = "文件不能为空") @RequestPart("file") MultipartFile file,
-        @jakarta.validation.constraints.NotBlank(message = "图层名称不能为空") @RequestParam("layerName") String layerName,
-        @jakarta.validation.constraints.NotBlank(message = "图层编码不能为空") @RequestParam("layerCode") String layerCode,
+        @NotBlank(message = "图层名称不能为空") @RequestParam("layerName") String layerName,
+        @NotBlank(message = "图层编码不能为空") @RequestParam("layerCode") String layerCode,
         @RequestParam(value = "dataType", required = false, defaultValue = "pipeline") String dataType,
         @RequestParam(value = "workspace", required = false) String workspace,
         @RequestParam(value = "srs", required = false) String srs) throws IOException {
@@ -186,18 +187,13 @@ public class GisLayerController extends BaseController {
     /**
      * 图层详情
      * @param id 管线ID 就是起点加下划线加上终点，如果是管点，ID就是点位
-     * @param type
-     * @return
      */
     @GetMapping("/layerInfo")
-    public R layerInfo(@RequestParam("id")String id,@RequestParam("type") String type){
+    public R layerInfo(@RequestParam("id")String id, @RequestParam("type") String type){
         return R.ok(layerService.layerInfo(id,type));
     }
     /**
      *  数据列表
-     *  @author: wang jun
-     *  @Date: 2026/7/9
-     *  @Description: 数据列表
      */
     @GetMapping("/dataList")
     public R dataList(@RequestParam("bizType")String bizType){
@@ -206,9 +202,6 @@ public class GisLayerController extends BaseController {
 
     /**
      * 数据详情
-     * @param id
-     * @param bizType
-     * @return
      */
     @GetMapping("/dataInfo")
     public R dataInfo(@RequestParam("id") Long id,@RequestParam("bizType") String bizType){
