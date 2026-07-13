@@ -34,10 +34,7 @@ public class GeoServerProperties {
      */
     private String workspace;
 
-    /**
-     * 默认坐标系。
-     */
-    private String defaultSrs;
+
 
     /**
      * WMS 预览图宽度。

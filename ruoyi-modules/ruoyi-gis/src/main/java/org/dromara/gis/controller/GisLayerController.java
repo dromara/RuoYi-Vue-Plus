@@ -184,6 +184,8 @@ public class GisLayerController extends BaseController {
         return R.ok(layerService.importAndPublishGisData(file, layerName, layerCode, dataType, workspace, srs));
     }
 
+
+
     /**
      * 图层详情
      * @param id 管线ID 就是起点加下划线加上终点，如果是管点，ID就是点位
@@ -208,5 +210,19 @@ public class GisLayerController extends BaseController {
         return R.ok(layerService.dataInfo(id,bizType));
     }
 
+    /**
+     * 修改管点经纬度
+     * <p>
+     * 从 GeoServer WFS 获取图层数据，解析 coordinates 并转换为经纬度。
+     * </p>
+     *
+     * @param typeName 图层名称（如hxq_ws_xian）
+     * @return 坐标列表
+     */
+    @GetMapping("/parseCoordinatesUpdateLonLat")
+    public R<Void> parseCoordinatesUpdateLonLat(@RequestParam("typeName") String typeName,@RequestParam("workspaceName")String workspaceName) {
+        layerService.parseCoordinatesUpdateLonLat(typeName,workspaceName);
+        return R.ok();
+    }
 
 }

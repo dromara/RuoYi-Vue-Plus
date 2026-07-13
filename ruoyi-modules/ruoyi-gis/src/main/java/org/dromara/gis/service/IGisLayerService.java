@@ -152,5 +152,12 @@ public interface IGisLayerService {
 
     Object dataList(String bizType);
 
-    Object dataInfo( Long id, String bizType);
+    Object dataInfo(Long id, String bizType);
+
+    /**
+     * 解析 GeoServer 图层坐标。
+     *
+     * @param typeName 图层名称（如 nandaGIS:hxq_ws_xian）
+     */
+    void parseCoordinatesUpdateLonLat(String typeName,String workspaceName);
 }

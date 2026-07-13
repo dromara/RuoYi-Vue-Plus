@@ -1,6 +1,7 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,7 @@ import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.*;
 import org.dromara.gis.service.IGisLayerService;
+import org.dromara.gis.util.MercatorToLonLatUtil;
 import org.dromara.gis.util.ShapefileGeneratorUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -662,5 +664,48 @@ public class GisLayerServiceImpl implements IGisLayerService {
         }
         return sanitized;
     }
+
+    @Override
+    public void parseCoordinatesUpdateLonLat(String typeName,String workapceName) {
+        try {
+            // GeoServer WFS 请求地址
+            typeName = workapceName+":"+typeName;
+            String geoServerUrl = geoServerProperties.getUrl()+"/nandaGIS/ows"
+                + "?service=WFS&version=1.0.0&request=GetFeature"
+                + "&typeName=" + java.net.URLEncoder.encode(typeName, java.nio.charset.StandardCharsets.UTF_8)
+                + "&outputFormat=application/json&srsName=EPSG:3857";
+
+            log.info("请求GeoServer URL: {}", geoServerUrl);
+
+            // 发送请求
+            org.springframework.web.client.RestTemplate restTemplate = new org.springframework.web.client.RestTemplate();
+            org.springframework.http.ResponseEntity<String> response = restTemplate.getForEntity(java.net.URI.create(geoServerUrl), String.class);
+
+            // 解析 JSON
+            com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            com.fasterxml.jackson.databind.JsonNode root = objectMapper.readTree(response.getBody());
+            com.fasterxml.jackson.databind.JsonNode features = root.path("features");
+
+            // 遍历所有 feature
+            if (features.isArray()) {
+                for (com.fasterxml.jackson.databind.JsonNode feature : features) {
+                    com.fasterxml.jackson.databind.JsonNode geometry = feature.path("geometry");
+                    String type = geometry.path("type").asText();
+                    com.fasterxml.jackson.databind.JsonNode coordinates = geometry.path("coordinates");
+                    String pointNo = feature.path("properties").get("POINT_NO").asText();
+                    double x = coordinates.get(0).asDouble();
+                    double y = coordinates.get(1).asDouble();
+                    // 转换为经纬度
+                    double[] lonLat = MercatorToLonLatUtil.toLonLat(x, y);
+                    gisPipelineNodeMapper.update(new LambdaUpdateWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode,pointNo).set(GisPipelineNode::getLongitude,lonLat[0]).set(GisPipelineNode::getLatitude,lonLat[1]));
+                }
+            }
+
+        } catch (Exception e) {
+            log.error("解析坐标失败", e);
+            throw new ServiceException("解析失败: " + e.getMessage());
+        }
+    }
+
 
 }
