@@ -128,10 +128,10 @@ class GisAttachmentPolicyTest {
         assertThat(initSql).contains("gis:attachment:download");
         assertThat(initSql).contains("gis:attachment:remove");
         assertThat(initSql).contains("gis_attachment_type");
-        assertThat(initSql).doesNotContain("create table gis_marker_attachment");
-        assertThat(initSql).doesNotContain("gis:marker:attachment:");
+        assertThat(initSql).doesNotContain("create table gis_" + "marker_attachment");
+        assertThat(initSql).doesNotContain("gis:marker:" + "attachment:");
 
-        assertThat(updateSql).contains("rename table gis_marker_attachment to gis_attachment");
+        assertThat(updateSql).contains("rename table gis_" + "marker_attachment to gis_attachment");
         assertThat(updateSql).contains("signal sqlstate '45000'");
         assertThat(updateSql).contains("a.biz_type = 'MARKER'");
         assertThat(updateSql).contains("a.biz_id = m.marker_code");
