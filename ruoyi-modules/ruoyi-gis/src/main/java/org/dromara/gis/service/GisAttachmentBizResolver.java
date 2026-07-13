@@ -1,0 +1,254 @@
+package org.dromara.gis.service;
+
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
+import org.dromara.gis.domain.bo.GisEnterpriseBo;
+import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
+import org.dromara.gis.domain.bo.GisMarkerBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
+import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.bo.GisPipelineBo;
+import org.dromara.gis.domain.bo.GisPipelineNodeBo;
+import org.dromara.gis.domain.bo.GisRiverBo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
+import org.dromara.gis.domain.vo.GisMarkerVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * GIS附件关联业务对象解析器。
+ *
+ * @author Liu Hao
+ */
+@Component
+@RequiredArgsConstructor
+public class GisAttachmentBizResolver {
+
+    /**
+     * 企业服务。
+     */
+    private final IGisEnterpriseService enterpriseService;
+
+    /**
+     * 排口服务。
+     */
+    private final IGisOutfallService outfallService;
+
+    /**
+     * 应急池服务。
+     */
+    private final IGisEmergencyPoolService emergencyPoolService;
+
+    /**
+     * 河道服务。
+     */
+    private final IGisRiverService riverService;
+
+    /**
+     * 水利设施服务。
+     */
+    private final IGisHydraulicFacilityService hydraulicFacilityService;
+
+    /**
+     * 管网服务。
+     */
+    private final IGisPipelineService pipelineService;
+
+    /**
+     * 管网节点服务。
+     */
+    private final IGisPipelineNodeService pipelineNodeService;
+
+    /**
+     * 监测设备服务。
+     */
+    private final IGisMonitorDeviceService monitorDeviceService;
+
+    /**
+     * 标注点服务。
+     */
+    private final IGisMarkerService markerService;
+
+    /**
+     * 按业务类型和业务编码解析可访问对象。
+     *
+     * @param bizType 关联业务类型
+     * @param bizId   关联业务编码
+     * @return 已通过权限校验的业务上下文
+     */
+    public GisAttachmentBizContext resolve(String bizType, String bizId) {
+        GisMapBizTypeEnum type = GisMapBizTypeEnum.fromCode(bizType)
+            .orElseThrow(() -> new ServiceException("附件业务类型不正确"));
+        if (StringUtils.isBlank(bizId)) {
+            throw new ServiceException("业务标识不能为空");
+        }
+        return switch (type) {
+            case ENTERPRISE -> resolveEnterprise(bizId);
+            case OUTFALL -> resolveOutfall(bizId);
+            case EMERGENCY_POOL -> resolveEmergencyPool(bizId);
+            case RIVER -> resolveRiver(bizId);
+            case HYDRAULIC_FACILITY -> resolveHydraulicFacility(bizId);
+            case PIPELINE -> resolvePipeline(bizId);
+            case PIPELINE_NODE -> resolvePipelineNode(bizId);
+            case MONITOR_DEVICE -> resolveMonitorDevice(bizId);
+            case MARKER -> resolveMarker(bizId);
+        };
+    }
+
+    /**
+     * 解析企业。
+     *
+     * @param bizId 企业编号
+     * @return 企业上下文
+     */
+    private GisAttachmentBizContext resolveEnterprise(String bizId) {
+        GisEnterpriseBo bo = new GisEnterpriseBo();
+        bo.setEnterpriseCode(bizId);
+        GisEnterpriseVo vo = firstAccessible(enterpriseService.queryList(bo));
+        return context(GisMapBizTypeEnum.ENTERPRISE, bizId, vo.getEnterpriseName(), null, null);
+    }
+
+    /**
+     * 解析排口。
+     *
+     * @param bizId 排口编号
+     * @return 排口上下文
+     */
+    private GisAttachmentBizContext resolveOutfall(String bizId) {
+        GisOutfallBo bo = new GisOutfallBo();
+        bo.setOutfallCode(bizId);
+        GisOutfallVo vo = firstAccessible(outfallService.queryList(bo));
+        return context(GisMapBizTypeEnum.OUTFALL, bizId, vo.getOutfallName(), null, null);
+    }
+
+    /**
+     * 解析应急池。
+     *
+     * @param bizId 应急池编号
+     * @return 应急池上下文
+     */
+    private GisAttachmentBizContext resolveEmergencyPool(String bizId) {
+        GisEmergencyPoolBo bo = new GisEmergencyPoolBo();
+        bo.setPoolCode(bizId);
+        GisEmergencyPoolVo vo = firstAccessible(emergencyPoolService.queryList(bo));
+        return context(GisMapBizTypeEnum.EMERGENCY_POOL, bizId, vo.getPoolName(), null, null);
+    }
+
+    /**
+     * 解析河道。
+     *
+     * @param bizId 河道编号
+     * @return 河道上下文
+     */
+    private GisAttachmentBizContext resolveRiver(String bizId) {
+        GisRiverBo bo = new GisRiverBo();
+        bo.setRiverCode(bizId);
+        GisRiverVo vo = firstAccessible(riverService.queryList(bo));
+        return context(GisMapBizTypeEnum.RIVER, bizId, vo.getRiverName(), null, null);
+    }
+
+    /**
+     * 解析水利设施。
+     *
+     * @param bizId 水利设施编号
+     * @return 水利设施上下文
+     */
+    private GisAttachmentBizContext resolveHydraulicFacility(String bizId) {
+        GisHydraulicFacilityBo bo = new GisHydraulicFacilityBo();
+        bo.setFacilityCode(bizId);
+        GisHydraulicFacilityVo vo = firstAccessible(hydraulicFacilityService.queryList(bo));
+        return context(GisMapBizTypeEnum.HYDRAULIC_FACILITY, bizId, vo.getFacilityName(), null, null);
+    }
+
+    /**
+     * 解析管网。
+     *
+     * @param bizId 管网编号
+     * @return 管网上下文
+     */
+    private GisAttachmentBizContext resolvePipeline(String bizId) {
+        GisPipelineBo bo = new GisPipelineBo();
+        bo.setPipelineCode(bizId);
+        GisPipelineVo vo = firstAccessible(pipelineService.queryList(bo));
+        return context(GisMapBizTypeEnum.PIPELINE, bizId, vo.getPipelineName(), null, null);
+    }
+
+    /**
+     * 解析管网节点。
+     *
+     * @param bizId 节点编号
+     * @return 节点上下文
+     */
+    private GisAttachmentBizContext resolvePipelineNode(String bizId) {
+        GisPipelineNodeBo bo = new GisPipelineNodeBo();
+        bo.setNodeCode(bizId);
+        GisPipelineNodeVo vo = firstAccessible(pipelineNodeService.queryList(bo));
+        return context(GisMapBizTypeEnum.PIPELINE_NODE, bizId, vo.getPipelineNodeName(), null, null);
+    }
+
+    /**
+     * 解析监测设备。
+     *
+     * @param bizId 设备编号
+     * @return 设备上下文
+     */
+    private GisAttachmentBizContext resolveMonitorDevice(String bizId) {
+        GisMonitorDeviceBo bo = new GisMonitorDeviceBo();
+        bo.setDeviceCode(bizId);
+        GisMonitorDeviceVo vo = firstAccessible(monitorDeviceService.queryList(bo));
+        return context(GisMapBizTypeEnum.MONITOR_DEVICE, bizId, vo.getDeviceName(), null, null);
+    }
+
+    /**
+     * 解析用户标注点。
+     *
+     * @param bizId 标注编号
+     * @return 标注上下文
+     */
+    private GisAttachmentBizContext resolveMarker(String bizId) {
+        GisMarkerBo bo = new GisMarkerBo();
+        bo.setMarkerCode(bizId);
+        GisMarkerVo vo = firstAccessible(markerService.queryList(bo));
+        return context(GisMapBizTypeEnum.MARKER, bizId, vo.getMarkerName(), vo.getLongitude(), vo.getLatitude());
+    }
+
+    /**
+     * 获取第一条可访问业务对象。
+     *
+     * @param records 业务对象列表
+     * @param <T>     业务对象类型
+     * @return 第一条业务对象
+     */
+    private <T> T firstAccessible(List<T> records) {
+        if (records == null || records.isEmpty()) {
+            throw new ServiceException("业务对象不存在或无权访问");
+        }
+        return records.getFirst();
+    }
+
+    /**
+     * 构造业务对象上下文。
+     *
+     * @param type      业务类型
+     * @param bizId     业务标识
+     * @param bizName   业务名称
+     * @param longitude 经度
+     * @param latitude  纬度
+     * @return 业务对象上下文
+     */
+    private GisAttachmentBizContext context(GisMapBizTypeEnum type, String bizId, String bizName,
+                                            Double longitude, Double latitude) {
+        return new GisAttachmentBizContext(type.getCode(), bizId, bizName, longitude, latitude);
+    }
+}
