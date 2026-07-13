@@ -37,7 +37,7 @@
 - Consumes: 后端 GET /gis/attachment/list、POST /gis/attachment/upload、GET /gis/attachment/{attachmentId}/download、DELETE /gis/attachment/{attachmentIds}。
 - Produces: GisAttachmentBizType、GisAttachmentType、GisAttachmentVO、attachmentList、attachmentUpload、attachmentDownload、attachmentRemove、gisAttachmentTypeOptions。
 
-- [ ] ❌ **Step 1：编写失败的通用附件 API 和字典测试**
+- [x] ✅ **Step 1：编写失败的通用附件 API 和字典测试**
 
 新增 attachment-api.test.ts：
 
@@ -96,18 +96,18 @@ expect(gisAttachmentTypeOptions[0]?.value).toBe(
 );
 ~~~
 
-- [ ] ❌ **Step 2：运行测试确认 RED**
+- [x] ✅ **Step 2：运行测试确认 RED**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/_shared/__tests__/attachment-api.test.ts \
   src/views/gisControl/_shared/__tests__/options.test.ts
 ~~~
 
 Expected: FAIL，原因是 src/api/gis/attachment、GIS_ATTACHMENT_TYPE 和 gisAttachmentTypeOptions 尚不存在。
 
-- [ ] ❌ **Step 3：实现通用附件模型**
+- [x] ✅ **Step 3：实现通用附件模型**
 
 model.d.ts 精确声明：
 
@@ -162,7 +162,7 @@ export interface GisAttachmentVO extends BaseEntity {
 }
 ~~~
 
-- [ ] ❌ **Step 4：实现通用附件 API 和字典**
+- [x] ✅ **Step 4：实现通用附件 API 和字典**
 
 index.ts 精确实现：
 
@@ -232,13 +232,13 @@ export const gisAttachmentTypeOptions = getDictOptions(
 );
 ~~~
 
-- [ ] ❌ **Step 5：运行测试确认 GREEN**
+- [x] ✅ **Step 5：运行测试确认 GREEN**
 
 Run: Task 1 Step 2 命令。
 
 Expected: 两个测试文件全部 PASS。
 
-- [ ] ❌ **Step 6：提交通用附件 API 和字典**
+- [x] ✅ **Step 6：提交通用附件 API 和字典**
 
 ~~~bash
 cd ../nanda-gis-web
@@ -262,7 +262,7 @@ git commit -m "feat(gis): 增加通用附件前端接口"
 - Consumes: Task 1 的通用附件 API、类型和 gisAttachmentTypeOptions。
 - Produces: AttachmentPanel，接收 bizType、字符串业务编码 bizId、defaultAttachmentType、allowedAttachmentTypes、可选 fixedAttachmentType 和 accept。
 
-- [ ] ❌ **Step 1：编写失败的共享面板契约测试**
+- [x] ✅ **Step 1：编写失败的共享面板契约测试**
 
 ~~~ts
 import { existsSync, readFileSync } from 'node:fs';
@@ -308,17 +308,17 @@ describe('GIS general attachment panel', () => {
 });
 ~~~
 
-- [ ] ❌ **Step 2：运行测试确认 RED**
+- [x] ✅ **Step 2：运行测试确认 RED**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/_shared/__tests__/attachment-panel.test.ts
 ~~~
 
 Expected: FAIL，原因是 attachment-panel.vue 尚不存在。
 
-- [ ] ❌ **Step 3：实现共享面板状态和请求逻辑**
+- [x] ✅ **Step 3：实现共享面板状态和请求逻辑**
 
 组件脚本使用以下接口和状态：
 
@@ -449,7 +449,7 @@ watch(
 onMounted(loadAttachments);
 ~~~
 
-- [ ] ❌ **Step 4：实现共享面板模板**
+- [x] ✅ **Step 4：实现共享面板模板**
 
 模板使用 antdv-next Alert、Button、Popconfirm、Select、Space、Table、Upload。bizId 为空时只显示 warning Alert；非固定模式显示“列表筛选类型”和“上传附件类型”两个 Select。表格列精确包含：
 
@@ -543,11 +543,11 @@ const columns = [
 </div>
 ~~~
 
-- [ ] ❌ **Step 5：运行共享面板回归确认 GREEN**
+- [x] ✅ **Step 5：运行共享面板回归确认 GREEN**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/_shared/__tests__/attachment-api.test.ts \
   src/views/gisControl/_shared/__tests__/attachment-panel.test.ts \
   src/views/gisControl/_shared/__tests__/options.test.ts
@@ -555,7 +555,7 @@ pnpm test:unit -- \
 
 Expected: 3 个测试文件全部 PASS。
 
-- [ ] ❌ **Step 6：提交共享附件面板**
+- [x] ✅ **Step 6：提交共享附件面板**
 
 ~~~bash
 cd ../nanda-gis-web
@@ -580,7 +580,7 @@ git commit -m "feat(gis): 增加通用附件共享面板"
 - Consumes: Task 2 的 AttachmentPanel。
 - Produces: 使用 markerCode 和固定 MARKER_IMAGE 的标注图片附件页签；marker API/model 不再承载附件能力。
 
-- [ ] ❌ **Step 1：修改标注测试约束新协议**
+- [x] ✅ **Step 1：修改标注测试约束新协议**
 
 marker-api.test.ts 增加：
 
@@ -607,22 +607,22 @@ expect(detailSource).toContain('accept=".jpg,.jpeg,.png"');
 expect(detailSource).not.toContain('MarkerAttachmentPanel');
 ~~~
 
-- [ ] ❌ **Step 2：运行标注测试确认 RED**
+- [x] ✅ **Step 2：运行标注测试确认 RED**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/marker/__tests__/marker-api.test.ts \
   src/views/gisControl/marker/__tests__/marker-schema.test.ts
 ~~~
 
 Expected: FAIL，原因是旧附件 API、模型、组件和权限仍存在，详情仍传 markerId。
 
-- [ ] ❌ **Step 3：移除 marker API 和 model 的旧附件能力**
+- [x] ✅ **Step 3：移除 marker API 和 model 的旧附件能力**
 
 从 marker/index.ts 删除 GisMarkerAttachmentVO import、Api.attachments、Api.attachmentDownload、四个 markerAttachment* 方法和不再使用的 ContentTypeEnum import。从 marker/model.d.ts 删除整个 GisMarkerAttachmentVO 接口，其他标注、处理记录和地图辅助类型保持不变。
 
-- [ ] ❌ **Step 4：标注详情接入共享面板并删除旧组件**
+- [x] ✅ **Step 4：标注详情接入共享面板并删除旧组件**
 
 ~~~vue
 <TabPane key="attachments" tab="图片附件">
@@ -640,11 +640,11 @@ Expected: FAIL，原因是旧附件 API、模型、组件和权限仍存在，�
 
 import 使用 ../_shared/attachment-panel.vue，删除 marker-attachment-panel.vue，不保留兼容包装。
 
-- [ ] ❌ **Step 5：运行标注和共享附件回归确认 GREEN**
+- [x] ✅ **Step 5：运行标注和共享附件回归确认 GREEN**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/_shared/__tests__/attachment-api.test.ts \
   src/views/gisControl/_shared/__tests__/attachment-panel.test.ts \
   src/views/gisControl/marker/__tests__/marker-api.test.ts \
@@ -653,7 +653,7 @@ pnpm test:unit -- \
 
 Expected: 4 个测试文件全部 PASS。
 
-- [ ] ❌ **Step 6：提交标注附件前端重构**
+- [x] ✅ **Step 6：提交标注附件前端重构**
 
 ~~~bash
 cd ../nanda-gis-web
@@ -675,7 +675,7 @@ git commit -m "refactor(gis): 重构标注附件前端协议"
 - Consumes: Task 2 的共享附件面板和 GisAttachmentType。
 - Produces: MapPopupAttachmentConfig、六类业务附件配置、基于 config.codeField 的附件业务编码和真实附件页签。
 
-- [ ] ❌ **Step 1：编写失败的地图弹窗附件测试**
+- [x] ✅ **Step 1：编写失败的地图弹窗附件测试**
 
 map-popup-base-config.test.ts 增加：
 
@@ -720,18 +720,18 @@ it('renders the general attachment panel with a business code', () => {
 });
 ~~~
 
-- [ ] ❌ **Step 2：运行地图弹窗测试确认 RED**
+- [x] ✅ **Step 2：运行地图弹窗测试确认 RED**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/map-popup-simulator/__tests__/map-popup-base-config.test.ts \
   src/views/gisControl/map-popup-simulator/__tests__/map-popup-base-drawer.test.ts
 ~~~
 
 Expected: FAIL，原因是没有附件配置，抽屉仍只对 MARKER 渲染旧面板并传 detail.bizId。
 
-- [ ] ❌ **Step 3：扩展地图弹窗附件配置**
+- [x] ✅ **Step 3：扩展地图弹窗附件配置**
 
 popup-config.ts 增加：
 
@@ -758,7 +758,7 @@ attachment: MapPopupAttachmentConfig;
 - ENTERPRISE：allowedTypes=[ENTERPRISE_ATTACHMENT, INTERNAL_MATERIAL, EXTERNAL_FILE, OTHER]，defaultType=ENTERPRISE_ATTACHMENT。
 - MONITOR_DEVICE、OUTFALL、PIPELINE、PIPELINE_NODE：allowedTypes=[INTERNAL_MATERIAL, EXTERNAL_FILE, OTHER]，defaultType=OTHER。
 
-- [ ] ❌ **Step 4：抽屉按业务编码渲染共享附件面板**
+- [x] ✅ **Step 4：抽屉按业务编码渲染共享附件面板**
 
 ~~~ts
 import AttachmentPanel from '../_shared/attachment-panel.vue';
@@ -791,11 +791,11 @@ const attachmentBizId = computed(() => {
 
 移除 MarkerAttachmentPanel import。标注处理记录继续只对 MARKER 渲染，其他页签逻辑保持不变。
 
-- [ ] ❌ **Step 5：运行地图弹窗和共享附件回归确认 GREEN**
+- [x] ✅ **Step 5：运行地图弹窗和共享附件回归确认 GREEN**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/_shared/__tests__/attachment-api.test.ts \
   src/views/gisControl/_shared/__tests__/attachment-panel.test.ts \
   src/views/gisControl/map-popup-simulator/__tests__/map-popup-base-config.test.ts \
@@ -806,7 +806,7 @@ pnpm test:unit -- \
 
 Expected: 6 个测试文件全部 PASS。
 
-- [ ] ❌ **Step 6：提交地图弹窗附件接入**
+- [x] ✅ **Step 6：提交地图弹窗附件接入**
 
 ~~~bash
 cd ../nanda-gis-web
@@ -829,11 +829,11 @@ git commit -m "feat(gis): 接入地图弹窗通用附件"
 - Consumes: Tasks 1-4 的实际前端提交和验证结果。
 - Produces: 无旧协议残留、聚焦测试通过、类型检查记录和已收口治理文档。
 
-- [ ] ❌ **Step 1：运行完整聚焦测试**
+- [x] ✅ **Step 1：运行完整聚焦测试**
 
 ~~~bash
 cd ../nanda-gis-web
-pnpm test:unit -- \
+pnpm exec vitest run --dom \
   src/views/gisControl/_shared/__tests__/attachment-api.test.ts \
   src/views/gisControl/_shared/__tests__/attachment-panel.test.ts \
   src/views/gisControl/_shared/__tests__/options.test.ts \
@@ -845,20 +845,20 @@ pnpm test:unit -- \
   src/views/gisControl/map-popup-simulator/__tests__/map-popup-pipeline-node-columns.test.ts
 ~~~
 
-Expected: 所列测试文件全部 PASS，输出无失败测试。
+Expected: 所列 9 个测试文件、42 个测试全部 PASS，输出无失败测试。
 
-- [ ] ❌ **Step 2：执行旧协议静态清理检查**
+- [x] ✅ **Step 2：执行旧协议静态清理检查**
 
 ~~~bash
 cd ../nanda-gis-web
-rg -n -S \
+rg -n -S --glob '!**/__tests__/**' \
   'GisMarkerAttachmentVO|markerAttachment|gis:marker:attachment|marker-attachment-panel|/gis/marker/.*/attachments' \
   src/api/gis src/views/gisControl
 ~~~
 
-Expected: 无输出。历史文档不纳入扫描范围。
+Expected: 无输出。负向契约测试和历史文档不纳入生产代码扫描范围。
 
-- [ ] ❌ **Step 3：执行类型检查和聚焦 ESLint**
+- [x] ✅ **Step 3：执行类型检查和聚焦 ESLint**
 
 ~~~bash
 cd ../nanda-gis-web
@@ -868,7 +868,7 @@ pnpm typecheck
 若全量类型检查仍存在项目既有非 GIS 基线错误，保留完整输出并执行：
 
 ~~~bash
-pnpm typecheck 2>&1 | rg -n \
+pnpm exec vue-tsc --noEmit --skipLibCheck --ignoreDeprecations 6.0 2>&1 | rg -n \
   'src/api/gis/(attachment|marker)|src/views/gisControl/(_shared/attachment-panel|marker|map-popup-simulator)|src/constants/dict-enum'
 ~~~
 
@@ -890,7 +890,7 @@ pnpm exec eslint \
 
 Expected: 目标文件无 ESLint error。
 
-- [ ] ❌ **Step 4：检查两个仓库差异格式**
+- [x] ✅ **Step 4：检查两个仓库差异格式**
 
 ~~~bash
 git -C ../nanda-gis-web diff --check
@@ -899,7 +899,7 @@ git diff --check
 
 Expected: 两个命令均无输出。
 
-- [ ] ❌ **Step 5：更新设计变更、二期台账和开发复盘**
+- [x] ✅ **Step 5：更新设计变更、二期台账和开发复盘**
 
 必须写入：
 
@@ -909,7 +909,7 @@ Expected: 两个命令均无输出。
 - .codex/skills/gis/SKILL.md 追加通用附件前端接入进度和业务编码约束。
 - 将本计划所有完成项改为 - [x] ✅。
 
-- [ ] ❌ **Step 6：提交后端治理文档收口**
+- [x] ✅ **Step 6：提交后端治理文档收口**
 
 ~~~bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md \
@@ -920,12 +920,12 @@ git add docs/superpowers/GIS-DESIGN-CHANGES.md \
 git commit -m "docs(gis): 收口通用附件前端改造"
 ~~~
 
-- [ ] ❌ **Step 7：最终状态核对**
+- [x] ✅ **Step 7：最终状态核对**
 
 ~~~bash
 git -C ../nanda-gis-web status --short
 git status --short
-git -C ../nanda-gis-web log -4 --oneline
+git -C ../nanda-gis-web log -5 --oneline
 git log -4 --oneline
 ~~~
 

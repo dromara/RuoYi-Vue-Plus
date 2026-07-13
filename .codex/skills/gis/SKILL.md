@@ -110,6 +110,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-03：GIS 管网节点关系收口完成；`gis_pipeline_node` 移除 `pipeline_id`，节点不再保存所属管网，管网与节点关系只通过 `gis_pipeline.start_node_id/end_node_id` 指向 `gis_pipeline_node.node_code` 表达；节点前端移除所属管网查询、列表、详情和弹窗字段，地图关联改为按端点编号双向查询。
 - 2026-07-03：GIS 管网端点查询和节点删除引用校验完成；管网列表和 `/gis/pipeline/info` 支持按起点/终点节点编码过滤，前端管网查询栏新增端点编码条件，节点删除前按 `node_code` 反查管网起终点引用并拒绝删除被引用节点。
 - 2026-07-13：GIS 标注附件已重构为 `gis_attachment` 通用附件能力；九类 GIS 业务统一按业务编码使用 `String bizId` 关联，附件业务类型支持标注图片、企业附件、内部资料、对外文件和其他附件，上传审计改用 `createBy/createTime`，初始化 SQL 和存量升级 SQL 已同步；JDK 25 目标回归 5 个测试类、29 个测试通过，主代码编译和旧引用静态扫描通过。
+- 2026-07-14：GIS 通用附件前端接入完成；新增通用附件 API、字典和可配置共享面板，标注详情固定使用 `markerCode + MARKER_IMAGE`，地图弹窗模拟页六类业务按 `config.codeField` 使用业务编码接入附件；前端 9 个聚焦测试文件 42 个测试通过，附件路径类型过滤、聚焦 ESLint 和旧协议生产代码扫描无输出。
 
 ## 已知问题
 
@@ -117,6 +118,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
 - 2026-07-13：本机 Maven 仓库曾只有 `imagen-core:0.9.0`、`utilities:0.9.0`、`jgridshift-core:1.3` 的 JAR 而缺少对应 POM，Reactor 仍会按依赖描述符缺失处理并阻塞测试；已使用 `mvn install:install-file -DgeneratePom=true` 补齐本地元数据。其他环境若复现，应先检查 JAR 与 POM 是否同时存在，再按依赖来源补齐，不能仅凭 JAR 文件判断依赖可用。
 - GIS 通用附件的同一种 `bizType` 必须固定使用同一种业务标识策略；当前九类对象统一保存业务编码。存量标注附件升级前必须确认关联标注存在且 `marker_code` 非空，升级脚本会使用 `SIGNAL SQLSTATE '45000'` 主动终止异常迁移，不能绕过检查直接把标注主键转成字符串。
+- GIS 地图详情的 `detail.bizId` 可能是数字业务主键，不能直接传给通用附件接口；地图弹窗必须通过 `config.codeField` 从业务详情记录读取业务编码，缺失时只允许回退地图摘要 `detail.code`，编码为空则停止附件请求。
 - JDK25 下 Mockito 5 inline mock maker 运行时自附加可能失败；`ruoyi-gis` 模块 Surefire 已显式配置 Mockito javaagent。若后续升级 Spring Boot/Mockito，需要同步核对 `ruoyi-modules/ruoyi-gis/pom.xml` 中的 `mockito.version` 与实际测试依赖版本。
 - 最小化 Spring 单元测试上下文中，`MapstructUtils` 静态持有的 `Converter` 可能无法通过 `SpringConverterFactory` 泛型查找到生成 Mapper；GIS 服务单测已新增 `GisTestConverterFactory` 显式注册 BO 到 Entity 转换器。
 - `GisEnterpriseServiceImpl` 注入排口、应急池、归档资料、空间要素多个依赖时，曾出现 Lombok `@RequiredArgsConstructor` 生成构造器字节码签名缺包名的问题；该类已改为显式构造器，后续类似类如遇测试编译找不到依赖类，需优先检查 `javap -s` 构造器描述符。

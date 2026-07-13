@@ -129,3 +129,13 @@
 **解决方案**：先核对三个坐标的 JAR 和 POM 是否同时存在；确认 JAR 可用但 POM 缺失后，使用 `mvn install:install-file -DgeneratePom=true` 为每个坐标补齐本地 POM，再重新运行 JDK 25 目标测试和主代码编译。该处理只补全本机 Maven 元数据，不修改项目依赖版本或仓库配置。
 
 **相关文件**：本地 Maven 仓库中的 `org/eclipse/imagen/imagen-core/0.9.0`、`org/eclipse/imagen/utilities/0.9.0`、`it/geosolutions/jgridshift/jgridshift-core/1.3`，以及 `ruoyi-modules/ruoyi-gis/pom.xml`
+
+## 2026-07-14 地图详情主键不能直接作为通用附件业务标识
+
+**现象**：地图弹窗详情接口同时返回 `detail.bizId` 和业务详情记录。若附件页签直接把 `detail.bizId` 传给 `/gis/attachment`，标注、企业、排口、管网、管网节点和监测设备可能使用数字主键查询附件，而后端通用附件固定按业务编码解析，最终出现对象存在但附件列表为空或权限校验失败。
+
+**根因**：地图详情协议中的 `bizId` 面向地图要素详情、收藏和关联查询，允许承载业务主键；通用附件协议中的 `String bizId` 则要求同一种 `bizType` 固定使用同一种业务标识策略，当前九类 GIS 对象统一使用业务编码。两个字段名称相同，但业务语义不同，不能直接复用。
+
+**解决方案**：地图弹窗配置为每类业务声明 `codeField`，附件页签优先读取 `detailRecord[config.codeField]`，缺失时才回退地图摘要的 `detail.code`，最后统一转为字符串；业务编码为空时由共享附件面板显示提示并停止请求。测试必须约束抽屉存在 `attachmentBizId` 计算逻辑，且不得将数字 `detail.bizId` 传给附件面板。
+
+**相关文件**：`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-config.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/map-popup-base-drawer.test.ts`、`nanda-gis-web/src/views/gisControl/_shared/attachment-panel.vue`
