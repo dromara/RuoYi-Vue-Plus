@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -103,5 +105,54 @@ class GisAttachmentPolicyTest {
             .isEqualTo(GisAttachmentVo.class);
         assertThat(IGisAttachmentService.class.getDeclaredMethod("download", Long.class).getReturnType())
             .isEqualTo(ResponseEntity.class);
+    }
+
+    /**
+     * 校验初始化和升级SQL声明通用附件结构。
+     *
+     * @throws Exception 文件读取异常
+     */
+    @Test
+    void attachmentSqlDeclaresGeneralTablePermissionsDictionaryAndUpgrade() throws Exception {
+        Path root = repositoryRoot();
+        String initSql = Files.readString(root.resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(root.resolve(
+            "script/sql/update/2026-07-13-gis-attachment-refactor.sql"));
+
+        assertThat(initSql).contains("create table gis_attachment");
+        assertThat(initSql).contains("biz_id          varchar(128)");
+        assertThat(initSql).contains("attachment_type varchar(64)");
+        assertThat(initSql).contains("file_extension  varchar(32)");
+        assertThat(initSql).contains("gis:attachment:list");
+        assertThat(initSql).contains("gis:attachment:upload");
+        assertThat(initSql).contains("gis:attachment:download");
+        assertThat(initSql).contains("gis:attachment:remove");
+        assertThat(initSql).contains("gis_attachment_type");
+        assertThat(initSql).doesNotContain("create table gis_marker_attachment");
+        assertThat(initSql).doesNotContain("gis:marker:attachment:");
+
+        assertThat(updateSql).contains("rename table gis_marker_attachment to gis_attachment");
+        assertThat(updateSql).contains("signal sqlstate '45000'");
+        assertThat(updateSql).contains("a.biz_type = 'MARKER'");
+        assertThat(updateSql).contains("a.biz_id = m.marker_code");
+        assertThat(updateSql).contains("a.attachment_type = 'MARKER_IMAGE'");
+        assertThat(updateSql).contains("drop column upload_user_id");
+        assertThat(updateSql).contains("drop column upload_time");
+    }
+
+    /**
+     * 获取仓库根目录。
+     *
+     * @return 仓库根目录
+     */
+    private Path repositoryRoot() {
+        Path current = Path.of("").toAbsolutePath();
+        while (current != null) {
+            if (Files.isRegularFile(current.resolve("script/sql/gis.sql"))) {
+                return current;
+            }
+            current = current.getParent();
+        }
+        throw new IllegalStateException("未找到仓库根目录 script/sql/gis.sql");
     }
 }

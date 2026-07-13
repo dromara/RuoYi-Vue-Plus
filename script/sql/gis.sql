@@ -456,36 +456,36 @@ create table gis_marker_process_record
 ) comment = 'GIS标注处理记录表';
 
 -- ----------------------------
--- GIS 标注图片表
+-- GIS 通用附件表
 -- ----------------------------
-drop table if exists gis_marker_attachment;
-create table gis_marker_attachment
+drop table if exists gis_attachment;
+create table gis_attachment
 (
-    attachment_id  bigint        not null comment '标注图片ID',
-    marker_id      bigint        not null comment '标注点ID',
-    oss_id         bigint        not null comment 'OSS对象ID',
-    file_name      varchar(255)  null comment '文件名称',
-    file_url       varchar(500)  null comment '文件地址',
-    thumbnail_url  varchar(500)  null comment '缩略图地址',
-    file_size      bigint        null comment '文件大小，单位字节',
-    content_type   varchar(128)  null comment '文件MIME类型',
-    watermark_text varchar(1000) null comment '水印文本',
-    upload_user_id bigint        null comment '上传人ID',
-    upload_time    datetime      null comment '上传时间',
-    sort_order     int           not null default 0 comment '排序号',
-    status         char(1)       not null default '0' comment '状态，0启用，1禁用',
-    remark         varchar(500)  null comment '备注',
-    create_dept    bigint        null comment '创建部门',
-    create_by      bigint        null comment '创建者',
-    create_time    datetime      null comment '创建时间',
-    update_by      bigint        null comment '更新者',
-    update_time    datetime      null comment '更新时间',
-    del_flag       char(1)       not null default '0' comment '删除标志，0存在，1删除',
+    attachment_id   bigint        not null comment '附件ID',
+    biz_type        varchar(32)   not null comment '关联业务类型',
+    biz_id          varchar(128)  not null comment '关联业务标识，优先使用业务编码',
+    attachment_type varchar(64)   not null comment '附件业务类型',
+    oss_id          bigint        not null comment 'OSS对象ID',
+    file_name       varchar(255)  null comment '文件名称',
+    file_extension  varchar(32)   null comment '文件扩展名',
+    file_url        varchar(500)  null comment '原文件地址',
+    thumbnail_url   varchar(500)  null comment '缩略图地址',
+    file_size       bigint        null comment '文件大小，单位字节',
+    content_type    varchar(128)  null comment '文件MIME类型',
+    watermark_text  varchar(1000) null comment '水印文本',
+    sort_order      int           not null default 0 comment '排序号',
+    status          char(1)       not null default '0' comment '状态，0启用，1禁用',
+    remark          varchar(500)  null comment '备注',
+    create_dept     bigint        null comment '创建部门',
+    create_by       bigint        null comment '创建者',
+    create_time     datetime      null comment '创建时间',
+    update_by       bigint        null comment '更新者',
+    update_time     datetime      null comment '更新时间',
+    del_flag        char(1)       not null default '0' comment '删除标志，0存在，1删除',
     primary key (attachment_id),
-    key idx_gis_marker_attachment_marker_id (marker_id),
-    key idx_gis_marker_attachment_oss_id (oss_id),
-    key idx_gis_marker_attachment_upload_user (upload_user_id)
-) comment = 'GIS标注图片表';
+    key idx_gis_attachment_biz (biz_type, biz_id, attachment_type),
+    key idx_gis_attachment_oss_id (oss_id)
+) comment = 'GIS通用附件表';
 
 -- ----------------------------
 -- GIS 轻量拓扑边关系表
@@ -667,10 +667,10 @@ insert into sys_menu values(1762500000000000144, '标注点状态', 176250000000
 insert into sys_menu values(1762500000000000145, '标注点删除', 1762500000000000140, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000146, '标注处理记录查询', 1762500000000000140, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:processRecord:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000147, '标注处理记录新增', 1762500000000000140, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:processRecord:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000148, '标注图片查询', 1762500000000000140, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000149, '标注图片上传', 1762500000000000140, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:upload', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000150, '标注图片下载', 1762500000000000140, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:download', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000151, '标注图片删除', 1762500000000000140, 11, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:attachment:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000501, '通用附件查询', 2065264435655626754, 91, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:attachment:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000502, '通用附件上传', 2065264435655626754, 92, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:attachment:upload', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000503, '通用附件下载', 2065264435655626754, 93, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:attachment:download', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000504, '通用附件删除', 2065264435655626754, 94, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:attachment:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000211, '排口查询', 1762500000000000210, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000212, '排口新增', 1762500000000000210, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -748,7 +748,8 @@ delete from sys_dict_data where dict_type in (
     'gis_marker_process_status',
     'gis_marker_visibility_scope',
     'gis_topology_object_type',
-    'gis_topology_edge_type'
+    'gis_topology_edge_type',
+    'gis_attachment_type'
 );
 delete from sys_dict_type where dict_type in (
     'gis_common_status',
@@ -773,7 +774,8 @@ delete from sys_dict_type where dict_type in (
     'gis_marker_process_status',
     'gis_marker_visibility_scope',
     'gis_topology_object_type',
-    'gis_topology_edge_type'
+    'gis_topology_edge_type',
+    'gis_attachment_type'
 );
 
 insert into sys_dict_type values(1762510000000000001, 'GIS通用状态', 'gis_common_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用业务状态');
@@ -799,6 +801,7 @@ insert into sys_dict_type values(1762510000000000019, 'GIS标注点处理状态'
 insert into sys_dict_type values(1762510000000000020, 'GIS标注点可见范围', 'gis_marker_visibility_scope', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS用户标注点可见范围');
 insert into sys_dict_type values(1762510000000000021, 'GIS拓扑对象类型', 'gis_topology_object_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS轻量拓扑对象类型');
 insert into sys_dict_type values(1762510000000000022, 'GIS拓扑关系类型', 'gis_topology_edge_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS轻量拓扑关系类型');
+insert into sys_dict_type values(1762510000000000024, 'GIS附件业务类型', 'gis_attachment_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用附件业务用途类型');
 
 insert into sys_dict_data values(1762520000000000001, 1, '启用', '0', 'gis_common_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
 insert into sys_dict_data values(1762520000000000002, 2, '禁用', '1', 'gis_common_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
@@ -899,6 +902,11 @@ insert into sys_dict_data values(1762520000000000212, 2, '下游', 'DOWNSTREAM',
 insert into sys_dict_data values(1762520000000000213, 3, '接入', 'CONNECT_TO', 'gis_topology_edge_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '接入');
 insert into sys_dict_data values(1762520000000000214, 4, '排向', 'DRAIN_TO', 'gis_topology_edge_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排向');
 insert into sys_dict_data values(1762520000000000215, 5, '关联', 'RELATED', 'gis_topology_edge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关联');
+insert into sys_dict_data values(1762520000000000231, 1, '标注图片', 'MARKER_IMAGE', 'gis_attachment_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '标注现场图片');
+insert into sys_dict_data values(1762520000000000232, 2, '企业附件', 'ENTERPRISE_ATTACHMENT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业业务附件');
+insert into sys_dict_data values(1762520000000000233, 3, '内部资料', 'INTERNAL_MATERIAL', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '内部使用资料');
+insert into sys_dict_data values(1762520000000000234, 4, '对外文件', 'EXTERNAL_FILE', 'gis_attachment_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '对外提供文件');
+insert into sys_dict_data values(1762520000000000235, 5, '其他附件', 'OTHER', 'gis_attachment_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他附件');
 
 
 -- ----------------------------
