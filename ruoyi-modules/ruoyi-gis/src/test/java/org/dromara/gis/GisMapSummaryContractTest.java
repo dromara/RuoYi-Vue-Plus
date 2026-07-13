@@ -53,7 +53,9 @@ class GisMapSummaryContractTest {
         assertThat(service).contains(
             "searchSummary(\"enterpriseName\"",
             "searchSummary(\"pipelineNodeName\"",
-            "\"enterpriseCode\"", "\"nodeCode\"", "\"deviceCode\""
+            "\"enterpriseCode\"", "\"nodeCode\"", "\"deviceCode\"",
+            "\"wellDepth\", node.getWellDepth()",
+            "\"pipeDiameter\", node.getPipeDiameter()"
         );
     }
 

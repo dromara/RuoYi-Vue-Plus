@@ -1806,7 +1806,9 @@ public class GisMapServiceImpl implements IGisMapService {
     private Map<String, Object> pipelineNodeSummary(GisPipelineNodeVo node) {
         return searchSummary("pipelineNodeName", node.getPipelineNodeName(),
             "nodeCode", node.getNodeCode(),
-            "nodeType", node.getNodeType()
+            "nodeType", node.getNodeType(),
+            "wellDepth", node.getWellDepth(),
+            "pipeDiameter", node.getPipeDiameter()
         );
     }
 
