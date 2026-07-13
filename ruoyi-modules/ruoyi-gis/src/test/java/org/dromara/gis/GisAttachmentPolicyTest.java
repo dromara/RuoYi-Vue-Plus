@@ -1,0 +1,107 @@
+package org.dromara.gis;
+
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.baomidou.mybatisplus.annotation.TableName;
+import org.dromara.gis.controller.GisAttachmentController;
+import org.dromara.gis.domain.GisAttachment;
+import org.dromara.gis.domain.vo.GisAttachmentVo;
+import org.dromara.gis.mapper.GisAttachmentMapper;
+import org.dromara.gis.service.IGisAttachmentService;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.lang.reflect.Method;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+/**
+ * GIS通用附件接口策略测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+class GisAttachmentPolicyTest {
+
+    /**
+     * 校验通用附件模型字段。
+     *
+     * @throws Exception 反射异常
+     */
+    @Test
+    void attachmentModelsExposeGeneralBusinessFields() throws Exception {
+        assertThat(GisAttachment.class.getAnnotation(TableName.class).value()).isEqualTo("gis_attachment");
+        assertThat(GisAttachment.class.getDeclaredField("attachmentId").getType()).isEqualTo(Long.class);
+        assertThat(GisAttachment.class.getDeclaredField("bizType").getType()).isEqualTo(String.class);
+        assertThat(GisAttachment.class.getDeclaredField("bizId").getType()).isEqualTo(String.class);
+        assertThat(GisAttachment.class.getDeclaredField("attachmentType").getType()).isEqualTo(String.class);
+        assertThat(GisAttachment.class.getDeclaredField("ossId").getType()).isEqualTo(Long.class);
+        assertThat(GisAttachment.class.getDeclaredField("fileExtension").getType()).isEqualTo(String.class);
+        assertThat(GisAttachment.class.getDeclaredField("fileSize").getType()).isEqualTo(Long.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("downloadUrl").getType()).isEqualTo(String.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("createBy").getType()).isEqualTo(Long.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("createTime").getType()).isEqualTo(java.time.LocalDateTime.class);
+        assertThatThrownBy(() -> GisAttachment.class.getDeclaredField("markerId"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> GisAttachment.class.getDeclaredField("uploadUserId"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> GisAttachment.class.getDeclaredField("uploadTime"))
+            .isInstanceOf(NoSuchFieldException.class);
+    }
+
+    /**
+     * 校验通用附件控制器路由与权限。
+     *
+     * @throws Exception 反射异常
+     */
+    @Test
+    void attachmentControllerUsesGeneralRoutesAndPermissions() throws Exception {
+        assertThat(GisAttachmentController.class.getAnnotation(RequestMapping.class).value())
+            .containsExactly("/gis/attachment");
+
+        Method list = GisAttachmentController.class.getDeclaredMethod("list", String.class, String.class, String.class);
+        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:list");
+        assertThat(list.getAnnotation(GetMapping.class).value()).containsExactly("/list");
+
+        Method upload = GisAttachmentController.class.getDeclaredMethod(
+            "upload", String.class, String.class, String.class, MultipartFile.class);
+        assertThat(upload.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:upload");
+        assertThat(upload.getAnnotation(PostMapping.class).value()).containsExactly("/upload");
+        assertThat(upload.getAnnotation(PostMapping.class).consumes())
+            .containsExactly(MediaType.MULTIPART_FORM_DATA_VALUE);
+
+        Method download = GisAttachmentController.class.getDeclaredMethod("download", Long.class);
+        assertThat(download.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:download");
+        assertThat(download.getAnnotation(GetMapping.class).value()).containsExactly("/{attachmentId}/download");
+
+        Method remove = GisAttachmentController.class.getDeclaredMethod("remove", Long[].class);
+        assertThat(remove.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:remove");
+        assertThat(remove.getAnnotation(DeleteMapping.class).value()).containsExactly("/{attachmentIds}");
+    }
+
+    /**
+     * 校验通用附件服务与Mapper契约。
+     *
+     * @throws Exception 反射异常
+     */
+    @Test
+    void attachmentServiceAndMapperExposeGeneralContracts() throws Exception {
+        assertThat(GisAttachmentMapper.class.getInterfaces()[0].getSimpleName()).isEqualTo("BaseMapperPlus");
+        assertThat(IGisAttachmentService.class.getDeclaredMethod(
+            "queryList", String.class, String.class, String.class).getReturnType()).isEqualTo(List.class);
+        assertThat(IGisAttachmentService.class.getDeclaredMethod(
+            "upload", String.class, String.class, String.class, MultipartFile.class).getReturnType())
+            .isEqualTo(GisAttachmentVo.class);
+        assertThat(IGisAttachmentService.class.getDeclaredMethod("download", Long.class).getReturnType())
+            .isEqualTo(ResponseEntity.class);
+    }
+}

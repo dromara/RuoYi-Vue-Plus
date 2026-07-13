@@ -1,0 +1,61 @@
+package org.dromara.gis.enums;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+import java.util.Arrays;
+
+/**
+ * GIS附件业务类型枚举。
+ *
+ * @author Liu Hao
+ */
+@Getter
+@AllArgsConstructor
+public enum GisAttachmentTypeEnum {
+
+    /**
+     * 标注图片。
+     */
+    MARKER_IMAGE("MARKER_IMAGE", "标注图片"),
+
+    /**
+     * 企业附件。
+     */
+    ENTERPRISE_ATTACHMENT("ENTERPRISE_ATTACHMENT", "企业附件"),
+
+    /**
+     * 内部资料。
+     */
+    INTERNAL_MATERIAL("INTERNAL_MATERIAL", "内部资料"),
+
+    /**
+     * 对外文件。
+     */
+    EXTERNAL_FILE("EXTERNAL_FILE", "对外文件"),
+
+    /**
+     * 其他附件。
+     */
+    OTHER("OTHER", "其他附件");
+
+    /**
+     * 类型编码。
+     */
+    private final String code;
+
+    /**
+     * 类型说明。
+     */
+    private final String info;
+
+    /**
+     * 判断附件类型是否合法。
+     *
+     * @param code 附件类型编码
+     * @return true表示合法
+     */
+    public static boolean isValid(String code) {
+        return Arrays.stream(values()).anyMatch(item -> item.code.equals(code));
+    }
+}
