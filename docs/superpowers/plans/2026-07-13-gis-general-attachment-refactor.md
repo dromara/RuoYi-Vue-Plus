@@ -82,7 +82,7 @@
 - Consumes: `BaseEntity`、`BaseMapperPlus`、`GisMapBizTypeEnum`、`MultipartFile`、`ResponseEntity<byte[]>`。
 - Produces: `GisAttachment`、`GisAttachmentBo`、`GisAttachmentVo`、`GisAttachmentTypeEnum`、`GisAttachmentMapper`、`IGisAttachmentService`、`GisAttachmentController`。
 
-- [ ] ❌ **Step 1：编写失败的通用附件策略测试**
+- [x] ✅ **Step 1：编写失败的通用附件策略测试**
 
 将旧测试的反射契约改为以下核心断言：
 
@@ -127,7 +127,7 @@ void attachmentControllerUsesGeneralRoutesAndPermissions() throws Exception {
 }
 ```
 
-- [ ] ❌ **Step 2：运行策略测试确认失败**
+- [x] ✅ **Step 2：运行策略测试确认失败**
 
 Run:
 
@@ -140,7 +140,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: FAIL，原因是 `GisAttachment`、`GisAttachmentController` 等类型尚不存在。
 
-- [ ] ❌ **Step 3：创建附件业务类型枚举**
+- [x] ✅ **Step 3：创建附件业务类型枚举**
 
 ```java
 @Getter
@@ -163,7 +163,7 @@ public enum GisAttachmentTypeEnum {
 
 为枚举类、枚举项、字段和 `isValid` 补齐中文 JavaDoc。
 
-- [ ] ❌ **Step 4：创建 Entity、BO 和 VO**
+- [x] ✅ **Step 4：创建 Entity、BO 和 VO**
 
 `GisAttachment` 的字段必须精确为：
 
@@ -209,7 +209,7 @@ private LocalDateTime updateTime;
 
 所有属性逐一添加中文 JavaDoc；BO/VO 保留附近代码一致的 `@ExcelProperty` 注解。
 
-- [ ] ❌ **Step 5：创建 Mapper、Service 接口和 Controller**
+- [x] ✅ **Step 5：创建 Mapper、Service 接口和 Controller**
 
 `GisAttachmentMapper`：
 
@@ -285,13 +285,13 @@ public class GisAttachmentController extends BaseController {
 
 此时只创建接口，不创建实现；Spring 全量启动不在本步骤执行。
 
-- [ ] ❌ **Step 6：运行策略测试确认模型和接口契约通过**
+- [x] ✅ **Step 6：运行策略测试确认模型和接口契约通过**
 
 Run: Task 1 Step 2 的 Maven 命令。
 
 Expected: `GisAttachmentPolicyTest` PASS；若编译因接口暂时没有实现而失败，确认没有组件扫描启动 Spring 上下文，策略测试只做反射契约。
 
-- [ ] ❌ **Step 7：提交模型和接口契约**
+- [x] ✅ **Step 7：提交模型和接口契约**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisAttachment.java \
@@ -318,7 +318,7 @@ git commit -m "feat(gis): 建立通用附件模型和接口"
 - Consumes: 九个现有 `IGis*Service.queryList(Bo)` 方法和 `GisMapBizTypeEnum.fromCode(String)`。
 - Produces: `GisAttachmentBizResolver.resolve(String bizType, String bizId): GisAttachmentBizContext`。
 
-- [ ] ❌ **Step 1：编写失败的解析器测试**
+- [x] ✅ **Step 1：编写失败的解析器测试**
 
 覆盖企业、标注、无效类型和无权访问：
 
@@ -369,7 +369,7 @@ void resolveRejectsUnsupportedOrInvisibleBusiness() {
 }
 ```
 
-- [ ] ❌ **Step 2：运行解析器测试确认失败**
+- [x] ✅ **Step 2：运行解析器测试确认失败**
 
 Run:
 
@@ -382,7 +382,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: FAIL，原因是解析器和上下文尚不存在。
 
-- [ ] ❌ **Step 3：创建已校验业务上下文**
+- [x] ✅ **Step 3：创建已校验业务上下文**
 
 ```java
 public record GisAttachmentBizContext(
@@ -397,7 +397,7 @@ public record GisAttachmentBizContext(
 
 为 record 和每个参数补充中文 JavaDoc，标注 `@author Liu Hao`。
 
-- [ ] ❌ **Step 4：实现九类业务编码解析**
+- [x] ✅ **Step 4：实现九类业务编码解析**
 
 `resolve` 主流程：
 
@@ -450,13 +450,13 @@ private <T> T firstAccessible(List<T> records) {
 
 其余名称字段固定使用：`outfallName`、`poolName`、`riverName`、`facilityName`、`pipelineName`、`pipelineNodeName`、`deviceName`。
 
-- [ ] ❌ **Step 5：运行解析器测试确认通过**
+- [x] ✅ **Step 5：运行解析器测试确认通过**
 
 Run: Task 2 Step 2 的 Maven 命令。
 
 Expected: PASS，至少覆盖企业编码查询、标注可见范围查询路径、非法类型和无权限结果。
 
-- [ ] ❌ **Step 6：提交业务解析器**
+- [x] ✅ **Step 6：提交业务解析器**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/GisAttachmentBizContext.java \
@@ -479,7 +479,7 @@ git commit -m "feat(gis): 增加附件业务编码解析"
 - Consumes: `GisAttachmentBizResolver.resolve`、`GisAttachmentMapper`、`ISysOssService`、`GisAttachmentTypeEnum`。
 - Produces: 可运行的 `IGisAttachmentService` 实现和无旧标注附件类型的代码树。
 
-- [ ] ❌ **Step 1：编写失败的通用附件服务测试**
+- [x] ✅ **Step 1：编写失败的通用附件服务测试**
 
 至少覆盖以下行为：
 
@@ -546,7 +546,7 @@ void nonMarkerAttachmentDoesNotUseImageWhitelist() {
 
 继续迁移旧测试中的：列表排序和下载地址、保存失败清理 OSS、附件不存在、下载前业务权限校验、批量删除全部权限校验、删除 OSS 对象。
 
-- [ ] ❌ **Step 2：运行服务测试确认失败**
+- [x] ✅ **Step 2：运行服务测试确认失败**
 
 Run:
 
@@ -559,7 +559,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: FAIL，原因是 `GisAttachmentServiceImpl` 尚不存在。
 
-- [ ] ❌ **Step 3：实现查询、上传、下载和删除主流程**
+- [x] ✅ **Step 3：实现查询、上传、下载和删除主流程**
 
 查询必须使用：
 
@@ -625,7 +625,7 @@ private GisAttachment buildAttachment(String bizType, String bizId, String attac
 
 `resolveFileExtension` 返回带前导点的小写扩展名；无扩展名时返回空字符串。`buildWatermarkText` 仅对 `MARKER_IMAGE` 返回“标注点、创建时间、坐标”文本，其他类型返回 `null`。
 
-- [ ] ❌ **Step 4：实现标注图片专用校验**
+- [x] ✅ **Step 4：实现标注图片专用校验**
 
 ```java
 private void validateFile(String attachmentType, MultipartFile file) {
@@ -646,7 +646,7 @@ private void validateFile(String attachmentType, MultipartFile file) {
 
 上传时只有 `MARKER_IMAGE` 才检查 `count >= 9`。其他附件类型只校验文件非空。
 
-- [ ] ❌ **Step 5：实现下载和批量删除权限闭环**
+- [x] ✅ **Step 5：实现下载和批量删除权限闭环**
 
 ```java
 public ResponseEntity<byte[]> download(Long attachmentId) {
@@ -678,7 +678,7 @@ public Boolean deleteWithValidByIds(Collection<Long> attachmentIds) {
 }
 ```
 
-- [ ] ❌ **Step 6：更新测试转换器并删除旧标注附件代码**
+- [x] ✅ **Step 6：更新测试转换器并删除旧标注附件代码**
 
 `GisTestConverterFactory` 替换为：
 
@@ -689,7 +689,7 @@ register(GisAttachment.class, GisAttachmentVo.class, new GisAttachmentToGisAttac
 
 删除所有 `GisMarkerAttachment*` import、注册和文件。确认生产代码中不再存在旧 Controller、Service、Mapper、Entity、BO、VO。
 
-- [ ] ❌ **Step 7：运行附件服务和策略测试确认通过**
+- [x] ✅ **Step 7：运行附件服务和策略测试确认通过**
 
 Run:
 
@@ -703,7 +703,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: 3 个测试类全部 PASS。
 
-- [ ] ❌ **Step 8：提交通用附件服务重构**
+- [x] ✅ **Step 8：提交通用附件服务重构**
 
 ```bash
 git add -A ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis \
@@ -724,7 +724,7 @@ git commit -m "refactor(gis): 重构标注附件为通用附件"
 - Consumes: Task 1-3 确定的表名、字段、权限和枚举值。
 - Produces: 全新初始化 SQL 和可终止异常数据迁移的存量升级 SQL。
 
-- [ ] ❌ **Step 1：补充失败的 SQL 策略测试**
+- [x] ✅ **Step 1：补充失败的 SQL 策略测试**
 
 ```java
 @Test
@@ -753,13 +753,13 @@ void attachmentSqlDeclaresGeneralTablePermissionsDictionaryAndUpgrade() throws E
 }
 ```
 
-- [ ] ❌ **Step 2：运行 SQL 策略测试确认失败**
+- [x] ✅ **Step 2：运行 SQL 策略测试确认失败**
 
 Run: Task 1 Step 2 的 Maven 命令。
 
 Expected: FAIL，原因是 `gis.sql` 仍为旧表且升级 SQL 不存在。
 
-- [ ] ❌ **Step 3：将 gis.sql 建表段改为通用附件表**
+- [x] ✅ **Step 3：将 gis.sql 建表段改为通用附件表**
 
 建表字段和索引使用：
 
@@ -796,7 +796,7 @@ create table gis_attachment
 
 对齐现有 SQL 列宽格式，不保留 `marker_id/upload_user_id/upload_time`。
 
-- [ ] ❌ **Step 4：替换权限并新增附件类型字典**
+- [x] ✅ **Step 4：替换权限并新增附件类型字典**
 
 删除旧四条标注附件权限插入，使用未占用 ID `1762500000000000501` 至 `1762500000000000504`，父级为 GIS 根菜单 `2065264435655626754`：
 
@@ -807,9 +807,9 @@ insert into sys_menu values(1762500000000000503, '通用附件下载', 206526443
 insert into sys_menu values(1762500000000000504, '通用附件删除', 2065264435655626754, 94, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:attachment:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 ```
 
-在字典删除列表中加入 `gis_attachment_type`，使用字典类型 ID `1762510000000000024`，字典数据 ID `1762520000000000221` 至 `1762520000000000225`，值依次为 `MARKER_IMAGE`、`ENTERPRISE_ATTACHMENT`、`INTERNAL_MATERIAL`、`EXTERNAL_FILE`、`OTHER`。
+在字典删除列表中加入 `gis_attachment_type`，使用字典类型 ID `1762510000000000024`，字典数据 ID `1762520000000000231` 至 `1762520000000000235`，值依次为 `MARKER_IMAGE`、`ENTERPRISE_ATTACHMENT`、`INTERNAL_MATERIAL`、`EXTERNAL_FILE`、`OTHER`。
 
-- [ ] ❌ **Step 5：创建存量升级 SQL**
+- [x] ✅ **Step 5：创建存量升级 SQL**
 
 升级脚本必须先失败保护，再执行 DDL：
 
@@ -869,7 +869,7 @@ drop procedure migrate_gis_attachment;
 
 随后追加旧权限删除、新权限写入、`gis_attachment_type` 字典幂等删除和重建 SQL。升级脚本只面向 MySQL，不混入 Oracle、PostgreSQL 或 SQL Server 方言。
 
-- [ ] ❌ **Step 6：运行 SQL 策略测试和静态 SQL 检查**
+- [x] ✅ **Step 6：运行 SQL 策略测试和静态 SQL 检查**
 
 Run:
 
@@ -888,7 +888,7 @@ rg -n "create table gis_marker_attachment|gis:marker:attachment:|upload_user_id|
 
 Expected: 策略测试 PASS；静态扫描无输出。
 
-- [ ] ❌ **Step 7：提交初始化和升级 SQL**
+- [x] ✅ **Step 7：提交初始化和升级 SQL**
 
 ```bash
 git add script/sql/gis.sql script/sql/update/2026-07-13-gis-attachment-refactor.sql \
@@ -911,7 +911,7 @@ git commit -m "feat(gis): 同步通用附件数据库脚本"
 - Consumes: Tasks 1-4 的实际提交、测试数量和验证结果。
 - Produces: 已收口台账、复盘和最终可交付状态。
 
-- [ ] ❌ **Step 1：运行旧标注附件静态清理检查**
+- [x] ✅ **Step 1：运行旧标注附件静态清理检查**
 
 Run:
 
@@ -922,7 +922,7 @@ ruoyi-modules/ruoyi-gis/src/main ruoyi-modules/ruoyi-gis/src/test script/sql/gis
 
 Expected: 无输出。独立升级 SQL 和历史文档允许保留旧名称，因为迁移脚本必须引用旧表，历史文档必须保留历史事实。
 
-- [ ] ❌ **Step 2：运行附件和标注权限目标测试**
+- [x] ✅ **Step 2：运行附件和标注权限目标测试**
 
 Run:
 
@@ -936,7 +936,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: 5 个测试类全部 PASS。若依赖解析被已知 `imagen-core`、`utilities` 或 `jgridshift-core` 阻塞，记录完整 Maven 错误，不得声称测试通过。
 
-- [ ] ❌ **Step 3：运行 GIS 主代码编译**
+- [x] ✅ **Step 3：运行 GIS 主代码编译**
 
 Run:
 
@@ -948,7 +948,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
 
 Expected: `BUILD SUCCESS`；若外部依赖解析失败，按真实输出记录限制。
 
-- [ ] ❌ **Step 4：执行差异和 SQL 一致性检查**
+- [x] ✅ **Step 4：执行差异和 SQL 一致性检查**
 
 Run:
 
@@ -964,7 +964,7 @@ rg -n "gis_attachment_type|gis:attachment:(list|upload|download|remove)|create t
 
 Expected: `git diff --check` 无输出；SQL 检查命中新表、四个权限和附件类型字典。
 
-- [ ] ❌ **Step 5：更新设计变更、二期台账和开发复盘**
+- [x] ✅ **Step 5：更新设计变更、二期台账和开发复盘**
 
 文档必须写入实际结果：
 
@@ -974,7 +974,7 @@ Expected: `git diff --check` 无输出；SQL 检查命中新表、四个权限�
 - `.codex/skills/gis/SKILL.md` 当前进度追加本次完成情况；如果 Maven 仍受外部依赖阻塞，只追加本次真实复现结果，不复制过期结论。
 - 将本计划所有已完成步骤从 `- [ ] ❌` 改为 `- [x] ✅`。
 
-- [ ] ❌ **Step 6：提交文档收口**
+- [x] ✅ **Step 6：提交文档收口**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md \
@@ -985,7 +985,7 @@ docs/superpowers/plans/2026-07-13-gis-general-attachment-refactor.md
 git commit -m "docs(gis): 收口通用附件重构记录"
 ```
 
-- [ ] ❌ **Step 7：最终状态核对**
+- [x] ✅ **Step 7：最终状态核对**
 
 Run:
 

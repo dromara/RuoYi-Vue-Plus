@@ -109,3 +109,23 @@
 **解决方案**：前后端协议统一使用 `pipelineNodeName`；`gis_pipeline_node` 建表字段同步改为 `pipeline_node_name`；移除 `GisPipelineNode.pipelineNodeName` 上的 `@TableField("node_name")`，让 MyBatis-Plus 默认驼峰下划线映射生效。使用 `rg` 约束 GIS 后端、SQL 和前端目录不再出现节点管理旧字段 `nodeName/node_name/getNodeName/setNodeName`。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisPipelineNode.java`、`script/sql/gis.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisPipelineNodeBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisPipelineNodeVo.java`、`nanda-gis-web/src/api/gis/pipeline-node/model.d.ts`、`nanda-gis-web/src/views/gisControl/pipeline-node/data.tsx`、`nanda-gis-web/src/views/gisControl/_shared/relation-resources.ts`
+
+## 2026-07-13 通用附件迁移不能直接把标注主键转为字符串
+
+**现象**：标注专用附件重构为通用附件后，`bizId` 需要统一为 `String` 并优先保存业务编码；如果仅把历史 `marker_id` 转成字符串写入，接口虽然能够落库，但后续按标注编码查询、权限校验和跨业务统一调用都会出现标识语义不一致。
+
+**根因**：通用附件的关联标识不仅是字段类型调整，还要求同一种 `bizType` 固定使用同一种查询策略。历史附件只保存标注主键，而新模型对 `MARKER` 固定使用 `gis_marker.marker_code`；同时历史数据可能存在标注已删除、关联标注不存在或标注编码为空的异常记录，无法安全映射为业务编码。
+
+**解决方案**：升级脚本先联查 `gis_marker` 校验每条历史附件均能找到标注且 `marker_code` 非空，发现异常立即通过 `SIGNAL SQLSTATE '45000'` 终止；校验通过后再将 `biz_type='MARKER'`、`biz_id=marker_code`、`attachment_type='MARKER_IMAGE'` 回填并删除旧关联字段。运行时由 `GisAttachmentBizResolver` 按九类业务编码调用现有 Service 校验对象存在性和访问权限，避免通用附件服务自行复制各业务权限规则。
+
+**相关文件**：`script/sql/update/2026-07-13-gis-attachment-refactor.sql`、`GisAttachmentBizResolver.java`、`GisAttachmentServiceImpl.java`、`GisAttachmentBizResolverTest.java`、`GisAttachmentPolicyTest.java`
+
+## 2026-07-13 本地 Maven 仓库只有 JAR 没有 POM 仍会阻塞构建
+
+**现象**：`imagen-core:0.9.0`、`utilities:0.9.0` 和 `jgridshift-core:1.3` 的 JAR 已存在于本地 Maven 仓库，但运行 GIS 目标测试时仍提示依赖描述符缺失或依赖无法解析。
+
+**根因**：Maven 解析 Reactor 依赖时不仅需要制品 JAR，还需要对应 POM 元数据来构建传递依赖图；本地目录只有 JAR 或保留失败下载标记时，不能视为一个完整可解析的本地制品。
+
+**解决方案**：先核对三个坐标的 JAR 和 POM 是否同时存在；确认 JAR 可用但 POM 缺失后，使用 `mvn install:install-file -DgeneratePom=true` 为每个坐标补齐本地 POM，再重新运行 JDK 25 目标测试和主代码编译。该处理只补全本机 Maven 元数据，不修改项目依赖版本或仓库配置。
+
+**相关文件**：本地 Maven 仓库中的 `org/eclipse/imagen/imagen-core/0.9.0`、`org/eclipse/imagen/utilities/0.9.0`、`it/geosolutions/jgridshift/jgridshift-core/1.3`，以及 `ruoyi-modules/ruoyi-gis/pom.xml`
