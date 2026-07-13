@@ -1029,7 +1029,7 @@ public class GisMapServiceImpl implements IGisMapService {
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("pipelineNodeName", node.getPipelineNodeName(), "nodeCode", node.getNodeCode()),
+            pipelineNodeSummary(node),
             node
         );
     }
@@ -1590,7 +1590,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("pipelineNodeName", item.getPipelineNodeName(), "nodeCode", item.getNodeCode())
+                pipelineNodeSummary(item)
             ))
             .toList();
     }
@@ -1796,7 +1796,17 @@ public class GisMapServiceImpl implements IGisMapService {
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("pipelineNodeName", node.getPipelineNodeName(), "nodeCode", node.getNodeCode())
+            pipelineNodeSummary(node)
+        );
+    }
+
+    /**
+     * 构造管网节点摘要。
+     */
+    private Map<String, Object> pipelineNodeSummary(GisPipelineNodeVo node) {
+        return searchSummary("pipelineNodeName", node.getPipelineNodeName(),
+            "nodeCode", node.getNodeCode(),
+            "nodeType", node.getNodeType()
         );
     }
 

@@ -782,9 +782,13 @@ class GisMapServiceImplTest {
         pipeline.setStartNodeId("NODE-051");
         pipeline.setLineJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
         pipeline.setStatus("0");
+        GisPipelineNodeVo endpoint = node(51L, "NODE-051", "检查井");
+        endpoint.setNodeType("INSPECTION_WELL");
+        endpoint.setLongitude(null);
+        endpoint.setLatitude(null);
         when(pipelineMapper.selectVoById(5L)).thenReturn(pipeline);
         when(pipelineNodeMapper.selectVoMapByNodeCodes(List.of("NODE-051")))
-            .thenReturn(Map.of("NODE-051", node(51L, "NODE-051", "检查井")));
+            .thenReturn(Map.of("NODE-051", endpoint));
 
         GisMapRelationResultVo result = service.queryRelations(relationBo("PIPELINE", 5L));
 
@@ -792,7 +796,11 @@ class GisMapServiceImplTest {
         GisMapRelationGroupVo nodes = relationGroup(result, "PIPELINE_NODE");
         assertThat(nodes.getTotal()).isEqualTo(1L);
         assertThat(nodes.getItems().getFirst().getFeatureId()).isEqualTo("PIPELINE_NODE:51");
-        assertThat(nodes.getItems().getFirst().getLocated()).isTrue();
+        assertThat(nodes.getItems().getFirst().getLocated()).isFalse();
+        assertThat(nodes.getItems().getFirst().getSummary())
+            .containsEntry("pipelineNodeName", "检查井")
+            .containsEntry("nodeCode", "NODE-051")
+            .containsEntry("nodeType", "INSPECTION_WELL");
     }
 
     @Test
