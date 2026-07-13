@@ -51,9 +51,9 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "企业名称", enterprise.getEnterpriseName(),
-            "所属园区", displayDept(enterprise.getDeptName(), enterprise.getDeptId()),
-            "所属行业", enterprise.getIndustry()
+            "enterpriseName", enterprise.getEnterpriseName(),
+            "deptName", displayDept(enterprise.getDeptName(), enterprise.getDeptId()),
+            "industry", enterprise.getIndustry()
         );
         return point(
             GisMapBizTypeEnum.ENTERPRISE,
@@ -80,9 +80,9 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "排口名称", outfall.getOutfallName(),
-            "所属企业", outfall.getEnterpriseName(),
-            "接入河道", outfall.getRiverName()
+            "outfallName", outfall.getOutfallName(),
+            "enterpriseName", outfall.getEnterpriseName(),
+            "riverName", outfall.getRiverName()
         );
         return point(
             GisMapBizTypeEnum.OUTFALL,
@@ -109,9 +109,9 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "应急池名称", pool.getPoolName(),
-            "所属企业", pool.getEnterpriseName(),
-            "总容量", pool.getTotalCapacity()
+            "poolName", pool.getPoolName(),
+            "enterpriseName", pool.getEnterpriseName(),
+            "totalCapacity", pool.getTotalCapacity()
         );
         return point(
             GisMapBizTypeEnum.EMERGENCY_POOL,
@@ -138,9 +138,9 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "河道名称", river.getRiverName(),
-            "所属园区", displayDept(river.getDeptName(), river.getDeptId()),
-            "河道长度", river.getLength()
+            "riverName", river.getRiverName(),
+            "deptName", displayDept(river.getDeptName(), river.getDeptId()),
+            "length", river.getLength()
         );
         return line(
             GisMapBizTypeEnum.RIVER,
@@ -166,9 +166,9 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "设施名称", facility.getFacilityName(),
-            "所属河道", facility.getRiverName(),
-            "设施类型", facility.getFacilityType()
+            "facilityName", facility.getFacilityName(),
+            "riverName", facility.getRiverName(),
+            "facilityType", facility.getFacilityType()
         );
         return point(
             GisMapBizTypeEnum.HYDRAULIC_FACILITY,
@@ -195,9 +195,9 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "管网名称", pipeline.getPipelineName(),
-            "管网类型", pipeline.getPipelineType(),
-            "总长度", pipeline.getTotalLength()
+            "pipelineName", pipeline.getPipelineName(),
+            "pipelineType", pipeline.getPipelineType(),
+            "totalLength", pipeline.getTotalLength()
         );
         return line(
             GisMapBizTypeEnum.PIPELINE,
@@ -223,8 +223,8 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "节点名称", node.getPipelineNodeName(),
-            "节点类型", node.getNodeType()
+            "pipelineNodeName", node.getPipelineNodeName(),
+            "nodeType", node.getNodeType()
         );
         return point(
             GisMapBizTypeEnum.PIPELINE_NODE,
@@ -251,9 +251,9 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "设备名称", device.getDeviceName(),
-            "设备类型", device.getDeviceType(),
-            "健康状态", device.getHealthStatus()
+            "deviceName", device.getDeviceName(),
+            "deviceType", device.getDeviceType(),
+            "healthStatus", device.getHealthStatus()
         );
         return point(
             GisMapBizTypeEnum.MONITOR_DEVICE,
@@ -280,11 +280,11 @@ public final class GisMapFeatureAssembler {
             return null;
         }
         Map<String, Object> summary = summary(
-            "标注名称", marker.getMarkerName(),
-            "标注类型", marker.getMarkerType(),
-            "处理状态", marker.getProcessStatus(),
-            "可见范围", marker.getVisibilityScope(),
-            "所属园区", displayDept(marker.getDeptName(), marker.getDeptId())
+            "markerName", marker.getMarkerName(),
+            "markerType", marker.getMarkerType(),
+            "processStatus", marker.getProcessStatus(),
+            "visibilityScope", marker.getVisibilityScope(),
+            "deptName", displayDept(marker.getDeptName(), marker.getDeptId())
         );
         return point(
             GisMapBizTypeEnum.MARKER,

@@ -895,7 +895,7 @@ public class GisMapServiceImpl implements IGisMapService {
             enterprise.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("企业名称", enterprise.getEnterpriseName(), "企业编号", enterprise.getEnterpriseCode()),
+            searchSummary("enterpriseName", enterprise.getEnterpriseName(), "enterpriseCode", enterprise.getEnterpriseCode()),
             enterprise
         );
     }
@@ -918,7 +918,7 @@ public class GisMapServiceImpl implements IGisMapService {
             outfall.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("排口名称", outfall.getOutfallName(), "排口编号", outfall.getOutfallCode()),
+            searchSummary("outfallName", outfall.getOutfallName(), "outfallCode", outfall.getOutfallCode()),
             outfall
         );
     }
@@ -940,7 +940,7 @@ public class GisMapServiceImpl implements IGisMapService {
             pool.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("应急池名称", pool.getPoolName(), "应急池编号", pool.getPoolCode()),
+            searchSummary("poolName", pool.getPoolName(), "poolCode", pool.getPoolCode()),
             pool
         );
     }
@@ -962,7 +962,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             river.getCenterlineJson(),
-            searchSummary("河道名称", river.getRiverName(), "河道编号", river.getRiverCode()),
+            searchSummary("riverName", river.getRiverName(), "riverCode", river.getRiverCode()),
             river
         );
     }
@@ -984,7 +984,7 @@ public class GisMapServiceImpl implements IGisMapService {
             facility.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("设施名称", facility.getFacilityName(), "设施编号", facility.getFacilityCode()),
+            searchSummary("facilityName", facility.getFacilityName(), "facilityCode", facility.getFacilityCode()),
             facility
         );
     }
@@ -1007,7 +1007,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             pipeline.getLineJson(),
-            searchSummary("管网名称", pipeline.getPipelineName(), "管网编号", pipeline.getPipelineCode()),
+            searchSummary("pipelineName", pipeline.getPipelineName(), "pipelineCode", pipeline.getPipelineCode()),
             pipeline
         );
     }
@@ -1029,7 +1029,7 @@ public class GisMapServiceImpl implements IGisMapService {
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("节点名称", node.getPipelineNodeName(), "节点编号", node.getNodeCode()),
+            searchSummary("pipelineNodeName", node.getPipelineNodeName(), "nodeCode", node.getNodeCode()),
             node
         );
     }
@@ -1051,7 +1051,7 @@ public class GisMapServiceImpl implements IGisMapService {
             device.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("设备名称", device.getDeviceName(), "设备编号", device.getDeviceCode()),
+            searchSummary("deviceName", device.getDeviceName(), "deviceCode", device.getDeviceCode()),
             device
         );
     }
@@ -1429,7 +1429,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("企业名称", item.getEnterpriseName(), "企业编号", item.getEnterpriseCode())
+                searchSummary("enterpriseName", item.getEnterpriseName(), "enterpriseCode", item.getEnterpriseCode())
             ))
             .toList();
     }
@@ -1457,7 +1457,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("排口名称", item.getOutfallName(), "排口编号", item.getOutfallCode())
+                searchSummary("outfallName", item.getOutfallName(), "outfallCode", item.getOutfallCode())
             ))
             .toList();
     }
@@ -1484,7 +1484,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("应急池名称", item.getPoolName(), "应急池编号", item.getPoolCode())
+                searchSummary("poolName", item.getPoolName(), "poolCode", item.getPoolCode())
             ))
             .toList();
     }
@@ -1511,7 +1511,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 null,
                 GisMapGeometryTypeEnum.LINE.getCode(),
                 item.getCenterlineJson(),
-                searchSummary("河道名称", item.getRiverName(), "河道编号", item.getRiverCode())
+                searchSummary("riverName", item.getRiverName(), "riverCode", item.getRiverCode())
             ))
             .toList();
     }
@@ -1538,7 +1538,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("设施名称", item.getFacilityName(), "设施编号", item.getFacilityCode())
+                searchSummary("facilityName", item.getFacilityName(), "facilityCode", item.getFacilityCode())
             ))
             .toList();
     }
@@ -1564,7 +1564,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 null,
                 GisMapGeometryTypeEnum.LINE.getCode(),
                 item.getLineJson(),
-                searchSummary("管网名称", item.getPipelineName(), "管网编号", item.getPipelineCode())
+                searchSummary("pipelineName", item.getPipelineName(), "pipelineCode", item.getPipelineCode())
             ))
             .toList();
     }
@@ -1590,7 +1590,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("节点名称", item.getPipelineNodeName(), "节点编号", item.getNodeCode())
+                searchSummary("pipelineNodeName", item.getPipelineNodeName(), "nodeCode", item.getNodeCode())
             ))
             .toList();
     }
@@ -1618,7 +1618,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("设备名称", item.getDeviceName(), "设备编号", item.getDeviceCode())
+                searchSummary("deviceName", item.getDeviceName(), "deviceCode", item.getDeviceCode())
             ))
             .toList();
     }
@@ -1676,7 +1676,7 @@ public class GisMapServiceImpl implements IGisMapService {
             enterprise.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("企业名称", enterprise.getEnterpriseName(), "企业编号", enterprise.getEnterpriseCode())
+            searchSummary("enterpriseName", enterprise.getEnterpriseName(), "enterpriseCode", enterprise.getEnterpriseCode())
         );
     }
 
@@ -1696,7 +1696,7 @@ public class GisMapServiceImpl implements IGisMapService {
             outfall.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("排口名称", outfall.getOutfallName(), "排口编号", outfall.getOutfallCode())
+            searchSummary("outfallName", outfall.getOutfallName(), "outfallCode", outfall.getOutfallCode())
         );
     }
 
@@ -1716,7 +1716,7 @@ public class GisMapServiceImpl implements IGisMapService {
             pool.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("应急池名称", pool.getPoolName(), "应急池编号", pool.getPoolCode())
+            searchSummary("poolName", pool.getPoolName(), "poolCode", pool.getPoolCode())
         );
     }
 
@@ -1736,7 +1736,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             river.getCenterlineJson(),
-            searchSummary("河道名称", river.getRiverName(), "河道编号", river.getRiverCode())
+            searchSummary("riverName", river.getRiverName(), "riverCode", river.getRiverCode())
         );
     }
 
@@ -1756,7 +1756,7 @@ public class GisMapServiceImpl implements IGisMapService {
             facility.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("设施名称", facility.getFacilityName(), "设施编号", facility.getFacilityCode())
+            searchSummary("facilityName", facility.getFacilityName(), "facilityCode", facility.getFacilityCode())
         );
     }
 
@@ -1776,7 +1776,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             pipeline.getLineJson(),
-            searchSummary("管网名称", pipeline.getPipelineName(), "管网编号", pipeline.getPipelineCode())
+            searchSummary("pipelineName", pipeline.getPipelineName(), "pipelineCode", pipeline.getPipelineCode())
         );
     }
 
@@ -1796,7 +1796,7 @@ public class GisMapServiceImpl implements IGisMapService {
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("节点名称", node.getPipelineNodeName(), "节点编号", node.getNodeCode())
+            searchSummary("pipelineNodeName", node.getPipelineNodeName(), "nodeCode", node.getNodeCode())
         );
     }
 
@@ -1816,7 +1816,7 @@ public class GisMapServiceImpl implements IGisMapService {
             device.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("设备名称", device.getDeviceName(), "设备编号", device.getDeviceCode())
+            searchSummary("deviceName", device.getDeviceName(), "deviceCode", device.getDeviceCode())
         );
     }
 

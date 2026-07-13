@@ -699,7 +699,7 @@ class GisMapServiceImplTest {
         assertThat(result.getLongitude()).isEqualTo(118.796877D);
         assertThat(result.getLatitude()).isEqualTo(32.060255D);
         assertThat(result.getLocated()).isTrue();
-        assertThat(result.getSummary()).containsEntry("企业名称", "测试企业");
+        assertThat(result.getSummary()).containsEntry("enterpriseName", "测试企业");
     }
 
     @Test

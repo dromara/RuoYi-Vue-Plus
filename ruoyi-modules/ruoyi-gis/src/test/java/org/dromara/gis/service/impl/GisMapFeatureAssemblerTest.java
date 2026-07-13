@@ -4,6 +4,7 @@ import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMapFeatureVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.service.GisMapFeatureAssembler;
@@ -42,8 +43,8 @@ class GisMapFeatureAssemblerTest {
         assertThat(feature.getGeometryType()).isEqualTo("POINT");
         assertThat(feature.getLongitude()).isEqualTo(118.796877D);
         assertThat(feature.getLatitude()).isEqualTo(32.060255D);
-        assertThat(feature.getSummary()).containsEntry("企业名称", "测试企业");
-        assertThat(feature.getSummary()).containsEntry("所属园区", null);
+        assertThat(feature.getSummary()).containsEntry("enterpriseName", "测试企业");
+        assertThat(feature.getSummary()).containsEntry("deptName", null);
         assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 
@@ -59,7 +60,7 @@ class GisMapFeatureAssemblerTest {
 
         GisMapFeatureVo feature = GisMapFeatureAssembler.fromEnterprise(enterprise, "enterprise");
 
-        assertThat(feature.getSummary()).containsEntry("所属园区", "江北园区");
+        assertThat(feature.getSummary()).containsEntry("deptName", "江北园区");
         assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 
@@ -87,7 +88,7 @@ class GisMapFeatureAssemblerTest {
         assertThat(feature).isNotNull();
         assertThat(feature.getFeatureId()).isEqualTo("OUTFALL:2");
         assertThat(feature.getGeometryType()).isEqualTo("POINT");
-        assertThat(feature.getSummary()).containsEntry("排口名称", "测试排口");
+        assertThat(feature.getSummary()).containsEntry("outfallName", "测试排口");
     }
 
     @Test
@@ -102,7 +103,7 @@ class GisMapFeatureAssemblerTest {
         GisMapFeatureVo feature = GisMapFeatureAssembler.fromRiverOrNull(river, "river");
 
         assertThat(feature).isNotNull();
-        assertThat(feature.getSummary()).containsEntry("所属园区", "1761000000000000101");
+        assertThat(feature.getSummary()).containsEntry("deptName", "1761000000000000101");
         assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 
@@ -121,7 +122,26 @@ class GisMapFeatureAssemblerTest {
         assertThat(feature.getFeatureId()).isEqualTo("PIPELINE:3");
         assertThat(feature.getGeometryType()).isEqualTo("LINE");
         assertThat(feature.getGeometry()).contains("LineString");
-        assertThat(feature.getSummary()).containsEntry("管网名称", "测试管网");
+        assertThat(feature.getSummary()).containsEntry("pipelineName", "测试管网");
+    }
+
+    @Test
+    void pipelineNodeSummaryUsesEnglishKeys() {
+        GisPipelineNodeVo node = new GisPipelineNodeVo();
+        node.setNodeId(6L);
+        node.setNodeCode("NODE-001");
+        node.setPipelineNodeName("一号节点");
+        node.setNodeType("INSPECTION_WELL");
+        node.setLongitude(118.8D);
+        node.setLatitude(32.06D);
+
+        GisMapFeatureVo feature = GisMapFeatureAssembler.fromPipelineNodeOrNull(node, "pipeline_node");
+
+        assertThat(feature).isNotNull();
+        assertThat(feature.getSummary())
+            .containsEntry("pipelineNodeName", "一号节点")
+            .containsEntry("nodeType", "INSPECTION_WELL")
+            .doesNotContainKeys("节点名称", "节点类型");
     }
 
     @Test
@@ -138,7 +158,7 @@ class GisMapFeatureAssemblerTest {
         GisMapFeatureVo feature = GisMapFeatureAssembler.fromMarkerOrNull(marker, "marker");
 
         assertThat(feature).isNotNull();
-        assertThat(feature.getSummary()).containsEntry("所属园区", "江北园区");
+        assertThat(feature.getSummary()).containsEntry("deptName", "江北园区");
         assertThat(feature.getSummary()).doesNotContainKey(LEGACY_REGION_LABEL);
     }
 }
