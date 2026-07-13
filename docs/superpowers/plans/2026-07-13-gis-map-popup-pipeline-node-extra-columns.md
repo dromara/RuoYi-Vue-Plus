@@ -6,7 +6,9 @@
 
 **Architecture:** 后端在现有管网节点地图摘要 `summary` 中增加 `wellDepth` 和 `pipeDiameter`，经纬度继续使用摘要顶层字段。前端复用现有 `formatCoordinate` 合并 GPS 坐标，新增一个只负责读取管网节点摘要数值的格式化函数，并由 `pipelineNodeColumns` 使用这些格式化函数。
 
-**Tech Stack:** Java 17、Spring Boot、JUnit 5、AssertJ、Vue 3、TypeScript、antdv-next Table、Vitest、pnpm 11。
+**Tech Stack:** JDK 25（Maven 运行时，项目按 Java release 21 编译）、Spring Boot、JUnit 5、AssertJ、Vue 3、TypeScript、antdv-next Table、Vitest、pnpm 11。
+
+**Execution Status:** ✅ 已完成。后端提交 `4486a035f`；前端提交 `1cd69139e`、`2328e3398`。实际执行按用户要求使用 JDK 25，并将管网节点列断言放入独立的 `map-popup-pipeline-node-columns.test.ts`，避免修改已有失败的主题测试。
 
 ## Global Constraints
 
@@ -25,7 +27,7 @@
 - `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`：把井深、管径加入管网节点地图摘要。
 - `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/map-popup-formatters.test.ts`：验证摘要数值格式化的空值和零值行为。
 - `../nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-formatters.ts`：提供管网节点摘要数值格式化函数，继续复用现有 GPS 格式化函数。
-- `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/map-popup-base-drawer.test.ts`：锁定管网节点专用列标题、字段来源和 GPS 合并方式。
+- `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/map-popup-pipeline-node-columns.test.ts`：锁定管网节点专用列标题、字段来源、GPS 合并方式和在线状态边界。
 - `../nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`：调整 `pipelineNodeColumns` 和专用横向滚动宽度。
 
 ### Task 1: 扩展后端管网节点地图摘要
@@ -180,7 +182,7 @@ git commit -m "feat(gis): 增加管网节点摘要值格式化"
 ### Task 3: 调整管网节点专用表格列
 
 **Files:**
-- Modify: `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/map-popup-base-drawer.test.ts`
+- Create: `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/map-popup-pipeline-node-columns.test.ts`
 - Modify: `../nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue:126-150`
 
 **Interfaces:**

@@ -35,6 +35,7 @@
 | 设计 | [轻量拓扑关系设计](../specs/2026-06-23-gis-phase2-topology-edge-design.md) | 二期第 16 步：拓扑边后端闭环、后台维护入口和只读拓扑查询接口 |
 | 设计 | [所属园区字段收口设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) | 跨一期和二期后台页面、地图摘要、标注点的所属园区字段收口 |
 | 设计 | [后台地图弹窗模拟页设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md) | 二期后台补充：在真实地图暂未接入时，用后台页面模拟六类核心要素完整地图弹窗 |
+| 设计 | [地图弹窗管网节点扩展列设计](../specs/2026-07-13-gis-map-popup-pipeline-node-extra-columns-design.md) | 二期后台补充：管网节点列表展示合并 GPS 坐标、井深和管径 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
@@ -51,6 +52,7 @@
 | 计划 | [核心业务详情地图辅助面板实施计划](../plans/2026-06-22-gis-phase2-business-detail-map-panels.md) | 二期第 15 步实施拆解：共享地图辅助 API、共享面板、8 类业务详情页签、验证复盘 |
 | 计划 | [轻量拓扑关系实施计划](../plans/2026-06-23-gis-phase2-topology-edge.md) | 二期第 16 步实施拆解：拓扑边后端闭环、后台维护入口、只读拓扑查询接口、验证复盘 |
 | 计划 | [后台地图弹窗模拟页实施计划](../plans/2026-06-30-gis-phase2-map-popup-simulator.md) | 二期后台补充实施拆解：地图弹窗模拟 API、六类弹窗配置、抽屉、模拟页、菜单和验证 |
+| 计划 | [地图弹窗管网节点扩展列实施计划](../plans/2026-07-13-gis-map-popup-pipeline-node-extra-columns.md) | 二期后台补充实施拆解：关系摘要字段、管网节点专用列、测试和验证 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -90,6 +92,7 @@
 | 后台运营页面 | 第 15 步核心业务详情地图辅助面板 | 将关联设施和周边设施只读页签扩展到企业、排口、应急池、河道、水利设施、管网、排水节点和监测设备详情弹窗；通过共享面板复用 `/gis/map/relations` 与 `/gis/map/nearby`，不新增顶层菜单，不修改 GIS 地图页 | [设计](../specs/2026-06-22-gis-phase2-business-detail-map-panels-design.md)、[计划](../plans/2026-06-22-gis-phase2-business-detail-map-panels.md) / [GIS-CHANGE-0037](../GIS-DESIGN-CHANGES.md) | 设计 `7764569bd`；计划 `c82e64466`；前端仓库 `830aade51`、`de2109b16`、`7a320ec71` | 前端 14 个测试文件、111 个测试通过；后端 5 个地图目标测试类、50 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 轻量拓扑 | 第 16 步轻量拓扑关系 | 新增 `gis_topology_edge` 拓扑边模型、拓扑边后台 CRUD、状态修改、只读拓扑查询接口和后台维护页面；仅支持排口、排水节点和管网，不实现复杂拓扑图编辑器，不修改 GIS 地图页或地图 API 前端目录 | [设计](../specs/2026-06-23-gis-phase2-topology-edge-design.md)、[计划](../plans/2026-06-23-gis-phase2-topology-edge.md) / [GIS-CHANGE-0038](../GIS-DESIGN-CHANGES.md) | 设计 `437238ba1`；计划 `cea68874f`；后端 `e05e6302d`、`9b2e1d9d0`、`ab96ba9e4`；前端仓库 `d1657160a`、`23086476a` | 后端 5 个目标测试类、24 个测试通过；前端 4 个测试文件、12 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 后台运营页面 | 后台地图弹窗模拟页 | 新增后台“地图弹窗模拟”页面，在真实地图暂未接入时通过检索和收藏模拟地图点击，右侧抽屉按实测点、排水节点、排水户、河道排口、管网、用户标注点六类展示完整地图弹窗；实测点由现有监测设备数据承接，不修改真实 GIS 地图页 | [设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md)、[计划](../plans/2026-06-30-gis-phase2-map-popup-simulator.md) / [GIS-CHANGE-0055](../GIS-DESIGN-CHANGES.md) | 设计 `ed85c7757`；计划 `c227cd6ec`；前端仓库 `80effe9b5`、`84639ec63`、`2cd7396ca`、`8318a8b0b`；菜单 SQL `2896606a0` | 前端模拟页和 map-helper 回归 5 个测试文件、13 个测试通过；GIS 路径过滤 typecheck 无输出；SQL 静态检查和前后端 `diff --check` 无输出；后端目标测试阻塞于 Maven 依赖 `org.eclipse.imagen:imagen-core:0.9.0`、`org.eclipse.imagen:utilities:0.9.0`、`it.geosolutions.jgridshift:jgridshift-core:1.3` 当前镜像不可解析 | ✅ 已完成 |
+| 后台运营页面 | 地图弹窗管网节点扩展列 | 管网详情“管网节点”列表将经纬度合并为 GPS 坐标，并增加井深、管径；后端关系摘要同步返回对应字段，不增加在线状态列，不引入逐行详情请求 | [设计](../specs/2026-07-13-gis-map-popup-pipeline-node-extra-columns-design.md)、[计划](../plans/2026-07-13-gis-map-popup-pipeline-node-extra-columns.md) / [GIS-CHANGE-0058](../GIS-DESIGN-CHANGES.md) | 设计 `46b9e9f85`；计划 `b1871627b`；后端 `4486a035f`；前端仓库 `1cd69139e`、`2328e3398` | JDK 25 后端 `GisMapSummaryContractTest` 1 个通过；前端 `map-popup-formatters` 和 `map-popup-pipeline-node-columns` 2 个文件 12 个测试通过；相关生产文件与新增测试 ESLint 通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 归属字段调整 | 所属园区字段收口 | 二期标注点、地图摘要、后台详情辅助面板和拓扑等路径同步将“所属区域”调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id` | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `e1240322b`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
 
 ## 二期执行决策记录
