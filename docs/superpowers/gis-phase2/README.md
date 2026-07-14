@@ -38,6 +38,7 @@
 | 设计 | [所属园区字段收口设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) | 跨一期和二期后台页面、地图摘要、标注点的所属园区字段收口 |
 | 设计 | [后台地图弹窗模拟页设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md) | 二期后台补充：在真实地图暂未接入时，用后台页面模拟六类核心要素完整地图弹窗 |
 | 设计 | [地图弹窗管网节点扩展列设计](../specs/2026-07-13-gis-map-popup-pipeline-node-extra-columns-design.md) | 二期后台补充：管网节点列表展示合并 GPS 坐标、井深和管径 |
+| 设计 | [管网模拟弹窗运维增强设计](../specs/2026-07-14-gis-map-popup-pipeline-ops-design.md) | 二期后台补充：管网运维记录、操作按钮和节点详情嵌套弹窗交互 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
@@ -57,6 +58,7 @@
 | 计划 | [轻量拓扑关系实施计划](../plans/2026-06-23-gis-phase2-topology-edge.md) | 二期第 16 步实施拆解：拓扑边后端闭环、后台维护入口、只读拓扑查询接口、验证复盘 |
 | 计划 | [后台地图弹窗模拟页实施计划](../plans/2026-06-30-gis-phase2-map-popup-simulator.md) | 二期后台补充实施拆解：地图弹窗模拟 API、六类弹窗配置、抽屉、模拟页、菜单和验证 |
 | 计划 | [地图弹窗管网节点扩展列实施计划](../plans/2026-07-13-gis-map-popup-pipeline-node-extra-columns.md) | 二期后台补充实施拆解：关系摘要字段、管网节点专用列、测试和验证 |
+| 计划 | [管网模拟弹窗运维增强实施计划](../plans/2026-07-14-gis-map-popup-pipeline-ops.md) | 二期后台补充实施拆解：管网运维面板、节点嵌套详情、操作事件和验证 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -177,6 +179,7 @@
 | 2026-06-23 | 代码规范 | GIS 轻量拓扑关系 diff 空白检查 | `git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis diff --check`、`git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web diff --check` | ✅ 通过 | 前端仓库和后端文档仓库均无输出 |
 | 2026-06-23 | 前后端 | GIS 所属园区字段收口 | 后端目标测试、前端 GIS 回归、过滤 typecheck、旧字段静态搜索、前后端 `git diff --check` | ✅ 通过 | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；`src/views/gisControl`、`src/api/gis`、`src/api/system/user` 过滤 typecheck 无输出；旧字段静态搜索无输出 |
 | 2026-07-13 | 后端/SQL | GIS 通用附件重构最终回归 | JDK 25 目标测试、主代码编译、旧类型与权限静态扫描、SQL 契约检查、`git diff --check` | ✅ 通过 | 5 个测试类、29 个测试通过；`gis_attachment`、四项附件权限、附件业务类型字典和存量升级 SQL 已落地，静态扫描无旧 Java 类型和旧权限残留 |
+| 2026-07-14 | 前端 | 管网节点名称嵌套打开模拟详情回归 | `pnpm exec vitest run --dom src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts`、聚焦 ESLint、前后端 `git diff --check` / [GIS-CHANGE-0062](../GIS-DESIGN-CHANGES.md)、[GIS-CHANGE-0063](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 修复 antdv-next Table 误用 `customRender` 导致节点名称退回纯文本；节点详情改由独立 `NestedMapPopupDetailDrawer` 打开，父管网详情不被覆盖；移除会导致实际遮挡的固定 `zIndex: 1100`，由 Drawer 自主管理层级；4 个聚焦测试通过，修改文件无新增类型错误，全量 typecheck 仍受既有 TS5101 和非 GIS 基线阻塞 |
 
 ## 新前端迁移补充记录
 

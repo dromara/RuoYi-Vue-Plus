@@ -64,8 +64,9 @@
 管网弹窗的 `pipelineNodes` 页签当前使用地图关系接口返回的节点摘要。节点名称列改为可点击的 `action-button` 或 link 样式按钮：
 
 1. 点击节点名称时校验记录 `bizType` 为 `PIPELINE_NODE` 且 `bizId` 存在。
-2. 通过抽屉 API 重新设置数据 `{ bizType: 'PIPELINE_NODE', bizId, openedFrom: 'search' }`。
-3. 打开同一个模拟地图弹窗详情抽屉，展示节点的模拟地图弹窗。
+2. 父页面通过独立的子级抽屉 API 设置数据 `{ bizType: 'PIPELINE_NODE', bizId, openedFrom: 'search' }`。
+3. 打开第二层模拟地图详情抽屉展示节点信息，不手工指定 `zIndex`，由 Drawer 按实际打开顺序管理叠放；父级管网详情不关闭、不切换详情对象。
+4. 关闭节点子级抽屉后，恢复查看原管网详情，父级当前页签、滚动位置和已加载数据保持不变。
 
 若节点缺少 `bizId`，显示 warning，不猜测业务主键。
 

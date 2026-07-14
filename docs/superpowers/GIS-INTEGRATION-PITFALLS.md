@@ -159,3 +159,13 @@
 **解决方案**：涉及 GIS 模块且依赖当前工作区内 `ruoyi-system`、`ruoyi-common-*` 最新源码的目标测试，应使用 `-pl ruoyi-modules/ruoyi-gis -am` 纳入依赖模块；同时指定单测试类时加 `-Dsurefire.failIfNoSpecifiedTests=false`，避免上游无匹配测试模块失败。
 
 **相关文件**：`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/ISysFormLockService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/*Controller.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisAttachmentServiceImplTest.java`
+
+## 2026-07-14 antdv-next Table 自定义单元格不能使用 customRender
+
+**现象**：管网地图详情的“管网节点”页签虽然已声明点击节点名称打开节点模拟地图详情，但页面仍把节点名称显示为普通文本，无法点击。
+
+**根因**：节点名称列沿用了旧版 Ant Design Vue 的 `customRender({ record })` 写法；当前项目使用 antdv-next，其 Table 列配置只识别 `render(value, record, index)`，因此 Table 回退按 `dataIndex: 'name'` 渲染纯文本。初次修复又把节点详情理解为在同一个抽屉内切换上下文，与用户确认的“父管网详情保留、节点详情作为第二层弹窗打开”交互不一致。
+
+**解决方案**：将节点名称列改为 `render(_value, record)` 返回 link 类型 Button；点击处理只向父页面 emit 节点业务标识，父页面使用独立 `NestedMapPopupDetailDrawer` 打开节点详情，主抽屉保持原管网状态。子 Drawer 不手工设置 `zIndex`，由组件按打开顺序管理叠放。回归测试明确要求使用 `render`、禁止 `customRender` 和固定 `zIndex: 1100`，同时约束节点处理函数不得修改父抽屉 `context` 或调用 `loadDetail()`。
+
+**相关文件**：`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts`

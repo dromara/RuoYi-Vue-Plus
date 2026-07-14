@@ -669,7 +669,7 @@ In `pipelineNodeColumns`, replace the `{ dataIndex: 'name', title: '节点名称
     dataIndex: 'name',
     title: '节点名称',
     width: 180,
-    customRender: ({ record }: { record: GisMapPopupSummary }) =>
+    render: (_value: unknown, record: GisMapPopupSummary) =>
       h(
         Button,
         {
@@ -847,19 +847,30 @@ Add export helper after modal registrations:
 const { buildExportFileName, exportBlob } = useBlobExport(pipelineExport);
 ```
 
-- [ ] **Step 3: Add open map popup helper**
+- [ ] **Step 3: Add nested map popup drawer and open helper**
+
+Register a second drawer instance after `MapPopupDetailDrawer` so the pipeline detail remains visible below the node detail:
+
+```ts
+const [NestedMapPopupDetailDrawer, nestedDrawerApi] = useVbenDrawer({
+  connectedComponent: MapPopupDetailDrawerComponent,
+});
+```
 
 Add this function after `openPopup`:
 
 ```ts
 function openMapPopup(payload: { bizId: ID; bizType: GisMapPopupBizType }) {
-  openPopup(
-    {
-      bizId: payload.bizId,
-      bizType: payload.bizType,
-    },
-    'search',
-  );
+  addRecent({
+    bizId: payload.bizId,
+    bizType: payload.bizType,
+  });
+  nestedDrawerApi.setData({
+    bizId: payload.bizId,
+    bizType: payload.bizType,
+    openedFrom: 'search',
+  });
+  nestedDrawerApi.open();
 }
 ```
 
@@ -909,6 +920,15 @@ In the template, change `<MapPopupDetailDrawer ... />` to:
 
 ```vue
     <MapPopupDetailDrawer
+      :favorites="favorites"
+      @delete-business="handleMapPopupBusinessDelete"
+      @export-business="handleMapPopupBusinessExport"
+      @favorite-changed="loadFavorites"
+      @open-business-detail="openBusinessDetail"
+      @open-business-edit="handleMapPopupBusinessEdit"
+      @open-map-popup="openMapPopup"
+    />
+    <NestedMapPopupDetailDrawer
       :favorites="favorites"
       @delete-business="handleMapPopupBusinessDelete"
       @export-business="handleMapPopupBusinessExport"
