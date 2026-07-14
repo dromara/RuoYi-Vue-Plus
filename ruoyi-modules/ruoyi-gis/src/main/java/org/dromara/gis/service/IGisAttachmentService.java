@@ -30,10 +30,11 @@ public interface IGisAttachmentService {
      * @param bizType        关联业务类型
      * @param bizId          关联业务标识
      * @param attachmentType 附件业务类型
+     * @param remark         备注说明
      * @param file           上传文件
      * @return 附件信息
      */
-    GisAttachmentVo upload(String bizType, String bizId, String attachmentType, MultipartFile file);
+    GisAttachmentVo upload(String bizType, String bizId, String attachmentType, String remark, MultipartFile file);
 
     /**
      * 下载附件。

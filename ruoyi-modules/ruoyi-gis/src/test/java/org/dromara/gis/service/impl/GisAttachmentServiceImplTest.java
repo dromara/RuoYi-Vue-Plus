@@ -81,7 +81,7 @@ class GisAttachmentServiceImplTest {
         });
 
         GisAttachmentVo result = service.upload(
-            "ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL", file("report.pdf", "application/pdf", 128));
+            "ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL", "年度巡检材料", file("report.pdf", "application/pdf", 128));
 
         assertThat(result.getAttachmentId()).isEqualTo(10L);
         assertThat(result.getBizType()).isEqualTo("ENTERPRISE");
@@ -90,6 +90,7 @@ class GisAttachmentServiceImplTest {
         assertThat(result.getOssId()).isEqualTo(99L);
         assertThat(result.getFileName()).isEqualTo("report.pdf");
         assertThat(result.getFileExtension()).isEqualTo(".pdf");
+        assertThat(result.getRemark()).isEqualTo("年度巡检材料");
         assertThat(result.getFileUrl()).isNull();
         assertThat(result.getThumbnailUrl()).isNull();
         ArgumentCaptor<SysOssExt> captor = ArgumentCaptor.forClass(SysOssExt.class);
@@ -97,6 +98,7 @@ class GisAttachmentServiceImplTest {
         assertThat(captor.getValue().getBizType()).isEqualTo("gis_attachment");
         assertThat(captor.getValue().getRefType()).isEqualTo("ENTERPRISE");
         assertThat(captor.getValue().getRefId()).isEqualTo("ENT-001");
+        assertThat(captor.getValue().getRemark()).isEqualTo("年度巡检材料");
     }
 
     /**
@@ -127,18 +129,18 @@ class GisAttachmentServiceImplTest {
         when(bizResolver.resolve("MARKER", "MARKER-001")).thenReturn(markerContext());
 
         assertThatThrownBy(() -> service.upload(
-            "MARKER", "MARKER-001", "MARKER_IMAGE", file("site.gif", "image/gif", 128)))
+            "MARKER", "MARKER-001", "MARKER_IMAGE", null, file("site.gif", "image/gif", 128)))
             .isInstanceOf(ServiceException.class)
             .hasMessage("标注图片格式不正确");
 
         assertThatThrownBy(() -> service.upload(
-            "MARKER", "MARKER-001", "MARKER_IMAGE", file("site.jpg", "image/jpeg", 2 * 1024 * 1024 + 1)))
+            "MARKER", "MARKER-001", "MARKER_IMAGE", null, file("site.jpg", "image/jpeg", 2 * 1024 * 1024 + 1)))
             .isInstanceOf(ServiceException.class)
             .hasMessage("标注图片大小不能超过2MB");
 
         when(attachmentMapper.countByBiz("MARKER", "MARKER-001", "MARKER_IMAGE")).thenReturn(9L);
         assertThatThrownBy(() -> service.upload(
-            "MARKER", "MARKER-001", "MARKER_IMAGE", file("site.jpg", "image/jpeg", 128)))
+            "MARKER", "MARKER-001", "MARKER_IMAGE", null, file("site.jpg", "image/jpeg", 128)))
             .isInstanceOf(ServiceException.class)
             .hasMessage("标注图片数量不能超过9张");
     }
@@ -154,7 +156,7 @@ class GisAttachmentServiceImplTest {
         when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(1);
 
         assertThatCode(() -> service.upload(
-            "ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL", file("archive.zip", "application/zip", 128)))
+            "ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL", null, file("archive.zip", "application/zip", 128)))
             .doesNotThrowAnyException();
     }
 
@@ -165,11 +167,11 @@ class GisAttachmentServiceImplTest {
     void uploadRejectsInvalidAttachmentTypeAndEmptyFile() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
 
-        assertThatThrownBy(() -> service.upload("ENTERPRISE", "ENT-001", "UNKNOWN", file("a.txt", "text/plain", 1)))
+        assertThatThrownBy(() -> service.upload("ENTERPRISE", "ENT-001", "UNKNOWN", null, file("a.txt", "text/plain", 1)))
             .isInstanceOf(ServiceException.class)
             .hasMessage("附件类型不正确");
 
-        assertThatThrownBy(() -> service.upload("ENTERPRISE", "ENT-001", "OTHER", null))
+        assertThatThrownBy(() -> service.upload("ENTERPRISE", "ENT-001", "OTHER", null, null))
             .isInstanceOf(ServiceException.class)
             .hasMessage("上传文件不能为空");
     }
@@ -201,7 +203,7 @@ class GisAttachmentServiceImplTest {
         when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(0);
 
         assertThatThrownBy(() -> service.upload(
-            "ENTERPRISE", "ENT-001", "OTHER", file("a.txt", "text/plain", 128)))
+            "ENTERPRISE", "ENT-001", "OTHER", null, file("a.txt", "text/plain", 128)))
             .isInstanceOf(ServiceException.class)
             .hasMessage("附件保存失败");
         verify(ossService).deleteWithValidByIds(List.of(99L), true);

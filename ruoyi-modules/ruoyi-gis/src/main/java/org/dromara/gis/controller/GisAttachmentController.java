@@ -63,6 +63,7 @@ public class GisAttachmentController extends BaseController {
      * @param bizType        关联业务类型
      * @param bizId          关联业务标识
      * @param attachmentType 附件业务类型
+     * @param remark         备注说明
      * @param file           上传文件
      * @return 附件信息
      */
@@ -74,8 +75,9 @@ public class GisAttachmentController extends BaseController {
         @NotBlank(message = "业务类型不能为空") @RequestParam String bizType,
         @NotBlank(message = "业务标识不能为空") @RequestParam String bizId,
         @NotBlank(message = "附件类型不能为空") @RequestParam String attachmentType,
+        @RequestParam(required = false) String remark,
         @RequestPart("file") MultipartFile file) {
-        return R.ok(attachmentService.upload(bizType, bizId, attachmentType, file));
+        return R.ok(attachmentService.upload(bizType, bizId, attachmentType, remark, file));
     }
 
     /**

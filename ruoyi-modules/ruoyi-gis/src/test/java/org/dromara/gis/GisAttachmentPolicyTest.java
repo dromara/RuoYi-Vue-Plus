@@ -49,7 +49,8 @@ class GisAttachmentPolicyTest {
         assertThat(GisAttachment.class.getDeclaredField("ossId").getType()).isEqualTo(Long.class);
         assertThat(GisAttachment.class.getDeclaredField("fileExtension").getType()).isEqualTo(String.class);
         assertThat(GisAttachment.class.getDeclaredField("fileSize").getType()).isEqualTo(Long.class);
-        assertThat(GisAttachmentVo.class.getDeclaredField("downloadUrl").getType()).isEqualTo(String.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("fileUrl").getType()).isEqualTo(String.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("remark").getType()).isEqualTo(String.class);
         assertThat(GisAttachmentVo.class.getDeclaredField("createBy").getType()).isEqualTo(Long.class);
         assertThat(GisAttachmentVo.class.getDeclaredField("createTime").getType()).isEqualTo(java.time.LocalDateTime.class);
         assertThatThrownBy(() -> GisAttachment.class.getDeclaredField("markerId"))
@@ -75,7 +76,7 @@ class GisAttachmentPolicyTest {
         assertThat(list.getAnnotation(GetMapping.class).value()).containsExactly("/list");
 
         Method upload = GisAttachmentController.class.getDeclaredMethod(
-            "upload", String.class, String.class, String.class, MultipartFile.class);
+            "upload", String.class, String.class, String.class, String.class, MultipartFile.class);
         assertThat(upload.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:upload");
         assertThat(upload.getAnnotation(PostMapping.class).value()).containsExactly("/upload");
         assertThat(upload.getAnnotation(PostMapping.class).consumes())
@@ -101,7 +102,7 @@ class GisAttachmentPolicyTest {
         assertThat(IGisAttachmentService.class.getDeclaredMethod(
             "queryList", String.class, String.class, String.class).getReturnType()).isEqualTo(List.class);
         assertThat(IGisAttachmentService.class.getDeclaredMethod(
-            "upload", String.class, String.class, String.class, MultipartFile.class).getReturnType())
+            "upload", String.class, String.class, String.class, String.class, MultipartFile.class).getReturnType())
             .isEqualTo(GisAttachmentVo.class);
         assertThat(IGisAttachmentService.class.getDeclaredMethod("download", Long.class).getReturnType())
             .isEqualTo(ResponseEntity.class);

@@ -92,19 +92,20 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      * @param bizType        关联业务类型
      * @param bizId          关联业务标识
      * @param attachmentType 附件业务类型
+     * @param remark         备注说明
      * @param file           上传文件
      * @return 附件信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public GisAttachmentVo upload(String bizType, String bizId, String attachmentType, MultipartFile file) {
+    public GisAttachmentVo upload(String bizType, String bizId, String attachmentType, String remark, MultipartFile file) {
         GisAttachmentBizContext context = bizResolver.resolve(bizType, bizId);
         validateAttachmentType(attachmentType);
         validateFile(attachmentType, file);
         Long count = attachmentMapper.countByBiz(bizType, bizId, attachmentType);
         validateMarkerImageCount(attachmentType, count);
-        SysOssVo oss = ossService.upload(file, buildOssExt(bizType, bizId, file));
-        GisAttachment add = buildAttachment(bizType, bizId, attachmentType, file, oss, count, context);
+        SysOssVo oss = ossService.upload(file, buildOssExt(bizType, bizId, remark, file));
+        GisAttachment add = buildAttachment(bizType, bizId, attachmentType, remark, file, oss, count, context);
         boolean saved = attachmentMapper.insert(add) > 0;
         if (!saved) {
             cleanupOss(oss.getOssId());
@@ -224,10 +225,11 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      *
      * @param bizType 关联业务类型
      * @param bizId   关联业务标识
+     * @param remark  备注说明
      * @param file    上传文件
      * @return OSS扩展信息
      */
-    private SysOssExt buildOssExt(String bizType, String bizId, MultipartFile file) {
+    private SysOssExt buildOssExt(String bizType, String bizId, String remark, MultipartFile file) {
         SysOssExt ext = new SysOssExt();
         ext.setBizType("gis_attachment");
         ext.setRefType(bizType);
@@ -236,6 +238,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
         ext.setIsTemp(false);
         ext.setFileSize(file.getSize());
         ext.setContentType(file.getContentType());
+        ext.setRemark(remark);
         return ext;
     }
 
@@ -245,6 +248,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      * @param bizType        关联业务类型
      * @param bizId          关联业务标识
      * @param attachmentType 附件业务类型
+     * @param remark         备注说明
      * @param file           上传文件
      * @param oss            OSS对象
      * @param count          当前附件数量
@@ -252,7 +256,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      * @return 附件实体
      */
     private GisAttachment buildAttachment(String bizType, String bizId, String attachmentType,
-                                          MultipartFile file, SysOssVo oss, Long count,
+                                          String remark, MultipartFile file, SysOssVo oss, Long count,
                                           GisAttachmentBizContext context) {
         GisAttachment attachment = new GisAttachment();
         attachment.setBizType(bizType);
@@ -268,6 +272,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
         attachment.setWatermarkText(buildWatermarkText(attachmentType, context));
         attachment.setSortOrder(count == null ? 1 : Math.toIntExact(count + 1));
         attachment.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+        attachment.setRemark(remark);
         return attachment;
     }
 
