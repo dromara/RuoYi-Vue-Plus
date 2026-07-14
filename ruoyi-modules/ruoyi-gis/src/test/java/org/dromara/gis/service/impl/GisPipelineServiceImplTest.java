@@ -3,6 +3,7 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.bo.PipelineExcelBo;
@@ -11,6 +12,7 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.system.api.BusinessCodeService;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -57,6 +59,11 @@ class GisPipelineServiceImplTest {
 
     @Autowired
     private GisPipelineServiceImpl service;
+
+    @BeforeAll
+    static void initMyBatisPlusTableInfo() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisPipeline.class);
+    }
 
     @BeforeEach
     void resetMock() {
@@ -109,9 +116,14 @@ class GisPipelineServiceImplTest {
 
         ArgumentCaptor<LambdaQueryWrapper<GisPipeline>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(pipelineMapper).selectVoList(captor.capture());
-        assertThat(captor.getValue().getParamNameValuePairs())
-            .containsValue("PN-START")
-            .containsValue("PN-END");
+        assertWrapperContainsValues(captor.getValue(), "PN-START", "PN-END");
+    }
+
+    private void assertWrapperContainsValues(LambdaQueryWrapper<GisPipeline> wrapper, String... values) {
+        wrapper.getSqlSegment();
+        for (String value : values) {
+            assertThat(wrapper.getParamNameValuePairs()).containsValue(value);
+        }
     }
 
     @Test
@@ -129,7 +141,7 @@ class GisPipelineServiceImplTest {
         assertThat(result.getStartNodeName()).isEqualTo("起点节点");
         ArgumentCaptor<LambdaQueryWrapper<GisPipeline>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(pipelineMapper).selectVoOne(captor.capture());
-        assertThat(captor.getValue().getParamNameValuePairs()).containsValue("PN-START");
+        assertWrapperContainsValues(captor.getValue(), "PN-START");
     }
 
     @Test

@@ -8,6 +8,7 @@ import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.enums.GisCommonStatusEnum;
 
 import java.util.List;
 
@@ -59,6 +60,36 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
                 .eq(GisPipeline::getStartNodeId, nodeCode)
                 .or()
                 .eq(GisPipeline::getEndNodeId, nodeCode)));
+    }
+
+    /**
+     * 按起点节点编号查询管网。
+     *
+     * @param nodeCode 节点编号
+     * @return 使用该节点作为起点的管网列表
+     */
+    default List<GisPipelineVo> selectByStartNodeCode(String nodeCode) {
+        if (nodeCode == null || nodeCode.isBlank()) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
+            .eq(GisPipeline::getStartNodeId, nodeCode)
+            .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()));
+    }
+
+    /**
+     * 按终点节点编号查询管网。
+     *
+     * @param nodeCode 节点编号
+     * @return 使用该节点作为终点的管网列表
+     */
+    default List<GisPipelineVo> selectByEndNodeCode(String nodeCode) {
+        if (nodeCode == null || nodeCode.isBlank()) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
+            .eq(GisPipeline::getEndNodeId, nodeCode)
+            .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()));
     }
 
     /**

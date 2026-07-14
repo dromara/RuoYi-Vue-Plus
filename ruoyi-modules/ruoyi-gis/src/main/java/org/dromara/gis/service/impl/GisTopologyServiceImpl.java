@@ -1,32 +1,32 @@
 package org.dromara.gis.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
-import org.dromara.gis.domain.GisTopologyEdge;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.domain.vo.GisTopologyGroupVo;
 import org.dromara.gis.domain.vo.GisTopologyResultVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
-import org.dromara.gis.enums.GisTopologyDirectionEnum;
-import org.dromara.gis.enums.GisTopologyEdgeTypeEnum;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
-import org.dromara.gis.mapper.GisTopologyEdgeMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisTopologyService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * GIS轻量拓扑查询Service业务层处理。
@@ -36,9 +36,13 @@ import java.util.Objects;
 @Service
 public class GisTopologyServiceImpl implements IGisTopologyService {
 
-    private final GisTopologyEdgeMapper topologyEdgeMapper;
+    private static final int MAX_DEPTH = 5;
 
     private final GisOutfallMapper outfallMapper;
+
+    private final GisEnterpriseMapper enterpriseMapper;
+
+    private final GisRiverMapper riverMapper;
 
     private final GisPipelineMapper pipelineMapper;
 
@@ -47,17 +51,20 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
     /**
      * 创建GIS轻量拓扑查询服务。
      *
-     * @param topologyEdgeMapper 拓扑边Mapper
      * @param outfallMapper      排口Mapper
+     * @param enterpriseMapper   企业Mapper
+     * @param riverMapper        河道Mapper
      * @param pipelineMapper     管网Mapper
      * @param pipelineNodeMapper 排水节点Mapper
      */
-    public GisTopologyServiceImpl(GisTopologyEdgeMapper topologyEdgeMapper,
-                                  GisOutfallMapper outfallMapper,
+    public GisTopologyServiceImpl(GisOutfallMapper outfallMapper,
+                                  GisEnterpriseMapper enterpriseMapper,
+                                  GisRiverMapper riverMapper,
                                   GisPipelineMapper pipelineMapper,
                                   GisPipelineNodeMapper pipelineNodeMapper) {
-        this.topologyEdgeMapper = topologyEdgeMapper;
         this.outfallMapper = outfallMapper;
+        this.enterpriseMapper = enterpriseMapper;
+        this.riverMapper = riverMapper;
         this.pipelineMapper = pipelineMapper;
         this.pipelineNodeMapper = pipelineNodeMapper;
     }
@@ -71,194 +78,493 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
      */
     @Override
     public GisTopologyResultVo queryTopology(String bizType, Long bizId) {
-        validTopologyObjectType(bizType);
+        GisMapBizTypeEnum type = validTopologyObjectType(bizType);
         if (bizId == null) {
             throw new ServiceException("业务对象ID不能为空");
         }
-        List<GisTopologyEdgeVo> outgoing = topologyEdgeMapper.selectVoList(Wrappers.lambdaQuery(GisTopologyEdge.class)
-            .eq(GisTopologyEdge::getSourceType, bizType)
-            .eq(GisTopologyEdge::getSourceId, bizId)
-            .eq(GisTopologyEdge::getStatus, GisCommonStatusEnum.ENABLED.getCode()));
-        List<GisTopologyEdgeVo> incoming = topologyEdgeMapper.selectVoList(Wrappers.lambdaQuery(GisTopologyEdge.class)
-            .eq(GisTopologyEdge::getTargetType, bizType)
-            .eq(GisTopologyEdge::getTargetId, bizId)
-            .eq(GisTopologyEdge::getStatus, GisCommonStatusEnum.ENABLED.getCode()));
-        List<GroupedEdge> edges = new ArrayList<>();
-        outgoing.stream()
-            .filter(this::isEnabled)
-            .map(this::fillDisplayFields)
-            .map(edge -> new GroupedEdge(GisTopologyDirectionEnum.OUTGOING, edge))
-            .forEach(edges::add);
-        incoming.stream()
-            .filter(this::isEnabled)
-            .map(this::fillDisplayFields)
-            .map(edge -> new GroupedEdge(GisTopologyDirectionEnum.INCOMING, edge))
-            .forEach(edges::add);
-
-        GisTopologyResultVo result = new GisTopologyResultVo();
-        result.setSource(resolveSource(bizType, bizId));
-        result.setGroups(groupEdges(edges));
-        result.setTotal((long) edges.size());
-        return result;
+        return switch (type) {
+            case PIPELINE_NODE -> queryPipelineNodeTopology(bizId);
+            case PIPELINE -> queryPipelineTopology(bizId);
+            case OUTFALL -> queryOutfallTopology(bizId);
+            case RIVER -> queryRiverTopology(bizId);
+            default -> throw new ServiceException("拓扑对象类型不正确");
+        };
     }
 
     /**
-     * 判断拓扑边是否启用。
+     * 查询排水节点上下游管网。
      *
-     * @param edge 拓扑边
-     * @return true 表示启用
+     * @param nodeId 节点ID
+     * @return 拓扑查询结果
      */
-    private boolean isEnabled(GisTopologyEdgeVo edge) {
-        return edge != null && GisCommonStatusEnum.ENABLED.getCode().equals(edge.getStatus());
+    private GisTopologyResultVo queryPipelineNodeTopology(Long nodeId) {
+        GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(nodeId);
+        ensureExists(node);
+        GisMapSearchItemVo source = pipelineNodeSearchItem(node);
+        List<GisTopologyEdgeVo> inlet = inletPipelines(node.getNodeCode(), node, new HashSet<>(), 1,
+            "PIPELINE_INLET", "上游管网接入节点");
+        List<GisTopologyEdgeVo> outlet = outletPipelines(node.getNodeCode(), node, new HashSet<>(), 1,
+            "PIPELINE_OUTLET", "节点接出下游管网");
+        return result(source, nonEmptyGroups(
+            group("UPSTREAM", "上游接入", "PIPELINE_INLET", "接入管网", inlet),
+            group("DOWNSTREAM", "下游接出", "PIPELINE_OUTLET", "接出管网", outlet)
+        ));
     }
 
     /**
-     * 按方向和关系类型分组。
+     * 查询管网上下游链路和端点节点。
      *
-     * @param edges 拓扑边
-     * @return 拓扑分组
+     * @param pipelineId 管网ID
+     * @return 拓扑查询结果
      */
-    private List<GisTopologyGroupVo> groupEdges(List<GroupedEdge> edges) {
-        Map<String, List<GroupedEdge>> grouped = new LinkedHashMap<>();
-        for (GroupedEdge edge : edges) {
-            grouped.computeIfAbsent(edge.direction().getCode() + ":" + edge.edge().getEdgeType(), key -> new ArrayList<>()).add(edge);
+    private GisTopologyResultVo queryPipelineTopology(Long pipelineId) {
+        GisPipelineVo pipeline = pipelineMapper.selectVoById(pipelineId);
+        ensureExists(pipeline);
+        GisMapSearchItemVo source = pipelineSearchItem(pipeline);
+        GisPipelineNodeVo startNode = pipelineNodeMapper.selectVoByNodeCode(pipeline.getStartNodeId());
+        GisPipelineNodeVo endNode = pipelineNodeMapper.selectVoByNodeCode(pipeline.getEndNodeId());
+        Set<String> upstreamVisited = new HashSet<>();
+        upstreamVisited.add(pipelineKey(pipeline));
+        Set<String> downstreamVisited = new HashSet<>();
+        downstreamVisited.add(pipelineKey(pipeline));
+        return result(source, nonEmptyGroups(
+            group("RELATED", "端点节点", "PIPELINE_ENDPOINT", "起终点节点", endpointEdges(pipeline, startNode, endNode)),
+            group("UPSTREAM", "上游管网", "PIPELINE_UPSTREAM", "上游管网",
+                inletPipelines(pipeline.getStartNodeId(), startNode, upstreamVisited, 1, "PIPELINE_UPSTREAM", "上游管网接入")),
+            group("DOWNSTREAM", "下游管网", "PIPELINE_DOWNSTREAM", "下游管网",
+                outletPipelines(pipeline.getEndNodeId(), endNode, downstreamVisited, 1, "PIPELINE_DOWNSTREAM", "下游管网接出"))
+        ));
+    }
+
+    /**
+     * 查询排口关联企业、河道和同河道排口。
+     *
+     * @param outfallId 排口ID
+     * @return 拓扑查询结果
+     */
+    private GisTopologyResultVo queryOutfallTopology(Long outfallId) {
+        GisOutfallVo outfall = outfallMapper.selectVoById(outfallId);
+        ensureExists(outfall);
+        GisMapSearchItemVo source = outfallSearchItem(outfall);
+        return result(source, nonEmptyGroups(
+            group("UPSTREAM", "关联企业", "OUTFALL_ENTERPRISE", "所属企业", outfallEnterpriseEdges(source, outfall)),
+            group("DOWNSTREAM", "关联河道", "OUTFALL_RIVER", "接入河道", outfallRiverEdges(source, outfall)),
+            group("RELATED", "同河道排口", "SAME_RIVER_OUTFALL", "同河道排口", sameRiverOutfallEdges(source, outfall))
+        ));
+    }
+
+    /**
+     * 查询河道接入排口。
+     *
+     * @param riverId 河道ID
+     * @return 拓扑查询结果
+     */
+    private GisTopologyResultVo queryRiverTopology(Long riverId) {
+        GisRiverVo river = riverMapper.selectVoById(riverId);
+        ensureExists(river);
+        GisMapSearchItemVo source = riverSearchItem(river);
+        List<GisTopologyEdgeVo> inlets = safeList(outfallMapper.selectByRiverId(riverId)).stream()
+            .map(this::outfallSearchItem)
+            .map(outfall -> edge(outfall, source, "RIVER_INLET_OUTFALL", "排口接入河道"))
+            .toList();
+        return result(source, nonEmptyGroups(
+            group("UPSTREAM", "接入排口", "RIVER_INLET_OUTFALL", "接入排口", inlets)
+        ));
+    }
+
+    /**
+     * 递归查询接入当前节点的上游管网。
+     *
+     * @param nodeCode         当前节点编号
+     * @param node             当前节点
+     * @param visitedPipelines 已访问管网
+     * @param depth            当前深度
+     * @param edgeType         关系类型
+     * @param flowDirection    流向描述
+     * @return 拓扑边列表
+     */
+    private List<GisTopologyEdgeVo> inletPipelines(String nodeCode, GisPipelineNodeVo node, Set<String> visitedPipelines, int depth,
+                                                   String edgeType, String flowDirection) {
+        if (StringUtils.isBlank(nodeCode) || depth > MAX_DEPTH) {
+            return List.of();
         }
-        return grouped.values().stream()
-            .map(this::toGroup)
+        List<GisTopologyEdgeVo> items = new ArrayList<>();
+        GisMapSearchItemVo targetNode = node == null ? pipelineNodeFallbackSearchItem(nodeCode) : pipelineNodeSearchItem(node);
+        for (GisPipelineVo pipeline : safeList(pipelineMapper.selectByEndNodeCode(nodeCode))) {
+            if (!visitedPipelines.add(pipelineKey(pipeline))) {
+                continue;
+            }
+            GisMapSearchItemVo pipelineItem = pipelineSearchItem(pipeline);
+            items.add(edge(pipelineItem, targetNode, edgeType, flowDirection));
+            GisPipelineNodeVo upstreamNode = pipelineNodeMapper.selectVoByNodeCode(pipeline.getStartNodeId());
+            items.addAll(inletPipelines(pipeline.getStartNodeId(), upstreamNode, visitedPipelines, depth + 1, edgeType, flowDirection));
+        }
+        return items;
+    }
+
+    /**
+     * 递归查询从当前节点接出的下游管网。
+     *
+     * @param nodeCode         当前节点编号
+     * @param node             当前节点
+     * @param visitedPipelines 已访问管网
+     * @param depth            当前深度
+     * @param edgeType         关系类型
+     * @param flowDirection    流向描述
+     * @return 拓扑边列表
+     */
+    private List<GisTopologyEdgeVo> outletPipelines(String nodeCode, GisPipelineNodeVo node, Set<String> visitedPipelines, int depth,
+                                                    String edgeType, String flowDirection) {
+        if (StringUtils.isBlank(nodeCode) || depth > MAX_DEPTH) {
+            return List.of();
+        }
+        List<GisTopologyEdgeVo> items = new ArrayList<>();
+        GisMapSearchItemVo sourceNode = node == null ? pipelineNodeFallbackSearchItem(nodeCode) : pipelineNodeSearchItem(node);
+        for (GisPipelineVo pipeline : safeList(pipelineMapper.selectByStartNodeCode(nodeCode))) {
+            if (!visitedPipelines.add(pipelineKey(pipeline))) {
+                continue;
+            }
+            GisMapSearchItemVo pipelineItem = pipelineSearchItem(pipeline);
+            items.add(edge(sourceNode, pipelineItem, edgeType, flowDirection));
+            GisPipelineNodeVo downstreamNode = pipelineNodeMapper.selectVoByNodeCode(pipeline.getEndNodeId());
+            items.addAll(outletPipelines(pipeline.getEndNodeId(), downstreamNode, visitedPipelines, depth + 1, edgeType, flowDirection));
+        }
+        return items;
+    }
+
+    /**
+     * 构造管网端点节点关系。
+     *
+     * @param pipeline  管网
+     * @param startNode 起点节点
+     * @param endNode   终点节点
+     * @return 拓扑边列表
+     */
+    private List<GisTopologyEdgeVo> endpointEdges(GisPipelineVo pipeline, GisPipelineNodeVo startNode, GisPipelineNodeVo endNode) {
+        List<GisTopologyEdgeVo> items = new ArrayList<>();
+        GisMapSearchItemVo pipelineItem = pipelineSearchItem(pipeline);
+        if (startNode != null) {
+            items.add(edge(pipelineNodeSearchItem(startNode), pipelineItem, "PIPELINE_ENDPOINT", "管网起点节点"));
+        }
+        if (endNode != null) {
+            items.add(edge(pipelineItem, pipelineNodeSearchItem(endNode), "PIPELINE_ENDPOINT", "管网终点节点"));
+        }
+        return items;
+    }
+
+    /**
+     * 构造排口所属企业关系。
+     *
+     * @param source  排口摘要
+     * @param outfall 排口
+     * @return 拓扑边列表
+     */
+    private List<GisTopologyEdgeVo> outfallEnterpriseEdges(GisMapSearchItemVo source, GisOutfallVo outfall) {
+        if (outfall.getEnterpriseId() == null) {
+            return List.of();
+        }
+        GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(outfall.getEnterpriseId());
+        return enterprise == null ? List.of() : List.of(edge(enterpriseSearchItem(enterprise), source, "OUTFALL_ENTERPRISE", "企业排水接入排口"));
+    }
+
+    /**
+     * 构造排口接入河道关系。
+     *
+     * @param source  排口摘要
+     * @param outfall 排口
+     * @return 拓扑边列表
+     */
+    private List<GisTopologyEdgeVo> outfallRiverEdges(GisMapSearchItemVo source, GisOutfallVo outfall) {
+        if (outfall.getRiverId() == null) {
+            return List.of();
+        }
+        GisRiverVo river = riverMapper.selectVoById(outfall.getRiverId());
+        return river == null ? List.of() : List.of(edge(source, riverSearchItem(river), "OUTFALL_RIVER", "排口接入河道"));
+    }
+
+    /**
+     * 构造同河道排口关系。
+     *
+     * @param source  排口摘要
+     * @param outfall 排口
+     * @return 拓扑边列表
+     */
+    private List<GisTopologyEdgeVo> sameRiverOutfallEdges(GisMapSearchItemVo source, GisOutfallVo outfall) {
+        if (outfall.getRiverId() == null) {
+            return List.of();
+        }
+        return safeList(outfallMapper.selectByRiverId(outfall.getRiverId())).stream()
+            .filter(item -> !Objects.equals(item.getOutfallId(), outfall.getOutfallId()))
+            .map(this::outfallSearchItem)
+            .map(item -> edge(source, item, "SAME_RIVER_OUTFALL", "共享接入河道"))
             .toList();
     }
 
     /**
-     * 转换拓扑分组。
+     * 构造管网地图摘要。
      *
-     * @param edges 同组拓扑边
-     * @return 拓扑分组
-     */
-    private GisTopologyGroupVo toGroup(List<GroupedEdge> edges) {
-        GroupedEdge first = edges.getFirst();
-        GisTopologyGroupVo group = new GisTopologyGroupVo();
-        group.setDirection(first.direction().getCode());
-        group.setDirectionName(first.direction().getInfo());
-        group.setEdgeType(first.edge().getEdgeType());
-        group.setEdgeTypeName(GisTopologyEdgeTypeEnum.getInfoByCode(first.edge().getEdgeType()));
-        group.setItems(edges.stream().map(GroupedEdge::edge).toList());
-        group.setTotal((long) edges.size());
-        return group;
-    }
-
-    /**
-     * 补全起点和终点展示字段。
-     *
-     * @param edge 拓扑边
-     * @return 拓扑边
-     */
-    private GisTopologyEdgeVo fillDisplayFields(GisTopologyEdgeVo edge) {
-        TopologyObjectInfo source = resolveObject(edge.getSourceType(), edge.getSourceId());
-        edge.setSourceName(source.name());
-        edge.setSourceCode(source.code());
-        edge.setSourceLocated(source.located());
-        TopologyObjectInfo target = resolveObject(edge.getTargetType(), edge.getTargetId());
-        edge.setTargetName(target.name());
-        edge.setTargetCode(target.code());
-        edge.setTargetLocated(target.located());
-        return edge;
-    }
-
-    /**
-     * 查询源对象地图摘要。
-     *
-     * @param bizType 业务对象类型
-     * @param bizId   业务对象ID
+     * @param pipeline 管网
      * @return 地图摘要
      */
-    private GisMapSearchItemVo resolveSource(String bizType, Long bizId) {
-        TopologyObjectInfo object = resolveObject(bizType, bizId);
-        GisMapSearchItemVo item = new GisMapSearchItemVo();
-        item.setFeatureId(bizType + ":" + bizId);
-        item.setBizType(bizType);
-        item.setBizId(bizId);
-        item.setLayerCode(GisMapBizTypeEnum.fromCode(bizType).map(GisMapBizTypeEnum::getLayerCode).orElse(null));
-        item.setName(object.name());
-        item.setCode(object.code());
-        item.setStatus(object.status());
-        item.setLongitude(object.longitude());
-        item.setLatitude(object.latitude());
-        item.setGeometryType(object.geometryType());
-        item.setGeometry(object.geometry());
-        item.setLocated(object.located());
+    private GisMapSearchItemVo pipelineSearchItem(GisPipelineVo pipeline) {
+        GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.PIPELINE, pipeline.getPipelineId(),
+            pipeline.getPipelineName(), pipeline.getPipelineCode(), pipeline.getStatus());
+        item.setGeometryType(StringUtils.isBlank(pipeline.getLineJson()) ? null : "LineString");
+        item.setGeometry(pipeline.getLineJson());
+        item.setLocated(StringUtils.isNotBlank(pipeline.getLineJson()));
         return item;
     }
 
     /**
-     * 查询拓扑对象基础信息。
+     * 构造排水节点地图摘要。
      *
-     * @param objectType 对象类型
-     * @param objectId   对象ID
-     * @return 对象基础信息
+     * @param node 排水节点
+     * @return 地图摘要
      */
-    private TopologyObjectInfo resolveObject(String objectType, Long objectId) {
-        if (GisMapBizTypeEnum.OUTFALL.getCode().equals(objectType)) {
-            GisOutfallVo outfall = outfallMapper.selectVoById(objectId);
-            return outfall == null
-                ? TopologyObjectInfo.missing(objectId)
-                : new TopologyObjectInfo(outfall.getOutfallName(), outfall.getOutfallCode(), outfall.getStatus(),
-                    outfall.getLongitude(), outfall.getLatitude(), null, null, outfall.getLongitude() != null && outfall.getLatitude() != null);
-        }
-        if (GisMapBizTypeEnum.PIPELINE_NODE.getCode().equals(objectType)) {
-            GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(objectId);
-            return node == null
-                ? TopologyObjectInfo.missing(objectId)
-                : new TopologyObjectInfo(node.getPipelineNodeName(), node.getNodeCode(), node.getStatus(),
-                    node.getLongitude(), node.getLatitude(), null, null, node.getLongitude() != null && node.getLatitude() != null);
-        }
-        if (GisMapBizTypeEnum.PIPELINE.getCode().equals(objectType)) {
-            GisPipelineVo pipeline = pipelineMapper.selectVoById(objectId);
-            return pipeline == null
-                ? TopologyObjectInfo.missing(objectId)
-                : new TopologyObjectInfo(pipeline.getPipelineName(), pipeline.getPipelineCode(), pipeline.getStatus(),
-                    null, null, StringUtils.isBlank(pipeline.getLineJson()) ? null : "LineString", pipeline.getLineJson(),
-                    StringUtils.isNotBlank(pipeline.getLineJson()));
-        }
-        return TopologyObjectInfo.missing(objectId);
+    private GisMapSearchItemVo pipelineNodeSearchItem(GisPipelineNodeVo node) {
+        GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.PIPELINE_NODE, node.getNodeId(),
+            node.getPipelineNodeName(), node.getNodeCode(), node.getStatus());
+        item.setLongitude(node.getLongitude());
+        item.setLatitude(node.getLatitude());
+        item.setLocated(node.getLongitude() != null && node.getLatitude() != null);
+        return item;
+    }
+
+    /**
+     * 构造缺失节点的地图摘要。
+     *
+     * @param nodeCode 节点编号
+     * @return 地图摘要
+     */
+    private GisMapSearchItemVo pipelineNodeFallbackSearchItem(String nodeCode) {
+        GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.PIPELINE_NODE, null, nodeCode, nodeCode, null);
+        item.setLocated(false);
+        return item;
+    }
+
+    /**
+     * 构造排口地图摘要。
+     *
+     * @param outfall 排口
+     * @return 地图摘要
+     */
+    private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall) {
+        GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId(),
+            outfall.getOutfallName(), outfall.getOutfallCode(), outfall.getStatus());
+        item.setLongitude(outfall.getLongitude());
+        item.setLatitude(outfall.getLatitude());
+        item.setLocated(outfall.getLongitude() != null && outfall.getLatitude() != null);
+        return item;
+    }
+
+    /**
+     * 构造河道地图摘要。
+     *
+     * @param river 河道
+     * @return 地图摘要
+     */
+    private GisMapSearchItemVo riverSearchItem(GisRiverVo river) {
+        GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.RIVER, river.getRiverId(),
+            river.getRiverName(), river.getRiverCode(), river.getStatus());
+        item.setGeometryType(StringUtils.isBlank(river.getCenterlineJson()) ? null : "LineString");
+        item.setGeometry(river.getCenterlineJson());
+        item.setLocated(StringUtils.isNotBlank(river.getCenterlineJson()));
+        return item;
+    }
+
+    /**
+     * 构造企业地图摘要。
+     *
+     * @param enterprise 企业
+     * @return 地图摘要
+     */
+    private GisMapSearchItemVo enterpriseSearchItem(GisEnterpriseVo enterprise) {
+        GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.ENTERPRISE, enterprise.getEnterpriseId(),
+            enterprise.getEnterpriseName(), enterprise.getEnterpriseCode(), enterprise.getStatus());
+        item.setLongitude(enterprise.getLongitude());
+        item.setLatitude(enterprise.getLatitude());
+        item.setLocated(enterprise.getLongitude() != null && enterprise.getLatitude() != null);
+        return item;
+    }
+
+    /**
+     * 构造通用地图摘要。
+     *
+     * @param type   业务类型
+     * @param bizId  业务ID
+     * @param name   名称
+     * @param code   编码
+     * @param status 状态
+     * @return 地图摘要
+     */
+    private GisMapSearchItemVo baseSearchItem(GisMapBizTypeEnum type, Long bizId, String name, String code, String status) {
+        GisMapSearchItemVo item = new GisMapSearchItemVo();
+        item.setFeatureId(type.getCode() + ":" + bizId);
+        item.setBizType(type.getCode());
+        item.setBizId(bizId);
+        item.setLayerCode(type.getLayerCode());
+        item.setName(name);
+        item.setCode(code);
+        item.setStatus(status);
+        return item;
+    }
+
+    /**
+     * 构造查询结果。
+     *
+     * @param source 源要素摘要
+     * @param groups 拓扑分组
+     * @return 查询结果
+     */
+    private GisTopologyResultVo result(GisMapSearchItemVo source, List<GisTopologyGroupVo> groups) {
+        GisTopologyResultVo result = new GisTopologyResultVo();
+        result.setSource(source);
+        result.setGroups(groups);
+        result.setTotal(groups.stream()
+            .map(GisTopologyGroupVo::getTotal)
+            .filter(Objects::nonNull)
+            .reduce(0L, Long::sum));
+        return result;
+    }
+
+    /**
+     * 构造拓扑分组。
+     *
+     * @param direction     方向
+     * @param directionName 方向名称
+     * @param edgeType      关系类型
+     * @param edgeTypeName  关系类型名称
+     * @param items         拓扑边列表
+     * @return 拓扑分组
+     */
+    private GisTopologyGroupVo group(String direction, String directionName, String edgeType, String edgeTypeName,
+                                     List<GisTopologyEdgeVo> items) {
+        GisTopologyGroupVo group = new GisTopologyGroupVo();
+        group.setDirection(direction);
+        group.setDirectionName(directionName);
+        group.setEdgeType(edgeType);
+        group.setEdgeTypeName(edgeTypeName);
+        group.setItems(items == null ? List.of() : items);
+        group.setTotal((long) group.getItems().size());
+        return group;
+    }
+
+    /**
+     * 过滤空分组。
+     *
+     * @param groups 候选分组
+     * @return 非空分组
+     */
+    private List<GisTopologyGroupVo> nonEmptyGroups(GisTopologyGroupVo... groups) {
+        return Arrays.stream(groups)
+            .filter(item -> item.getItems() != null && !item.getItems().isEmpty())
+            .toList();
+    }
+
+    /**
+     * 构造虚拟拓扑边。
+     *
+     * @param source        起点摘要
+     * @param target        终点摘要
+     * @param edgeType      关系类型
+     * @param flowDirection 流向描述
+     * @return 虚拟拓扑边
+     */
+    private GisTopologyEdgeVo edge(GisMapSearchItemVo source, GisMapSearchItemVo target, String edgeType, String flowDirection) {
+        return edge(GisMapBizTypeEnum.fromCode(source.getBizType()).orElseThrow(),
+            source.getBizId(), source.getName(), source.getCode(), source.getLocated(),
+            GisMapBizTypeEnum.fromCode(target.getBizType()).orElseThrow(),
+            target.getBizId(), target.getName(), target.getCode(), target.getLocated(),
+            edgeType, flowDirection);
+    }
+
+    /**
+     * 构造虚拟拓扑边。
+     *
+     * @param sourceType    起点类型
+     * @param sourceId      起点ID
+     * @param sourceName    起点名称
+     * @param sourceCode    起点编码
+     * @param sourceLocated 起点是否可定位
+     * @param targetType    终点类型
+     * @param targetId      终点ID
+     * @param targetName    终点名称
+     * @param targetCode    终点编码
+     * @param targetLocated 终点是否可定位
+     * @param edgeType      关系类型
+     * @param flowDirection 流向描述
+     * @return 虚拟拓扑边
+     */
+    private GisTopologyEdgeVo edge(GisMapBizTypeEnum sourceType, Long sourceId, String sourceName, String sourceCode, Boolean sourceLocated,
+                                   GisMapBizTypeEnum targetType, Long targetId, String targetName, String targetCode, Boolean targetLocated,
+                                   String edgeType, String flowDirection) {
+        GisTopologyEdgeVo edge = new GisTopologyEdgeVo();
+        edge.setSourceType(sourceType.getCode());
+        edge.setSourceId(sourceId);
+        edge.setSourceName(sourceName);
+        edge.setSourceCode(sourceCode);
+        edge.setSourceLocated(Boolean.TRUE.equals(sourceLocated));
+        edge.setTargetType(targetType.getCode());
+        edge.setTargetId(targetId);
+        edge.setTargetName(targetName);
+        edge.setTargetCode(targetCode);
+        edge.setTargetLocated(Boolean.TRUE.equals(targetLocated));
+        edge.setEdgeType(edgeType);
+        edge.setFlowDirection(flowDirection);
+        edge.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+        return edge;
     }
 
     /**
      * 校验拓扑对象类型。
      *
      * @param objectType 拓扑对象类型
+     * @return 业务类型
      */
-    private void validTopologyObjectType(String objectType) {
-        if (!GisMapBizTypeEnum.OUTFALL.getCode().equals(objectType)
-            && !GisMapBizTypeEnum.PIPELINE_NODE.getCode().equals(objectType)
-            && !GisMapBizTypeEnum.PIPELINE.getCode().equals(objectType)) {
-            throw new ServiceException("拓扑对象类型不正确");
-        }
+    private GisMapBizTypeEnum validTopologyObjectType(String objectType) {
+        return GisMapBizTypeEnum.fromCode(objectType)
+            .filter(type -> type == GisMapBizTypeEnum.OUTFALL
+                || type == GisMapBizTypeEnum.PIPELINE_NODE
+                || type == GisMapBizTypeEnum.PIPELINE
+                || type == GisMapBizTypeEnum.RIVER)
+            .orElseThrow(() -> new ServiceException("拓扑对象类型不正确"));
     }
 
     /**
-     * 分组拓扑边。
+     * 校验业务对象是否存在。
      *
-     * @param direction 当前对象视角方向
-     * @param edge      拓扑边
+     * @param object 业务对象
      */
-    private record GroupedEdge(GisTopologyDirectionEnum direction, GisTopologyEdgeVo edge) {
+    private void ensureExists(Object object) {
+        if (object == null) {
+            throw new ServiceException("地图要素不存在或无权访问");
+        }
     }
 
     /**
-     * 拓扑对象基础信息。
+     * 构造管网访问键。
+     *
+     * @param pipeline 管网
+     * @return 管网访问键
      */
-    private record TopologyObjectInfo(String name, String code, String status, Double longitude, Double latitude,
-                                      String geometryType, String geometry, Boolean located) {
-
-        /**
-         * 构造缺失对象信息。
-         *
-         * @param objectId 对象ID
-         * @return 缺失对象信息
-         */
-        private static TopologyObjectInfo missing(Long objectId) {
-            String fallback = Objects.toString(objectId, null);
-            return new TopologyObjectInfo(fallback, fallback, null, null, null, null, null, false);
+    private String pipelineKey(GisPipelineVo pipeline) {
+        if (pipeline == null) {
+            return "PIPELINE:null";
         }
+        if (pipeline.getPipelineId() != null) {
+            return "PIPELINE:" + pipeline.getPipelineId();
+        }
+        return "PIPELINE_CODE:" + pipeline.getPipelineCode();
+    }
+
+    /**
+     * 将可能为空的Mapper返回值转为空列表。
+     *
+     * @param list 原始列表
+     * @param <T>  元素类型
+     * @return 非空列表
+     */
+    private <T> List<T> safeList(List<T> list) {
+        return list == null ? List.of() : list;
     }
 }
