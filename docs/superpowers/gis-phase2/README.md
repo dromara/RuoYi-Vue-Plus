@@ -67,10 +67,10 @@
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | 🔄 详情编码查询设计已确认 | 已完成既有二期地图接口和后台能力；当前扩展 `/gis/map/feature-detail` 支持 `bizType + bizCode`，同时保留 `bizId` 兼容 | 需保持九类业务编码映射、GIS 部门数据权限和标注可见范围不回退；目标环境配置事项继续跟踪 |
-| 前端 | 🔄 模拟弹窗协议调整待实施 | 真实地图展示继续由人工处理；后台地图弹窗模拟页将把首次详情加载从 `bizType + bizId` 调整为 `bizType + bizCode`，详情后的内部操作继续使用响应主键 | 不修改 `nanda-gis-web` 真实地图展示目录；摘要缺少业务编码时必须显式提示，不能回退猜测主键 |
+| 后端 | ✅ 详情编码查询已完成 | `/gis/map/feature-detail` 已支持 `bizType + bizCode`，编码非空时优先解析九类业务对象，同时保留 `bizId` 兼容 | 需保持九类业务编码映射、GIS 部门数据权限和标注可见范围不回退；目标环境配置事项继续跟踪 |
+| 前端 | ✅ 模拟弹窗编码协议已完成 | 真实地图展示继续由人工处理；后台地图弹窗模拟页首次详情加载已改用 `bizType + bizCode`，详情后的内部操作继续使用响应主键 | 不修改 `nanda-gis-web` 真实地图展示目录；摘要缺少业务编码时必须显式提示，不能回退猜测主键 |
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
-| 验收 | 🔄 详情编码查询待实施验收 | 既有二期步骤和后台地图弹窗模拟页已完成；当前新增验收项为九类业务编码详情查询、主键兼容和模拟弹窗编码调用链 | 实施后补充 JDK 25 后端回归、前端聚焦测试、类型检查和前后端空白检查 |
+| 验收 | ✅ 详情编码查询已验收 | 九类业务编码详情查询、主键兼容和模拟弹窗编码调用链已完成回归 | 后端 7 个测试类 69 个测试通过；前端 3 个文件 11 个测试通过，目录级 ESLint 通过，相关路径零新增类型错误；全量 typecheck 仍保留既有基线错误 |
 
 ## 任务台账
 
@@ -103,7 +103,7 @@
 | 轻量拓扑 | 第 16 步轻量拓扑关系 | 新增 `gis_topology_edge` 拓扑边模型、拓扑边后台 CRUD、状态修改、只读拓扑查询接口和后台维护页面；仅支持排口、排水节点和管网，不实现复杂拓扑图编辑器，不修改 GIS 地图页或地图 API 前端目录 | [设计](../specs/2026-06-23-gis-phase2-topology-edge-design.md)、[计划](../plans/2026-06-23-gis-phase2-topology-edge.md) / [GIS-CHANGE-0038](../GIS-DESIGN-CHANGES.md) | 设计 `437238ba1`；计划 `cea68874f`；后端 `e05e6302d`、`9b2e1d9d0`、`ab96ba9e4`；前端仓库 `d1657160a`、`23086476a` | 后端 5 个目标测试类、24 个测试通过；前端 4 个测试文件、12 个测试通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 后台运营页面 | 后台地图弹窗模拟页 | 新增后台“地图弹窗模拟”页面，在真实地图暂未接入时通过检索和收藏模拟地图点击，右侧抽屉按实测点、排水节点、排水户、河道排口、管网、用户标注点六类展示完整地图弹窗；实测点由现有监测设备数据承接，不修改真实 GIS 地图页 | [设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md)、[计划](../plans/2026-06-30-gis-phase2-map-popup-simulator.md) / [GIS-CHANGE-0055](../GIS-DESIGN-CHANGES.md) | 设计 `ed85c7757`；计划 `c227cd6ec`；前端仓库 `80effe9b5`、`84639ec63`、`2cd7396ca`、`8318a8b0b`；菜单 SQL `2896606a0` | 前端模拟页和 map-helper 回归 5 个测试文件、13 个测试通过；GIS 路径过滤 typecheck 无输出；SQL 静态检查和前后端 `diff --check` 无输出；后端目标测试阻塞于 Maven 依赖 `org.eclipse.imagen:imagen-core:0.9.0`、`org.eclipse.imagen:utilities:0.9.0`、`it.geosolutions.jgridshift:jgridshift-core:1.3` 当前镜像不可解析 | ✅ 已完成 |
 | 后台运营页面 | 地图弹窗管网节点扩展列 | 管网详情“管网节点”列表将经纬度合并为 GPS 坐标，并增加井深、管径；后端关系摘要同步返回对应字段，不增加在线状态列，不引入逐行详情请求 | [设计](../specs/2026-07-13-gis-map-popup-pipeline-node-extra-columns-design.md)、[计划](../plans/2026-07-13-gis-map-popup-pipeline-node-extra-columns.md) / [GIS-CHANGE-0058](../GIS-DESIGN-CHANGES.md) | 设计 `46b9e9f85`；计划 `b1871627b`；后端 `4486a035f`；前端仓库 `1cd69139e`、`2328e3398` | JDK 25 后端 `GisMapSummaryContractTest` 1 个通过；前端 `map-popup-formatters` 和 `map-popup-pipeline-node-columns` 2 个文件 12 个测试通过；相关生产文件与新增测试 ESLint 通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
-| 后台运营页面 | 地图弹窗详情按业务编码查询 | 扩展 `/gis/map/feature-detail` 支持 `bizType + bizCode`，模拟弹窗首次详情加载统一改用业务编码；响应继续返回主键供收藏、关联和后台业务操作使用 | [设计](../specs/2026-07-14-gis-map-popup-detail-by-code-design.md)、[计划](../plans/2026-07-14-gis-map-popup-detail-by-code.md) / [GIS-CHANGE-0064](../GIS-DESIGN-CHANGES.md) | 待实施 | 设计与计划自检；实施后补充 JDK 25 后端地图详情回归、前端模拟弹窗聚焦测试和类型检查 | 🔄 进行中 |
+| 后台运营页面 | 地图弹窗详情按业务编码查询 | 扩展 `/gis/map/feature-detail` 支持 `bizType + bizCode`，模拟弹窗首次详情加载统一改用业务编码；响应继续返回主键供收藏、关联和后台业务操作使用 | [设计](../specs/2026-07-14-gis-map-popup-detail-by-code-design.md)、[计划](../plans/2026-07-14-gis-map-popup-detail-by-code.md) / [GIS-CHANGE-0064](../GIS-DESIGN-CHANGES.md) | 后端 `e81fbc629`、`4b3eadfd9`；前端仓库 `5f47b162d`、`f6baad317` | JDK 25 后端 7 个测试类、69 个测试通过；前端模拟弹窗 3 个测试文件、11 个测试通过；目录级 ESLint 通过；相关路径零新增类型错误，全量 typecheck 仍受既有基线阻塞 | ✅ 已完成 |
 | 归属字段调整 | 所属园区字段收口 | 二期标注点、地图摘要、后台详情辅助面板和拓扑等路径同步将“所属区域”调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id` | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `e1240322b`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
 
 ## 二期执行决策记录
@@ -183,6 +183,7 @@
 | 2026-06-23 | 前后端 | GIS 所属园区字段收口 | 后端目标测试、前端 GIS 回归、过滤 typecheck、旧字段静态搜索、前后端 `git diff --check` | ✅ 通过 | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；`src/views/gisControl`、`src/api/gis`、`src/api/system/user` 过滤 typecheck 无输出；旧字段静态搜索无输出 |
 | 2026-07-13 | 后端/SQL | GIS 通用附件重构最终回归 | JDK 25 目标测试、主代码编译、旧类型与权限静态扫描、SQL 契约检查、`git diff --check` | ✅ 通过 | 5 个测试类、29 个测试通过；`gis_attachment`、四项附件权限、附件业务类型字典和存量升级 SQL 已落地，静态扫描无旧 Java 类型和旧权限残留 |
 | 2026-07-14 | 前端 | 管网节点名称嵌套打开模拟详情回归 | `pnpm exec vitest run --dom src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts`、聚焦 ESLint、前后端 `git diff --check` / [GIS-CHANGE-0062](../GIS-DESIGN-CHANGES.md)、[GIS-CHANGE-0063](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 修复 antdv-next Table 误用 `customRender` 导致节点名称退回纯文本；节点详情改由独立 `NestedMapPopupDetailDrawer` 打开，父管网详情不被覆盖；移除会导致实际遮挡的固定 `zIndex: 1100`，由 Drawer 自主管理层级；4 个聚焦测试通过，修改文件无新增类型错误，全量 typecheck 仍受既有 TS5101 和非 GIS 基线阻塞 |
+| 2026-07-14 | 前后端 | 地图弹窗详情按业务编码查询回归 | JDK 25 后端目标测试、前端模拟弹窗聚焦测试、目录级 ESLint、相关路径类型错误过滤和前后端 `git diff --check` / [GIS-CHANGE-0064](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 后端 `GisMapFeatureCodeResolverTest,GisMapServiceImplTest,GisMapFeatureDetailPolicyTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest,GisMapFavoritePolicyTest,GisMarkerServiceImplTest` 7 个测试类、69 个测试通过；前端 3 个测试文件、11 个测试通过；相关路径零新增类型错误，全量 typecheck 仍受既有基线阻塞 |
 
 ## 新前端迁移补充记录
 

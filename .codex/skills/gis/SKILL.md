@@ -113,6 +113,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-14：GIS 通用附件前端接入完成；新增通用附件 API、字典和可配置共享面板，标注详情固定使用 `markerCode + MARKER_IMAGE`，地图弹窗模拟页六类业务按 `config.codeField` 使用业务编码接入附件；前端 9 个聚焦测试文件 42 个测试通过，附件路径类型过滤、聚焦 ESLint 和旧协议生产代码扫描无输出。
 - 2026-07-14：GIS 通用附件 URL 来源收口完成；`gis_attachment` 移除 `file_url/thumbnail_url` 并新增 `thumbnail_oss_id`，VO URL 只通过 `OSS_ID_TO_URL` 翻译派生，前端附件模型移除 URL/MIME 字段并新增按 OSS ID 查询 URL helper，附件列表移除 MIME 类型列且固定操作列；后端附件目标测试 9 个通过，前端附件聚焦测试 4 个通过，聚焦 ESLint 和 `git diff --check` 通过。
 - 2026-07-14：修复管网地图详情节点名称不可点击并按用户反馈调整为嵌套弹窗；antdv-next Table 节点名称列由无效 `customRender` 改为 `render`，父页面新增独立 `NestedMapPopupDetailDrawer` 打开节点详情，主抽屉不关闭、不切换上下文；随后移除会造成实际遮挡的固定 `zIndex: 1100`，由 Drawer 按打开顺序管理层级。
+- 2026-07-14：地图弹窗详情业务编码查询改造完成；`/gis/map/feature-detail` 支持 `bizType + bizCode` 且编码非空时优先，保留 `bizType + bizId` 兼容，九类编码解析继续走数据权限查询；模拟弹窗检索、收藏、最近打开、嵌套节点和关联管网首次详情统一使用业务编码，详情后的内部操作继续使用响应主键。JDK 25 后端 7 个测试类 69 个测试通过，前端 3 个测试文件 11 个测试通过，目录级 ESLint 通过，相关路径零新增类型错误。
 
 ## 已知问题
 
@@ -123,6 +124,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 通用附件的同一种 `bizType` 必须固定使用同一种业务标识策略；当前九类对象统一保存业务编码。存量标注附件升级前必须确认关联标注存在且 `marker_code` 非空，升级脚本会使用 `SIGNAL SQLSTATE '45000'` 主动终止异常迁移，不能绕过检查直接把标注主键转成字符串。
 - GIS 通用附件业务表不得持久化 OSS 访问 URL；附件原文件 URL 和缩略图 URL 只能通过 `ossId/thumbnailOssId` 的 `OSS_ID_TO_URL` 翻译派生，或前端调用 `/resource/oss/listByIds` 查询。前端附件列表不得恢复 MIME 类型列，操作列保持右侧固定。
 - GIS 地图详情的 `detail.bizId` 可能是数字业务主键，不能直接传给通用附件接口；地图弹窗必须通过 `config.codeField` 从业务详情记录读取业务编码，缺失时只允许回退地图摘要 `detail.code`，编码为空则停止附件请求。
+- 真实地图和模拟弹窗首次详情查询必须使用 `bizType + bizCode`；只有详情成功返回后，收藏、关联、编辑、删除、导出等内部操作才可以继续使用响应中的 `bizId`。不要把图层业务编码猜测或转换为数据库主键，也不要让首次详情请求回退到摘要主键。
 - antdv-next Table 的列自定义单元格必须使用 `render(value, record, index)`；旧版 Ant Design Vue 的 `customRender` 会被忽略并回退为 `dataIndex` 纯文本展示。涉及按钮、链接等交互列时，测试必须约束真实列 API，不能只检查点击处理方法或 emit 字符串存在。
 - 同一个 Vben Drawer 已打开时再次调用 `setData(...).open()` 不会触发 `onOpenChange`，因为 `DrawerApi` 只在 `isOpen` 状态变化时回调。需要保留父详情并打开子详情时，应创建独立 Drawer 实例，且不要在当前地图弹窗场景手工指定固定 `zIndex`；只有产品明确要求覆盖当前详情时，才在原抽屉内更新上下文并显式重新加载。
 - JDK25 下 Mockito 5 inline mock maker 运行时自附加可能失败；`ruoyi-gis` 模块 Surefire 已显式配置 Mockito javaagent。若后续升级 Spring Boot/Mockito，需要同步核对 `ruoyi-modules/ruoyi-gis/pom.xml` 中的 `mockito.version` 与实际测试依赖版本。

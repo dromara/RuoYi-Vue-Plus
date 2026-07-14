@@ -809,3 +809,13 @@
 **解决方案**：管网查询 wrapper 增加 `startNodeId/endNodeId` 精确过滤，前端管网查询栏新增“起点节点编码/终点节点编码”；节点删除前读取待删节点 `nodeCode`，通过 `GisPipelineMapper.existsByEndpointNodeCode` 反查是否存在起点或终点引用，存在时抛出业务异常并中止删除。
 
 **相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineMapper.java`、`GisPipelineNodeServiceImpl.java`、`GisPipelineServiceImplTest.java`、`GisPipelineNodeServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/pipeline/data.tsx`
+
+## 2026-07-14 地图弹窗详情不能依赖数据库主键
+
+**现象**：后台地图弹窗模拟页可以从检索结果或收藏记录拿到 `bizId` 并按主键查询详情，但真实地图图层稳定提供的是要素业务类型和业务编码。沿用 `bizType + bizId` 会导致真实地图点击要素后无法直接打开统一详情弹窗。
+
+**根因**：原 `/gis/map/feature-detail` 契约建立在后台数据流上，只支持数据库主键，没有把业务编码作为跨图层、跨接口的稳定标识；前端模拟页也把摘要中的主键一路透传到首次详情请求，掩盖了真实图层没有主键的差异。
+
+**解决方案**：详情请求增加 `bizCode`，编码非空时优先通过九类业务唯一编码字段解析对象，并继续使用带数据权限的 `selectVoList` 保持访问边界；`bizCode` 为空时保留 `bizId` 兼容既有内部调用。真实地图和模拟弹窗首次加载详情统一使用 `bizType + bizCode`，详情响应继续返回 `bizId`，收藏、关联、编辑、删除、导出等后续内部操作仍使用该主键。轻量服务测试构造 Lambda Wrapper 前需调用 `GisTestMyBatisPlusUtils.initTableInfo` 初始化表信息缓存，避免测试环境因 Lambda 列缓存缺失失败。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisMapFeatureDetailBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/support/GisMapFeatureCodeResolver.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/support/GisMapFeatureCodeResolverTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java`、`nanda-gis-web/src/api/gis/map-popup-simulator/index.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/index.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`
