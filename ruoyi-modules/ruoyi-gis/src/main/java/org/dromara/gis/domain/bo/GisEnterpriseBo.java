@@ -149,6 +149,7 @@ public class GisEnterpriseBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

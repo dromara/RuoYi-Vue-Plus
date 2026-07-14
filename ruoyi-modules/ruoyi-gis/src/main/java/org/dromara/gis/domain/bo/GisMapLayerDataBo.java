@@ -49,6 +49,7 @@ public class GisMapLayerDataBo implements Serializable {
 
     /**
      * 通用业务状态列表。
+     * 枚举值：0=启用，1=禁用。
      */
     private List<String> statuses;
 
@@ -64,11 +65,13 @@ public class GisMapLayerDataBo implements Serializable {
 
     /**
      * 设备健康状态列表。
+     * 枚举值：ONLINE=在线，OFFLINE=离线，ABNORMAL=异常，FAULT=故障。
      */
     private List<String> deviceHealthStatuses;
 
     /**
      * 标注处理状态列表。
+     * 枚举值：PENDING=待处理，PROCESSING=处理中，PROCESSED=已处理，CLOSED=已关闭。
      */
     private List<String> markerProcessStatuses;
 }

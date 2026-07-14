@@ -19,6 +19,9 @@ public class GisMapSearchBo {
 
     /**
      * 业务类型列表。
+     * 枚举值：ENTERPRISE=企业，OUTFALL=排口，EMERGENCY_POOL=应急池，RIVER=河道，
+     * HYDRAULIC_FACILITY=河道水利设施，PIPELINE=管网，PIPELINE_NODE=节点，
+     * MONITOR_DEVICE=监测设备，MARKER=用户标注点。
      */
     private List<String> bizTypes;
 
@@ -34,6 +37,7 @@ public class GisMapSearchBo {
 
     /**
      * 通用业务状态列表。
+     * 枚举值：0=启用，1=禁用。
      */
     private List<String> statuses;
 
@@ -49,11 +53,13 @@ public class GisMapSearchBo {
 
     /**
      * 设备健康状态列表。
+     * 枚举值：ONLINE=在线，OFFLINE=离线，ABNORMAL=异常，FAULT=故障。
      */
     private List<String> deviceHealthStatuses;
 
     /**
      * 标注处理状态列表。
+     * 枚举值：PENDING=待处理，PROCESSING=处理中，PROCESSED=已处理，CLOSED=已关闭。
      */
     private List<String> markerProcessStatuses;
 }

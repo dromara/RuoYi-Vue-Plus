@@ -53,6 +53,7 @@ public class GisHydraulicFacilityBo implements Serializable {
 
     /**
      * 设施类型。
+     * 枚举值：GATE=闸门，PUMP_STATION=泵站，OTHER=其他。
      */
     @ExcelProperty(value = "设施类型")
     private String facilityType;
@@ -112,12 +113,14 @@ public class GisHydraulicFacilityBo implements Serializable {
 
     /**
      * 是否支持远程控制。
+     * 枚举值：0=否，1=是。
      */
     @ExcelProperty(value = "是否支持远程控制")
     private String controlSupported;
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

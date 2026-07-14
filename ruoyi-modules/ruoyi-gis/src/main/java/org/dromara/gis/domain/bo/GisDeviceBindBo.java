@@ -44,6 +44,9 @@ public class GisDeviceBindBo implements Serializable {
 
     /**
      * 绑定对象类型。
+     * 枚举值：ENTERPRISE=企业，OUTFALL=排口，EMERGENCY_POOL=应急池，RIVER=河道，
+     * HYDRAULIC_FACILITY=水利设施，PIPELINE=管网，PIPELINE_NODE=排水节点，
+     * MEASURE_POINT=实测点。
      */
     @ExcelProperty(value = "绑定对象类型")
     @NotNull(message = "绑定对象类型不能为空", groups = {AddGroup.class})
@@ -63,6 +66,7 @@ public class GisDeviceBindBo implements Serializable {
 
     /**
      * 绑定状态。
+     * 枚举值：0=启用，1=解除。
      */
     @ExcelProperty(value = "绑定状态")
     private String bindStatus;

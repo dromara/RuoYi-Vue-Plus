@@ -55,6 +55,7 @@ public class GisLayerBo implements Serializable {
 
     /**
      * 几何类型 POINT/LINESTRING/POLYGON。
+     * 枚举值：POINT=点，LINESTRING=线，POLYGON=面。
      */
     private String geometryType;
 

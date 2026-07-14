@@ -53,6 +53,7 @@ public class GisEmergencyPoolBo implements Serializable {
 
     /**
      * 应急池归属类型。
+     * 枚举值：ENTERPRISE=企业，PUBLIC=公共。
      */
     @ExcelProperty(value = "应急池归属类型")
     private String poolOwnerType;
@@ -106,6 +107,7 @@ public class GisEmergencyPoolBo implements Serializable {
 
     /**
      * 可用状态。
+     * 枚举值：AVAILABLE=可用，FULL=已满，MAINTENANCE=维修中，DISABLED=禁用。
      */
     @ExcelProperty(value = "可用状态")
     private String availableStatus;
@@ -130,6 +132,7 @@ public class GisEmergencyPoolBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

@@ -53,6 +53,8 @@ public class GisMarkerBo implements Serializable {
 
     /**
      * 标注类型。
+     * 枚举值：PROBLEM=问题点，INSPECTION=巡查点，RISK=隐患点，
+     * EMERGENCY=应急处置点，OTHER=其他。
      */
     @ExcelProperty(value = "标注类型")
     @NotBlank(message = "标注类型不能为空", groups = {AddGroup.class, EditGroup.class})
@@ -92,6 +94,8 @@ public class GisMarkerBo implements Serializable {
 
     /**
      * 可见范围。
+     * 枚举值：PRIVATE=仅自己可见，ENTERPRISE=同企业用户可见，PARK=园区内可见，
+     * PUBLIC=全平台可见。
      */
     @ExcelProperty(value = "可见范围")
     @NotBlank(message = "可见范围不能为空", groups = {AddGroup.class, EditGroup.class})
@@ -99,6 +103,7 @@ public class GisMarkerBo implements Serializable {
 
     /**
      * 处理状态。
+     * 枚举值：PENDING=待处理，PROCESSING=处理中，PROCESSED=已处理，CLOSED=已关闭。
      */
     @ExcelProperty(value = "处理状态")
     private String processStatus;
@@ -117,6 +122,7 @@ public class GisMarkerBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

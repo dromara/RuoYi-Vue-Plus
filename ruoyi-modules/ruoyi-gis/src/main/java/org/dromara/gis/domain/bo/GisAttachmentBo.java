@@ -28,6 +28,9 @@ public class GisAttachmentBo implements Serializable {
 
     /**
      * 关联业务类型。
+     * 枚举值：ENTERPRISE=企业，OUTFALL=排口，EMERGENCY_POOL=应急池，RIVER=河道，
+     * HYDRAULIC_FACILITY=河道水利设施，PIPELINE=管网，PIPELINE_NODE=节点，
+     * MONITOR_DEVICE=监测设备，MARKER=用户标注点。
      */
     @ExcelProperty(value = "关联业务类型")
     private String bizType;
@@ -40,6 +43,8 @@ public class GisAttachmentBo implements Serializable {
 
     /**
      * 附件业务类型。
+     * 枚举值：MARKER_IMAGE=标注图片，ENTERPRISE_ATTACHMENT=企业附件，
+     * INTERNAL_MATERIAL=内部资料，EXTERNAL_FILE=对外文件，OTHER=其他附件。
      */
     @ExcelProperty(value = "附件业务类型")
     private String attachmentType;
@@ -88,6 +93,7 @@ public class GisAttachmentBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

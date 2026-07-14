@@ -36,6 +36,7 @@ public class GisUserLayerPreferenceBo implements Serializable {
 
     /**
      * 是否显示。
+     * 枚举值：0=隐藏，1=显示。
      */
     private String visible;
 }

@@ -55,6 +55,7 @@ public class GisPipelineBo implements Serializable {
 
     /**
      * 管网类型。
+     * 枚举值：RAIN=雨水，SEWAGE=污水，COMBINED=合流，COMMUNITY=小区。
      */
     @ExcelProperty(value = "管网类型")
     private String pipelineType;
@@ -85,6 +86,8 @@ public class GisPipelineBo implements Serializable {
 
     /**
      * 管材。
+     * 枚举值：PVC=PVC，HDPE=HDPE，砼=砼，波纹管=波纹管，钢=钢，PE=PE，
+     * 砖石=砖石，玻璃钢=玻璃钢。
      */
     @ExcelProperty(value = "管材", converter = ExcelDictConvert.class)
     @ExcelDictFormat(dictType = "gis_pipeline_material")
@@ -98,6 +101,7 @@ public class GisPipelineBo implements Serializable {
 
     /**
      * 流向描述。
+     * 枚举值：1=顺，0=逆。
      */
     @ExcelProperty(value = "流向描述")
     private String flowDirection;
@@ -130,6 +134,7 @@ public class GisPipelineBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

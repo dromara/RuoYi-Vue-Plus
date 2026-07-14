@@ -75,12 +75,14 @@ public class GisOutfallBo implements Serializable {
 
     /**
      * 排口类型。
+     * 枚举值：RAIN=雨水，SEWAGE=污水，COMBINED=合流，EMERGENCY=应急。
      */
     @ExcelProperty(value = "排口类型")
     private String outfallType;
 
     /**
      * 排放类型。
+     * 枚举值：CONTINUOUS=连续，INTERMITTENT=间歇，EMERGENCY=应急。
      */
     @ExcelProperty(value = "排放类型")
     private String dischargeType;
@@ -153,6 +155,7 @@ public class GisOutfallBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

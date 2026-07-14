@@ -52,6 +52,8 @@ public class GisPipelineNodeBo implements Serializable {
 
     /**
      * 节点类型。
+     * 枚举值：INSPECTION_WELL=检查井，RAIN_WELL=雨水井，SEWAGE_WELL=污水井，
+     * PIPELINE_ENDPOINT=管网端点，OTHER=其他。
      */
     @ExcelProperty(value = "节点类型")
     private String nodeType;
@@ -118,6 +120,7 @@ public class GisPipelineNodeBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

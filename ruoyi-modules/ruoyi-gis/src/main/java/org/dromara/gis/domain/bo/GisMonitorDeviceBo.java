@@ -54,6 +54,8 @@ public class GisMonitorDeviceBo implements Serializable {
 
     /**
      * 设备类型。
+     * 枚举值：FLOW=流量仪，WATER_QUALITY=水质仪，LEVEL=液位计，RAINFALL=雨量计，
+     * VIDEO=视频，PUMP_STATION=泵站设备，GATE=闸门设备，OTHER=其他。
      */
     @ExcelProperty(value = "设备类型")
     private String deviceType;
@@ -72,6 +74,8 @@ public class GisMonitorDeviceBo implements Serializable {
 
     /**
      * 协议类型。
+     * 枚举值：HTTP=HTTP，MQTT=MQTT，MODBUS=Modbus，WEBSOCKET=WebSocket，
+     * GB28181=GB28181，OTHER=其他。
      */
     @ExcelProperty(value = "协议类型")
     private String protocolType;
@@ -108,6 +112,7 @@ public class GisMonitorDeviceBo implements Serializable {
 
     /**
      * 健康状态。
+     * 枚举值：ONLINE=在线，OFFLINE=离线，ABNORMAL=异常，FAULT=故障。
      */
     @ExcelProperty(value = "健康状态")
     private String healthStatus;
@@ -120,6 +125,7 @@ public class GisMonitorDeviceBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

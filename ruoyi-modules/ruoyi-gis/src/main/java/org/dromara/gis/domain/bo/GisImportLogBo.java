@@ -43,6 +43,7 @@ public class GisImportLogBo implements Serializable {
 
     /**
      * 导入结果状态。
+     * 枚举值：SUCCESS=成功，FAIL=失败。
      */
     private String resultStatus;
 

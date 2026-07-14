@@ -61,12 +61,14 @@ public class GisMarkerProcessRecordBo implements Serializable {
 
     /**
      * 处理前状态。
+     * 枚举值：PENDING=待处理，PROCESSING=处理中，PROCESSED=已处理，CLOSED=已关闭。
      */
     @ExcelProperty(value = "处理前状态")
     private String beforeStatus;
 
     /**
      * 处理后状态。
+     * 枚举值：PENDING=待处理，PROCESSING=处理中，PROCESSED=已处理，CLOSED=已关闭。
      */
     @ExcelProperty(value = "处理后状态")
     private String afterStatus;

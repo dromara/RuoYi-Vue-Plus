@@ -52,6 +52,7 @@ public class GisRiverBo implements Serializable {
 
     /**
      * 河道等级。
+     * 枚举值：MAIN=主干河道，BRANCH=支流河道，INTERNAL=内河，OTHER=其他。
      */
     @ExcelProperty(value = "河道等级")
     private String riverLevel;
@@ -106,6 +107,7 @@ public class GisRiverBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     @ExcelProperty(value = "状态")
     private String status;

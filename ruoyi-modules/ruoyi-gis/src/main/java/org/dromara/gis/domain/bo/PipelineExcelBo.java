@@ -49,6 +49,8 @@ public class PipelineExcelBo implements Serializable {
 
     /**
      * 材质。
+     * 枚举值：PVC=PVC，HDPE=HDPE，砼=砼，波纹管=波纹管，钢=钢，PE=PE，
+     * 砖石=砖石，玻璃钢=玻璃钢。
      */
     @ExcelProperty(value = "材质")
     private String material;
@@ -73,6 +75,7 @@ public class PipelineExcelBo implements Serializable {
 
     /**
      * 流向。
+     * 枚举值：顺=顺流向，逆=逆流向。
      */
     @ExcelProperty(value = "流向")
     private String flowDirection;
@@ -131,6 +134,10 @@ public class PipelineExcelBo implements Serializable {
     @ExcelProperty(value = "H2")
     private Double h2;
 
+    /**
+     * 管网类型。
+     * 枚举值：RAIN=雨水，SEWAGE=污水，COMBINED=合流，COMMUNITY=小区。
+     */
     @ExcelProperty(value = "type")
     private String type;
 }

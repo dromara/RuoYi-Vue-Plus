@@ -43,16 +43,21 @@ public class GisMapLayerConfigBo implements Serializable {
 
     /**
      * 图层类型。
+     * 枚举值：POINT=点图层，LINE=线图层，POLYGON=面图层。
      */
     private String layerType;
 
     /**
      * 业务对象类型。
+     * 枚举值：ENTERPRISE=企业，OUTFALL=排口，EMERGENCY_POOL=应急池，RIVER=河道，
+     * HYDRAULIC_FACILITY=河道水利设施，PIPELINE=管网，PIPELINE_NODE=节点，
+     * MONITOR_DEVICE=监测设备，MARKER=用户标注点。
      */
     private String bizType;
 
     /**
      * 默认是否显示。
+     * 枚举值：0=隐藏，1=显示。
      */
     private String defaultVisible;
 
@@ -78,6 +83,7 @@ public class GisMapLayerConfigBo implements Serializable {
 
     /**
      * 状态。
+     * 枚举值：0=启用，1=禁用。
      */
     private String status;
 
