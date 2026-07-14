@@ -466,10 +466,9 @@ create table gis_attachment
     biz_id          varchar(128)  not null comment '关联业务标识，优先使用业务编码',
     attachment_type varchar(64)   not null comment '附件业务类型',
     oss_id          bigint        not null comment 'OSS对象ID',
+    thumbnail_oss_id bigint       null comment '缩略图OSS对象ID',
     file_name       varchar(255)  null comment '文件名称',
     file_extension  varchar(32)   null comment '文件扩展名',
-    file_url        varchar(500)  null comment '原文件地址',
-    thumbnail_url   varchar(500)  null comment '缩略图地址',
     file_size       bigint        null comment '文件大小，单位字节',
     content_type    varchar(128)  null comment '文件MIME类型',
     watermark_text  varchar(1000) null comment '水印文本',
@@ -484,7 +483,8 @@ create table gis_attachment
     del_flag        char(1)       not null default '0' comment '删除标志，0存在，1删除',
     primary key (attachment_id),
     key idx_gis_attachment_biz (biz_type, biz_id, attachment_type),
-    key idx_gis_attachment_oss_id (oss_id)
+    key idx_gis_attachment_oss_id (oss_id),
+    key idx_gis_attachment_thumbnail_oss_id (thumbnail_oss_id)
 ) comment = 'GIS通用附件表';
 
 -- ----------------------------

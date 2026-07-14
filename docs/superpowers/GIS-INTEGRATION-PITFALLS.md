@@ -139,3 +139,23 @@
 **解决方案**：地图弹窗配置为每类业务声明 `codeField`，附件页签优先读取 `detailRecord[config.codeField]`，缺失时才回退地图摘要的 `detail.code`，最后统一转为字符串；业务编码为空时由共享附件面板显示提示并停止请求。测试必须约束抽屉存在 `attachmentBizId` 计算逻辑，且不得将数字 `detail.bizId` 传给附件面板。
 
 **相关文件**：`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-config.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/map-popup-base-drawer.test.ts`、`nanda-gis-web/src/views/gisControl/_shared/attachment-panel.vue`
+
+## 2026-07-14 通用附件不要持久化 URL 字段
+
+**现象**：通用附件表和前端模型仍保留 `fileUrl`、`thumbnailUrl`，附件列表展示 MIME 类型列；如果直接把 OSS 返回 URL 落到 `gis_attachment`，后续 OSS 域名、访问策略或签名策略变化时，附件数据会保存过期 URL。
+
+**根因**：上一轮通用附件重构把标注附件迁移为通用模型时，沿用了旧标注附件表的 URL 字段；但系统已有 `OSS_ID_TO_URL` 翻译组件和 `/resource/oss/listByIds` 查询接口，URL 应由 OSS 当前配置实时派生，而不是由业务表冗余保存。
+
+**解决方案**：`gis_attachment` 删除 `file_url`、`thumbnail_url`，新增 `thumbnail_oss_id`；`GisAttachmentVo.fileUrl`、`thumbnailUrl` 仅作为 `@Translation(type = TransConstant.OSS_ID_TO_URL)` 派生字段，附件列表前端模型不再声明 URL 字段，下载继续走 GIS 鉴权下载接口，预览类 URL 通过 `ossInfo` 查询。附件列表移除 MIME 类型列，操作列固定在右侧。
+
+**相关文件**：`GisAttachment.java`、`GisAttachmentVo.java`、`GisAttachmentServiceImpl.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-14-gis-attachment-url-ossid.sql`、`nanda-gis-web/src/api/gis/attachment/index.ts`、`nanda-gis-web/src/api/gis/attachment/model.d.ts`、`nanda-gis-web/src/views/gisControl/_shared/attachment-panel.vue`
+
+## 2026-07-14 单模块 Maven 测试可能解析到本地旧依赖
+
+**现象**：运行 `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisAttachmentServiceImplTest test` 时，GIS 主代码编译报 `ISysFormLockService.checkOwned(String, String)` 不存在；但源码中的 `ISysFormLockService` 和实现类已经包含该方法。
+
+**根因**：只指定 `-pl ruoyi-gis` 时，Maven 会从本地仓库解析 `ruoyi-system` 依赖，可能拿到旧构建产物，而不是当前工作区 reactor 源码。当前 GIS controller 编译依赖的是最新接口签名，旧本地产物会造成假性编译失败。
+
+**解决方案**：涉及 GIS 模块且依赖当前工作区内 `ruoyi-system`、`ruoyi-common-*` 最新源码的目标测试，应使用 `-pl ruoyi-modules/ruoyi-gis -am` 纳入依赖模块；同时指定单测试类时加 `-Dsurefire.failIfNoSpecifiedTests=false`，避免上游无匹配测试模块失败。
+
+**相关文件**：`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/ISysFormLockService.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/*Controller.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisAttachmentServiceImplTest.java`

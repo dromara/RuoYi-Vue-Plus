@@ -2,6 +2,8 @@ package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.common.translation.annotation.Translation;
+import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
@@ -88,14 +90,33 @@ class GisAttachmentServiceImplTest {
         assertThat(result.getOssId()).isEqualTo(99L);
         assertThat(result.getFileName()).isEqualTo("report.pdf");
         assertThat(result.getFileExtension()).isEqualTo(".pdf");
-        assertThat(result.getFileUrl()).isEqualTo("https://oss.example/report.pdf");
+        assertThat(result.getFileUrl()).isNull();
         assertThat(result.getThumbnailUrl()).isNull();
-        assertThat(result.getDownloadUrl()).isEqualTo("/gis/attachment/10/download");
         ArgumentCaptor<SysOssExt> captor = ArgumentCaptor.forClass(SysOssExt.class);
         verify(ossService).upload(any(MultipartFile.class), captor.capture());
         assertThat(captor.getValue().getBizType()).isEqualTo("gis_attachment");
         assertThat(captor.getValue().getRefType()).isEqualTo("ENTERPRISE");
         assertThat(captor.getValue().getRefId()).isEqualTo("ENT-001");
+    }
+
+    /**
+     * 校验附件URL字段仅通过OSS ID翻译派生。
+     */
+    @Test
+    void attachmentVoTranslatesUrlsFromOssIds() throws NoSuchFieldException {
+        assertThat(GisAttachment.class.getDeclaredField("thumbnailOssId").getType()).isEqualTo(Long.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("thumbnailOssId").getType()).isEqualTo(Long.class);
+        assertThatCode(() -> GisAttachment.class.getDeclaredField("fileUrl")).isInstanceOf(NoSuchFieldException.class);
+        assertThatCode(() -> GisAttachment.class.getDeclaredField("thumbnailUrl")).isInstanceOf(NoSuchFieldException.class);
+        assertThatCode(() -> GisAttachmentVo.class.getDeclaredField("downloadUrl")).isInstanceOf(NoSuchFieldException.class);
+        assertThatCode(() -> GisAttachmentVo.class.getDeclaredField("contentType")).isInstanceOf(NoSuchFieldException.class);
+
+        Translation fileUrl = GisAttachmentVo.class.getDeclaredField("fileUrl").getAnnotation(Translation.class);
+        Translation thumbnailUrl = GisAttachmentVo.class.getDeclaredField("thumbnailUrl").getAnnotation(Translation.class);
+        assertThat(fileUrl.type()).isEqualTo(TransConstant.OSS_ID_TO_URL);
+        assertThat(fileUrl.mapper()).isEqualTo("ossId");
+        assertThat(thumbnailUrl.type()).isEqualTo(TransConstant.OSS_ID_TO_URL);
+        assertThat(thumbnailUrl.mapper()).isEqualTo("thumbnailOssId");
     }
 
     /**
@@ -154,10 +175,10 @@ class GisAttachmentServiceImplTest {
     }
 
     /**
-     * 校验附件列表填充通用鉴权下载地址。
+     * 校验附件列表只返回业务附件并校验访问权限。
      */
     @Test
-    void queryListFillsGeneralDownloadUrl() {
+    void queryListChecksBusinessAndReturnsAttachments() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
         GisAttachmentVo attachment = attachmentVo(10L, "ENTERPRISE", "ENT-001", 99L);
         when(attachmentMapper.selectVoList(any())).thenReturn(List.of(attachment));
@@ -165,7 +186,7 @@ class GisAttachmentServiceImplTest {
         List<GisAttachmentVo> result = service.queryList("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL");
 
         assertThat(result).hasSize(1);
-        assertThat(result.getFirst().getDownloadUrl()).isEqualTo("/gis/attachment/10/download");
+        assertThat(result.getFirst().getAttachmentId()).isEqualTo(10L);
         verify(bizResolver).resolve("ENTERPRISE", "ENT-001");
     }
 

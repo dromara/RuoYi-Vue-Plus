@@ -51,6 +51,12 @@ public class GisAttachmentBo implements Serializable {
     private Long ossId;
 
     /**
+     * 缩略图OSS对象ID。
+     */
+    @ExcelProperty(value = "缩略图OSS对象ID")
+    private Long thumbnailOssId;
+
+    /**
      * 文件名称。
      */
     @ExcelProperty(value = "文件名称")
@@ -63,28 +69,10 @@ public class GisAttachmentBo implements Serializable {
     private String fileExtension;
 
     /**
-     * 原文件地址。
-     */
-    @ExcelProperty(value = "原文件地址")
-    private String fileUrl;
-
-    /**
-     * 缩略图地址。
-     */
-    @ExcelProperty(value = "缩略图地址")
-    private String thumbnailUrl;
-
-    /**
      * 文件大小，单位字节。
      */
     @ExcelProperty(value = "文件大小")
     private Long fileSize;
-
-    /**
-     * 文件MIME类型。
-     */
-    @ExcelProperty(value = "文件MIME类型")
-    private String contentType;
 
     /**
      * 水印文本。

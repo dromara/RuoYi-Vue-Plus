@@ -49,11 +49,6 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
     private static final long MAX_MARKER_IMAGE_COUNT = 9L;
 
     /**
-     * 通用附件下载路径前缀。
-     */
-    private static final String DOWNLOAD_PATH_PREFIX = "/gis/attachment/";
-
-    /**
      * 附件Mapper。
      */
     private final GisAttachmentMapper attachmentMapper;
@@ -88,7 +83,6 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             .eq(StringUtils.isNotBlank(attachmentType), GisAttachment::getAttachmentType, attachmentType)
             .orderByAsc(GisAttachment::getSortOrder)
             .orderByAsc(GisAttachment::getAttachmentId));
-        list.forEach(this::fillDownloadUrl);
         return list;
     }
 
@@ -117,7 +111,6 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             throw new ServiceException("附件保存失败");
         }
         GisAttachmentVo vo = MapstructUtils.convert(add, GisAttachmentVo.class);
-        fillDownloadUrl(vo);
         return vo;
     }
 
@@ -266,11 +259,10 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
         attachment.setBizId(bizId);
         attachment.setAttachmentType(attachmentType);
         attachment.setOssId(oss.getOssId());
+        attachment.setThumbnailOssId(null);
         attachment.setFileName(StringUtils.isNotBlank(oss.getOriginalName())
             ? oss.getOriginalName() : file.getOriginalFilename());
         attachment.setFileExtension(resolveFileExtension(oss.getFileSuffix(), file.getOriginalFilename()));
-        attachment.setFileUrl(oss.getUrl());
-        attachment.setThumbnailUrl(null);
         attachment.setFileSize(file.getSize());
         attachment.setContentType(file.getContentType());
         attachment.setWatermarkText(buildWatermarkText(attachmentType, context));
@@ -332,17 +324,6 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             throw new ServiceException("附件不存在");
         }
         return attachment;
-    }
-
-    /**
-     * 填充鉴权下载地址。
-     *
-     * @param vo 附件视图对象
-     */
-    private void fillDownloadUrl(GisAttachmentVo vo) {
-        if (vo != null && vo.getAttachmentId() != null) {
-            vo.setDownloadUrl(DOWNLOAD_PATH_PREFIX + vo.getAttachmentId() + "/download");
-        }
     }
 
     /**

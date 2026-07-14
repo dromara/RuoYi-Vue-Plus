@@ -3,6 +3,8 @@ package org.dromara.gis.domain.vo;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.translation.annotation.Translation;
+import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.domain.GisAttachment;
 
 import java.io.Serial;
@@ -52,6 +54,12 @@ public class GisAttachmentVo implements Serializable {
     private Long ossId;
 
     /**
+     * 缩略图OSS对象ID。
+     */
+    @ExcelProperty(value = "缩略图OSS对象ID")
+    private Long thumbnailOssId;
+
+    /**
      * 文件名称。
      */
     @ExcelProperty(value = "文件名称")
@@ -64,15 +72,15 @@ public class GisAttachmentVo implements Serializable {
     private String fileExtension;
 
     /**
-     * 原文件地址。
+     * 原文件地址，由OSS对象ID翻译生成。
      */
-    @ExcelProperty(value = "原文件地址")
+    @Translation(type = TransConstant.OSS_ID_TO_URL, mapper = "ossId")
     private String fileUrl;
 
     /**
-     * 缩略图地址。
+     * 缩略图地址，由缩略图OSS对象ID翻译生成。
      */
-    @ExcelProperty(value = "缩略图地址")
+    @Translation(type = TransConstant.OSS_ID_TO_URL, mapper = "thumbnailOssId")
     private String thumbnailUrl;
 
     /**
@@ -80,12 +88,6 @@ public class GisAttachmentVo implements Serializable {
      */
     @ExcelProperty(value = "文件大小")
     private Long fileSize;
-
-    /**
-     * 文件MIME类型。
-     */
-    @ExcelProperty(value = "文件MIME类型")
-    private String contentType;
 
     /**
      * 水印文本。
@@ -110,11 +112,6 @@ public class GisAttachmentVo implements Serializable {
      */
     @ExcelProperty(value = "备注")
     private String remark;
-
-    /**
-     * 鉴权下载地址。
-     */
-    private String downloadUrl;
 
     /**
      * 创建部门。

@@ -49,6 +49,11 @@ public class GisAttachment extends BaseEntity {
     private Long ossId;
 
     /**
+     * 缩略图OSS对象ID。
+     */
+    private Long thumbnailOssId;
+
+    /**
      * 文件名称。
      */
     private String fileName;
@@ -57,16 +62,6 @@ public class GisAttachment extends BaseEntity {
      * 文件扩展名。
      */
     private String fileExtension;
-
-    /**
-     * 原文件地址。
-     */
-    private String fileUrl;
-
-    /**
-     * 缩略图地址。
-     */
-    private String thumbnailUrl;
 
     /**
      * 文件大小，单位字节。
