@@ -35,6 +35,7 @@
 | 设计 | [标注详情地图辅助面板设计](../specs/2026-06-22-gis-phase2-marker-map-panels-design.md) | 二期第 14 步：在标注点详情弹窗内只读展示关联设施和周边设施 |
 | 设计 | [核心业务详情地图辅助面板设计](../specs/2026-06-22-gis-phase2-business-detail-map-panels-design.md) | 二期第 15 步：在 8 类一期核心业务详情弹窗内只读展示关联设施和周边设施 |
 | 设计 | [轻量拓扑关系设计](../specs/2026-06-23-gis-phase2-topology-edge-design.md) | 二期第 16 步：拓扑边后端闭环、后台维护入口和只读拓扑查询接口 |
+| 设计 | [业务表实时推导上下游拓扑设计](../specs/2026-07-14-gis-business-derived-topology-design.md) | 二期后台补充：管网节点、管网、排口和河道拓扑展示改为从原始业务表实时推导，不依赖拓扑表 |
 | 设计 | [所属园区字段收口设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) | 跨一期和二期后台页面、地图摘要、标注点的所属园区字段收口 |
 | 设计 | [后台地图弹窗模拟页设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md) | 二期后台补充：在真实地图暂未接入时，用后台页面模拟六类核心要素完整地图弹窗 |
 | 设计 | [地图弹窗管网节点扩展列设计](../specs/2026-07-13-gis-map-popup-pipeline-node-extra-columns-design.md) | 二期后台补充：管网节点列表展示合并 GPS 坐标、井深和管径 |
@@ -104,6 +105,7 @@
 | 后台运营页面 | 后台地图弹窗模拟页 | 新增后台“地图弹窗模拟”页面，在真实地图暂未接入时通过检索和收藏模拟地图点击，右侧抽屉按实测点、排水节点、排水户、河道排口、管网、用户标注点六类展示完整地图弹窗；实测点由现有监测设备数据承接，不修改真实 GIS 地图页 | [设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md)、[计划](../plans/2026-06-30-gis-phase2-map-popup-simulator.md) / [GIS-CHANGE-0055](../GIS-DESIGN-CHANGES.md) | 设计 `ed85c7757`；计划 `c227cd6ec`；前端仓库 `80effe9b5`、`84639ec63`、`2cd7396ca`、`8318a8b0b`；菜单 SQL `2896606a0` | 前端模拟页和 map-helper 回归 5 个测试文件、13 个测试通过；GIS 路径过滤 typecheck 无输出；SQL 静态检查和前后端 `diff --check` 无输出；后端目标测试阻塞于 Maven 依赖 `org.eclipse.imagen:imagen-core:0.9.0`、`org.eclipse.imagen:utilities:0.9.0`、`it.geosolutions.jgridshift:jgridshift-core:1.3` 当前镜像不可解析 | ✅ 已完成 |
 | 后台运营页面 | 地图弹窗管网节点扩展列 | 管网详情“管网节点”列表将经纬度合并为 GPS 坐标，并增加井深、管径；后端关系摘要同步返回对应字段，不增加在线状态列，不引入逐行详情请求 | [设计](../specs/2026-07-13-gis-map-popup-pipeline-node-extra-columns-design.md)、[计划](../plans/2026-07-13-gis-map-popup-pipeline-node-extra-columns.md) / [GIS-CHANGE-0058](../GIS-DESIGN-CHANGES.md) | 设计 `46b9e9f85`；计划 `b1871627b`；后端 `4486a035f`；前端仓库 `1cd69139e`、`2328e3398` | JDK 25 后端 `GisMapSummaryContractTest` 1 个通过；前端 `map-popup-formatters` 和 `map-popup-pipeline-node-columns` 2 个文件 12 个测试通过；相关生产文件与新增测试 ESLint 通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 后台运营页面 | 地图弹窗详情按业务编码查询 | 扩展 `/gis/map/feature-detail` 支持 `bizType + bizCode`，模拟弹窗首次详情加载统一改用业务编码；响应继续返回主键供收藏、关联和后台业务操作使用 | [设计](../specs/2026-07-14-gis-map-popup-detail-by-code-design.md)、[计划](../plans/2026-07-14-gis-map-popup-detail-by-code.md) / [GIS-CHANGE-0064](../GIS-DESIGN-CHANGES.md) | 后端 `e81fbc629`、`4b3eadfd9`；前端仓库 `5f47b162d`、`f6baad317` | JDK 25 后端 7 个测试类、69 个测试通过；前端模拟弹窗 3 个测试文件、11 个测试通过；目录级 ESLint 通过；相关路径零新增类型错误，全量 typecheck 仍受既有基线阻塞 | ✅ 已完成 |
+| 后台运营页面 | 业务表实时推导上下游拓扑 | 管网节点、管网、排口和河道拓扑展示不再依赖 `gis_topology_edge`；管网/节点按起终点节点编号实时推导上下游，排口按企业、河道和同河道排口展示确定关联，地图弹窗拓扑页签取消占位 | [设计](../specs/2026-07-14-gis-business-derived-topology-design.md) / [GIS-CHANGE-0065](../GIS-DESIGN-CHANGES.md) | 待实施 | 设计已确认；待实施计划和目标测试 | 🔄 进行中 |
 | 归属字段调整 | 所属园区字段收口 | 二期标注点、地图摘要、后台详情辅助面板和拓扑等路径同步将“所属区域”调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id` | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `e1240322b`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
 
 ## 二期执行决策记录
@@ -125,6 +127,7 @@
 | 2026-06-22 | 第 14 步选择建设标注详情地图辅助面板 | 第 13 步已完成标注详情子资源，用户确认继续推荐方案；关联设施和周边设施更适合先内嵌在标注详情中只读展示，避免一次扩展到所有一期业务详情页 | `nanda-gis-web` 标注详情弹窗、关联设施面板、周边设施面板和标注 API 封装 | 第 14 步验收后，再按产品确认扩展到企业、排口、河道、管网等其他业务详情页或继续轻量拓扑 |
 | 2026-06-22 | 第 15 步选择建设核心业务详情地图辅助面板 | 用户确认继续扩展到其他业务详情页；第 14 步已验证关联设施和周边设施适合以后台详情只读页签承接，本步抽出共享面板后覆盖 8 类一期核心地图业务对象 | `nanda-gis-web` GIS 共享地图辅助 API、共享面板、企业/排口/应急池/河道/水利设施/管网/排水节点/监测设备详情弹窗 | 第 15 步验收后，再按产品确认是否继续轻量拓扑或移动端页面 |
 | 2026-06-23 | 第 16 步选择建设轻量拓扑关系 | 第 15 步已完成业务详情关联设施和周边设施只读能力，二期剩余“轻量拓扑关系查看入口”需要先有可维护的拓扑边数据和稳定查询接口；复杂拓扑图编辑器不纳入二期当前小步 | `gis_topology_edge`、拓扑边后端接口、拓扑查询接口、拓扑关系维护后台页面、菜单字典和目标测试 | 第 16 步已完成；后续如需地图内拓扑高亮、拓扑图编辑器或移动端拓扑展示，需要单独设计 |
+| 2026-07-14 | 拓扑展示改为业务表实时推导 | 用户确认 `gis_topology_edge` 可能删除，且依赖拓扑表会带来业务变化后的双写维护成本；管网节点和排口上下游展示应从原始业务表查询 | `/gis/topology`、管网/节点/排口/河道详情拓扑页签、地图弹窗模拟页拓扑页签 | 本任务验收后，历史拓扑边维护能力可评估单独下线；如需排口到管网/节点精确连接，需新增明确业务字段或关系模型 |
 | 2026-06-23 | GIS 所属园区继续使用 `deptId/dept_id` | 二期标注、地图摘要和后台详情辅助能力需要与一期业务归属字段保持一致，避免 `parkId` 与 `dept_id` 双字段分裂 | 标注点、地图摘要、地图辅助接口、拓扑边和后台页面展示 | 后续引入独立园区主数据或移动端精细园区授权时再单独设计 |
 
 ## 待确认事项

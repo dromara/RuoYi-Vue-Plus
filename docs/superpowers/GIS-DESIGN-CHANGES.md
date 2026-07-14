@@ -79,6 +79,7 @@
 | GIS-CHANGE-0062 | 2026-07-14 | 用户 | 二期/后台地图弹窗模拟 | 弹窗交互调整 | 管网详情中点击节点名称不应覆盖当前管网弹窗，而应以嵌套弹窗效果打开节点模拟地图详情；关闭节点详情后继续保留原管网详情上下文 | `nanda-gis-web` 地图弹窗模拟页主抽屉、节点名称点击事件、嵌套节点详情抽屉和回归测试 | 节点名称列继续使用 antdv-next Table `render` 渲染 link Button；父页面新增独立 `NestedMapPopupDetailDrawer`，使用 `zIndex=1100` 在主抽屉上方打开节点详情，节点点击处理只 emit，不再修改父抽屉上下文或直接重载父抽屉；聚焦测试、ESLint、类型过滤和双仓库 `git diff --check` 验收 | ✅ 已处理 |
 | GIS-CHANGE-0063 | 2026-07-14 | 用户 | 二期/后台地图弹窗模拟 | 弹窗层级修正 | 嵌套节点详情 Drawer 不应手工设置 `zIndex: 1100`，该属性会导致实际页面中节点弹窗被管网弹窗遮挡 | `nanda-gis-web` 地图弹窗模拟页嵌套 Drawer 注册、回归测试和设计文档 | 保留独立 `NestedMapPopupDetailDrawer`，移除固定 `zIndex`，交由 Drawer 按打开顺序管理层级；回归测试明确禁止重新添加 `zIndex: 1100` | ✅ 已处理 |
 | GIS-CHANGE-0064 | 2026-07-14 | 用户 | 二期/地图要素详情与后台地图弹窗模拟 | 接口查询标识调整 | 模拟弹窗详情当前通过数据库主键查询，但真实地图图层只能稳定提供 `bizType + 业务编码`，无法直接提供主键 | `/gis/map/feature-detail` 查询对象和服务分派、九类 GIS 业务编码映射、`nanda-gis-web` 地图弹窗模拟页首次详情加载和嵌套弹窗 | 已按兼容扩展方案完成：现有详情接口增加 `bizCode`，编码非空时优先按九类业务唯一编码字段查询，保留 `bizId` 兼容内部调用；模拟弹窗首次详情统一传 `bizType + bizCode`，详情响应继续返回 `bizId` 供收藏、关联和业务操作使用；后端实现 `e81fbc629`、`4b3eadfd9`，前端仓库实现 `5f47b162d`、`f6baad317`；设计见 `docs/superpowers/specs/2026-07-14-gis-map-popup-detail-by-code-design.md`，计划见 `docs/superpowers/plans/2026-07-14-gis-map-popup-detail-by-code.md` | ✅ 已处理 |
+| GIS-CHANGE-0065 | 2026-07-14 | 用户 | 二期/管网与排口拓扑展示 | 架构调整 | 管网节点和排口上下游拓扑展示不能依赖 `gis_topology_edge`，该表后续可能删除；拓扑应直接从原始业务表实时推导，避免业务变化后额外维护拓扑表 | `/gis/topology/{bizType}/{bizId}`、`GisTopologyServiceImpl`、管网/节点/排口/河道详情拓扑页签、后台地图弹窗模拟页拓扑页签 | 已确认采用业务表实时推导方案：管网和节点关系以 `gis_pipeline.start_node_id/end_node_id` 与 `gis_pipeline_node.node_code` 为事实来源；排口只展示 `enterprise_id`、`river_id` 可确定的企业、河道和同河道排口关系；不从坐标、文本或拓扑表臆测排口到管网/节点连接；设计见 `docs/superpowers/specs/2026-07-14-gis-business-derived-topology-design.md` | 🔄 处理中 |
 
 ## 全局设计决策
 
@@ -100,6 +101,7 @@
 | GIS-DECISION-0014 | 2026-06-24 | GIS 前端编码预览只使用预览接口并按是否返回编码控制可编辑性 | `/preview` 不正式取号，能满足新增页提前展示；有规则时锁定字段可避免用户提交与规则不一致的编码，无规则时保持手工录入或空值能力 | `nanda-gis-web` GIS 新增/编辑表单、业务编码规则预览接口 | 后续新增带编码的 GIS 后台表单时，新增模式接入共享预览 helper；编辑模式不重新预览，提交后仍以后端正式生成结果为准 |
 | GIS-DECISION-0015 | 2026-06-25 | 启用断号补偿的编码规则优先复用回收断号，再推进正常流水 | 业务删除后回收的编号应优先补偿，避免长期空洞；未启用断号补偿的规则保持原有递增语义，删除业务数据不影响后续流水 | 系统业务编码规则、GIS 带编码业务删除链路、后续带编码业务表 | 后续新增带编码业务表时，若支持删除回收，应在删除成功后调用 `BusinessCodeService.recycleCode`；如需区分手工编码和规则编码，需要单独增加编码来源字段 |
 | GIS-DECISION-0016 | 2026-06-25 | GIS 新前端迁移必须按 `system` 原生编码方式重转，不保留兼容 adapter | 用户确认上一版兼容层迁移方式不符合新框架编码方式；新前端已有稳定参考页面，应以 `src/views/system` 的列表、搜索表单和弹窗结构为准，避免把旧前端抽象继续带入新工程 | `nand-gis-web-new` GIS 后台业务页面、API、共享组件和测试 | 后续新增或迁移 GIS 后台页面均直接使用 `VxeGrid + withDefaultVxeGridOptions + useTableQuery`、独立 `*-search.vue`、真实 `antdv-next Form/FormItem`；不得新增或恢复 `@/adapter/form`、`@/adapter/vxe-table`、`useVbenForm`、`useVbenVxeGrid` |
+| GIS-DECISION-0017 | 2026-07-14 | 管网节点和排口上下游拓扑展示以原始业务表实时推导为准，不以 `gis_topology_edge` 为事实来源 | 拓扑表会造成业务数据和拓扑数据双写维护，且后续可能删除；实时推导能保证管网起终点、节点编号、排口河道和企业关系变化后展示自然更新 | `/gis/topology` 查询、业务详情拓扑页签、后台地图弹窗模拟拓扑页签、后续拓扑表下线 | 如后续需要排口到管网/节点的精确连通关系，应新增明确业务字段或关系模型；不能用坐标贴近、名称匹配或文本字段临时猜测 |
 
 ## 后续维护模板
 
