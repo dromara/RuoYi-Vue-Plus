@@ -25,6 +25,12 @@ public class GisMapFeatureDetailBo implements Serializable {
     private String bizType;
 
     /**
+     * 业务对象编码。
+     * 非空时优先于业务对象ID，用于真实地图图层点击查询。
+     */
+    private String bizCode;
+
+    /**
      * 业务对象ID。
      */
     private Long bizId;

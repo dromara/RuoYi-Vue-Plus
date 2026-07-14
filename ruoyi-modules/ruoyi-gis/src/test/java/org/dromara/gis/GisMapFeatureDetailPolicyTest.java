@@ -33,6 +33,7 @@ class GisMapFeatureDetailPolicyTest {
     @Test
     void featureDetailModelsExposeRequiredFields() throws Exception {
         assertThat(GisMapFeatureDetailBo.class.getDeclaredField("bizType").getType()).isEqualTo(String.class);
+        assertThat(GisMapFeatureDetailBo.class.getDeclaredField("bizCode").getType()).isEqualTo(String.class);
         assertThat(GisMapFeatureDetailBo.class.getDeclaredField("bizId").getType()).isEqualTo(Long.class);
         assertThat(GisMapFeatureDetailVo.class.getDeclaredField("featureId").getType()).isEqualTo(String.class);
         assertThat(GisMapFeatureDetailVo.class.getDeclaredField("bizTypeName").getType()).isEqualTo(String.class);
