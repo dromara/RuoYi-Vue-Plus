@@ -133,6 +133,16 @@ class GisTopologyEdgePolicyTest {
     }
 
     @Test
+    void topologyQueryShouldNotReadTopologyEdgeTableAsDisplaySource() throws Exception {
+        String source = Files.readString(repositoryRoot()
+            .resolve("ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisTopologyServiceImpl.java"));
+
+        assertThat(source).doesNotContain("GisTopologyEdgeMapper");
+        assertThat(source).doesNotContain("topologyEdgeMapper");
+        assertThat(source).doesNotContain("selectVoList(Wrappers.lambdaQuery(GisTopologyEdge.class)");
+    }
+
+    @Test
     void topologySqlDeclaresTableMenuAndDictionaries() throws Exception {
         String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 

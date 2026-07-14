@@ -1,19 +1,19 @@
 package org.dromara.gis.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.gis.domain.GisTopologyEdge;
-import org.dromara.gis.domain.vo.GisMapSearchItemVo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.domain.vo.GisTopologyGroupVo;
 import org.dromara.gis.domain.vo.GisTopologyResultVo;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
-import org.dromara.gis.mapper.GisTopologyEdgeMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -25,7 +25,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -43,10 +42,13 @@ import static org.mockito.Mockito.when;
 class GisTopologyServiceImplTest {
 
     @jakarta.annotation.Resource
-    private GisTopologyEdgeMapper topologyEdgeMapper;
+    private GisOutfallMapper outfallMapper;
 
     @jakarta.annotation.Resource
-    private GisOutfallMapper outfallMapper;
+    private GisEnterpriseMapper enterpriseMapper;
+
+    @jakarta.annotation.Resource
+    private GisRiverMapper riverMapper;
 
     @jakarta.annotation.Resource
     private GisPipelineMapper pipelineMapper;
@@ -59,45 +61,115 @@ class GisTopologyServiceImplTest {
 
     @BeforeEach
     void resetMock() {
-        reset(topologyEdgeMapper, outfallMapper, pipelineMapper, pipelineNodeMapper);
+        reset(outfallMapper, enterpriseMapper, riverMapper, pipelineMapper, pipelineNodeMapper);
     }
 
     @Test
-    void queryTopologyReturnsOutgoingAndIncomingGroups() {
-        when(outfallMapper.selectVoById(100L)).thenReturn(outfall(100L));
-        when(pipelineNodeMapper.selectVoById(200L)).thenReturn(pipelineNode(200L));
-        when(pipelineMapper.selectVoById(300L)).thenReturn(pipeline(300L));
-        when(topologyEdgeMapper.selectVoList(any(Wrapper.class)))
-            .thenReturn(List.of(edge(1L, "OUTFALL", 100L, "PIPELINE_NODE", 200L, "DRAIN_TO", "0")))
-            .thenReturn(List.of(edge(2L, "PIPELINE", 300L, "OUTFALL", 100L, "UPSTREAM", "0")));
+    void queryTopologyDerivesNodeInletAndOutletPipelinesFromEndpointCodes() {
+        GisPipelineNodeVo node = pipelineNode(200L, "PN-001", "检查井B");
+        GisPipelineVo inlet = pipeline(300L, "PL-IN", "上游管网", "PN-000", "PN-001");
+        GisPipelineVo outlet = pipeline(301L, "PL-OUT", "下游管网", "PN-001", "PN-002");
+        GisPipelineNodeVo upstreamNode = pipelineNode(199L, "PN-000", "上游节点");
+        GisPipelineNodeVo downstreamNode = pipelineNode(201L, "PN-002", "下游节点");
 
-        GisTopologyResultVo result = service.queryTopology("OUTFALL", 100L);
+        when(pipelineNodeMapper.selectVoById(200L)).thenReturn(node);
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-000")).thenReturn(upstreamNode);
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-002")).thenReturn(downstreamNode);
+        when(pipelineMapper.selectByEndNodeCode("PN-001")).thenReturn(List.of(inlet));
+        when(pipelineMapper.selectByStartNodeCode("PN-001")).thenReturn(List.of(outlet));
+        when(pipelineMapper.selectByEndNodeCode("PN-000")).thenReturn(List.of());
+        when(pipelineMapper.selectByStartNodeCode("PN-002")).thenReturn(List.of());
 
-        assertThat(result.getSource().getFeatureId()).isEqualTo("OUTFALL:100");
-        assertThat(result.getSource().getName()).isEqualTo("雨水排口A");
-        assertThat(result.getTotal()).isEqualTo(2L);
-        assertThat(result.getGroups()).hasSize(2);
-        GisTopologyGroupVo outgoing = group(result, "OUTGOING", "DRAIN_TO");
-        assertThat(outgoing.getDirectionName()).isEqualTo("流出");
-        assertThat(outgoing.getEdgeTypeName()).isEqualTo("排向");
-        assertThat(outgoing.getTotal()).isEqualTo(1L);
-        assertThat(outgoing.getItems().getFirst().getTargetName()).isEqualTo("检查井B");
-        GisTopologyGroupVo incoming = group(result, "INCOMING", "UPSTREAM");
-        assertThat(incoming.getDirectionName()).isEqualTo("流入");
-        assertThat(incoming.getItems().getFirst().getSourceName()).isEqualTo("雨水管线C");
+        GisTopologyResultVo result = service.queryTopology("PIPELINE_NODE", 200L);
+
+        assertThat(result.getSource().getName()).isEqualTo("检查井B");
+        assertThat(result.getGroups()).extracting(GisTopologyGroupVo::getEdgeType)
+            .contains("PIPELINE_INLET", "PIPELINE_OUTLET");
+        GisTopologyGroupVo inletGroup = group(result, "UPSTREAM", "PIPELINE_INLET");
+        assertThat(inletGroup.getItems()).hasSize(1);
+        assertThat(inletGroup.getItems().getFirst().getSourceName()).isEqualTo("上游管网");
+        assertThat(inletGroup.getItems().getFirst().getTargetName()).isEqualTo("检查井B");
+        GisTopologyGroupVo outletGroup = group(result, "DOWNSTREAM", "PIPELINE_OUTLET");
+        assertThat(outletGroup.getItems()).hasSize(1);
+        assertThat(outletGroup.getItems().getFirst().getSourceName()).isEqualTo("检查井B");
+        assertThat(outletGroup.getItems().getFirst().getTargetName()).isEqualTo("下游管网");
     }
 
     @Test
-    void queryTopologyFiltersDisabledEdges() {
-        when(outfallMapper.selectVoById(100L)).thenReturn(outfall(100L));
-        when(topologyEdgeMapper.selectVoList(any(Wrapper.class)))
-            .thenReturn(List.of(edge(1L, "OUTFALL", 100L, "PIPELINE_NODE", 200L, "DRAIN_TO", "1")))
-            .thenReturn(List.of());
+    void queryTopologyDerivesPipelineUpstreamAndDownstreamWithCycleGuard() {
+        GisPipelineVo current = pipeline(300L, "PL-001", "当前管网", "PN-001", "PN-002");
+        GisPipelineVo upstream = pipeline(299L, "PL-000", "上游管网", "PN-000", "PN-001");
+        GisPipelineVo downstream = pipeline(301L, "PL-002", "下游管网", "PN-002", "PN-003");
+        GisPipelineVo cycle = pipeline(302L, "PL-CYCLE", "回环管网", "PN-003", "PN-001");
+
+        when(pipelineMapper.selectVoById(300L)).thenReturn(current);
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-001")).thenReturn(pipelineNode(201L, "PN-001", "起点节点"));
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-002")).thenReturn(pipelineNode(202L, "PN-002", "终点节点"));
+        when(pipelineMapper.selectByEndNodeCode("PN-001")).thenReturn(List.of(upstream, cycle));
+        when(pipelineMapper.selectByEndNodeCode("PN-000")).thenReturn(List.of());
+        when(pipelineMapper.selectByStartNodeCode("PN-002")).thenReturn(List.of(downstream));
+        when(pipelineMapper.selectByStartNodeCode("PN-003")).thenReturn(List.of(cycle));
+
+        GisTopologyResultVo result = service.queryTopology("PIPELINE", 300L);
+
+        assertThat(group(result, "RELATED", "PIPELINE_ENDPOINT").getItems()).hasSize(2);
+        assertThat(group(result, "UPSTREAM", "PIPELINE_UPSTREAM").getItems())
+            .extracting(GisTopologyEdgeVo::getSourceCode)
+            .contains("PL-000", "PL-CYCLE");
+        assertThat(group(result, "DOWNSTREAM", "PIPELINE_DOWNSTREAM").getItems())
+            .extracting(GisTopologyEdgeVo::getTargetCode)
+            .contains("PL-002", "PL-CYCLE");
+    }
+
+    @Test
+    void queryTopologyDerivesOutfallEnterpriseRiverAndSiblingOutfalls() {
+        GisOutfallVo outfall = outfall(100L);
+        outfall.setEnterpriseId(10L);
+        outfall.setRiverId(20L);
+        GisOutfallVo sibling = outfall(101L);
+        sibling.setOutfallName("同河道排口");
+        sibling.setOutfallCode("OF-002");
+        sibling.setRiverId(20L);
+
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(10L);
+        enterprise.setEnterpriseName("排水户A");
+        enterprise.setEnterpriseCode("ENT-001");
+        enterprise.setStatus("0");
+
+        GisRiverVo river = new GisRiverVo();
+        river.setRiverId(20L);
+        river.setRiverName("河道A");
+        river.setRiverCode("RV-001");
+        river.setStatus("0");
+
+        when(outfallMapper.selectVoById(100L)).thenReturn(outfall);
+        when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise);
+        when(riverMapper.selectVoById(20L)).thenReturn(river);
+        when(outfallMapper.selectByRiverId(20L)).thenReturn(List.of(outfall, sibling));
 
         GisTopologyResultVo result = service.queryTopology("OUTFALL", 100L);
 
-        assertThat(result.getTotal()).isZero();
-        assertThat(result.getGroups()).isEmpty();
+        assertThat(group(result, "UPSTREAM", "OUTFALL_ENTERPRISE").getItems().getFirst().getSourceName()).isEqualTo("排水户A");
+        assertThat(group(result, "DOWNSTREAM", "OUTFALL_RIVER").getItems().getFirst().getTargetName()).isEqualTo("河道A");
+        assertThat(group(result, "RELATED", "SAME_RIVER_OUTFALL").getItems())
+            .extracting(GisTopologyEdgeVo::getTargetName)
+            .containsExactly("同河道排口");
+    }
+
+    @Test
+    void queryTopologyDerivesRiverInletOutfalls() {
+        GisRiverVo river = new GisRiverVo();
+        river.setRiverId(20L);
+        river.setRiverName("河道A");
+        river.setRiverCode("RV-001");
+        river.setStatus("0");
+        when(riverMapper.selectVoById(20L)).thenReturn(river);
+        when(outfallMapper.selectByRiverId(20L)).thenReturn(List.of(outfall(100L), outfall(101L)));
+
+        GisTopologyResultVo result = service.queryTopology("RIVER", 20L);
+
+        assertThat(group(result, "UPSTREAM", "RIVER_INLET_OUTFALL").getItems()).hasSize(2);
     }
 
     @Test
@@ -106,7 +178,7 @@ class GisTopologyServiceImplTest {
             .isInstanceOf(ServiceException.class)
             .hasMessage("拓扑对象类型不正确");
 
-        verify(topologyEdgeMapper, never()).selectVoList(any(Wrapper.class));
+        verify(outfallMapper, never()).selectVoById(1L);
     }
 
     @Test
@@ -115,15 +187,16 @@ class GisTopologyServiceImplTest {
             .isInstanceOf(ServiceException.class)
             .hasMessage("业务对象ID不能为空");
 
-        verify(topologyEdgeMapper, never()).selectVoList(any(Wrapper.class));
+        verify(outfallMapper, never()).selectVoById(null);
     }
 
     @Test
     void queryTopologyDoesNotMixMapRelations() {
-        when(pipelineMapper.selectVoById(300L)).thenReturn(pipeline(300L));
-        when(topologyEdgeMapper.selectVoList(any(Wrapper.class)))
-            .thenReturn(List.of())
-            .thenReturn(List.of());
+        when(pipelineMapper.selectVoById(300L)).thenReturn(pipeline(300L, "PL-001", "雨水管线C", "PN-001", "PN-002"));
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-001")).thenReturn(null);
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-002")).thenReturn(null);
+        when(pipelineMapper.selectByEndNodeCode("PN-001")).thenReturn(List.of());
+        when(pipelineMapper.selectByStartNodeCode("PN-002")).thenReturn(List.of());
 
         GisTopologyResultVo result = service.queryTopology("PIPELINE", 300L);
 
@@ -138,18 +211,6 @@ class GisTopologyServiceImplTest {
             .orElseThrow();
     }
 
-    private GisTopologyEdgeVo edge(Long edgeId, String sourceType, Long sourceId, String targetType, Long targetId, String edgeType, String status) {
-        GisTopologyEdgeVo vo = new GisTopologyEdgeVo();
-        vo.setEdgeId(edgeId);
-        vo.setSourceType(sourceType);
-        vo.setSourceId(sourceId);
-        vo.setTargetType(targetType);
-        vo.setTargetId(targetId);
-        vo.setEdgeType(edgeType);
-        vo.setStatus(status);
-        return vo;
-    }
-
     private GisOutfallVo outfall(Long outfallId) {
         GisOutfallVo vo = new GisOutfallVo();
         vo.setOutfallId(outfallId);
@@ -161,11 +222,11 @@ class GisTopologyServiceImplTest {
         return vo;
     }
 
-    private GisPipelineNodeVo pipelineNode(Long nodeId) {
+    private GisPipelineNodeVo pipelineNode(Long nodeId, String nodeCode, String nodeName) {
         GisPipelineNodeVo vo = new GisPipelineNodeVo();
         vo.setNodeId(nodeId);
-        vo.setNodeCode("PN-001");
-        vo.setPipelineNodeName("检查井B");
+        vo.setNodeCode(nodeCode);
+        vo.setPipelineNodeName(nodeName);
         vo.setStatus("0");
         vo.setLongitude(118.797D);
         vo.setLatitude(32.061D);
@@ -173,10 +234,16 @@ class GisTopologyServiceImplTest {
     }
 
     private GisPipelineVo pipeline(Long pipelineId) {
+        return pipeline(pipelineId, "PL-001", "雨水管线C", "PN-001", "PN-002");
+    }
+
+    private GisPipelineVo pipeline(Long pipelineId, String pipelineCode, String pipelineName, String startNodeId, String endNodeId) {
         GisPipelineVo vo = new GisPipelineVo();
         vo.setPipelineId(pipelineId);
-        vo.setPipelineCode("PL-001");
-        vo.setPipelineName("雨水管线C");
+        vo.setPipelineCode(pipelineCode);
+        vo.setPipelineName(pipelineName);
+        vo.setStartNodeId(startNodeId);
+        vo.setEndNodeId(endNodeId);
         vo.setStatus("0");
         vo.setLineJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
         return vo;
@@ -186,13 +253,18 @@ class GisTopologyServiceImplTest {
     static class TestConfig {
 
         @Bean
-        GisTopologyEdgeMapper topologyEdgeMapper() {
-            return mock(GisTopologyEdgeMapper.class);
+        GisOutfallMapper outfallMapper() {
+            return mock(GisOutfallMapper.class);
         }
 
         @Bean
-        GisOutfallMapper outfallMapper() {
-            return mock(GisOutfallMapper.class);
+        GisEnterpriseMapper enterpriseMapper() {
+            return mock(GisEnterpriseMapper.class);
+        }
+
+        @Bean
+        GisRiverMapper riverMapper() {
+            return mock(GisRiverMapper.class);
         }
 
         @Bean
@@ -206,11 +278,12 @@ class GisTopologyServiceImplTest {
         }
 
         @Bean
-        GisTopologyServiceImpl gisTopologyService(GisTopologyEdgeMapper topologyEdgeMapper,
-                                                  GisOutfallMapper outfallMapper,
+        GisTopologyServiceImpl gisTopologyService(GisOutfallMapper outfallMapper,
+                                                  GisEnterpriseMapper enterpriseMapper,
+                                                  GisRiverMapper riverMapper,
                                                   GisPipelineMapper pipelineMapper,
                                                   GisPipelineNodeMapper pipelineNodeMapper) {
-            return new GisTopologyServiceImpl(topologyEdgeMapper, outfallMapper, pipelineMapper, pipelineNodeMapper);
+            return new GisTopologyServiceImpl(outfallMapper, enterpriseMapper, riverMapper, pipelineMapper, pipelineNodeMapper);
         }
     }
 }
