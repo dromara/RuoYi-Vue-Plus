@@ -169,3 +169,23 @@
 **解决方案**：将节点名称列改为 `render(_value, record)` 返回 link 类型 Button；点击处理只向父页面 emit 节点业务标识，父页面使用独立 `NestedMapPopupDetailDrawer` 打开节点详情，主抽屉保持原管网状态。子 Drawer 不手工设置 `zIndex`，由组件按打开顺序管理叠放。回归测试明确要求使用 `render`、禁止 `customRender` 和固定 `zIndex: 1100`，同时约束节点处理函数不得修改父抽屉 `context` 或调用 `loadDetail()`。
 
 **相关文件**：`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts`
+
+## 2026-07-14 拓扑展示不能再以 gis_topology_edge 为事实来源
+
+**现象**：管网节点、管网、排口和河道详情需要展示上下游拓扑；如果继续读取 `gis_topology_edge`，业务表变化后还要同步维护拓扑边，且该表后续可能删除。
+
+**根因**：上一版轻量拓扑把人工维护边作为 `/gis/topology` 查询来源，适合维护页面，但不适合作为本轮“管网节点和排口上下游展示”的事实来源。当前确定的管网关系已经存在于 `gis_pipeline.start_node_id/end_node_id` 和 `gis_pipeline_node.node_code`，排口与企业、河道关系也已经在原始业务字段中表达。
+
+**解决方案**：`GisTopologyServiceImpl` 移除 `GisTopologyEdgeMapper` 依赖，保留 `/gis/topology/{bizType}/{bizId}` 路径但实时查询业务表。管网/节点按起终点节点编号递归推导上游接入和下游接出；排口只展示企业、河道和同河道排口；河道展示关联排口。前端共享拓扑面板使用函数型 row key，兼容这些虚拟拓扑边没有 `edgeId` 的情况。
+
+**相关文件**：`GisTopologyServiceImpl.java`、`GisPipelineMapper.java`、`GisTopologyServiceImplTest.java`、`topology-panel.vue`、`pipeline-node-detail-modal.vue`、`pipeline-detail-modal.vue`、`outfall-detail-modal.vue`、`river-detail-modal.vue`、`map-popup-detail-drawer.vue`
+
+## 2026-07-14 轻量 MyBatis-Plus 单测读取 wrapper 参数前需要初始化表信息
+
+**现象**：在轻量单元测试中直接断言 MyBatis-Plus `Wrapper` 条件或参数时，可能出现表信息、lambda 列缓存或 SQL 片段尚未初始化，导致测试不是验证业务逻辑，而是被测试环境基础设施阻塞。
+
+**根因**：这些测试没有完整 Spring/MyBatis 上下文，MyBatis-Plus 的表元信息和 lambda column cache 不一定像运行时一样自动准备好；仅 mock Mapper 后立即读取 wrapper 内部参数，容易触发延迟初始化问题。
+
+**解决方案**：涉及 GIS 轻量 Service 测试时，先用 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化相关 Entity 表信息；需要断言 wrapper SQL 或参数前调用 `wrapper.getSqlSegment()` 触发条件构建，再读取参数映射。测试应覆盖“业务表推导”契约本身，避免被拓扑表或测试基础设施偶然状态影响。
+
+**相关文件**：`GisTopologyServiceImplTest.java`、`GisPipelineServiceImplTest.java`、`GisTestMyBatisPlusUtils.java`

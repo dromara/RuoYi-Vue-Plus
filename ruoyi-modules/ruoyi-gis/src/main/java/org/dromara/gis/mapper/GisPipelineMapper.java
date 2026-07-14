@@ -74,7 +74,8 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
         }
         return selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
             .eq(GisPipeline::getStartNodeId, nodeCode)
-            .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()));
+            .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode())
+            .orderByAsc(GisPipeline::getPipelineCode, GisPipeline::getPipelineId));
     }
 
     /**
@@ -89,7 +90,8 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
         }
         return selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
             .eq(GisPipeline::getEndNodeId, nodeCode)
-            .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()));
+            .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode())
+            .orderByAsc(GisPipeline::getPipelineCode, GisPipeline::getPipelineId));
     }
 
     /**

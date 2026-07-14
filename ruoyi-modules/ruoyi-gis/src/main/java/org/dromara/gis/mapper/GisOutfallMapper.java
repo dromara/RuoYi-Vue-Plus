@@ -8,6 +8,7 @@ import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.enums.GisCommonStatusEnum;
 
 import java.util.List;
 
@@ -91,6 +92,8 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
             return List.of();
         }
         return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
-            .eq(GisOutfall::getRiverId, riverId));
+            .eq(GisOutfall::getRiverId, riverId)
+            .eq(GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode())
+            .orderByAsc(GisOutfall::getOutfallCode, GisOutfall::getOutfallId));
     }
 }

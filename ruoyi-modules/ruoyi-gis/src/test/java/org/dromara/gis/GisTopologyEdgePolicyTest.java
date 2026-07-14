@@ -1,20 +1,28 @@
 package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.gis.controller.GisTopologyController;
 import org.dromara.gis.controller.GisTopologyEdgeController;
+import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.bo.GisTopologyEdgeBo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.domain.vo.GisTopologyGroupVo;
 import org.dromara.gis.domain.vo.GisTopologyResultVo;
+import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisTopologyDirectionEnum;
 import org.dromara.gis.enums.GisTopologyEdgeTypeEnum;
+import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisTopologyEdgeMapper;
 import org.dromara.gis.service.IGisTopologyEdgeService;
 import org.dromara.gis.service.IGisTopologyService;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +35,9 @@ import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 
 /**
  * GIS轻量拓扑接口策略测试。
@@ -36,6 +47,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("local")
 @Tag("dev")
 class GisTopologyEdgePolicyTest {
+
+    @BeforeAll
+    static void initMyBatisPlusTableInfo() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisOutfall.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisPipeline.class);
+    }
 
     @Test
     void topologyEdgeControllerUsesExpectedRoutesAndPermissions() throws Exception {
@@ -143,6 +160,35 @@ class GisTopologyEdgePolicyTest {
     }
 
     @Test
+    void businessDerivedTopologyQueriesOnlyEnabledOutfallsWithStableOrder() {
+        GisOutfallMapper mapper = mock(GisOutfallMapper.class, CALLS_REAL_METHODS);
+        ArgumentCaptor<LambdaQueryWrapper<GisOutfall>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        doReturn(List.of()).when(mapper).selectVoList(captor.capture());
+
+        mapper.selectByRiverId(20L);
+
+        LambdaQueryWrapper<GisOutfall> wrapper = captor.getValue();
+        String sqlSegment = wrapper.getSqlSegment();
+        assertThat(sqlSegment).contains("river_id", "status", "ORDER BY", "outfall_code", "outfall_id");
+        assertThat(wrapper.getParamNameValuePairs()).containsValue(20L)
+            .containsValue(GisCommonStatusEnum.ENABLED.getCode());
+    }
+
+    @Test
+    void businessDerivedTopologyQueriesPipelinesWithStableOrder() {
+        GisPipelineMapper mapper = mock(GisPipelineMapper.class, CALLS_REAL_METHODS);
+        ArgumentCaptor<LambdaQueryWrapper<GisPipeline>> startCaptor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        ArgumentCaptor<LambdaQueryWrapper<GisPipeline>> endCaptor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        doReturn(List.of()).when(mapper).selectVoList(startCaptor.capture());
+        mapper.selectByStartNodeCode("PN-001");
+        doReturn(List.of()).when(mapper).selectVoList(endCaptor.capture());
+        mapper.selectByEndNodeCode("PN-002");
+
+        assertPipelineTopologyWrapper(startCaptor.getValue(), "start_node_id", "PN-001");
+        assertPipelineTopologyWrapper(endCaptor.getValue(), "end_node_id", "PN-002");
+    }
+
+    @Test
     void topologySqlDeclaresTableMenuAndDictionaries() throws Exception {
         String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 
@@ -157,6 +203,13 @@ class GisTopologyEdgePolicyTest {
         assertThat(sql).contains("gis_topology_edge_type");
         assertThat(sql).contains("'OUTFALL', 'gis_topology_object_type'");
         assertThat(sql).contains("'UPSTREAM', 'gis_topology_edge_type'");
+    }
+
+    private void assertPipelineTopologyWrapper(LambdaQueryWrapper<GisPipeline> wrapper, String nodeColumn, String nodeCode) {
+        String sqlSegment = wrapper.getSqlSegment();
+        assertThat(sqlSegment).contains(nodeColumn, "status", "ORDER BY", "pipeline_code", "pipeline_id");
+        assertThat(wrapper.getParamNameValuePairs()).containsValue(nodeCode)
+            .containsValue(GisCommonStatusEnum.ENABLED.getCode());
     }
 
     private Path repositoryRoot() {

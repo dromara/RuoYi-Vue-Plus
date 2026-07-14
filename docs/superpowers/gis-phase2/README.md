@@ -68,10 +68,10 @@
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | ✅ 详情编码查询已完成 | `/gis/map/feature-detail` 已支持 `bizType + bizCode`，编码非空时优先解析九类业务对象，同时保留 `bizId` 兼容 | 需保持九类业务编码映射、GIS 部门数据权限和标注可见范围不回退；目标环境配置事项继续跟踪 |
-| 前端 | ✅ 模拟弹窗编码协议已完成 | 真实地图展示继续由人工处理；后台地图弹窗模拟页首次详情加载已改用 `bizType + bizCode`，详情后的内部操作继续使用响应主键 | 不修改 `nanda-gis-web` 真实地图展示目录；摘要缺少业务编码时必须显式提示，不能回退猜测主键 |
+| 后端 | ✅ 业务表推导拓扑已完成 | `/gis/topology/{bizType}/{bizId}` 保留路径但不再依赖 `gis_topology_edge`；管网/节点从 `gis_pipeline.start_node_id/end_node_id` 和 `gis_pipeline_node.node_code` 实时推导上下游，排口/河道从企业、河道和排口业务字段推导确定关联 | 需保持业务表事实来源不回退到拓扑表；排口到管网/节点精确连接没有明确字段时不做坐标、名称或文本猜测 |
+| 前端 | ✅ 拓扑只读页签已完成 | 管网节点、管网、排口、河道详情弹窗和后台地图弹窗模拟页已接入共享拓扑只读面板；虚拟拓扑边使用函数型 row key 兼容无 `edgeId` 数据 | 不修改 `nanda-gis-web` 真实地图展示目录；历史拓扑边维护页面暂保留，但不作为只读拓扑展示事实来源 |
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
-| 验收 | ✅ 详情编码查询已验收 | 九类业务编码详情查询、主键兼容和模拟弹窗编码调用链已完成回归 | 后端 7 个测试类 69 个测试通过；前端 3 个文件 11 个测试通过，目录级 ESLint 通过，相关路径零新增类型错误；全量 typecheck 仍保留既有基线错误 |
+| 验收 | ✅ 拓扑展示已验收 | 业务表推导拓扑、详情页拓扑页签和模拟弹窗拓扑页签已完成回归 | 后端 9 个目标测试类 90 个测试通过；前端 3 个测试文件 9 个测试通过，聚焦 ESLint 通过，相关路径零新增类型错误；全量 typecheck 仍保留既有基线错误 |
 
 ## 任务台账
 
@@ -105,7 +105,7 @@
 | 后台运营页面 | 后台地图弹窗模拟页 | 新增后台“地图弹窗模拟”页面，在真实地图暂未接入时通过检索和收藏模拟地图点击，右侧抽屉按实测点、排水节点、排水户、河道排口、管网、用户标注点六类展示完整地图弹窗；实测点由现有监测设备数据承接，不修改真实 GIS 地图页 | [设计](../specs/2026-06-30-gis-phase2-map-popup-simulator-design.md)、[计划](../plans/2026-06-30-gis-phase2-map-popup-simulator.md) / [GIS-CHANGE-0055](../GIS-DESIGN-CHANGES.md) | 设计 `ed85c7757`；计划 `c227cd6ec`；前端仓库 `80effe9b5`、`84639ec63`、`2cd7396ca`、`8318a8b0b`；菜单 SQL `2896606a0` | 前端模拟页和 map-helper 回归 5 个测试文件、13 个测试通过；GIS 路径过滤 typecheck 无输出；SQL 静态检查和前后端 `diff --check` 无输出；后端目标测试阻塞于 Maven 依赖 `org.eclipse.imagen:imagen-core:0.9.0`、`org.eclipse.imagen:utilities:0.9.0`、`it.geosolutions.jgridshift:jgridshift-core:1.3` 当前镜像不可解析 | ✅ 已完成 |
 | 后台运营页面 | 地图弹窗管网节点扩展列 | 管网详情“管网节点”列表将经纬度合并为 GPS 坐标，并增加井深、管径；后端关系摘要同步返回对应字段，不增加在线状态列，不引入逐行详情请求 | [设计](../specs/2026-07-13-gis-map-popup-pipeline-node-extra-columns-design.md)、[计划](../plans/2026-07-13-gis-map-popup-pipeline-node-extra-columns.md) / [GIS-CHANGE-0058](../GIS-DESIGN-CHANGES.md) | 设计 `46b9e9f85`；计划 `b1871627b`；后端 `4486a035f`；前端仓库 `1cd69139e`、`2328e3398` | JDK 25 后端 `GisMapSummaryContractTest` 1 个通过；前端 `map-popup-formatters` 和 `map-popup-pipeline-node-columns` 2 个文件 12 个测试通过；相关生产文件与新增测试 ESLint 通过；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 后台运营页面 | 地图弹窗详情按业务编码查询 | 扩展 `/gis/map/feature-detail` 支持 `bizType + bizCode`，模拟弹窗首次详情加载统一改用业务编码；响应继续返回主键供收藏、关联和后台业务操作使用 | [设计](../specs/2026-07-14-gis-map-popup-detail-by-code-design.md)、[计划](../plans/2026-07-14-gis-map-popup-detail-by-code.md) / [GIS-CHANGE-0064](../GIS-DESIGN-CHANGES.md) | 后端 `e81fbc629`、`4b3eadfd9`；前端仓库 `5f47b162d`、`f6baad317` | JDK 25 后端 7 个测试类、69 个测试通过；前端模拟弹窗 3 个测试文件、11 个测试通过；目录级 ESLint 通过；相关路径零新增类型错误，全量 typecheck 仍受既有基线阻塞 | ✅ 已完成 |
-| 后台运营页面 | 业务表实时推导上下游拓扑 | 管网节点、管网、排口和河道拓扑展示不再依赖 `gis_topology_edge`；管网/节点按起终点节点编号实时推导上下游，排口按企业、河道和同河道排口展示确定关联，地图弹窗拓扑页签取消占位 | [设计](../specs/2026-07-14-gis-business-derived-topology-design.md) / [GIS-CHANGE-0065](../GIS-DESIGN-CHANGES.md) | 待实施 | 设计已确认；待实施计划和目标测试 | 🔄 进行中 |
+| 后台运营页面 | 业务表实时推导上下游拓扑 | 管网节点、管网、排口和河道拓扑展示不再依赖 `gis_topology_edge`；管网/节点按起终点节点编号实时推导上下游，排口按企业、河道和同河道排口展示确定关联，地图弹窗拓扑页签取消占位 | [设计](../specs/2026-07-14-gis-business-derived-topology-design.md)、[计划](../plans/2026-07-14-gis-business-derived-topology.md) / [GIS-CHANGE-0065](../GIS-DESIGN-CHANGES.md) | 设计 `3e86c086e`；计划 `f08945a09`；后端 `5a362eaf8`、`abb5f9682`；前端仓库 `20edaef61`、`f0e0e1f51` | 后端 9 个目标测试类、90 个测试通过；前端 3 个测试文件、9 个测试通过；聚焦 ESLint、相关路径类型过滤和前后端 `git diff --check` 通过 | ✅ 已完成 |
 | 归属字段调整 | 所属园区字段收口 | 二期标注点、地图摘要、后台详情辅助面板和拓扑等路径同步将“所属区域”调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id` | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `e1240322b`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
 
 ## 二期执行决策记录
@@ -127,7 +127,7 @@
 | 2026-06-22 | 第 14 步选择建设标注详情地图辅助面板 | 第 13 步已完成标注详情子资源，用户确认继续推荐方案；关联设施和周边设施更适合先内嵌在标注详情中只读展示，避免一次扩展到所有一期业务详情页 | `nanda-gis-web` 标注详情弹窗、关联设施面板、周边设施面板和标注 API 封装 | 第 14 步验收后，再按产品确认扩展到企业、排口、河道、管网等其他业务详情页或继续轻量拓扑 |
 | 2026-06-22 | 第 15 步选择建设核心业务详情地图辅助面板 | 用户确认继续扩展到其他业务详情页；第 14 步已验证关联设施和周边设施适合以后台详情只读页签承接，本步抽出共享面板后覆盖 8 类一期核心地图业务对象 | `nanda-gis-web` GIS 共享地图辅助 API、共享面板、企业/排口/应急池/河道/水利设施/管网/排水节点/监测设备详情弹窗 | 第 15 步验收后，再按产品确认是否继续轻量拓扑或移动端页面 |
 | 2026-06-23 | 第 16 步选择建设轻量拓扑关系 | 第 15 步已完成业务详情关联设施和周边设施只读能力，二期剩余“轻量拓扑关系查看入口”需要先有可维护的拓扑边数据和稳定查询接口；复杂拓扑图编辑器不纳入二期当前小步 | `gis_topology_edge`、拓扑边后端接口、拓扑查询接口、拓扑关系维护后台页面、菜单字典和目标测试 | 第 16 步已完成；后续如需地图内拓扑高亮、拓扑图编辑器或移动端拓扑展示，需要单独设计 |
-| 2026-07-14 | 拓扑展示改为业务表实时推导 | 用户确认 `gis_topology_edge` 可能删除，且依赖拓扑表会带来业务变化后的双写维护成本；管网节点和排口上下游展示应从原始业务表查询 | `/gis/topology`、管网/节点/排口/河道详情拓扑页签、地图弹窗模拟页拓扑页签 | 本任务验收后，历史拓扑边维护能力可评估单独下线；如需排口到管网/节点精确连接，需新增明确业务字段或关系模型 |
+| 2026-07-14 | 拓扑展示改为业务表实时推导 | 用户确认 `gis_topology_edge` 可能删除，且依赖拓扑表会带来业务变化后的双写维护成本；管网节点和排口上下游展示应从原始业务表查询 | `/gis/topology`、管网/节点/排口/河道详情拓扑页签、地图弹窗模拟页拓扑页签 | 已完成并验收；历史拓扑边维护能力可评估单独下线；如需排口到管网/节点精确连接，需新增明确业务字段或关系模型 |
 | 2026-06-23 | GIS 所属园区继续使用 `deptId/dept_id` | 二期标注、地图摘要和后台详情辅助能力需要与一期业务归属字段保持一致，避免 `parkId` 与 `dept_id` 双字段分裂 | 标注点、地图摘要、地图辅助接口、拓扑边和后台页面展示 | 后续引入独立园区主数据或移动端精细园区授权时再单独设计 |
 
 ## 待确认事项
@@ -187,6 +187,7 @@
 | 2026-07-13 | 后端/SQL | GIS 通用附件重构最终回归 | JDK 25 目标测试、主代码编译、旧类型与权限静态扫描、SQL 契约检查、`git diff --check` | ✅ 通过 | 5 个测试类、29 个测试通过；`gis_attachment`、四项附件权限、附件业务类型字典和存量升级 SQL 已落地，静态扫描无旧 Java 类型和旧权限残留 |
 | 2026-07-14 | 前端 | 管网节点名称嵌套打开模拟详情回归 | `pnpm exec vitest run --dom src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts`、聚焦 ESLint、前后端 `git diff --check` / [GIS-CHANGE-0062](../GIS-DESIGN-CHANGES.md)、[GIS-CHANGE-0063](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 修复 antdv-next Table 误用 `customRender` 导致节点名称退回纯文本；节点详情改由独立 `NestedMapPopupDetailDrawer` 打开，父管网详情不被覆盖；移除会导致实际遮挡的固定 `zIndex: 1100`，由 Drawer 自主管理层级；4 个聚焦测试通过，修改文件无新增类型错误，全量 typecheck 仍受既有 TS5101 和非 GIS 基线阻塞 |
 | 2026-07-14 | 前后端 | 地图弹窗详情按业务编码查询回归 | JDK 25 后端目标测试、前端模拟弹窗聚焦测试、目录级 ESLint、相关路径类型错误过滤和前后端 `git diff --check` / [GIS-CHANGE-0064](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 后端 `GisMapFeatureCodeResolverTest,GisMapServiceImplTest,GisMapFeatureDetailPolicyTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest,GisMapFavoritePolicyTest,GisMarkerServiceImplTest` 7 个测试类、69 个测试通过；前端 3 个测试文件、11 个测试通过；相关路径零新增类型错误，全量 typecheck 仍受既有基线阻塞 |
+| 2026-07-14 | 前后端 | 业务表实时推导上下游拓扑回归 | JDK 25 后端目标测试、前端拓扑面板和详情弹窗聚焦测试、聚焦 ESLint、相关路径类型错误过滤和前后端 `git diff --check` / [GIS-CHANGE-0065](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 后端 `GisTopologyServiceImplTest,GisTopologyEdgePolicyTest,GisMapRelationPolicyTest,GisMapNearbyPolicyTest,GisPipelineNodeServiceImplTest,GisPipelineServiceImplTest,GisOutfallServiceImplTest,GisRiverServiceImplTest,GisMapServiceImplTest` 9 个测试类、90 个测试通过；前端 3 个测试文件、9 个测试通过；相关路径零新增类型错误，全量 typecheck 仍受既有基线阻塞 |
 
 ## 新前端迁移补充记录
 
