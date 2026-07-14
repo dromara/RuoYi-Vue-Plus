@@ -70,6 +70,7 @@ import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
 import org.dromara.gis.service.GisMapFeatureAssembler;
+import org.dromara.gis.service.GisMapFeatureCodeResolver;
 import org.dromara.gis.service.IGisMapService;
 import org.springframework.stereotype.Service;
 
@@ -143,6 +144,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisMarkerMapper markerMapper;
+    private final GisMapFeatureCodeResolver featureCodeResolver;
 
     /**
      * 获取地图基础配置。
@@ -256,9 +258,14 @@ public class GisMapServiceImpl implements IGisMapService {
         String bizTypeCode = bo == null ? null : StringUtils.trim(bo.getBizType());
         GisMapBizTypeEnum bizType = GisMapBizTypeEnum.fromCode(bizTypeCode)
             .orElseThrow(() -> new ServiceException("不支持的地图业务类型"));
-        Long bizId = bo.getBizId();
+        String bizCode = bo == null ? null : StringUtils.trim(bo.getBizCode());
+        Long bizId = bo == null ? null : bo.getBizId();
+        if (StringUtils.isNotBlank(bizCode)) {
+            bizId = featureCodeResolver.resolveBizId(bizType, bizCode);
+            ensureFeatureExists(bizId);
+        }
         if (bizId == null) {
-            throw new ServiceException("业务对象ID不能为空");
+            throw new ServiceException("业务对象编码或ID不能为空");
         }
         return switch (bizType) {
             case ENTERPRISE -> enterpriseDetail(bizId);

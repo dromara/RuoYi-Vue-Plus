@@ -44,6 +44,7 @@ import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
+import org.dromara.gis.service.GisMapFeatureCodeResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -475,6 +476,23 @@ class GisMapServiceImplTest {
         assertThat(detail.getLatitude()).isEqualTo(32.060255D);
         assertThat(detail.getLocated()).isTrue();
         assertThat(detail.getDetail()).isSameAs(enterprise);
+        verify(enterpriseMapper, never()).selectVoList(any());
+    }
+
+    @Test
+    void queryFeatureDetailResolvesBusinessCodeBeforeLoadingDetail() {
+        GisEnterpriseVo codeMatch = enterprise(1L, "ENT-001", "编码命中企业");
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(codeMatch));
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(codeMatch);
+        GisMapFeatureDetailBo bo = featureDetailBo("ENTERPRISE", 999L);
+        bo.setBizCode("  ENT-001  ");
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(bo);
+
+        assertThat(detail.getBizId()).isEqualTo(1L);
+        assertThat(detail.getCode()).isEqualTo("ENT-001");
+        verify(enterpriseMapper).selectVoById(1L);
+        verify(enterpriseMapper, never()).selectVoById(999L);
     }
 
     @Test
@@ -604,12 +622,23 @@ class GisMapServiceImplTest {
     }
 
     @Test
-    void queryFeatureDetailRejectsNullBizId() {
+    void queryFeatureDetailRejectsMissingBusinessIdentifier() {
         GisMapFeatureDetailBo bo = featureDetailBo("ENTERPRISE", null);
 
         assertThatThrownBy(() -> service.queryFeatureDetail(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("业务对象ID不能为空");
+            .hasMessageContaining("业务对象编码或ID不能为空");
+    }
+
+    @Test
+    void queryFeatureDetailRejectsMissingBusinessCode() {
+        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapFeatureDetailBo bo = featureDetailBo("ENTERPRISE", null);
+        bo.setBizCode("ENT-404");
+
+        assertThatThrownBy(() -> service.queryFeatureDetail(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("地图要素不存在或无权访问");
     }
 
     @Test
@@ -1226,13 +1255,40 @@ class GisMapServiceImplTest {
             GisPipelineMapper pipelineMapper,
             GisPipelineNodeMapper pipelineNodeMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
-            GisMarkerMapper markerMapper
+            GisMarkerMapper markerMapper,
+            GisMapFeatureCodeResolver featureCodeResolver
         ) {
             return new GisMapServiceImpl(
                 layerConfigMapper,
                 preferenceMapper,
                 favoriteMapper,
                 deviceBindMapper,
+                enterpriseMapper,
+                outfallMapper,
+                emergencyPoolMapper,
+                riverMapper,
+                hydraulicFacilityMapper,
+                pipelineMapper,
+                pipelineNodeMapper,
+                monitorDeviceMapper,
+                markerMapper,
+                featureCodeResolver
+            );
+        }
+
+        @Bean
+        GisMapFeatureCodeResolver gisMapFeatureCodeResolver(
+            GisEnterpriseMapper enterpriseMapper,
+            GisOutfallMapper outfallMapper,
+            GisEmergencyPoolMapper emergencyPoolMapper,
+            GisRiverMapper riverMapper,
+            GisHydraulicFacilityMapper hydraulicFacilityMapper,
+            GisPipelineMapper pipelineMapper,
+            GisPipelineNodeMapper pipelineNodeMapper,
+            GisMonitorDeviceMapper monitorDeviceMapper,
+            GisMarkerMapper markerMapper
+        ) {
+            return new GisMapFeatureCodeResolver(
                 enterpriseMapper,
                 outfallMapper,
                 emergencyPoolMapper,
