@@ -25,6 +25,21 @@ public enum GisAttachmentTypeEnum {
     ENTERPRISE_ATTACHMENT("ENTERPRISE_ATTACHMENT", "企业附件"),
 
     /**
+     * 设计图纸。
+     */
+    DESIGN_DRAWING("DESIGN_DRAWING", "设计图纸"),
+
+    /**
+     * 验收报告。
+     */
+    ACCEPTANCE_REPORT("ACCEPTANCE_REPORT", "验收报告"),
+
+    /**
+     * 运维记录。
+     */
+    OPERATION_RECORD("OPERATION_RECORD", "运维记录"),
+
+    /**
      * 内部资料。
      */
     INTERNAL_MATERIAL("INTERNAL_MATERIAL", "内部资料"),

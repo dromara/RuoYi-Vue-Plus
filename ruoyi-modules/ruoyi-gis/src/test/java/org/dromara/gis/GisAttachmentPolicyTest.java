@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import org.dromara.gis.controller.GisAttachmentController;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
+import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.IGisAttachmentService;
 import org.junit.jupiter.api.Tag;
@@ -129,6 +130,12 @@ class GisAttachmentPolicyTest {
         assertThat(initSql).contains("gis:attachment:download");
         assertThat(initSql).contains("gis:attachment:remove");
         assertThat(initSql).contains("gis_attachment_type");
+        assertThat(initSql).contains("设计图纸", "DESIGN_DRAWING");
+        assertThat(initSql).contains("验收报告", "ACCEPTANCE_REPORT");
+        assertThat(initSql).contains("运维记录", "OPERATION_RECORD");
+        assertThat(updateSql).contains("设计图纸", "DESIGN_DRAWING");
+        assertThat(updateSql).contains("验收报告", "ACCEPTANCE_REPORT");
+        assertThat(updateSql).contains("运维记录", "OPERATION_RECORD");
         assertThat(initSql).doesNotContain("create table gis_" + "marker_attachment");
         assertThat(initSql).doesNotContain("gis:marker:" + "attachment:");
 
@@ -139,6 +146,16 @@ class GisAttachmentPolicyTest {
         assertThat(updateSql).contains("a.attachment_type = 'MARKER_IMAGE'");
         assertThat(updateSql).contains("drop column upload_user_id");
         assertThat(updateSql).contains("drop column upload_time");
+    }
+
+    /**
+     * 校验管网资料附件类型被后端枚举接受。
+     */
+    @Test
+    void attachmentTypeEnumAcceptsPipelineDocumentTypes() {
+        assertThat(GisAttachmentTypeEnum.isValid("DESIGN_DRAWING")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("ACCEPTANCE_REPORT")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("OPERATION_RECORD")).isTrue();
     }
 
     /**
