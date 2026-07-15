@@ -289,3 +289,13 @@
 **解决方案**：将补算前置条件升级为合法坐标校验：经度必须为有限数且在 `[-180, 180]`，纬度必须为有限数且在 `[-90, 90]`。起点或终点任一坐标非法时，不执行距离计算，导入长度保持为空；Excel `length` 非空时仍按 Excel 值优先。
 
 **相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineServiceImplTest.java`
+
+## 2026-07-15 管网周边设施不能按中心点查询
+
+**现象**：管网详情页或地图辅助面板以 `bizType=PIPELINE&bizId=...` 调用 `/gis/map/nearby` 查询周边设施时，后端按源要素中心点解析，最终抛出“周边查询中心点不能为空”。
+
+**根因**：管网是线要素，`pipelineDetail` 明确将地图详情的 `longitude/latitude` 置空；但 `queryNearby` 原实现只支持单中心点，没有针对管网起点和终点节点建立距离锚点。
+
+**解决方案**：周边查询内部从单中心点升级为锚点列表。显式传入 `longitude/latitude` 时继续优先；未传显式中心点且源要素为管网时，复用详情中补齐的 `startNode/endNode`，把起点和终点节点合法坐标作为两个锚点，候选点按到两个端点的最小距离过滤和排序。响应字段保持兼容，`centerLongitude/centerLatitude` 返回第一个有效锚点。
+
+**相关文件**：`GisMapServiceImpl.java`、`GisMapServiceImplTest.java`、`docs/superpowers/specs/2026-07-15-gis-map-nearby-pipeline-endpoints-design.md`

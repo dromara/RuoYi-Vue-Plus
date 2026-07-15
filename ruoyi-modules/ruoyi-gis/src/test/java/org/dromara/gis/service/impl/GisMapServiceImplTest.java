@@ -932,6 +932,47 @@ class GisMapServiceImplTest {
     }
 
     @Test
+    void queryNearbyUsesPipelineEndpointCoordinates() {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(5L);
+        pipeline.setPipelineCode("PIPE-005");
+        pipeline.setPipelineName("测试管网");
+        pipeline.setStartNodeId("NODE-START");
+        pipeline.setEndNodeId("NODE-END");
+        pipeline.setStatus("0");
+        GisPipelineNodeVo startNode = node(10L, "NODE-START", "起点节点");
+        startNode.setLongitude(118.796877D);
+        startNode.setLatitude(32.060255D);
+        GisPipelineNodeVo endNode = node(20L, "NODE-END", "终点节点");
+        endNode.setLongitude(118.806877D);
+        endNode.setLatitude(32.070255D);
+        GisOutfallVo nearStartOutfall = outfall(11L, "OF-011", "起点附近排口");
+        nearStartOutfall.setLongitude(118.7969D);
+        nearStartOutfall.setLatitude(32.0603D);
+        GisMonitorDeviceVo nearEndDevice = device(21L, "DEV-021", "终点附近设备");
+        nearEndDevice.setLongitude(118.8069D);
+        nearEndDevice.setLatitude(32.0703D);
+        when(pipelineMapper.selectVoById(5L)).thenReturn(pipeline);
+        when(pipelineNodeMapper.selectVoByNodeCode("NODE-START")).thenReturn(startNode);
+        when(pipelineNodeMapper.selectVoByNodeCode("NODE-END")).thenReturn(endNode);
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(nearStartOutfall));
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of(nearEndDevice));
+        GisMapNearbyBo bo = nearbyBo("PIPELINE", 5L);
+        bo.setRadiusMeters(100);
+        bo.setBizTypes(List.of("OUTFALL", "MONITOR_DEVICE"));
+
+        GisMapNearbyResultVo result = service.queryNearby(bo);
+
+        assertThat(result.getSource().getFeatureId()).isEqualTo("PIPELINE:5");
+        assertThat(result.getCenterLongitude()).isEqualTo(startNode.getLongitude());
+        assertThat(result.getCenterLatitude()).isEqualTo(startNode.getLatitude());
+        assertThat(nearbyItems(result)).extracting(GisMapNearbyItemVo::getFeatureId)
+            .containsExactlyInAnyOrder("OUTFALL:11", "MONITOR_DEVICE:21");
+        assertThat(nearbyItems(result)).extracting(GisMapNearbyItemVo::getDistanceMeters)
+            .allMatch(distance -> distance < 10D);
+    }
+
+    @Test
     void queryNearbyFiltersDisabledCandidatesByDefault() {
         GisOutfallVo disabled = outfall(11L, "OF-011", "禁用排口");
         disabled.setStatus("1");

@@ -309,9 +309,9 @@ public class GisMapServiceImpl implements IGisMapService {
         GisMapFeatureDetailVo sourceDetail = resolveNearbySource(query);
         GisMapSearchItemVo source = sourceDetail == null ? null : toSearchItem(sourceDetail);
         boolean explicitCenter = hasNearbyCenterParam(query);
-        Double centerLongitude = explicitCenter || sourceDetail == null ? query.getLongitude() : sourceDetail.getLongitude();
-        Double centerLatitude = explicitCenter || sourceDetail == null ? query.getLatitude() : sourceDetail.getLatitude();
-        ensureNearbyCenter(centerLongitude, centerLatitude);
+        List<NearbyAnchor> anchors = resolveNearbyAnchors(query, sourceDetail, explicitCenter);
+        ensureNearbyAnchors(anchors);
+        NearbyAnchor primaryAnchor = anchors.getFirst();
         int radiusMeters = normalizeNearbyRadius(query.getRadiusMeters());
         int limit = normalizeNearbyLimit(query.getLimit());
         boolean includeDisabled = Boolean.TRUE.equals(query.getIncludeDisabled());
@@ -319,7 +319,7 @@ public class GisMapServiceImpl implements IGisMapService {
             .filter(item -> item.getLocated() != null && item.getLocated())
             .filter(item -> includeDisabled || GisCommonStatusEnum.ENABLED.getCode().equals(item.getStatus()))
             .filter(item -> !sameFeature(source, item))
-            .map(item -> toNearbyItem(item, distanceMeters(centerLongitude, centerLatitude, item.getLongitude(), item.getLatitude())))
+            .map(item -> toNearbyItem(item, nearestDistanceMeters(anchors, item.getLongitude(), item.getLatitude())))
             .filter(item -> item.getDistanceMeters() <= radiusMeters)
             .sorted(Comparator.comparing(GisMapNearbyItemVo::getDistanceMeters)
                 .thenComparing(GisMapNearbyItemVo::getBizType)
@@ -328,8 +328,8 @@ public class GisMapServiceImpl implements IGisMapService {
         List<GisMapNearbyItemVo> capped = items.size() > limit ? items.subList(0, limit) : items;
         GisMapNearbyResultVo result = new GisMapNearbyResultVo();
         result.setSource(source);
-        result.setCenterLongitude(centerLongitude);
-        result.setCenterLatitude(centerLatitude);
+        result.setCenterLongitude(primaryAnchor.longitude());
+        result.setCenterLatitude(primaryAnchor.latitude());
         result.setRadiusMeters(radiusMeters);
         result.setTotal((long) capped.size());
         result.setGroups(groupNearbyItems(capped));
@@ -351,6 +351,48 @@ public class GisMapServiceImpl implements IGisMapService {
      */
     private boolean hasNearbyCenterParam(GisMapNearbyBo query) {
         return query.getLongitude() != null || query.getLatitude() != null;
+    }
+
+    /**
+     * 解析周边查询锚点。
+     */
+    private List<NearbyAnchor> resolveNearbyAnchors(GisMapNearbyBo query, GisMapFeatureDetailVo sourceDetail, boolean explicitCenter) {
+        if (explicitCenter || sourceDetail == null) {
+            return singleNearbyAnchor(query.getLongitude(), query.getLatitude());
+        }
+        if (GisMapBizTypeEnum.PIPELINE.getCode().equals(sourceDetail.getBizType())
+            && sourceDetail.getDetail() instanceof GisPipelineVo pipeline) {
+            return pipelineNearbyAnchors(pipeline);
+        }
+        return singleNearbyAnchor(sourceDetail.getLongitude(), sourceDetail.getLatitude());
+    }
+
+    /**
+     * 构造单个周边查询锚点。
+     */
+    private List<NearbyAnchor> singleNearbyAnchor(Double longitude, Double latitude) {
+        List<NearbyAnchor> anchors = new ArrayList<>();
+        anchors.add(new NearbyAnchor(longitude, latitude));
+        return anchors;
+    }
+
+    /**
+     * 解析管网起终点周边查询锚点。
+     */
+    private List<NearbyAnchor> pipelineNearbyAnchors(GisPipelineVo pipeline) {
+        List<NearbyAnchor> anchors = new ArrayList<>();
+        addPipelineNodeAnchor(anchors, pipeline.getStartNode());
+        addPipelineNodeAnchor(anchors, pipeline.getEndNode());
+        return anchors;
+    }
+
+    /**
+     * 追加管网节点周边查询锚点。
+     */
+    private void addPipelineNodeAnchor(List<NearbyAnchor> anchors, GisPipelineNodeVo node) {
+        if (node != null) {
+            anchors.add(new NearbyAnchor(node.getLongitude(), node.getLatitude()));
+        }
     }
 
     /**
@@ -424,15 +466,35 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
-     * 校验周边查询中心点。
+     * 校验并过滤周边查询锚点。
      */
-    private void ensureNearbyCenter(Double longitude, Double latitude) {
-        if (longitude == null || latitude == null) {
+    private void ensureNearbyAnchors(List<NearbyAnchor> anchors) {
+        if (anchors == null || anchors.isEmpty()) {
             throw new ServiceException("周边查询中心点不能为空");
         }
-        if (longitude < -180D || longitude > 180D || latitude < -90D || latitude > 90D) {
-            throw new ServiceException("周边查询中心点不正确");
+        boolean hasCoordinate = anchors.stream().anyMatch(anchor -> anchor.longitude() != null || anchor.latitude() != null);
+        anchors.removeIf(anchor -> !isValidNearbyAnchor(anchor));
+        if (anchors.isEmpty()) {
+            if (hasCoordinate) {
+                throw new ServiceException("周边查询中心点不正确");
+            }
+            throw new ServiceException("周边查询中心点不能为空");
         }
+    }
+
+    /**
+     * 判断周边查询锚点是否有效。
+     */
+    private boolean isValidNearbyAnchor(NearbyAnchor anchor) {
+        if (anchor == null || anchor.longitude() == null || anchor.latitude() == null) {
+            return false;
+        }
+        return Double.isFinite(anchor.longitude())
+            && Double.isFinite(anchor.latitude())
+            && anchor.longitude() >= -180D
+            && anchor.longitude() <= 180D
+            && anchor.latitude() >= -90D
+            && anchor.latitude() <= 90D;
     }
 
     /**
@@ -521,6 +583,22 @@ public class GisMapServiceImpl implements IGisMapService {
             + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2D) * Math.sin(deltaLon / 2D);
         double c = 2D * Math.atan2(Math.sqrt(a), Math.sqrt(1D - a));
         return EARTH_RADIUS_METERS * c;
+    }
+
+    /**
+     * 计算候选点到周边查询锚点的最近距离。
+     */
+    private double nearestDistanceMeters(List<NearbyAnchor> anchors, Double longitude, Double latitude) {
+        return anchors.stream()
+            .mapToDouble(anchor -> distanceMeters(anchor.longitude(), anchor.latitude(), longitude, latitude))
+            .min()
+            .orElse(Double.MAX_VALUE);
+    }
+
+    /**
+     * 周边查询距离锚点。
+     */
+    private record NearbyAnchor(Double longitude, Double latitude) {
     }
 
     /**

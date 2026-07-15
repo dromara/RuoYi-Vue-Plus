@@ -85,6 +85,7 @@
 | GIS-CHANGE-0068 | 2026-07-15 | 用户 | 一期/管网与节点导入 | 缺陷修复 | 管网和节点 Excel 导入时，`deptId` 不能直接使用当前登录人的部门 ID；需要从当前登录部门向上查找最近的 `deptCategory=region` 部门 ID，并将该 ID 作为所属园区 ID | `GisPipelineServiceImpl`、`GisPipelineNodeServiceImpl`、`GisParkDeptResolver`、管网/节点导入回归测试、一期台账 | 已新增 `GisParkDeptResolver` 统一解析当前所属园区，当前部门本身为 `region` 时直接使用当前部门，否则沿父级部门链查找最近 `region`；管网和节点批量导入均改用解析后的园区 ID。目标测试 `GisPipelineServiceImplTest,GisPipelineNodeServiceImplTest` 共 18 个通过 | ✅ 已处理 |
 | GIS-CHANGE-0069 | 2026-07-15 | 用户 | 一期/管网导入 | 缺陷修复 | 管网 Excel 导入时长度应优先使用 Excel 中的 `length`；只有 `length` 为空时，才根据起始节点和终点节点查询节点表，经纬度完整时计算两点距离并写入管网长度 | `GisPipelineServiceImpl`、`GisPipelineNodeMapper`、`GisPipelineServiceImplTest`、一期台账 | 已在管网批量导入链路中仅对 `length` 为空的行收集起终点节点编码并批量查询节点表；起终点节点经纬度完整时按球面距离计算并四舍五入到 0.1 米，节点缺失或坐标不完整时保持长度为空；新增回归测试覆盖 Excel 长度优先和空值坐标补算 | ✅ 已处理 |
 | GIS-CHANGE-0070 | 2026-07-15 | 用户 | 一期/管网导入 | 缺陷修复 | 管网导入长度按经纬度补算前必须校验经纬度是否合法，避免非法经纬度参与 Haversine 计算得到异常距离 | `GisPipelineServiceImpl`、`GisPipelineServiceImplTest`、一期台账 | 已将管网导入长度补算的坐标校验从非空升级为合法范围校验：经度必须在 `[-180, 180]`，纬度必须在 `[-90, 90]`，且必须是有限数；非法坐标不参与计算并保持长度为空。新增回归测试覆盖非法经度和非法纬度 | ✅ 已处理 |
+| GIS-CHANGE-0071 | 2026-07-15 | 用户 | 二期/地图周边设施 | 缺陷修复 | 管网没有中心点，周边设施不能取管网中心点；应取关联起始节点和终点节点经纬度查询周边设施 | `GisMapServiceImpl`、`GisMapServiceImplTest`、二期台账 | 已保持显式中心点优先；未传显式中心点且源要素为管网时，使用起点和终点节点两个坐标作为周边查询锚点，候选设施按到两个端点的最小距离去重、排序和展示；响应协议保持兼容。JDK 25 聚焦回归 4 个测试类、54 个测试通过 | ✅ 已处理 |
 
 ## 全局设计决策
 

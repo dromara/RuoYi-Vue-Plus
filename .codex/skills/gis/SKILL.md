@@ -123,6 +123,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-15：修复 GIS 管网和节点导入所属园区写入口径；管网、节点 Excel 导入不再直接使用当前登录部门 ID，而是通过 `GisParkDeptResolver` 从当前部门向上查找最近 `deptCategory=region` 部门作为 `deptId`，目标测试 `GisPipelineServiceImplTest,GisPipelineNodeServiceImplTest` 共 18 个通过。
 - 2026-07-15：修复 GIS 管网导入长度写入口径；管网 Excel 导入优先使用 `length`，仅当 `length` 为空时才按起点和终点节点经纬度计算距离并写入 `totalLength`，坐标缺失时保持为空。
 - 2026-07-15：修复 GIS 管网导入长度补算非法坐标问题；按节点经纬度计算长度前校验经度 `[-180, 180]`、纬度 `[-90, 90]` 且为有限数，非法坐标不参与补算。
+- 2026-07-15：修复 GIS 地图周边设施管网取点口径；管网没有中心点，`/gis/map/nearby` 在未传显式中心点且源要素为管网时改用起点和终点节点坐标作为两个锚点，候选设施按最近端点距离过滤、排序和展示；JDK 25 聚焦回归 4 个测试类、54 个测试通过。
 
 ## 已知问题
 
@@ -175,7 +176,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 业务列表操作列只保留详情、编辑、删除三类基础按钮；查看关联、绑定设备、查看绑定、变更日志等非基础动作应通过 `Dropdown` 的“更多”菜单承载。
 - 设备绑定页面已不再保留解除绑定动作；后续不要恢复 `gis:device-bind:remove`、`deviceBindRemove`、批量解除按钮或行内解除菜单。绑定状态只能通过状态列 `ApiSwitch` 调用 `/gis/device-bind/status` 修改。
 - GIS 后端关联对象响应补全只在顶层查询响应调用 `GisRelationResponseAssembler`；嵌套 VO 不递归补全内部关联，避免设备绑定 `target` 等动态对象把响应体无限展开。`MEASURE_POINT` 一期无对应 VO 时保持 `target=null`。
-- GIS 地图周边设施查询当前只基于业务表点坐标计算球面距离，不引入 PostGIS、空间索引或线要素距离计算；河道、管网等线要素不作为周边结果，作为源要素时如无显式中心点会按缺少中心点处理。
+- GIS 地图周边设施查询当前只基于业务表点坐标计算球面距离，不引入 PostGIS、空间索引或线要素距离计算；河道、管网等线要素不作为周边结果。管网作为源要素且未传显式中心点时，使用关联起点和终点节点坐标作为两个查询锚点，候选点距离取最近端点距离；其他无点坐标线要素仍按缺少中心点处理。
 - GIS 地图周边设施查询若同时传 `bizType + bizId` 和 `longitude/latitude`，应保持显式中心点优先；不要回退成只要有源要素就固定使用源要素坐标，否则河道、管网等线要素详情页会再次误报中心点为空。
 - GIS 标注处理记录服务调用标注状态更新时，应走 `IGisMarkerService.updateStatusDirect` 避免递归写记录；标注服务反向依赖处理记录服务时需要显式构造器并对处理记录依赖使用 `@Lazy`，避免 Spring 循环依赖。
 - GIS 标注可见范围当前不新增企业授权模型：`PRIVATE` 按创建人，`ENTERPRISE` 按当前用户部门对应的 `gis_enterprise.dept_id` 企业集合，`PARK` 仍依赖部门数据权限外层边界，`PUBLIC` 对登录用户开放。后续若出现一人多企业、跨企业授权或移动端独立角色，需要单独设计授权模型，不要在当前 wrapper 中临时堆条件。
