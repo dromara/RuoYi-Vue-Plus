@@ -414,13 +414,35 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     }
 
     /**
-     * 判断节点是否有完整经纬度。
+     * 判断节点是否有合法经纬度。
      *
      * @param node 管网节点
-     * @return true 表示经纬度完整
+     * @return true 表示经纬度完整且在合法范围内
      */
     private static boolean hasCoordinate(GisPipelineNodeVo node) {
-        return node != null && node.getLongitude() != null && node.getLatitude() != null;
+        return node != null
+            && isValidLongitude(node.getLongitude())
+            && isValidLatitude(node.getLatitude());
+    }
+
+    /**
+     * 判断经度是否合法。
+     *
+     * @param longitude 经度
+     * @return true 表示经度在[-180, 180]范围内
+     */
+    private static boolean isValidLongitude(Double longitude) {
+        return longitude != null && Double.isFinite(longitude) && longitude >= -180D && longitude <= 180D;
+    }
+
+    /**
+     * 判断纬度是否合法。
+     *
+     * @param latitude 纬度
+     * @return true 表示纬度在[-90, 90]范围内
+     */
+    private static boolean isValidLatitude(Double latitude) {
+        return latitude != null && Double.isFinite(latitude) && latitude >= -90D && latitude <= 90D;
     }
 
     /**

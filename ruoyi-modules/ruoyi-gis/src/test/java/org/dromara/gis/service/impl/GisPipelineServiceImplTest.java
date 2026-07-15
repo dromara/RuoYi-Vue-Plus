@@ -299,6 +299,39 @@ class GisPipelineServiceImplTest {
         assertThat(insertCaptor.getValue().iterator().next().getTotalLength()).isBetween(94D, 95D);
     }
 
+    @Test
+    void importExcelRowsSkipsLengthCalculationWhenEndpointCoordinateIsInvalid() {
+        PipelineExcelBo invalidLongitudeRow = pipelineExcelBo("PN-START-LON", "PN-END-LON");
+        invalidLongitudeRow.setLength(null);
+        PipelineExcelBo invalidLatitudeRow = pipelineExcelBo("PN-START-LAT", "PN-END-LAT");
+        invalidLatitudeRow.setLength(null);
+        when(pipelineMapper.selectList(any())).thenReturn(List.of());
+        when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(List.of(
+            "PN-START-LON", "PN-END-LON", "PN-START-LAT", "PN-END-LAT"
+        ))).thenReturn(Map.of(
+            "PN-START-LON", endpoint(101L, "PN-START-LON", "非法经度节点", 181.0D, 32.0D),
+            "PN-END-LON", endpoint(102L, "PN-END-LON", "终点节点", 118.001D, 32.0D),
+            "PN-START-LAT", endpoint(103L, "PN-START-LAT", "起点节点", 118.0D, 32.0D),
+            "PN-END-LAT", endpoint(104L, "PN-END-LAT", "非法纬度节点", 118.001D, 91.0D)
+        ));
+
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
+
+            Boolean result = service.importExcelRows(List.of(invalidLongitudeRow, invalidLatitudeRow));
+
+            assertThat(result).isTrue();
+        }
+
+        ArgumentCaptor<Collection<GisPipeline>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineMapper).insertBatch(insertCaptor.capture(), eq(500));
+        assertThat(insertCaptor.getValue())
+            .extracting(GisPipeline::getTotalLength)
+            .containsExactly(null, null);
+    }
+
     private GisPipelineNodeVo endpoint(Long nodeId, String nodeCode, String name) {
         GisPipelineNodeVo vo = new GisPipelineNodeVo();
         vo.setNodeId(nodeId);

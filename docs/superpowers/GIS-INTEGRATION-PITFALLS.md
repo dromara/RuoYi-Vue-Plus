@@ -279,3 +279,13 @@
 **解决方案**：导入时优先返回 Excel 的 `length`；仅对 `length == null` 的导入行收集起点和终点节点编码，批量调用 `GisPipelineNodeMapper.selectVoMapByNodeCodes` 查询节点表。起终点节点均存在且经纬度完整时按 Haversine 球面距离计算并四舍五入到 0.1 米；节点缺失或坐标不完整时保持长度为空，避免写入臆测值。
 
 **相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineNodeMapper.java`、`GisPipelineServiceImplTest.java`
+
+## 2026-07-15 管网导入长度补算必须校验经纬度范围
+
+**现象**：测试导入数据中出现非法经纬度后，管网长度补算得到数百万米级别的异常距离，写入 `totalLength` 后会污染管网长度数据。
+
+**根因**：管网导入补算逻辑只判断节点经纬度是否非空，没有校验经度范围 `[-180, 180]`、纬度范围 `[-90, 90]`，也没有排除非有限数。Haversine 公式本身不会识别业务非法坐标，输入越界值仍会计算出一个数学距离。
+
+**解决方案**：将补算前置条件升级为合法坐标校验：经度必须为有限数且在 `[-180, 180]`，纬度必须为有限数且在 `[-90, 90]`。起点或终点任一坐标非法时，不执行距离计算，导入长度保持为空；Excel `length` 非空时仍按 Excel 值优先。
+
+**相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineServiceImplTest.java`

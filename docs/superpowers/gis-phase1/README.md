@@ -84,6 +84,7 @@
 | 管网节点调整 | 管网节点口径与起终点选择 | 将“排水节点管理”产品口径调整为“节点管理/管网节点管理”，新增“管网端点”节点类型，管网起点和终点改为弹窗选择并补齐后端校验 | [设计](../specs/2026-06-24-gis-pipeline-node-endpoint-design.md) / [计划](../plans/2026-06-24-gis-pipeline-node-endpoint.md) / [GIS-CHANGE-0040](../GIS-DESIGN-CHANGES.md) | 后端 `e44dae0c2`、`02d013796`、`b7d4055c5`；前端仓库 `197e72464`、`72fec0339` | 后端 4 个目标测试类、21 个测试通过；后端主代码编译通过；前端 4 个测试文件、27 个测试通过；GIS 路径过滤 typecheck 无输出；前后端 `git diff --check` 无输出 | ✅ 已完成 |
 | 导入导出 | 管网和节点导入所属园区解析 | 管网、节点 Excel 导入时从当前登录部门向上查找最近 `deptCategory=region` 的部门 ID，作为写入 `deptId` 的所属园区 ID | [GIS-CHANGE-0068](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisPipelineServiceImplTest,GisPipelineNodeServiceImplTest` 共 18 个测试通过；`git diff --check` 通过 | ✅ 已完成 |
 | 导入导出 | 管网导入长度补算 | 管网 Excel 导入优先使用 `length`；`length` 为空时按起点和终点节点经纬度计算两点距离并写入管网长度 | [GIS-CHANGE-0069](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisPipelineServiceImplTest` 新增 Excel 长度优先和空值坐标补算回归测试 | ✅ 已完成 |
+| 导入导出 | 管网导入坐标合法性校验 | 管网 Excel 导入按节点坐标补算长度前校验经纬度范围，非法经纬度不参与距离计算 | [GIS-CHANGE-0070](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisPipelineServiceImplTest` 新增非法经度和非法纬度回归测试；管网和节点导入目标测试 21 个通过 | ✅ 已完成 |
 
 ## 前端任务台账
 
