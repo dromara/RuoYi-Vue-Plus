@@ -220,8 +220,8 @@ public class GisLayerController extends BaseController {
      * @return 坐标列表
      */
     @GetMapping("/parseCoordinatesUpdateLonLat")
-    public R<Void> parseCoordinatesUpdateLonLat(@RequestParam("typeName") String typeName,@RequestParam("workspaceName")String workspaceName) {
-        layerService.parseCoordinatesUpdateLonLat(typeName,workspaceName);
+    public R<Void> parseCoordinatesUpdateLonLat(@RequestParam("typeName") String typeName,@RequestParam("workspaceName")String workspaceName,@RequestParam("regionName")String regionName) {
+        layerService.parseCoordinatesUpdateLonLat(typeName,workspaceName,regionName);
         return R.ok();
     }
 

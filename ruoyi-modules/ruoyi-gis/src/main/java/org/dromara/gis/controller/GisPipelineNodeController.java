@@ -24,6 +24,7 @@ import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
+import org.dromara.gis.service.IGisLayerService;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.system.service.ISysFormLockService;
 import org.springframework.http.MediaType;
@@ -49,6 +50,7 @@ public class GisPipelineNodeController extends BaseController {
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
     private final ISysFormLockService formLockService;
+    private final IGisLayerService layerService;
 
     /**
      * 查询排水节点列表。
@@ -88,18 +90,26 @@ public class GisPipelineNodeController extends BaseController {
     /**
      * 导入排水节点。
      *
-     * @param file 导入文件
+     * @param file      导入文件
+     * @param layerName 图层名称
+     * @param workspace 工作空间
+     * @param regionName 区域名称
      */
     @SaCheckPermission("gis:pipelineNode:import")
     @Log(title = "节点", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
+    public R<Void> importData(@RequestParam("file") MultipartFile file,
+                              @RequestParam("workspace") String workspace,
+                              @RequestParam("layerName") String layerName,
+                              @RequestParam("regionName") String regionName) throws Exception {
         ExcelResult<PipelineNodeExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineNodeExcelBo.class)
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importBatchData("pipelineNodeExcel", file.getOriginalFilename(), result,
-            pipelineNodeService::importExcelRows, PipelineNodeExcelBo::getPointNo, 500));
+        excelImportService.importBatchData("pipelineNodeExcel", file.getOriginalFilename(), result,
+            pipelineNodeService::importExcelRows, PipelineNodeExcelBo::getPointNo, 500);
+        layerService.parseCoordinatesUpdateLonLat(layerName.replace(",",""), workspace, regionName);
+        return R.ok();
     }
 
     /**

@@ -666,7 +666,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
     }
 
     @Override
-    public void parseCoordinatesUpdateLonLat(String typeName,String workapceName) {
+    public void parseCoordinatesUpdateLonLat(String typeName,String workapceName,String regionName) {
         try {
             // GeoServer WFS 请求地址
             typeName = workapceName+":"+typeName;
@@ -697,7 +697,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                     double y = coordinates.get(1).asDouble();
                     // 转换为经纬度
                     double[] lonLat = MercatorToLonLatUtil.toLonLat(x, y);
-                    gisPipelineNodeMapper.update(new LambdaUpdateWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode,pointNo).set(GisPipelineNode::getLongitude,lonLat[0]).set(GisPipelineNode::getLatitude,lonLat[1]));
+                    gisPipelineNodeMapper.update(new LambdaUpdateWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode,pointNo).set(GisPipelineNode::getLongitude,lonLat[0]).set(GisPipelineNode::getLatitude,lonLat[1]).set(GisPipelineNode::getRegionName,regionName));
                 }
             }
 

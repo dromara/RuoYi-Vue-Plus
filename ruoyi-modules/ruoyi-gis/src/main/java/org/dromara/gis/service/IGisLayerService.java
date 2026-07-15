@@ -159,5 +159,5 @@ public interface IGisLayerService {
      *
      * @param typeName 图层名称（如 nandaGIS:hxq_ws_xian）
      */
-    void parseCoordinatesUpdateLonLat(String typeName,String workspaceName);
+    void parseCoordinatesUpdateLonLat(String typeName,String workspaceName,String regionName);
 }
