@@ -22,6 +22,7 @@ import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -210,11 +211,44 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         GisMonitorDataLatest latest = latestMapper.selectByDeviceIdAndMetricCode(history.getDeviceId(), history.getMetricCode());
         GisMonitorDataLatest save = buildLatest(history);
         if (latest == null) {
-            latestMapper.insert(save);
+            insertLatestOrUpdateAfterDuplicate(history, save);
+            return;
+        }
+        if (isOlderThanLatest(history, latest)) {
             return;
         }
         save.setLatestId(latest.getLatestId());
         latestMapper.updateById(save);
+    }
+
+    /**
+     * 插入最新数据，遇到并发唯一键冲突时重查后按采集时间更新。
+     *
+     * @param history 历史监测数据
+     * @param save 待保存的最新监测数据
+     */
+    private void insertLatestOrUpdateAfterDuplicate(GisMonitorDataHistory history, GisMonitorDataLatest save) {
+        try {
+            latestMapper.insert(save);
+        } catch (DuplicateKeyException e) {
+            GisMonitorDataLatest latest = latestMapper.selectByDeviceIdAndMetricCode(history.getDeviceId(), history.getMetricCode());
+            if (latest == null || isOlderThanLatest(history, latest)) {
+                return;
+            }
+            save.setLatestId(latest.getLatestId());
+            latestMapper.updateById(save);
+        }
+    }
+
+    /**
+     * 判断历史数据是否早于当前最新数据。
+     *
+     * @param history 历史监测数据
+     * @param latest 当前最新监测数据
+     * @return true 表示历史数据较旧
+     */
+    private boolean isOlderThanLatest(GisMonitorDataHistory history, GisMonitorDataLatest latest) {
+        return latest.getCollectTime() != null && history.getCollectTime().isBefore(latest.getCollectTime());
     }
 
     /**
@@ -249,9 +283,6 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
      * @param collectTime 采集时间
      */
     private void updateDeviceLastCollectTime(Long deviceId, LocalDateTime collectTime) {
-        GisMonitorDevice update = new GisMonitorDevice();
-        update.setDeviceId(deviceId);
-        update.setLastCollectTime(collectTime);
-        monitorDeviceMapper.updateById(update);
+        monitorDeviceMapper.updateLastCollectTimeIfNewer(deviceId, collectTime);
     }
 }

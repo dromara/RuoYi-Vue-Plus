@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 
+import java.time.LocalDateTime;
+
 /**
  * 监测设备Mapper接口。
  *
@@ -40,5 +42,23 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
         return exists(Wrappers.lambdaQuery(GisMonitorDevice.class)
             .eq(GisMonitorDevice::getDeviceCode, deviceCode)
             .ne(excludeId != null, GisMonitorDevice::getDeviceId, excludeId));
+    }
+
+    /**
+     * 采集时间不早于当前记录时更新设备最新采集时间。
+     *
+     * @param deviceId 设备ID
+     * @param collectTime 采集时间
+     * @return 更新行数
+     */
+    default int updateLastCollectTimeIfNewer(Long deviceId, LocalDateTime collectTime) {
+        GisMonitorDevice update = new GisMonitorDevice();
+        update.setLastCollectTime(collectTime);
+        return update(update, Wrappers.lambdaUpdate(GisMonitorDevice.class)
+            .eq(GisMonitorDevice::getDeviceId, deviceId)
+            .and(wrapper -> wrapper
+                .isNull(GisMonitorDevice::getLastCollectTime)
+                .or()
+                .le(GisMonitorDevice::getLastCollectTime, collectTime)));
     }
 }

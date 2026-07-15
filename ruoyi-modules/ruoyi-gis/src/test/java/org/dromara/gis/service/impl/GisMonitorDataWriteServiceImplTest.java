@@ -21,6 +21,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -146,6 +147,55 @@ class GisMonitorDataWriteServiceImplTest {
         assertThat(result.getDataStatus()).isEqualTo("EXCEEDED");
         verify(latestMapper, never()).insert(ArgumentMatchers.<GisMonitorDataLatest>any());
         verify(latestMapper, never()).updateById(ArgumentMatchers.<GisMonitorDataLatest>any());
+    }
+
+    /**
+     * 乱序补传旧数据不回退最新数据和设备最新采集时间。
+     */
+    @Test
+    void writeOlderNormalDataDoesNotRollbackLatestOrDeviceCollectTime() {
+        LocalDateTime newerTime = COLLECT_TIME.plusMinutes(10);
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        GisMonitorDataLatest latest = new GisMonitorDataLatest();
+        latest.setLatestId(300L);
+        latest.setCollectTime(newerTime);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
+        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(latest);
+
+        service.write(writeBo());
+
+        verify(latestMapper, never()).updateById(ArgumentMatchers.<GisMonitorDataLatest>any());
+        verify(monitorDeviceMapper).updateLastCollectTimeIfNewer(10L, COLLECT_TIME);
+    }
+
+    /**
+     * 最新数据并发插入冲突后重查并按采集时间更新，不丢弃历史数据。
+     */
+    @Test
+    void writeKeepsHistoryWhenLatestInsertHitsDuplicateKey() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        GisMonitorDataLatest latest = new GisMonitorDataLatest();
+        latest.setLatestId(300L);
+        latest.setCollectTime(COLLECT_TIME.minusMinutes(1));
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
+        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null, latest);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any()))
+            .thenThrow(new DuplicateKeyException("latest duplicate"));
+
+        service.write(writeBo());
+
+        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>any());
+        verify(latestMapper).updateById(ArgumentMatchers.<GisMonitorDataLatest>argThat(save -> save.getLatestId().equals(300L)));
     }
 
     /**

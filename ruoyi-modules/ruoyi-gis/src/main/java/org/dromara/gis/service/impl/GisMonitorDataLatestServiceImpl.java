@@ -15,6 +15,7 @@ import org.dromara.gis.service.IGisMonitorDataLatestService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * GIS最新监测数据Service业务层处理。
@@ -59,13 +60,19 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
      */
     private LambdaQueryWrapper<GisMonitorDataLatest> buildQueryWrapper(GisMonitorDataLatestBo bo) {
         GisMonitorDataLatestBo query = bo == null ? new GisMonitorDataLatestBo() : bo;
+        Map<String, Object> params = query.getParams() == null ? Map.of() : query.getParams();
+        Object beginTime = params.get("beginTime");
+        Object endTime = params.get("endTime");
         return Wrappers.lambdaQuery(GisMonitorDataLatest.class)
             .eq(query.getDeviceId() != null, GisMonitorDataLatest::getDeviceId, query.getDeviceId())
             .eq(query.getDeptId() != null, GisMonitorDataLatest::getDeptId, query.getDeptId())
+            .eq(query.getEnterpriseId() != null, GisMonitorDataLatest::getEnterpriseId, query.getEnterpriseId())
             .eq(StringUtils.isNotBlank(query.getTargetType()), GisMonitorDataLatest::getTargetType, query.getTargetType())
             .eq(query.getTargetId() != null, GisMonitorDataLatest::getTargetId, query.getTargetId())
             .eq(StringUtils.isNotBlank(query.getMetricCode()), GisMonitorDataLatest::getMetricCode, query.getMetricCode())
             .eq(StringUtils.isNotBlank(query.getDataStatus()), GisMonitorDataLatest::getDataStatus, query.getDataStatus())
+            .ge(beginTime != null, GisMonitorDataLatest::getCollectTime, beginTime)
+            .le(endTime != null, GisMonitorDataLatest::getCollectTime, endTime)
             .orderByDesc(GisMonitorDataLatest::getCollectTime)
             .orderByDesc(GisMonitorDataLatest::getLatestId);
     }

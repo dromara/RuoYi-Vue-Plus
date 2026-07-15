@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-07-15 监测最新值不能被乱序数据回退
+
+**现象**：GIS 三期监测数据统一写入已能落原始数据、历史数据和最新数据，但评审发现乱序补传的旧采集时间数据会覆盖 `gis_monitor_data_latest`，同时设备 `last_collect_time` 也会被旧时间回退；首条最新数据并发插入唯一键冲突时，还可能让 raw/history 与 latest 一起回滚。
+
+**根因**：最新值写入只按 `device_id + metric_code` 查到即覆盖，没有比较采集时间；设备最新采集时间通过普通 `updateById` 写入，缺少“只前进不回退”条件；latest 首次插入没有处理唯一键冲突后的重查更新路径。此外历史/最新数据 Mapper 仍继承通用 `BaseMapperPlus`，查询和更新入口未显式接入 GIS 部门数据权限。
+
+**解决方案**：latest 更新前比较 `collectTime`，旧数据只保留 raw/history，不覆盖 latest；设备采集时间改为 Mapper 条件更新，仅在当前为空或不晚于新时间时写入；latest 插入捕获 `DuplicateKeyException` 后重查，再按采集时间决定是否更新。历史/最新 Mapper 统一继承 `GisDeptDataPermissionMapper` 并为 `updateById` 声明 `dept_id` 数据权限；列表查询同步补齐 `enterpriseId` 与 `params.beginTime/endTime` 采集时间范围条件。
+
+**相关文件**：`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDeviceMapper.java`、`GisMonitorDataHistoryMapper.java`、`GisMonitorDataLatestMapper.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisMonitorDataQueryServiceImplTest.java`、`GisPhase3DataPermissionPolicyTest.java`
+
 ## 2026-06-23 所属园区字段收口要同时覆盖静态清理和类型检查
 
 **现象**：GIS 业务归属从“所属区域”改为“所属园区”后，后端目标测试和前端 Vitest 已通过，但最终静态搜索仍能命中旧字段字面量，前端过滤 `vue-tsc` 也暴露 `parkDeptTreeSelectSchema` 推断成宽泛 schema、`Tabs.TabPane` / `Form.Item` 静态属性类型不可见等 GIS 路径错误。

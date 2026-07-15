@@ -7,6 +7,8 @@ import org.dromara.gis.domain.GisMonitorDataHistory;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * GIS历史监测数据业务对象 gis_monitor_data_history。
@@ -50,4 +52,6 @@ public class GisMonitorDataHistoryBo implements Serializable {
     private Long rawDataId;
     /** 备注。 */
     private String remark;
+    /** 请求参数。 */
+    private Map<String, Object> params = new HashMap<>();
 }

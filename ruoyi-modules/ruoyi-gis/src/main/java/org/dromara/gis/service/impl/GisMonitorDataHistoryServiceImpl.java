@@ -15,6 +15,7 @@ import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * GIS历史监测数据Service业务层处理。
@@ -59,14 +60,20 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
      */
     private LambdaQueryWrapper<GisMonitorDataHistory> buildQueryWrapper(GisMonitorDataHistoryBo bo) {
         GisMonitorDataHistoryBo query = bo == null ? new GisMonitorDataHistoryBo() : bo;
+        Map<String, Object> params = query.getParams() == null ? Map.of() : query.getParams();
+        Object beginTime = params.get("beginTime");
+        Object endTime = params.get("endTime");
         return Wrappers.lambdaQuery(GisMonitorDataHistory.class)
             .eq(query.getDeviceId() != null, GisMonitorDataHistory::getDeviceId, query.getDeviceId())
             .eq(query.getDeptId() != null, GisMonitorDataHistory::getDeptId, query.getDeptId())
+            .eq(query.getEnterpriseId() != null, GisMonitorDataHistory::getEnterpriseId, query.getEnterpriseId())
             .eq(StringUtils.isNotBlank(query.getTargetType()), GisMonitorDataHistory::getTargetType, query.getTargetType())
             .eq(query.getTargetId() != null, GisMonitorDataHistory::getTargetId, query.getTargetId())
             .eq(StringUtils.isNotBlank(query.getMetricCode()), GisMonitorDataHistory::getMetricCode, query.getMetricCode())
             .eq(StringUtils.isNotBlank(query.getDataStatus()), GisMonitorDataHistory::getDataStatus, query.getDataStatus())
             .eq(StringUtils.isNotBlank(query.getSourceType()), GisMonitorDataHistory::getSourceType, query.getSourceType())
+            .ge(beginTime != null, GisMonitorDataHistory::getCollectTime, beginTime)
+            .le(endTime != null, GisMonitorDataHistory::getCollectTime, endTime)
             .orderByDesc(GisMonitorDataHistory::getCollectTime)
             .orderByDesc(GisMonitorDataHistory::getHistoryId);
     }
