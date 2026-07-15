@@ -239,3 +239,13 @@
 **解决方案**：三期验收以 `GisPhase3SqlPolicyTest` 对 13 张三期表的表块级 `decimal` 禁止规则为准；全文件 `decimal(` 扫描保留 `gis_layer_config.opacity` 为既有例外。除非后续单独规划历史 SQL 类型治理，不要在三期收口中修改该既有图层字段。
 
 **相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`、`GisPhase3SqlPolicyTest.java`
+
+## 2026-07-15 三期前端聚焦测试不要使用 pnpm test:unit -- 文件参数
+
+**现象**：在 `nanda-gis-web` 中执行 `pnpm test:unit -- src/views/gisControl/_shared/__tests__/business-detail-topology.test.ts src/views/gisControl/map-popup-simulator/__tests__/detail-by-code.test.ts` 时，Vitest 实际运行了 38 个测试文件，并暴露既有 `map-popup-simulator` 与 `global-search` 测试失败；直接调用 `pnpm exec vitest run --dom ...` 才能只跑指定文件。
+
+**根因**：项目 `package.json` 中 `test:unit` 脚本为 `vitest run --dom`，通过 pnpm 脚本转发参数时，本轮环境下没有按预期限制测试文件集合；而仓库当前已有非本轮三期范围的失败测试，使用该命令会把既有基线误判为三期变更问题。
+
+**解决方案**：三期前端验收使用 `pnpm exec vitest run --dom src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`；类型检查使用 `pnpm exec vue-tsc --noEmit --skipLibCheck --pretty false --ignoreDeprecations 6.0` 后过滤三期路径；同时记录全量 typecheck 仍失败于 workflow 等既有非 GIS 基线，不能声称全量 typecheck 通过。
+
+**相关文件**：`nanda-gis-web/package.json`、`nanda-gis-web/src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`

@@ -118,6 +118,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-15：GIS 三期实时监测与预警底座已完成 Task 1 表结构/枚举/菜单字典、Task 2 配置管理 CRUD 和 Task 3 监测数据统一写入；手工/模拟入口统一调用 `IGisMonitorDataWriteService`，写入原始数据、历史数据、正常最新值和设备最新采集时间，超范围数据保留历史但不覆盖最新值，预警计算入口暂由 Task 5 接续实现。JDK 25 后端 Task 3 目标测试 2 个测试类、5 个测试通过。
 - 2026-07-15：GIS 三期监测数据写入评审修复完成；latest 不再被乱序旧数据回退，设备最新采集时间改为条件前进更新，latest 首条并发唯一键冲突后重查更新，历史/最新 Mapper 接入 `GisDeptDataPermissionMapper`，列表查询补齐 `enterpriseId` 和 `params.beginTime/endTime` 采集时间范围条件。
 - 2026-07-15：GIS 三期实时监测与预警后端底座 Task 1-7 已全部完成并收口：表结构/枚举、设备接入配置、监测数据统一写入、设备状态日志、预警规则与处置闭环、视频通道与控制指令记录、监测汇总接口均已落地；最终 JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译、`git diff --check` 和生产代码临时标记扫描通过。本轮仍不连接真实设备、视频平台、通知渠道或控制网关，后续协议适配器必须调用统一监测写入服务。
+- 2026-07-15：GIS 三期前端后台管理方案 A 已在 `nanda-gis-web` 完成；新增三期字典接入、10 组 API 模块、三期共享 CRUD 后台页、设备接入配置、指标配置、采集任务、监测数据、预警规则、预警记录、视频通道、远程控制指令和后台式监测看板 9 个菜单页面。不建设大屏，不修改真实一张图或地图组件；三期契约测试 5 个通过，聚焦 ESLint 通过，三期路径 typecheck 过滤无诊断，旧 adapter/地图/大屏边界扫描无输出。
 
 ## 已知问题
 
@@ -193,3 +194,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 前端企业带出园区只允许用于新增/编辑表单，不允许接入查询栏；联动写值应使用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入，不要用 `setValues` 合并整张表单，避免扩大字段变更面。
 - GIS 前端弹窗表单的 `commonConfig.componentProps.class = 'w-full'` 会传给所有字段；Switch 这类短控件不能继承整行宽度，应在字段 schema 上用固定短宽度覆盖，例如 `componentProps: { class: 'w-[44px]' }`。
 - GIS 新前端 `DatePicker/RangePicker` 默认使用 dayjs 值；后端返回的日期字符串不能直接写入表单模型，提交给后端前也不能把 dayjs 对象原样传出。共享 `GisNativeForm` 已在 `setValues/setFieldValue/getValues` 统一转换，后续新增自定义日期控件时需要保持同一边界协议。
+- `nanda-gis-web` 的 `pnpm test:unit -- <file>` 在本轮环境会触发更大的测试集合并暴露既有非三期失败；三期前端聚焦测试使用 `pnpm exec vitest run --dom <test-file>`。全量 typecheck 即使加 `--ignoreDeprecations 6.0` 仍失败于 workflow 等既有非 GIS 基线，三期验收需报告“三期路径过滤无诊断”，不能声称全量 typecheck 通过。

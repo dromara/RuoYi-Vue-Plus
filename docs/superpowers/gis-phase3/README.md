@@ -20,6 +20,8 @@
 | 需求 | [三期需求拆解](../../requirements/gis-realtime-warning-dashboard-phase3.md) | 实时监测、预警闭环、看板指挥、视频联动和远程控制完整三期范围 |
 | 设计 | [三期实时监测与预警全量底座设计](../specs/2026-07-15-gis-phase3-monitoring-foundation-design.md) | 本轮用户确认采用方案 3：先实现全量业务表、后端接口和汇总口径，真实设备协议接入后续补适配器 |
 | 计划 | [三期实时监测与预警底座实施计划](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | 将三期全量底座拆成 SQL/枚举、配置 CRUD、监测写入、设备状态、预警闭环、视频控制、看板汇总和文档复盘 |
+| 前端设计 | [三期前端后台管理设计](../specs/2026-07-15-gis-phase3-frontend-admin-design.md) | 用户确认方案 A：只实现后台管理页和 API 接入，不建设大屏，不修改真实一张图 |
+| 前端计划 | [三期前端后台管理实施计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) | 按字典/API、配置类页面、监测数据、预警处置、后台看板和文档验收拆分 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -27,7 +29,7 @@
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
 | 后端 | ✅ 已完成 | 已完成三期表结构/枚举、配置管理 CRUD、监测数据统一写入、设备状态、预警闭环、视频控制记录和看板汇总接口 | 真实设备、视频平台、通知渠道和控制网关尚未接入 |
-| 前端 | ⏸️ 暂缓 | 本轮不建设大屏前端页面，不修改真实 GIS 一张图 | 后续如需后台管理页或看板前端，需要单独设计 |
+| 前端 | ✅ 已完成 | 已完成三期后台管理页、三期 API、字典接入和后台式监测看板；不建设大屏，不修改真实 GIS 一张图 | 全量 typecheck 仍受非 GIS/workflow 既有基线阻塞，三期验收使用聚焦测试、聚焦 ESLint、三期路径 typecheck 过滤和静态边界扫描 |
 | 联调 | ⚠️ 待确认 | 设备到场前通过手工/模拟数据入口验证业务逻辑 | 真实协议、采集频率、认证方式和设备字段映射需设备到场后确认 |
 | 验收 | ✅ 通过 | JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译和静态检查通过 | 本轮验收不包含真实设备、真实视频平台、通知渠道或控制网关联调 |
 
@@ -44,6 +46,8 @@
 | 预警闭环 | 规则、记录和处置 | 预警规则 CRUD、规则计算、预警记录、处置记录和通知日志 | [计划 Task 5](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `460af3010` | `GisWarningServiceImplTest,GisPhase3ControllerPolicyTest` 相关目标测试通过 | ✅ 已完成 |
 | 视频控制 | 视频通道和控制指令 | 视频通道维护、播放地址配置返回、云台请求记录、远程控制指令记录和状态流转 | [计划 Task 6](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `08e7ade84` | `GisVideoControlServiceImplTest,GisPhase3ControllerPolicyTest,GisPhase3SqlPolicyTest` 相关目标测试通过 | ✅ 已完成 |
 | 监测汇总 | 看板后端接口 | 设备统计、预警统计、预警趋势、设备状态、排水排行、实时动态和地图态势接口 | [计划 Task 7](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `5d14e2da5` | `GisDashboardServiceImplTest,GisPhase3ControllerPolicyTest` 相关目标测试通过 | ✅ 已完成 |
+| 前端后台 | 方案 A 设计与计划 | 明确三期前端只做后台管理闭环，不建设大屏，不修改真实一张图 | [前端设计](../specs/2026-07-15-gis-phase3-frontend-admin-design.md) / [前端计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) / [GIS-CHANGE-0067](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 文档自检通过 | ✅ 已完成 |
+| 前端后台 | 字典、API 和页面 | 新增三期字典、API 模块、共享 CRUD 后台页、8 个业务管理页和后台式监测看板 | [前端计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) | 本轮待提交 | `pnpm exec vitest run --dom src/views/gisControl/phase3/__tests__/phase3-contract.test.ts` 5 个测试通过；三期相关路径 ESLint 通过；三期路径 typecheck 过滤无诊断；前端 `git diff --check` 通过；旧 adapter/地图/大屏边界扫描无输出 | ✅ 已完成 |
 
 ## 待确认事项
 
@@ -70,6 +74,10 @@
 | 2026-07-15 | 三期全量后端目标测试 | `mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisPhase3SqlPolicyTest,GisPhase3EnumPolicyTest,GisPhase3ControllerPolicyTest,GisDeviceConfigServiceImplTest,GisMonitorDataWriteServiceImplTest,GisDeviceStatusServiceImplTest,GisWarningServiceImplTest,GisVideoControlServiceImplTest,GisDashboardServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 9 个测试类、29 个测试通过，0 失败、0 错误、0 跳过 |
 | 2026-07-15 | 三期主代码编译 | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile` | ✅ 通过 | `ruoyi-gis` 及依赖模块主代码编译通过 |
 | 2026-07-15 | 三期静态检查 | `git diff --check`、临时标记扫描、`decimal(` 扫描 | ✅ 通过 | `git diff --check` 无输出；生产代码无临时标记；`decimal(` 仅命中既有 `gis_layer_config.opacity`，不属于三期新增表 |
+| 2026-07-15 | 三期前端后台管理 | `pnpm exec vitest run --dom src/views/gisControl/phase3/__tests__/phase3-contract.test.ts` | ✅ 通过 | 1 个测试文件、5 个测试通过，覆盖三期字典、API、菜单组件路径、权限动作和地图/大屏边界 |
+| 2026-07-15 | 三期前端聚焦 ESLint | `pnpm exec eslint src/views/gisControl/device-access-config src/views/gisControl/device-metric-config src/views/gisControl/device-collect-task src/views/gisControl/monitor-data src/views/gisControl/warning-rule src/views/gisControl/warning-record src/views/gisControl/video-channel src/views/gisControl/control-command src/views/gisControl/dashboard src/views/gisControl/phase3 src/api/gis/device-access-config src/api/gis/device-metric-config src/api/gis/device-collect-task src/api/gis/monitor-data src/api/gis/device-status src/api/gis/warning-rule src/api/gis/warning-record src/api/gis/video-channel src/api/gis/control-command src/api/gis/dashboard` | ✅ 通过 | 三期新增 API 和页面路径无 ESLint 输出 |
+| 2026-07-15 | 三期前端类型过滤 | `pnpm exec vue-tsc --noEmit --skipLibCheck --pretty false --ignoreDeprecations 6.0` 后过滤三期路径 | ✅ 通过 | 三期相关路径无诊断；全量仍失败于 workflow 等既有非 GIS 基线 |
+| 2026-07-15 | 三期前端边界扫描 | `rg -n "useVbenForm|useVbenVxeGrid|@/adapter/form|@/adapter/vxe-table|gisControl/home|components/map|mars3d|Cesium" <三期路径>` | ✅ 通过 | 生产路径无输出，确认未回退旧 adapter，未触碰真实地图/大屏边界 |
 
 ## 后续维护模板
 
