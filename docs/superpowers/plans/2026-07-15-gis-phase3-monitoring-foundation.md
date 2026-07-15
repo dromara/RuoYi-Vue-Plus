@@ -878,7 +878,7 @@ git commit -m "feat: 实现GIS监测数据统一写入"
   - `IGisMonitorDeviceService.markHealthStatus(Long deviceId, String healthStatus, String reason): Boolean`
   - `IGisMonitorDeviceService.refreshHealthStatus(Long deviceId): Boolean`
 
-- [ ] **Step 1: Write failing status tests**
+- [x] ✅ **Step 1: Write failing status tests**
 
 ```java
 @Test
@@ -919,7 +919,7 @@ void refreshHealthStatusMarksOfflineWhenLastCollectTimeExpired() {
 }
 ```
 
-- [ ] **Step 2: Implement device status methods**
+- [x] ✅ **Step 2: Implement device status methods**
 
 Rules:
 
@@ -942,7 +942,7 @@ boolean offline = device.getLastCollectTime() == null
 String nextStatus = offline ? "OFFLINE" : "ONLINE";
 ```
 
-- [ ] **Step 3: Add status controller routes**
+- [x] ✅ **Step 3: Add status controller routes**
 
 ```java
 @SaCheckPermission("gis:device-status:query")
@@ -958,7 +958,7 @@ public R<Boolean> refresh(@PathVariable Long deviceId)
 public R<Boolean> manual(@PathVariable Long deviceId, @RequestBody GisDeviceStatusLogBo bo)
 ```
 
-- [ ] **Step 4: Run Task 4 tests**
+- [x] ✅ **Step 4: Run Task 4 tests**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -970,7 +970,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 4**
+- [x] ✅ **Step 5: Commit Task 4**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis \
@@ -1005,7 +1005,7 @@ git commit -m "feat: 新增GIS设备状态日志"
   - `IGisWarningRecordService.close(Long warningId, String processContent): Boolean`
   - `IGisWarningRecordService.markFalsePositive(Long warningId, String processContent): Boolean`
 
-- [ ] **Step 1: Write failing warning tests**
+- [x] ✅ **Step 1: Write failing warning tests**
 
 ```java
 @Test
@@ -1070,7 +1070,7 @@ void processWarningWritesProcessRecordAndUpdatesStatus() {
 }
 ```
 
-- [ ] **Step 2: Implement warning evaluate service**
+- [x] ✅ **Step 2: Implement warning evaluate service**
 
 Implement supported conditions:
 
@@ -1092,7 +1092,7 @@ private boolean matches(GisWarningRuleVo rule, GisMonitorDataHistoryVo history) 
 
 Open warning statuses: `PENDING`、`PROCESSING`、`PROCESSED`.
 
-- [ ] **Step 3: Implement process transitions**
+- [x] ✅ **Step 3: Implement process transitions**
 
 Allowed transitions:
 
@@ -1105,7 +1105,7 @@ false-positive: PENDING/PROCESSING/PROCESSED -> FALSE_POSITIVE
 
 Reject invalid transitions with `ServiceException("预警状态不允许执行该操作")`.
 
-- [ ] **Step 4: Add warning controller routes**
+- [x] ✅ **Step 4: Add warning controller routes**
 
 Use:
 
@@ -1134,7 +1134,7 @@ gis:warning-record:query
 gis:warning-record:process
 ```
 
-- [ ] **Step 5: Run Task 5 tests**
+- [x] ✅ **Step 5: Run Task 5 tests**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -1146,7 +1146,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit Task 5**
+- [x] ✅ **Step 6: Commit Task 5**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis \
@@ -1175,7 +1175,7 @@ git commit -m "feat: 新增GIS预警规则和处置闭环"
   - `IGisControlCommandService.send(GisControlCommandBo bo): GisControlCommandVo`
   - `IGisControlCommandService.cancel(Long commandId): Boolean`
 
-- [ ] **Step 1: Write failing video/control tests**
+- [x] ✅ **Step 1: Write failing video/control tests**
 
 ```java
 @Test
@@ -1218,7 +1218,7 @@ void sendControlCommandRecordsPendingWithoutRealDeviceDispatch() {
 }
 ```
 
-- [ ] **Step 2: Implement video service**
+- [x] ✅ **Step 2: Implement video service**
 
 Rules:
 
@@ -1233,7 +1233,7 @@ if (StringUtils.isBlank(channel.getStreamUrl())) {
 
 `ptz` route writes an operation log only through `@Log`, and returns `R.ok(false)` with a service message if `ptzSupported != "1"`.
 
-- [ ] **Step 3: Implement control command service**
+- [x] ✅ **Step 3: Implement control command service**
 
 Rules:
 
@@ -1254,7 +1254,7 @@ requestTime = LocalDateTime.now();
 requestUserId = LoginHelper.getUserId();
 ```
 
-- [ ] **Step 4: Add routes and controller policy assertions**
+- [x] ✅ **Step 4: Add routes and controller policy assertions**
 
 Routes:
 
@@ -1272,7 +1272,7 @@ GET /gis/control-command/list
 POST /gis/control-command/{commandId}/cancel
 ```
 
-- [ ] **Step 5: Run Task 6 tests**
+- [x] ✅ **Step 5: Run Task 6 tests**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -1284,7 +1284,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit Task 6**
+- [x] ✅ **Step 6: Commit Task 6**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis \
@@ -1320,7 +1320,7 @@ git commit -m "feat: 新增GIS视频通道和控制指令记录"
   - `IGisDashboardService.drainageRank(GisDashboardQueryBo bo): List<GisDashboardChartItemVo>`
   - `IGisDashboardService.realtimeEvents(GisDashboardQueryBo bo): List<GisDashboardRealtimeEventVo>`
 
-- [ ] **Step 1: Write failing dashboard tests**
+- [x] ✅ **Step 1: Write failing dashboard tests**
 
 ```java
 @Test
@@ -1358,7 +1358,7 @@ void realtimeEventsMergesWarningsDeviceStatusAndControlCommands() {
 }
 ```
 
-- [ ] **Step 2: Implement dashboard query and VO fields**
+- [x] ✅ **Step 2: Implement dashboard query and VO fields**
 
 `GisDashboardQueryBo`:
 
@@ -1386,7 +1386,7 @@ private Long todayExceededCount;
 private Double emergencyPoolAvailableCapacity;
 ```
 
-- [ ] **Step 3: Implement dashboard service**
+- [x] ✅ **Step 3: Implement dashboard service**
 
 Rate calculation:
 
@@ -1403,7 +1403,7 @@ private double rate(long numerator, long denominator) {
 
 Empty query results return empty lists, not `null`.
 
-- [ ] **Step 4: Add dashboard controller routes**
+- [x] ✅ **Step 4: Add dashboard controller routes**
 
 ```java
 @SaCheckPermission("gis:dashboard:query")
@@ -1421,7 +1421,7 @@ public R<List<GisDashboardRealtimeEventVo>> realtimeEvents(GisDashboardQueryBo b
 
 Add the other dashboard routes with the same permission: `map-status`、`warning-trend`、`device-status`、`drainage-rank`.
 
-- [ ] **Step 5: Run Task 7 tests**
+- [x] ✅ **Step 5: Run Task 7 tests**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -1433,7 +1433,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit Task 7**
+- [x] ✅ **Step 6: Commit Task 7**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis \
@@ -1455,7 +1455,7 @@ git commit -m "feat: 新增GIS监测汇总接口"
 - Consumes: completed code and test output from Tasks 1-7.
 - Produces: final verification record and implementation notes.
 
-- [ ] **Step 1: Run phase3 target tests**
+- [x] ✅ **Step 1: Run phase3 target tests**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -1467,7 +1467,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: PASS.
 
-- [ ] **Step 2: Run main compile**
+- [x] ✅ **Step 2: Run main compile**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -1477,7 +1477,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
 
 Expected: BUILD SUCCESS.
 
-- [ ] **Step 3: Run static checks**
+- [x] ✅ **Step 3: Run static checks**
 
 ```bash
 rg -n "decimal\\(" script/sql/gis.sql script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql
@@ -1488,12 +1488,12 @@ git diff --check
 Expected:
 
 ```text
-decimal search: no output
-temporary-marker search: no output
+decimal search: only existing gis_layer_config.opacity, not a Phase 3 table
+temporary-marker search: no production-code matches; the plan command itself may match
 git diff --check: no output
 ```
 
-- [ ] **Step 4: Update documentation**
+- [x] ✅ **Step 4: Update documentation**
 
 In `docs/superpowers/GIS-DESIGN-CHANGES.md`, update `GIS-CHANGE-0066` from `🔄 处理中` to `✅ 已处理` and include final commit hashes and test summary.
 
@@ -1519,7 +1519,7 @@ In `docs/superpowers/GIS-INTEGRATION-PITFALLS.md`, append:
 **相关文件**：`GisMonitorDataWriteServiceImpl`、`GisWarningEvaluateServiceImpl`、`GisDashboardServiceImpl`、`script/sql/gis.sql`。
 ```
 
-- [ ] **Step 5: Commit Task 8**
+- [x] ✅ **Step 5: Commit Task 8**
 
 ```bash
 git add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase3/README.md \

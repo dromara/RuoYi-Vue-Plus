@@ -219,3 +219,23 @@
 **解决方案**：控制器新增或调整 `@SaCheckPermission` 后，需要同步检查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器契约测试。监测数据本轮已补充 `gis:monitor-data:simulate` 按钮，并在增量 SQL 中补齐 latest、history、write、simulate 四个监测数据按钮权限。
 
 **相关文件**：`GisMonitorDataController.java`、`GisPhase3ControllerPolicyTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
+
+## 2026-07-15 GIS三期无设备阶段业务底座
+
+**现象**：真实设备、视频平台和控制网关尚未到场或未提供联调账号时，监测汇总、预警闭环、视频控制和远程控制业务仍需要先完成后端开发与演示。
+
+**根因**：协议接入、视频平台调用和控制网关下发属于外部适配边界；监测数据落库、最新值维护、设备状态、预警处置、通知日志、控制指令记录和看板汇总属于业务边界。如果等待真实设备到场后再建立业务表和服务，会推迟预警、看板和处置闭环开发，也容易让协议适配器直接写散表绕过统一业务链路。
+
+**解决方案**：先实现三期业务表、统一监测写入服务、手工/模拟数据入口、设备状态日志、预警规则与处置闭环、视频通道配置、控制指令记录和看板汇总接口；无设备阶段的接入测试、采集任务运行、云台和远程控制只记录业务请求或返回未执行状态，不连接真实协议、不调用真实视频平台、不下发真实控制指令。后续 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器接入时，监测数据必须调用 `IGisMonitorDataWriteService`，不要绕过原始数据、历史数据、最新数据、设备状态和预警计算链路。
+
+**相关文件**：`GisMonitorDataWriteServiceImpl.java`、`GisWarningEvaluateServiceImpl.java`、`GisDashboardServiceImpl.java`、`GisVideoChannelServiceImpl.java`、`GisControlCommandServiceImpl.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
+
+## 2026-07-15 三期 decimal 静态扫描存在既有字段例外
+
+**现象**：执行 `rg -n "decimal\\(" script/sql/gis.sql script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql` 时，会命中 `script/sql/gis.sql` 中 `gis_layer_config.opacity decimal(5, 2)`。
+
+**根因**：`gis_layer_config.opacity` 是二期前已存在的图层透明度字段，不属于三期新增业务表。三期 SQL 契约测试已经按三期表块校验新增表不使用 `decimal`，但全文件文本扫描无法区分历史表和本轮新增表。
+
+**解决方案**：三期验收以 `GisPhase3SqlPolicyTest` 对 13 张三期表的表块级 `decimal` 禁止规则为准；全文件 `decimal(` 扫描保留 `gis_layer_config.opacity` 为既有例外。除非后续单独规划历史 SQL 类型治理，不要在三期收口中修改该既有图层字段。
+
+**相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`、`GisPhase3SqlPolicyTest.java`
