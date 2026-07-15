@@ -172,7 +172,7 @@ Names:
   - 20 new enum classes with `isValid`.
   - Controller route contract for later tasks.
 
-- [ ] **Step 1: Write failing SQL policy test**
+- [x] ✅ **Step 1: Write failing SQL policy test**
 
 Create `GisPhase3SqlPolicyTest`:
 
@@ -249,7 +249,7 @@ class GisPhase3SqlPolicyTest {
 }
 ```
 
-- [ ] **Step 2: Run SQL policy test to verify it fails**
+- [x] ✅ **Step 2: Run SQL policy test to verify it fails**
 
 Run:
 
@@ -262,7 +262,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: FAIL because phase3 tables and dictionaries are not yet in `script/sql/gis.sql`.
 
-- [ ] **Step 3: Write failing enum policy test**
+- [x] ✅ **Step 3: Write failing enum policy test**
 
 Create `GisPhase3EnumPolicyTest`:
 
@@ -312,7 +312,7 @@ class GisPhase3EnumPolicyTest {
 }
 ```
 
-- [ ] **Step 4: Create enum classes**
+- [x] ✅ **Step 4: Create enum classes**
 
 For every new enum, use this exact pattern with the enum-specific values:
 
@@ -419,7 +419,7 @@ GisControlAuthStatusEnum: PENDING=待认证, PASSED=认证通过, FAILED=认证�
 GisControlExecuteStatusEnum: PENDING=待执行, EXECUTING=执行中, SUCCESS=成功, FAILED=失败, TIMEOUT=超时, CANCELED=撤销
 ```
 
-- [ ] **Step 5: Add SQL tables and dictionaries**
+- [x] ✅ **Step 5: Add SQL tables and dictionaries**
 
 Append the phase3 SQL after existing GIS business tables and before dictionary inserts when possible. Each table must include `create_dept/create_by/create_time/update_by/update_time` and `del_flag` when it is a mutable business table.
 
@@ -466,7 +466,7 @@ primary key (command_id),
 unique key uk_gis_control_command_code (command_code)
 ```
 
-- [ ] **Step 6: Run Task 1 tests**
+- [x] ✅ **Step 6: Run Task 1 tests**
 
 Run:
 
@@ -480,7 +480,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: `GisPhase3SqlPolicyTest` and `GisPhase3EnumPolicyTest` PASS; `GisPhase3ControllerPolicyTest` can be added in Task 2 before controller classes exist.
 
-- [ ] **Step 7: Commit Task 1**
+- [x] ✅ **Step 7: Commit Task 1**
 
 ```bash
 git add script/sql/gis.sql script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql \

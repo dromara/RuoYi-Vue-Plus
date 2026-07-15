@@ -1,0 +1,46 @@
+package org.dromara.gis;
+
+import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisDeviceAccessProtocolEnum;
+import org.dromara.gis.enums.GisDeviceCollectModeEnum;
+import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
+import org.dromara.gis.enums.GisMonitorDataStatusEnum;
+import org.dromara.gis.enums.GisWarningLevelEnum;
+import org.dromara.gis.enums.GisWarningStatusEnum;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * GIS三期枚举契约测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+class GisPhase3EnumPolicyTest {
+
+    /**
+     * 校验三期关键枚举编码。
+     */
+    @Test
+    void phase3EnumsAcceptExpectedValuesAndRejectUnknownValues() {
+        assertThat(GisDeviceAccessProtocolEnum.isValid("MQTT")).isTrue();
+        assertThat(GisDeviceAccessProtocolEnum.isValid("ModbusTCP")).isTrue();
+        assertThat(GisDeviceAccessProtocolEnum.isValid("UNKNOWN")).isFalse();
+
+        assertThat(GisDeviceCollectModeEnum.isValid("MANUAL")).isTrue();
+        assertThat(GisDeviceCollectModeEnum.isValid("SIMULATE")).isTrue();
+
+        assertThat(GisMonitorDataSourceTypeEnum.isValid("MANUAL")).isTrue();
+        assertThat(GisMonitorDataSourceTypeEnum.isValid("SIMULATE")).isTrue();
+        assertThat(GisMonitorDataStatusEnum.isValid("NORMAL")).isTrue();
+        assertThat(GisMonitorDataStatusEnum.isValid("EXCEEDED")).isTrue();
+
+        assertThat(GisWarningLevelEnum.isValid("LEVEL_1")).isTrue();
+        assertThat(GisWarningStatusEnum.isValid("PENDING")).isTrue();
+        assertThat(GisControlExecuteStatusEnum.isValid("PENDING")).isTrue();
+        assertThat(GisControlExecuteStatusEnum.isValid("SUCCESS")).isTrue();
+    }
+}
