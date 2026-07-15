@@ -369,7 +369,19 @@ where menu_id in (
         'gis:warning-rule:list',
         'gis:warning-record:list',
         'gis:video-channel:list',
+        'gis:video-channel:add',
+        'gis:video-channel:edit',
+        'gis:video-channel:remove',
+        'gis:video-channel:query',
+        'gis:video-channel:ptz',
         'gis:control-command:list',
+        'gis:control-command:add',
+        'gis:control-command:edit',
+        'gis:control-command:remove',
+        'gis:control-command:query',
+        'gis:control-command:send',
+        'gis:control-command:auth',
+        'gis:control-command:cancel',
         'gis:dashboard:query'
     )
 );
@@ -386,7 +398,19 @@ where perms in (
     'gis:warning-rule:list',
     'gis:warning-record:list',
     'gis:video-channel:list',
+    'gis:video-channel:add',
+    'gis:video-channel:edit',
+    'gis:video-channel:remove',
+    'gis:video-channel:query',
+    'gis:video-channel:ptz',
     'gis:control-command:list',
+    'gis:control-command:add',
+    'gis:control-command:edit',
+    'gis:control-command:remove',
+    'gis:control-command:query',
+    'gis:control-command:send',
+    'gis:control-command:auth',
+    'gis:control-command:cancel',
     'gis:dashboard:query'
 );
 
@@ -404,6 +428,20 @@ insert into sys_menu values(1762500000000000520, '预警记录', 176250000000000
 insert into sys_menu values(1762500000000000530, '视频通道', 1762500000000000500, 3, 'video-channel', 'gisControl/video-channel/index', '', 'N', 'Y', 'C', '0', '0', 'gis:video-channel:list', 'video-camera', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频通道菜单');
 insert into sys_menu values(1762500000000000540, '远程控制指令', 1762500000000000500, 4, 'control-command', 'gisControl/control-command/index', '', 'N', 'Y', 'C', '0', '0', 'gis:control-command:list', 'control', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制指令菜单');
 insert into sys_menu values(1762500000000000550, '监测看板', 1762500000000000500, 5, 'dashboard', 'gisControl/dashboard/index', '', 'N', 'Y', 'C', '0', '0', 'gis:dashboard:query', 'chart-line', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测看板菜单');
+insert into sys_menu values(1762500000000000531, '视频通道查询', 1762500000000000530, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000532, '视频通道新增', 1762500000000000530, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000533, '视频通道修改', 1762500000000000530, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000534, '视频通道删除', 1762500000000000530, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000535, '视频通道详情', 1762500000000000530, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000536, '视频云台控制', 1762500000000000530, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:ptz', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000541, '远程控制指令查询', 1762500000000000540, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000542, '远程控制指令新增', 1762500000000000540, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000543, '远程控制指令修改', 1762500000000000540, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000544, '远程控制指令删除', 1762500000000000540, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000545, '远程控制指令详情', 1762500000000000540, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000546, '远程控制指令发送', 1762500000000000540, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:send', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000547, '远程控制指令认证', 1762500000000000540, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:auth', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000548, '远程控制指令撤销', 1762500000000000540, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:cancel', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 -- ----------------------------
 -- GIS 三期字典

@@ -1,0 +1,149 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisControlCommand;
+import org.dromara.gis.domain.GisVideoChannel;
+import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.vo.GisControlCommandVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisControlCommandMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisVideoChannelMapper;
+import org.dromara.gis.service.IGisControlCommandService;
+import org.dromara.gis.service.IGisVideoChannelService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS视频通道和控制指令服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisVideoControlServiceImplTest.TestConfig.class)
+class GisVideoControlServiceImplTest {
+
+    @Autowired
+    private GisVideoChannelMapper videoChannelMapper;
+
+    @Autowired
+    private GisControlCommandMapper controlCommandMapper;
+
+    @Autowired
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+
+    @Autowired
+    private IGisVideoChannelService videoChannelService;
+
+    @Autowired
+    private IGisControlCommandService controlCommandService;
+
+    @BeforeEach
+    void resetMock() {
+        reset(videoChannelMapper, controlCommandMapper, monitorDeviceMapper);
+    }
+
+    @Test
+    void getPlayUrlReturnsConfiguredStreamUrl() {
+        GisVideoChannel channel = new GisVideoChannel();
+        channel.setChannelId(10L);
+        channel.setStreamUrl("rtsp://127.0.0.1/live/001");
+        channel.setStatus("0");
+        when(videoChannelMapper.selectById(10L)).thenReturn(channel);
+
+        String url = videoChannelService.getPlayUrl(10L);
+
+        assertThat(url).isEqualTo("rtsp://127.0.0.1/live/001");
+    }
+
+    @Test
+    void sendControlCommandRecordsPendingWithoutRealDeviceDispatch() {
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setDeviceId(20L);
+        bo.setTargetType("MONITOR_DEVICE");
+        bo.setTargetId(20L);
+        bo.setCommandType("RESET");
+        bo.setCommandPayload("{\"reason\":\"test\"}");
+        when(monitorDeviceMapper.selectVoById(20L)).thenReturn(enabledDevice());
+        when(controlCommandMapper.insert(org.mockito.ArgumentMatchers.<GisControlCommand>any())).thenAnswer(invocation -> {
+            GisControlCommand command = invocation.getArgument(0);
+            command.setCommandId(100L);
+            return 1;
+        });
+
+        GisControlCommandVo result = controlCommandService.send(bo);
+
+        assertThat(result.getExecuteStatus()).isEqualTo("PENDING");
+        assertThat(result.getAuthStatus()).isEqualTo("PENDING");
+        verify(controlCommandMapper).insert(org.mockito.ArgumentMatchers.<GisControlCommand>argThat(command ->
+            command.getCommandCode() != null
+                && "RESET".equals(command.getCommandType())
+                && "PENDING".equals(command.getExecuteStatus())
+        ));
+    }
+
+    @Test
+    void precheckRejectsOfflineDevice() {
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setDeviceId(20L);
+        bo.setCommandType("RESET");
+        GisMonitorDeviceVo device = enabledDevice();
+        device.setHealthStatus("OFFLINE");
+        when(monitorDeviceMapper.selectVoById(20L)).thenReturn(device);
+
+        assertThatThrownBy(() -> controlCommandService.precheck(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("离线或故障设备不允许远程控制");
+    }
+
+    private GisMonitorDeviceVo enabledDevice() {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setStatus("0");
+        device.setHealthStatus("ONLINE");
+        return device;
+    }
+
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisVideoChannelMapper videoChannelMapper() {
+            return mock(GisVideoChannelMapper.class);
+        }
+
+        @Bean
+        GisControlCommandMapper controlCommandMapper() {
+            return mock(GisControlCommandMapper.class);
+        }
+
+        @Bean
+        GisMonitorDeviceMapper monitorDeviceMapper() {
+            return mock(GisMonitorDeviceMapper.class);
+        }
+
+        @Bean
+        IGisVideoChannelService videoChannelService(GisVideoChannelMapper videoChannelMapper) {
+            return new GisVideoChannelServiceImpl(videoChannelMapper);
+        }
+
+        @Bean
+        IGisControlCommandService controlCommandService(GisControlCommandMapper controlCommandMapper,
+                                                        GisMonitorDeviceMapper monitorDeviceMapper) {
+            return new GisControlCommandServiceImpl(controlCommandMapper, monitorDeviceMapper);
+        }
+    }
+}

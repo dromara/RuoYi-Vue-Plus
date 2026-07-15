@@ -1,0 +1,286 @@
+package org.dromara.gis.service.impl;
+
+import cn.dev33.satoken.exception.NotLoginException;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.gis.domain.GisControlCommand;
+import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.vo.GisControlCommandVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.enums.GisControlAuthStatusEnum;
+import org.dromara.gis.enums.GisControlCommandTypeEnum;
+import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.mapper.GisControlCommandMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisControlCommandService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * GIS远程控制指令Service业务层处理。
+ *
+ * @author Liu Hao
+ */
+@RequiredArgsConstructor
+@Service
+public class GisControlCommandServiceImpl implements IGisControlCommandService {
+
+    private final GisControlCommandMapper controlCommandMapper;
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
+
+    /**
+     * 查询远程控制指令。
+     *
+     * @param commandId 指令ID
+     * @return 远程控制指令
+     */
+    @Override
+    public GisControlCommandVo queryById(Long commandId) {
+        return controlCommandMapper.selectVoById(commandId);
+    }
+
+    /**
+     * 分页查询远程控制指令。
+     *
+     * @param bo 查询条件
+     * @param pageQuery 分页参数
+     * @return 远程控制指令分页列表
+     */
+    @Override
+    public PageResult<GisControlCommandVo> queryPageList(GisControlCommandBo bo, PageQuery pageQuery) {
+        Page<GisControlCommandVo> result = controlCommandMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /**
+     * 查询远程控制指令列表。
+     *
+     * @param bo 查询条件
+     * @return 远程控制指令列表
+     */
+    @Override
+    public List<GisControlCommandVo> queryList(GisControlCommandBo bo) {
+        return controlCommandMapper.selectVoList(buildQueryWrapper(bo));
+    }
+
+    /**
+     * 构建远程控制指令查询条件。
+     *
+     * @param bo 查询条件
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<GisControlCommand> buildQueryWrapper(GisControlCommandBo bo) {
+        GisControlCommandBo query = bo == null ? new GisControlCommandBo() : bo;
+        return Wrappers.lambdaQuery(GisControlCommand.class)
+            .eq(query.getDeviceId() != null, GisControlCommand::getDeviceId, query.getDeviceId())
+            .eq(StringUtils.isNotBlank(query.getCommandCode()), GisControlCommand::getCommandCode, query.getCommandCode())
+            .eq(StringUtils.isNotBlank(query.getCommandType()), GisControlCommand::getCommandType, query.getCommandType())
+            .eq(StringUtils.isNotBlank(query.getAuthStatus()), GisControlCommand::getAuthStatus, query.getAuthStatus())
+            .eq(StringUtils.isNotBlank(query.getExecuteStatus()), GisControlCommand::getExecuteStatus, query.getExecuteStatus())
+            .orderByDesc(GisControlCommand::getRequestTime)
+            .orderByDesc(GisControlCommand::getCommandId);
+    }
+
+    /**
+     * 新增远程控制指令。
+     *
+     * @param bo 远程控制指令
+     * @return 是否新增成功
+     */
+    @Override
+    public Boolean insertByBo(GisControlCommandBo bo) {
+        GisControlCommand add = MapstructUtils.convert(bo, GisControlCommand.class);
+        validEntityBeforeSave(add);
+        boolean flag = controlCommandMapper.insert(add) > 0;
+        if (flag) {
+            bo.setCommandId(add.getCommandId());
+        }
+        return flag;
+    }
+
+    /**
+     * 修改远程控制指令。
+     *
+     * @param bo 远程控制指令
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateByBo(GisControlCommandBo bo) {
+        GisControlCommand update = MapstructUtils.convert(bo, GisControlCommand.class);
+        validEntityBeforeSave(update);
+        return controlCommandMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 删除远程控制指令。
+     *
+     * @param ids 指令ID集合
+     * @param isValid 是否校验
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        return controlCommandMapper.deleteByIds(ids) > 0;
+    }
+
+    /**
+     * 远程控制前置校验。
+     *
+     * @param bo 控制指令
+     * @return true 表示允许记录控制请求
+     */
+    @Override
+    public Boolean precheck(GisControlCommandBo bo) {
+        if (bo == null || bo.getDeviceId() == null) {
+            throw new ServiceException("设备不存在");
+        }
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
+        if (device == null) {
+            throw new ServiceException("设备不存在");
+        }
+        if (!"0".equals(device.getStatus())) {
+            throw new ServiceException("禁用设备不允许远程控制");
+        }
+        if ("OFFLINE".equals(device.getHealthStatus()) || "FAULT".equals(device.getHealthStatus())) {
+            throw new ServiceException("离线或故障设备不允许远程控制");
+        }
+        return true;
+    }
+
+    /**
+     * 发送远程控制指令。
+     *
+     * @param bo 控制指令
+     * @return 已记录的控制指令
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GisControlCommandVo send(GisControlCommandBo bo) {
+        precheck(bo);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandCode(StringUtils.isBlank(bo.getCommandCode()) ? generateCommandCode() : bo.getCommandCode());
+        command.setDeviceId(bo.getDeviceId());
+        command.setTargetType(bo.getTargetType());
+        command.setTargetId(bo.getTargetId());
+        command.setCommandType(bo.getCommandType());
+        command.setCommandPayload(bo.getCommandPayload());
+        command.setRequestUserId(currentUserId());
+        command.setRequestTime(LocalDateTime.now());
+        command.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
+        command.setExecuteStatus(GisControlExecuteStatusEnum.PENDING.getCode());
+        command.setRemark(bo.getRemark());
+        validEntityBeforeSave(command);
+        controlCommandMapper.insert(command);
+        return toVo(command);
+    }
+
+    /**
+     * 撤销远程控制指令。
+     *
+     * @param commandId 指令ID
+     * @return 是否撤销成功
+     */
+    @Override
+    public Boolean cancel(Long commandId) {
+        GisControlCommand command = controlCommandMapper.selectById(commandId);
+        if (command == null) {
+            throw new ServiceException("远程控制指令不存在");
+        }
+        if (!GisControlExecuteStatusEnum.PENDING.getCode().equals(command.getExecuteStatus())) {
+            throw new ServiceException("仅待执行指令允许撤销");
+        }
+        GisControlCommand update = new GisControlCommand();
+        update.setCommandId(commandId);
+        update.setExecuteStatus(GisControlExecuteStatusEnum.CANCELED.getCode());
+        update.setFeedbackTime(LocalDateTime.now());
+        return controlCommandMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 保存前校验远程控制指令。
+     *
+     * @param entity 远程控制指令
+     */
+    private void validEntityBeforeSave(GisControlCommand entity) {
+        if (entity == null) {
+            throw new ServiceException("远程控制指令不能为空");
+        }
+        if (StringUtils.isBlank(entity.getCommandCode())) {
+            throw new ServiceException("指令编号不能为空");
+        }
+        if (StringUtils.isBlank(entity.getCommandType())) {
+            throw new ServiceException("指令类型不能为空");
+        }
+        if (controlCommandMapper.existsByCommandCode(entity.getCommandCode(), entity.getCommandId())) {
+            throw new ServiceException("远程控制指令编号已存在");
+        }
+        if (!GisControlCommandTypeEnum.isValid(entity.getCommandType())) {
+            throw new ServiceException("指令类型不合法");
+        }
+        if (StringUtils.isNotBlank(entity.getAuthStatus()) && !GisControlAuthStatusEnum.isValid(entity.getAuthStatus())) {
+            throw new ServiceException("认证状态不合法");
+        }
+        if (StringUtils.isNotBlank(entity.getExecuteStatus()) && !GisControlExecuteStatusEnum.isValid(entity.getExecuteStatus())) {
+            throw new ServiceException("执行状态不合法");
+        }
+    }
+
+    /**
+     * 生成本地控制指令编号。
+     *
+     * @return 指令编号
+     */
+    private String generateCommandCode() {
+        return "CTRL" + System.currentTimeMillis();
+    }
+
+    /**
+     * 获取当前用户ID。
+     *
+     * @return 用户ID
+     */
+    private Long currentUserId() {
+        try {
+            return LoginHelper.getUserId();
+        } catch (NotLoginException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 转换控制指令视图对象。
+     *
+     * @param command 控制指令
+     * @return 视图对象
+     */
+    private GisControlCommandVo toVo(GisControlCommand command) {
+        GisControlCommandVo vo = new GisControlCommandVo();
+        vo.setCommandId(command.getCommandId());
+        vo.setCommandCode(command.getCommandCode());
+        vo.setDeviceId(command.getDeviceId());
+        vo.setTargetType(command.getTargetType());
+        vo.setTargetId(command.getTargetId());
+        vo.setCommandType(command.getCommandType());
+        vo.setCommandPayload(command.getCommandPayload());
+        vo.setRequestUserId(command.getRequestUserId());
+        vo.setRequestTime(command.getRequestTime());
+        vo.setAuthStatus(command.getAuthStatus());
+        vo.setExecuteStatus(command.getExecuteStatus());
+        vo.setExecuteResult(command.getExecuteResult());
+        vo.setFeedbackTime(command.getFeedbackTime());
+        vo.setRemark(command.getRemark());
+        return vo;
+    }
+}

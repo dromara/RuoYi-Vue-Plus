@@ -1,0 +1,99 @@
+package org.dromara.gis.controller;
+
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.domain.R;
+import org.dromara.common.core.validate.AddGroup;
+import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.log.annotation.Log;
+import org.dromara.common.log.enums.BusinessType;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.redis.annotation.RepeatSubmit;
+import org.dromara.common.web.core.BaseController;
+import org.dromara.gis.domain.bo.GisVideoChannelBo;
+import org.dromara.gis.domain.vo.GisVideoChannelVo;
+import org.dromara.gis.service.IGisVideoChannelService;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+/**
+ * GIS视频通道控制器。
+ *
+ * @author Liu Hao
+ */
+@Validated
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/gis/video-channel")
+public class GisVideoChannelController extends BaseController {
+
+    private final IGisVideoChannelService videoChannelService;
+
+    /** 查询视频通道列表。 */
+    @SaCheckPermission("gis:video-channel:list")
+    @GetMapping("/list")
+    public R<PageResult<GisVideoChannelVo>> list(GisVideoChannelBo bo, PageQuery pageQuery) {
+        return R.ok(videoChannelService.queryPageList(bo, pageQuery));
+    }
+
+    /** 查询视频通道详情。 */
+    @SaCheckPermission("gis:video-channel:query")
+    @GetMapping("/{channelId}")
+    public R<GisVideoChannelVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long channelId) {
+        return R.ok(videoChannelService.queryById(channelId));
+    }
+
+    /** 新增视频通道。 */
+    @SaCheckPermission("gis:video-channel:add")
+    @Log(title = "视频通道", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping
+    public R<Void> add(@Validated(AddGroup.class) @RequestBody GisVideoChannelBo bo) {
+        return toAjax(videoChannelService.insertByBo(bo));
+    }
+
+    /** 修改视频通道。 */
+    @SaCheckPermission("gis:video-channel:edit")
+    @Log(title = "视频通道", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping
+    public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisVideoChannelBo bo) {
+        return toAjax(videoChannelService.updateByBo(bo));
+    }
+
+    /** 删除视频通道。 */
+    @SaCheckPermission("gis:video-channel:remove")
+    @Log(title = "视频通道", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{channelIds}")
+    public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] channelIds) {
+        return toAjax(videoChannelService.deleteWithValidByIds(List.of(channelIds), true));
+    }
+
+    /** 获取播放地址。 */
+    @SaCheckPermission("gis:video-channel:query")
+    @GetMapping("/{channelId}/play-url")
+    public R<String> playUrl(@PathVariable Long channelId) {
+        return R.ok(videoChannelService.getPlayUrl(channelId));
+    }
+
+    /** 获取录像回放地址。 */
+    @SaCheckPermission("gis:video-channel:query")
+    @GetMapping("/{channelId}/record-url")
+    public R<String> recordUrl(@PathVariable Long channelId) {
+        return R.ok(videoChannelService.getRecordUrl(channelId));
+    }
+
+    /** 记录云台控制请求。 */
+    @SaCheckPermission("gis:video-channel:ptz")
+    @Log(title = "视频通道云台控制", businessType = BusinessType.OTHER)
+    @RepeatSubmit
+    @PostMapping("/{channelId}/ptz")
+    public R<Boolean> ptz(@PathVariable Long channelId, @RequestBody String commandPayload) {
+        return R.ok(videoChannelService.recordPtzRequest(channelId, commandPayload));
+    }
+}

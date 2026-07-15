@@ -6,6 +6,8 @@ import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
+import org.dromara.gis.controller.GisControlCommandController;
+import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
 import org.dromara.gis.controller.GisWarningRuleController;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
@@ -15,6 +17,8 @@ import org.dromara.gis.domain.bo.GisDeviceStatusLogBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.bo.GisVideoChannelBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.bo.GisWarningRuleBo;
 import org.junit.jupiter.api.Tag;
@@ -22,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.lang.reflect.Method;
@@ -132,6 +137,34 @@ class GisPhase3ControllerPolicyTest {
         Method falsePositive = GisWarningRecordController.class.getDeclaredMethod("falsePositive", Long.class, GisWarningRecordBo.class);
         assertThat(falsePositive.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/false-positive");
         assertThat(falsePositive.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+    }
+
+    /**
+     * 视频通道和控制指令控制器暴露预期路由和权限。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void videoControlControllersExposeExpectedRoutesAndPermissions() throws Exception {
+        assertController(GisVideoChannelController.class, GisVideoChannelBo.class,
+            "/gis/video-channel", "gis:video-channel:list");
+        assertController(GisControlCommandController.class, GisControlCommandBo.class,
+            "/gis/control-command", "gis:control-command:list");
+
+        Method playUrl = GisVideoChannelController.class.getDeclaredMethod("playUrl", Long.class);
+        assertThat(playUrl.getAnnotation(GetMapping.class).value()).containsExactly("/{channelId}/play-url");
+
+        Method ptz = GisVideoChannelController.class.getDeclaredMethod("ptz", Long.class, String.class);
+        assertThat(ptz.getAnnotation(PostMapping.class).value()).containsExactly("/{channelId}/ptz");
+
+        Method precheck = GisControlCommandController.class.getDeclaredMethod("precheck", GisControlCommandBo.class);
+        assertThat(precheck.getAnnotation(PostMapping.class).value()).containsExactly("/precheck");
+
+        Method send = GisControlCommandController.class.getDeclaredMethod("send", GisControlCommandBo.class);
+        assertThat(send.getAnnotation(PostMapping.class).value()).containsExactly("/send");
+
+        Method cancel = GisControlCommandController.class.getDeclaredMethod("cancel", Long.class);
+        assertThat(cancel.getAnnotation(PostMapping.class).value()).containsExactly("/{commandId}/cancel");
     }
 
     /**

@@ -71,7 +71,11 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("gis:warning-rule:list");
         assertThat(sql).contains("gis:warning-record:list");
         assertThat(sql).contains("gis:video-channel:list");
+        assertThat(sql).contains("gis:video-channel:ptz");
         assertThat(sql).contains("gis:control-command:list");
+        assertThat(sql).contains("gis:control-command:send");
+        assertThat(sql).contains("gis:control-command:auth");
+        assertThat(sql).contains("gis:control-command:cancel");
         assertThat(sql).contains("gis:dashboard:query");
         assertThat(sql).contains("gis_warning_level");
         assertThat(sql).contains("gis_monitor_data_status");
