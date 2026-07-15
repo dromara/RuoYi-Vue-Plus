@@ -8,6 +8,8 @@
 
 **Tech Stack:** Java 21/Spring Boot/RuoYi Plus/MyBatis-Plus, Vue 3, TypeScript, Vite, Vitest, antdv-next, alova, pnpm 11。
 
+**Completion Status:** 已完成并复核。2026-07-14 23:05 GMT+8 复跑后端 `GisAttachmentPolicyTest`，5 个测试全部通过；复跑前端 `pipeline-attachment-config.test.ts` 与 `pipeline-ops-drawer.test.ts`，2 个测试文件、8 个测试全部通过。当前前端脚本 `pnpm test:unit -- <files>` 会误跑更多测试文件，聚焦验证使用 `pnpm exec vitest run --dom <files>`。
+
 ## Global Constraints
 
 - 默认使用中文 UI 文案。
@@ -59,7 +61,7 @@
 - Consumes: existing `GisAttachmentTypeEnum.isValid(String code): boolean`。
 - Produces: valid attachment codes `DESIGN_DRAWING`、`ACCEPTANCE_REPORT`、`OPERATION_RECORD` for frontend uploads。
 
-- [ ] **Step 1: Write the failing backend test**
+- [x] **Step 1: Write the failing backend test**
 
 Edit `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisAttachmentPolicyTest.java`.
 
@@ -94,7 +96,7 @@ In `attachmentSqlDeclaresGeneralTablePermissionsDictionaryAndUpgrade`, append th
         assertThat(updateSql).contains("运维记录", "OPERATION_RECORD");
 ```
 
-- [ ] **Step 2: Run test to verify it fails**
+- [x] **Step 2: Run test to verify it fails**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -104,7 +106,7 @@ Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
 Expected: FAIL. At least one assertion should report that `DESIGN_DRAWING` is missing or `GisAttachmentTypeEnum.isValid("DESIGN_DRAWING")` returned false.
 
-- [ ] **Step 3: Implement backend attachment enum**
+- [x] **Step 3: Implement backend attachment enum**
 
 Modify `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/enums/GisAttachmentTypeEnum.java`.
 
@@ -151,7 +153,7 @@ Replace the attachment type comment with:
      */
 ```
 
-- [ ] **Step 4: Implement SQL dictionary values**
+- [x] **Step 4: Implement SQL dictionary values**
 
 Modify `script/sql/gis.sql`.
 
@@ -168,7 +170,7 @@ insert into sys_dict_data values(1762520000000000238, 8, '其他附件', 'OTHER'
 
 Modify `script/sql/update/2026-07-13-gis-attachment-refactor.sql` with the same replacement for the update script's `gis_attachment_type` rows.
 
-- [ ] **Step 5: Run backend test to verify it passes**
+- [x] **Step 5: Run backend test to verify it passes**
 
 Run:
 
@@ -178,7 +180,7 @@ Run:
 
 Expected: PASS. The Maven output should show `Tests run: 5, Failures: 0, Errors: 0` for `GisAttachmentPolicyTest`.
 
-- [ ] **Step 6: Commit backend attachment type changes**
+- [x] **Step 6: Commit backend attachment type changes**
 
 Run:
 
@@ -207,7 +209,7 @@ Expected: commit succeeds in `nanda-gis`.
 - Consumes: backend attachment codes from Task 1。
 - Produces: `GisAttachmentType` union with `DESIGN_DRAWING | ACCEPTANCE_REPORT | OPERATION_RECORD` and pipeline popup config defaulting to `OPERATION_RECORD`。
 
-- [ ] **Step 1: Write failing frontend attachment config test**
+- [x] **Step 1: Write failing frontend attachment config test**
 
 Create `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/pipeline-attachment-config.test.ts`:
 
@@ -254,7 +256,7 @@ describe('pipeline map popup attachment config', () => {
 });
 ```
 
-- [ ] **Step 2: Run frontend test to verify it fails**
+- [x] **Step 2: Run frontend test to verify it fails**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -264,7 +266,7 @@ pnpm test:unit -- src/views/gisControl/map-popup-simulator/__tests__/pipeline-at
 
 Expected: FAIL. The missing type assertions should report `expected ... to contain "'DESIGN_DRAWING'"`.
 
-- [ ] **Step 3: Implement frontend attachment type union**
+- [x] **Step 3: Implement frontend attachment type union**
 
 Modify `../nanda-gis-web/src/api/gis/attachment/model.d.ts`.
 
@@ -282,7 +284,7 @@ export type GisAttachmentType =
   | 'OTHER';
 ```
 
-- [ ] **Step 4: Implement pipeline popup attachment config**
+- [x] **Step 4: Implement pipeline popup attachment config**
 
 Modify `../nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-config.ts`.
 
@@ -318,7 +320,7 @@ For `PIPELINE_NODE.attachment`, replace the current config with the same block:
     },
 ```
 
-- [ ] **Step 5: Run frontend attachment config test to verify it passes**
+- [x] **Step 5: Run frontend attachment config test to verify it passes**
 
 Run:
 
@@ -328,7 +330,7 @@ pnpm test:unit -- src/views/gisControl/map-popup-simulator/__tests__/pipeline-at
 
 Expected: PASS. Vitest should report `1 passed` test file and `2 passed` tests.
 
-- [ ] **Step 6: Commit frontend attachment config changes**
+- [x] **Step 6: Commit frontend attachment config changes**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -353,7 +355,7 @@ Expected: commit succeeds in `nanda-gis-web`.
 - Consumes: existing `map-popup-detail-drawer.vue` source。
 - Produces: failing test contract for Task 4 and Task 5。
 
-- [ ] **Step 1: Write failing drawer contract test**
+- [x] **Step 1: Write failing drawer contract test**
 
 Create `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts`:
 
@@ -420,7 +422,7 @@ describe('pipeline map popup operation drawer', () => {
 });
 ```
 
-- [ ] **Step 2: Run drawer contract test to verify it fails**
+- [x] **Step 2: Run drawer contract test to verify it fails**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -430,7 +432,7 @@ pnpm test:unit -- src/views/gisControl/map-popup-simulator/__tests__/pipeline-op
 
 Expected: FAIL. The first failure should mention `pipelineOperationRecordColumns` or `handleOpenPipelineNodePopup` is missing.
 
-- [ ] **Step 3: Commit failing test only if team accepts red test commits**
+- [x] **Step 3: Commit failing test only if team accepts red test commits**
 
 Default for this repository is to keep failing tests uncommitted until implementation. Do not commit this task by itself unless the current execution mode explicitly requests red test commits.
 
@@ -452,7 +454,7 @@ Expected: test file remains in working tree for Task 4.
   - emit `deleteBusiness(payload: { bizId: ID; bizType: string }): void`
   - emit `exportBusiness(payload: { bizId: ID; bizType: string }): void`
 
-- [ ] **Step 1: Add imports and emitted events**
+- [x] **Step 1: Add imports and emitted events**
 
 Modify the `<script setup lang="ts">` block in `map-popup-detail-drawer.vue`.
 
@@ -513,7 +515,7 @@ const emit = defineEmits<{
 }>();
 ```
 
-- [ ] **Step 2: Add operation record state and columns**
+- [x] **Step 2: Add operation record state and columns**
 
 Add this interface near the top of the script:
 
@@ -554,7 +556,7 @@ const pipelineOperationRecordColumns = [
 ];
 ```
 
-- [ ] **Step 3: Add computed operation records**
+- [x] **Step 3: Add computed operation records**
 
 Add these computed values after `baseItems`:
 
@@ -604,7 +606,7 @@ const filteredPipelineOperationRecords = computed(() => {
 });
 ```
 
-- [ ] **Step 4: Reset operation filter on drawer close**
+- [x] **Step 4: Reset operation filter on drawer close**
 
 In `resetState()`, add:
 
@@ -612,7 +614,7 @@ In `resetState()`, add:
   pipelineOperationTimeRange.value = undefined;
 ```
 
-- [ ] **Step 5: Add node popup and pipeline action handlers**
+- [x] **Step 5: Add node popup and pipeline action handlers**
 
 Add these functions before `isLoaded`:
 
@@ -660,7 +662,7 @@ function handleTopologyTab() {
 }
 ```
 
-- [ ] **Step 6: Make pipeline node name clickable**
+- [x] **Step 6: Make pipeline node name clickable**
 
 In `pipelineNodeColumns`, replace the `{ dataIndex: 'name', title: '节点名称', width: 180 }` item with:
 
@@ -682,7 +684,7 @@ In `pipelineNodeColumns`, replace the `{ dataIndex: 'name', title: '节点名称
   },
 ```
 
-- [ ] **Step 7: Render operation record tab**
+- [x] **Step 7: Render operation record tab**
 
 In the template, insert this branch before the existing `v-else-if="tab.key === 'monitoring'"` block:
 
@@ -718,7 +720,7 @@ In the template, insert this branch before the existing `v-else-if="tab.key === 
                 </div>
 ```
 
-- [ ] **Step 8: Render pipeline action buttons**
+- [x] **Step 8: Render pipeline action buttons**
 
 In the footer `<Space wrap>`, replace the current button block with:
 
@@ -784,7 +786,7 @@ In the footer `<Space wrap>`, replace the current button block with:
           </template>
 ```
 
-- [ ] **Step 9: Run drawer contract test**
+- [x] **Step 9: Run drawer contract test**
 
 Run:
 
@@ -808,7 +810,7 @@ Do not commit yet. Task 5 completes the parent page wiring and commits with this
 - Consumes: Task 4 drawer events。
 - Produces: parent handlers `handleMapPopupBusinessEdit`、`handleMapPopupBusinessDelete`、`handleMapPopupBusinessExport`。
 
-- [ ] **Step 1: Add pipeline API imports**
+- [x] **Step 1: Add pipeline API imports**
 
 In `index.vue`, add this import:
 
@@ -825,7 +827,7 @@ Add this import:
 import { useBlobExport } from '@/utils/file/export';
 ```
 
-- [ ] **Step 2: Add pipeline edit modal registration**
+- [x] **Step 2: Add pipeline edit modal registration**
 
 Add import near existing pipeline detail import:
 
@@ -847,7 +849,7 @@ Add export helper after modal registrations:
 const { buildExportFileName, exportBlob } = useBlobExport(pipelineExport);
 ```
 
-- [ ] **Step 3: Add nested map popup drawer and open helper**
+- [x] **Step 3: Add nested map popup drawer and open helper**
 
 Register a second drawer instance after `MapPopupDetailDrawer` so the pipeline detail remains visible below the node detail:
 
@@ -874,7 +876,7 @@ function openMapPopup(payload: { bizId: ID; bizType: GisMapPopupBizType }) {
 }
 ```
 
-- [ ] **Step 4: Add edit/delete/export handlers**
+- [x] **Step 4: Add edit/delete/export handlers**
 
 Add these functions after `openBusinessDetail`:
 
@@ -914,7 +916,7 @@ function handleMapPopupBusinessExport(payload: { bizId: ID; bizType: string }) {
 }
 ```
 
-- [ ] **Step 5: Wire drawer events and modal**
+- [x] **Step 5: Wire drawer events and modal**
 
 In the template, change `<MapPopupDetailDrawer ... />` to:
 
@@ -945,7 +947,7 @@ Add `<PipelineModal />` near the other modal components:
     <PipelineModal />
 ```
 
-- [ ] **Step 6: Run pipeline ops drawer test**
+- [x] **Step 6: Run pipeline ops drawer test**
 
 Run:
 
@@ -955,7 +957,7 @@ pnpm test:unit -- src/views/gisControl/map-popup-simulator/__tests__/pipeline-op
 
 Expected: PASS. Vitest should report `1 passed` test file and `4 passed` tests.
 
-- [ ] **Step 7: Run attachment config test again**
+- [x] **Step 7: Run attachment config test again**
 
 Run:
 
@@ -965,7 +967,7 @@ pnpm test:unit -- src/views/gisControl/map-popup-simulator/__tests__/pipeline-at
 
 Expected: PASS. Vitest should report `1 passed` test file and `2 passed` tests.
 
-- [ ] **Step 8: Commit frontend pipeline drawer changes**
+- [x] **Step 8: Commit frontend pipeline drawer changes**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -990,7 +992,7 @@ Expected: commit succeeds in `nanda-gis-web`.
 - Consumes: all commits from Tasks 1-5。
 - Produces: verified implementation state and clean working trees。
 
-- [ ] **Step 1: Run backend focused test**
+- [x] **Step 1: Run backend focused test**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -1000,7 +1002,7 @@ Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
 Expected: PASS. Output should show no failures or errors.
 
-- [ ] **Step 2: Run frontend focused tests**
+- [x] **Step 2: Run frontend focused tests**
 
 Run from `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -1010,7 +1012,7 @@ pnpm test:unit -- src/views/gisControl/map-popup-simulator/__tests__/pipeline-at
 
 Expected: PASS. Output should show `2 passed` test files and `6 passed` tests.
 
-- [ ] **Step 3: Run diff whitespace checks**
+- [x] **Step 3: Run diff whitespace checks**
 
 Run from backend repo:
 
@@ -1028,7 +1030,7 @@ git diff --check
 
 Expected: no output.
 
-- [ ] **Step 4: Inspect working tree status**
+- [x] **Step 4: Inspect working tree status**
 
 Run:
 
@@ -1039,7 +1041,7 @@ git -C /Users/ahao/workspace/muniu-workspace/project/nanda-gis-web status --shor
 
 Expected: no output in both repositories.
 
-- [ ] **Step 5: Record verification result in final response**
+- [x] **Step 5: Record verification result in final response**
 
 Report the exact commands run and whether each passed. If a command fails due to existing baseline issues, include the failing command and the first actionable error line.
 

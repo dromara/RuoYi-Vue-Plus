@@ -1,0 +1,31 @@
+package org.dromara.gis.service;
+
+import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
+import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
+
+import java.util.List;
+
+/**
+ * GIS管网运维记录Service接口。
+ *
+ * @author Liu Hao
+ */
+public interface IGisPipelineOperationRecordService {
+
+    /**
+     * 查询管网运维记录列表。
+     *
+     * @param pipelineId 管网ID
+     * @param bo         查询条件
+     * @return 管网运维记录列表
+     */
+    List<GisPipelineOperationRecordVo> queryListByPipelineId(Long pipelineId, GisPipelineOperationRecordBo bo);
+
+    /**
+     * 新增管网运维记录。
+     *
+     * @param bo 管网运维记录
+     * @return 是否新增成功
+     */
+    Boolean insertByBo(GisPipelineOperationRecordBo bo);
+}
