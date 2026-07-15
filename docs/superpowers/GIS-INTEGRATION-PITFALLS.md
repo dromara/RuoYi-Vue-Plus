@@ -249,3 +249,13 @@
 **解决方案**：三期前端验收使用 `pnpm exec vitest run --dom src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`；类型检查使用 `pnpm exec vue-tsc --noEmit --skipLibCheck --pretty false --ignoreDeprecations 6.0` 后过滤三期路径；同时记录全量 typecheck 仍失败于 workflow 等既有非 GIS 基线，不能声称全量 typecheck 通过。
 
 **相关文件**：`nanda-gis-web/package.json`、`nanda-gis-web/src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`
+
+## 2026-07-15 三期 update SQL 必须同步字典全集
+
+**现象**：提交 `fe57bb49` 后三期继续新增权限、字典和菜单，`script/sql/gis.sql` 已包含三期全量内容，但 `script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql` 只保留了 3 组字典，缺少设备接入、采集、指标、预警处置、通知、视频和控制等字典初始化。
+
+**根因**：三期 Task 1 先落基础 SQL，后续 Task 2-7 扩展控制器、枚举和前端字典时只补了全量 SQL 或局部权限，没有把同一批 `sys_dict_type/sys_dict_data` 初始化完整同步到存量升级脚本。原 SQL 契约测试只检查全量 SQL 的少量代表字典，未约束 update SQL 的三期字典全集。
+
+**解决方案**：将三期 20 组字典的删除清单、`sys_dict_type` 和 `sys_dict_data` 初始化同步写入 update 脚本，并扩展 `GisPhase3SqlPolicyTest`：从三期控制器反射 `@SaCheckPermission` 校验全量 SQL 与 update SQL 均包含权限；用三期字典清单校验两份 SQL 均包含字典类型和值初始化。
+
+**相关文件**：`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`

@@ -360,14 +360,38 @@ where menu_id in (
     from sys_menu
     where perms in (
         'gis:device-access-config:list',
+        'gis:device-access-config:query',
+        'gis:device-access-config:add',
+        'gis:device-access-config:edit',
+        'gis:device-access-config:remove',
+        'gis:device-access-config:test',
         'gis:device-metric-config:list',
+        'gis:device-metric-config:query',
+        'gis:device-metric-config:add',
+        'gis:device-metric-config:edit',
+        'gis:device-metric-config:remove',
         'gis:device-collect-task:list',
+        'gis:device-collect-task:query',
+        'gis:device-collect-task:add',
+        'gis:device-collect-task:edit',
+        'gis:device-collect-task:remove',
+        'gis:device-collect-task:run',
         'gis:monitor-data:latest',
         'gis:monitor-data:history',
         'gis:monitor-data:write',
         'gis:monitor-data:simulate',
+        'gis:device-status:query',
+        'gis:device-status:refresh',
+        'gis:device-status:manual',
         'gis:warning-rule:list',
+        'gis:warning-rule:query',
+        'gis:warning-rule:add',
+        'gis:warning-rule:edit',
+        'gis:warning-rule:status',
+        'gis:warning-rule:remove',
         'gis:warning-record:list',
+        'gis:warning-record:query',
+        'gis:warning-record:process',
         'gis:video-channel:list',
         'gis:video-channel:add',
         'gis:video-channel:edit',
@@ -389,14 +413,38 @@ where menu_id in (
 delete from sys_menu
 where perms in (
     'gis:device-access-config:list',
+    'gis:device-access-config:query',
+    'gis:device-access-config:add',
+    'gis:device-access-config:edit',
+    'gis:device-access-config:remove',
+    'gis:device-access-config:test',
     'gis:device-metric-config:list',
+    'gis:device-metric-config:query',
+    'gis:device-metric-config:add',
+    'gis:device-metric-config:edit',
+    'gis:device-metric-config:remove',
     'gis:device-collect-task:list',
+    'gis:device-collect-task:query',
+    'gis:device-collect-task:add',
+    'gis:device-collect-task:edit',
+    'gis:device-collect-task:remove',
+    'gis:device-collect-task:run',
     'gis:monitor-data:latest',
     'gis:monitor-data:history',
     'gis:monitor-data:write',
     'gis:monitor-data:simulate',
+    'gis:device-status:query',
+    'gis:device-status:refresh',
+    'gis:device-status:manual',
     'gis:warning-rule:list',
+    'gis:warning-rule:query',
+    'gis:warning-rule:add',
+    'gis:warning-rule:edit',
+    'gis:warning-rule:status',
+    'gis:warning-rule:remove',
     'gis:warning-record:list',
+    'gis:warning-record:query',
+    'gis:warning-record:process',
     'gis:video-channel:list',
     'gis:video-channel:add',
     'gis:video-channel:edit',
@@ -418,57 +466,218 @@ insert into sys_menu values(1762500000000000330, '设备接入配置', 176250000
 insert into sys_menu values(1762500000000000340, '设备指标配置', 1762500000000000300, 4, 'device-metric-config', 'gisControl/device-metric-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-metric-config:list', 'profile', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备指标配置菜单');
 insert into sys_menu values(1762500000000000350, '设备采集任务', 1762500000000000300, 5, 'device-collect-task', 'gisControl/device-collect-task/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-collect-task:list', 'clock-circle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集任务菜单');
 insert into sys_menu values(1762500000000000360, '监测数据', 1762500000000000300, 6, 'monitor-data', 'gisControl/monitor-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:monitor-data:latest', 'dashboard', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据菜单');
+insert into sys_menu values(1762500000000000331, '设备接入配置查询', 1762500000000000330, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000332, '设备接入配置新增', 1762500000000000330, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000333, '设备接入配置修改', 1762500000000000330, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000334, '设备接入配置删除', 1762500000000000330, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000335, '设备接入配置测试', 1762500000000000330, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:test', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000341, '设备指标配置查询', 1762500000000000340, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000342, '设备指标配置新增', 1762500000000000340, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000343, '设备指标配置修改', 1762500000000000340, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000344, '设备指标配置删除', 1762500000000000340, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000351, '设备采集任务查询', 1762500000000000350, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000352, '设备采集任务新增', 1762500000000000350, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000353, '设备采集任务修改', 1762500000000000350, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000354, '设备采集任务删除', 1762500000000000350, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000355, '设备采集任务执行', 1762500000000000350, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:run', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000361, '最新监测数据', 1762500000000000360, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:latest', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000362, '历史监测数据', 1762500000000000360, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:history', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000363, '写入监测数据', 1762500000000000360, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:write', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000364, '模拟监测数据', 1762500000000000360, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:simulate', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000371, '设备状态日志查询', 1762500000000000310, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-status:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000372, '设备状态刷新', 1762500000000000310, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-status:refresh', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000373, '设备状态人工标记', 1762500000000000310, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-status:manual', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000500, '监测预警', 2065264435655626754, 6, 'monitor-warning', null, '', 'N', 'Y', 'M', '0', '0', '', 'alert-triangle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测预警目录');
 insert into sys_menu values(1762500000000000510, '预警规则', 1762500000000000500, 1, 'warning-rule', 'gisControl/warning-rule/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warning-rule:list', 'setting', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警规则菜单');
 insert into sys_menu values(1762500000000000520, '预警记录', 1762500000000000500, 2, 'warning-record', 'gisControl/warning-record/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warning-record:list', 'bell', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警记录菜单');
 insert into sys_menu values(1762500000000000530, '视频通道', 1762500000000000500, 3, 'video-channel', 'gisControl/video-channel/index', '', 'N', 'Y', 'C', '0', '0', 'gis:video-channel:list', 'video-camera', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频通道菜单');
 insert into sys_menu values(1762500000000000540, '远程控制指令', 1762500000000000500, 4, 'control-command', 'gisControl/control-command/index', '', 'N', 'Y', 'C', '0', '0', 'gis:control-command:list', 'control', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制指令菜单');
 insert into sys_menu values(1762500000000000550, '监测看板', 1762500000000000500, 5, 'dashboard', 'gisControl/dashboard/index', '', 'N', 'Y', 'C', '0', '0', 'gis:dashboard:query', 'chart-line', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测看板菜单');
-insert into sys_menu values(1762500000000000531, '视频通道查询', 1762500000000000530, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000511, '预警规则查询', 1762500000000000510, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000512, '预警规则新增', 1762500000000000510, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000513, '预警规则修改', 1762500000000000510, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000514, '预警规则状态', 1762500000000000510, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000515, '预警规则删除', 1762500000000000510, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000521, '预警记录查询', 1762500000000000520, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-record:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000522, '预警记录处置', 1762500000000000520, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-record:process', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000531, '视频通道查询', 1762500000000000530, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000532, '视频通道新增', 1762500000000000530, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000533, '视频通道修改', 1762500000000000530, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000534, '视频通道删除', 1762500000000000530, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000535, '视频通道详情', 1762500000000000530, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000536, '视频云台控制', 1762500000000000530, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:ptz', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000541, '远程控制指令查询', 1762500000000000540, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000541, '远程控制指令查询', 1762500000000000540, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000542, '远程控制指令新增', 1762500000000000540, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000543, '远程控制指令修改', 1762500000000000540, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000544, '远程控制指令删除', 1762500000000000540, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000545, '远程控制指令详情', 1762500000000000540, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000546, '远程控制指令发送', 1762500000000000540, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:send', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000547, '远程控制指令认证', 1762500000000000540, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:auth', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000548, '远程控制指令撤销', 1762500000000000540, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:cancel', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000551, '监测看板查询', 1762500000000000550, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:dashboard:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 -- ----------------------------
 -- GIS 三期字典
 -- ----------------------------
 delete from sys_dict_data where dict_type in (
-    'gis_warning_level',
+    'gis_device_access_mode',
+    'gis_device_access_protocol',
+    'gis_device_auth_type',
+    'gis_device_collect_mode',
+    'gis_device_collect_result_status',
+    'gis_metric_data_type',
     'gis_monitor_data_status',
+    'gis_monitor_data_source_type',
+    'gis_raw_data_parse_status',
+    'gis_warning_condition_type',
+    'gis_warning_level',
+    'gis_warning_type',
+    'gis_warning_status',
+    'gis_warning_process_action',
+    'gis_notification_channel',
+    'gis_notification_send_status',
+    'gis_video_platform_type',
+    'gis_control_command_type',
+    'gis_control_auth_status',
     'gis_control_execute_status'
 );
 
 delete from sys_dict_type where dict_type in (
-    'gis_warning_level',
+    'gis_device_access_mode',
+    'gis_device_access_protocol',
+    'gis_device_auth_type',
+    'gis_device_collect_mode',
+    'gis_device_collect_result_status',
+    'gis_metric_data_type',
     'gis_monitor_data_status',
+    'gis_monitor_data_source_type',
+    'gis_raw_data_parse_status',
+    'gis_warning_condition_type',
+    'gis_warning_level',
+    'gis_warning_type',
+    'gis_warning_status',
+    'gis_warning_process_action',
+    'gis_notification_channel',
+    'gis_notification_send_status',
+    'gis_video_platform_type',
+    'gis_control_command_type',
+    'gis_control_auth_status',
     'gis_control_execute_status'
 );
 
+insert into sys_dict_type values(1762510000000000031, 'GIS设备接入模式', 'gis_device_access_mode', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入模式');
+insert into sys_dict_type values(1762510000000000032, 'GIS设备接入协议', 'gis_device_access_protocol', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS三期设备接入协议');
+insert into sys_dict_type values(1762510000000000033, 'GIS设备认证方式', 'gis_device_auth_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入认证方式');
+insert into sys_dict_type values(1762510000000000034, 'GIS设备采集模式', 'gis_device_collect_mode', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集模式');
+insert into sys_dict_type values(1762510000000000035, 'GIS设备采集结果状态', 'gis_device_collect_result_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集结果状态');
+insert into sys_dict_type values(1762510000000000036, 'GIS指标数据类型', 'gis_metric_data_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS指标数据类型');
 insert into sys_dict_type values(1762510000000000037, 'GIS监测数据状态', 'gis_monitor_data_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据状态');
+insert into sys_dict_type values(1762510000000000038, 'GIS监测数据来源', 'gis_monitor_data_source_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据来源');
+insert into sys_dict_type values(1762510000000000039, 'GIS原始数据解析状态', 'gis_raw_data_parse_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS原始数据解析状态');
+insert into sys_dict_type values(1762510000000000040, 'GIS预警条件类型', 'gis_warning_condition_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警条件类型');
 insert into sys_dict_type values(1762510000000000041, 'GIS预警等级', 'gis_warning_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警等级');
+insert into sys_dict_type values(1762510000000000042, 'GIS预警类型', 'gis_warning_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警类型');
+insert into sys_dict_type values(1762510000000000043, 'GIS预警状态', 'gis_warning_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警处置状态');
+insert into sys_dict_type values(1762510000000000044, 'GIS预警处置动作', 'gis_warning_process_action', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警处置动作');
+insert into sys_dict_type values(1762510000000000045, 'GIS通知渠道', 'gis_notification_channel', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知渠道');
+insert into sys_dict_type values(1762510000000000046, 'GIS通知发送状态', 'gis_notification_send_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知发送状态');
+insert into sys_dict_type values(1762510000000000047, 'GIS视频平台类型', 'gis_video_platform_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频平台类型');
+insert into sys_dict_type values(1762510000000000048, 'GIS远程控制指令类型', 'gis_control_command_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制指令类型');
+insert into sys_dict_type values(1762510000000000049, 'GIS远程控制认证状态', 'gis_control_auth_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制认证状态');
 insert into sys_dict_type values(1762510000000000050, 'GIS远程控制执行状态', 'gis_control_execute_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制执行状态');
 
+insert into sys_dict_data values(1762520000000000311, 1, '平台对接', 'PLATFORM', 'gis_device_access_mode', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '平台对接');
+insert into sys_dict_data values(1762520000000000312, 2, '设备直连', 'DIRECT', 'gis_device_access_mode', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设备直连');
+insert into sys_dict_data values(1762520000000000321, 1, 'HTTP', 'HTTP', 'gis_device_access_protocol', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTP协议');
+insert into sys_dict_data values(1762520000000000322, 2, 'HTTPS', 'HTTPS', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTPS协议');
+insert into sys_dict_data values(1762520000000000323, 3, 'MQTT', 'MQTT', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'MQTT协议');
+insert into sys_dict_data values(1762520000000000324, 4, 'WebSocket', 'WebSocket', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'WebSocket协议');
+insert into sys_dict_data values(1762520000000000325, 5, 'Modbus TCP', 'ModbusTCP', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus TCP协议');
+insert into sys_dict_data values(1762520000000000326, 6, 'Modbus RTU', 'ModbusRTU', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus RTU协议');
+insert into sys_dict_data values(1762520000000000327, 7, 'GB28181', 'GB28181', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GB28181协议');
+insert into sys_dict_data values(1762520000000000328, 8, '其他', 'OTHER', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他协议');
+insert into sys_dict_data values(1762520000000000331, 1, '无认证', 'NONE', 'gis_device_auth_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '无认证');
+insert into sys_dict_data values(1762520000000000332, 2, 'Token', 'TOKEN', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Token认证');
+insert into sys_dict_data values(1762520000000000333, 3, 'Basic', 'BASIC', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Basic认证');
+insert into sys_dict_data values(1762520000000000334, 4, '签名', 'SIGN', 'gis_device_auth_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '签名认证');
+insert into sys_dict_data values(1762520000000000335, 5, '证书', 'CERT', 'gis_device_auth_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '证书认证');
+insert into sys_dict_data values(1762520000000000341, 1, '主动拉取', 'PULL', 'gis_device_collect_mode', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '主动拉取');
+insert into sys_dict_data values(1762520000000000342, 2, '被动订阅', 'SUBSCRIBE', 'gis_device_collect_mode', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '被动订阅');
+insert into sys_dict_data values(1762520000000000343, 3, '手工录入', 'MANUAL', 'gis_device_collect_mode', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '手工录入');
+insert into sys_dict_data values(1762520000000000344, 4, 'Excel导入', 'IMPORT', 'gis_device_collect_mode', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Excel导入');
+insert into sys_dict_data values(1762520000000000345, 5, '模拟数据', 'SIMULATE', 'gis_device_collect_mode', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '模拟数据');
+insert into sys_dict_data values(1762520000000000351, 1, '成功', 'SUCCESS', 'gis_device_collect_result_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '采集成功');
+insert into sys_dict_data values(1762520000000000352, 2, '失败', 'FAILED', 'gis_device_collect_result_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '采集失败');
+insert into sys_dict_data values(1762520000000000353, 3, '部分成功', 'PARTIAL_SUCCESS', 'gis_device_collect_result_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '部分成功');
+insert into sys_dict_data values(1762520000000000354, 4, '未执行', 'NOT_EXECUTED', 'gis_device_collect_result_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '未执行');
+insert into sys_dict_data values(1762520000000000361, 1, '数值', 'NUMBER', 'gis_metric_data_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '数值');
+insert into sys_dict_data values(1762520000000000362, 2, '文本', 'TEXT', 'gis_metric_data_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '文本');
+insert into sys_dict_data values(1762520000000000363, 3, '布尔', 'BOOLEAN', 'gis_metric_data_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '布尔');
+insert into sys_dict_data values(1762520000000000364, 4, 'JSON', 'JSON', 'gis_metric_data_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'JSON');
 insert into sys_dict_data values(1762520000000000371, 1, '正常', 'NORMAL', 'gis_monitor_data_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '正常');
 insert into sys_dict_data values(1762520000000000372, 2, '超标', 'EXCEEDED', 'gis_monitor_data_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '超标');
 insert into sys_dict_data values(1762520000000000373, 3, '异常', 'ABNORMAL', 'gis_monitor_data_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '异常');
 insert into sys_dict_data values(1762520000000000374, 4, '无效', 'INVALID', 'gis_monitor_data_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '无效');
+insert into sys_dict_data values(1762520000000000381, 1, '接口采集', 'HTTP', 'gis_monitor_data_source_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '接口采集');
+insert into sys_dict_data values(1762520000000000382, 2, 'MQTT', 'MQTT', 'gis_monitor_data_source_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'MQTT采集');
+insert into sys_dict_data values(1762520000000000383, 3, 'WebSocket', 'WEBSOCKET', 'gis_monitor_data_source_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'WebSocket采集');
+insert into sys_dict_data values(1762520000000000384, 4, 'Modbus', 'MODBUS', 'gis_monitor_data_source_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus采集');
+insert into sys_dict_data values(1762520000000000385, 5, '手工录入', 'MANUAL', 'gis_monitor_data_source_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '手工录入');
+insert into sys_dict_data values(1762520000000000386, 6, 'Excel导入', 'IMPORT', 'gis_monitor_data_source_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Excel导入');
+insert into sys_dict_data values(1762520000000000387, 7, '模拟数据', 'SIMULATE', 'gis_monitor_data_source_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '模拟数据');
+insert into sys_dict_data values(1762520000000000391, 1, '成功', 'SUCCESS', 'gis_raw_data_parse_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解析成功');
+insert into sys_dict_data values(1762520000000000392, 2, '失败', 'FAILED', 'gis_raw_data_parse_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解析失败');
+insert into sys_dict_data values(1762520000000000393, 3, '部分成功', 'PARTIAL_SUCCESS', 'gis_raw_data_parse_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '部分成功');
+insert into sys_dict_data values(1762520000000000401, 1, '大于', 'GT', 'gis_warning_condition_type', '', 'danger', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '大于');
+insert into sys_dict_data values(1762520000000000402, 2, '小于', 'LT', 'gis_warning_condition_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '小于');
+insert into sys_dict_data values(1762520000000000403, 3, '区间外', 'OUT_OF_RANGE', 'gis_warning_condition_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '区间外');
+insert into sys_dict_data values(1762520000000000404, 4, '连续超标', 'CONTINUOUS_EXCEEDED', 'gis_warning_condition_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '连续超标');
+insert into sys_dict_data values(1762520000000000405, 5, '持续超标', 'DURATION_EXCEEDED', 'gis_warning_condition_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '持续超标');
+insert into sys_dict_data values(1762520000000000406, 6, '离线', 'OFFLINE', 'gis_warning_condition_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '离线');
+insert into sys_dict_data values(1762520000000000407, 7, '故障', 'FAULT', 'gis_warning_condition_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '故障');
+insert into sys_dict_data values(1762520000000000408, 8, '数据异常', 'DATA_ABNORMAL', 'gis_warning_condition_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '数据异常');
 insert into sys_dict_data values(1762520000000000411, 1, '一级预警', 'LEVEL_1', 'gis_warning_level', '', 'danger', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '一级预警');
 insert into sys_dict_data values(1762520000000000412, 2, '二级预警', 'LEVEL_2', 'gis_warning_level', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '二级预警');
 insert into sys_dict_data values(1762520000000000413, 3, '三级预警', 'LEVEL_3', 'gis_warning_level', '', 'processing', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三级预警');
+insert into sys_dict_data values(1762520000000000421, 1, '水质超标', 'WATER_QUALITY', 'gis_warning_type', '', 'danger', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '水质超标');
+insert into sys_dict_data values(1762520000000000422, 2, '液位超限', 'WATER_LEVEL', 'gis_warning_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '液位超限');
+insert into sys_dict_data values(1762520000000000423, 3, '流量异常', 'FLOW', 'gis_warning_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '流量异常');
+insert into sys_dict_data values(1762520000000000424, 4, '雨量异常', 'RAINFALL', 'gis_warning_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨量异常');
+insert into sys_dict_data values(1762520000000000425, 5, '设备离线', 'DEVICE_OFFLINE', 'gis_warning_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设备离线');
+insert into sys_dict_data values(1762520000000000426, 6, '设备故障', 'DEVICE_FAULT', 'gis_warning_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设备故障');
+insert into sys_dict_data values(1762520000000000427, 7, '数据异常', 'DATA_ABNORMAL', 'gis_warning_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '数据异常');
+insert into sys_dict_data values(1762520000000000431, 1, '待处置', 'PENDING', 'gis_warning_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待处置');
+insert into sys_dict_data values(1762520000000000432, 2, '处理中', 'PROCESSING', 'gis_warning_status', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '处理中');
+insert into sys_dict_data values(1762520000000000433, 3, '已处置', 'PROCESSED', 'gis_warning_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已处置');
+insert into sys_dict_data values(1762520000000000434, 4, '已关闭', 'CLOSED', 'gis_warning_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已关闭');
+insert into sys_dict_data values(1762520000000000435, 5, '误报', 'FALSE_POSITIVE', 'gis_warning_status', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '误报');
+insert into sys_dict_data values(1762520000000000441, 1, '接收', 'ACCEPT', 'gis_warning_process_action', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '接收');
+insert into sys_dict_data values(1762520000000000442, 2, '派发', 'DISPATCH', 'gis_warning_process_action', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '派发');
+insert into sys_dict_data values(1762520000000000443, 3, '处置', 'PROCESS', 'gis_warning_process_action', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '处置');
+insert into sys_dict_data values(1762520000000000444, 4, '关闭', 'CLOSE', 'gis_warning_process_action', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关闭');
+insert into sys_dict_data values(1762520000000000445, 5, '标记误报', 'FALSE_POSITIVE', 'gis_warning_process_action', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '标记误报');
+insert into sys_dict_data values(1762520000000000451, 1, '系统消息', 'SYSTEM', 'gis_notification_channel', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '系统消息');
+insert into sys_dict_data values(1762520000000000452, 2, '短信', 'SMS', 'gis_notification_channel', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '短信');
+insert into sys_dict_data values(1762520000000000453, 3, '邮件', 'EMAIL', 'gis_notification_channel', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '邮件');
+insert into sys_dict_data values(1762520000000000454, 4, '企业微信', 'WECHAT_WORK', 'gis_notification_channel', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业微信');
+insert into sys_dict_data values(1762520000000000455, 5, '钉钉', 'DINGTALK', 'gis_notification_channel', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '钉钉');
+insert into sys_dict_data values(1762520000000000461, 1, '待发送', 'PENDING', 'gis_notification_send_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待发送');
+insert into sys_dict_data values(1762520000000000462, 2, '发送成功', 'SUCCESS', 'gis_notification_send_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '发送成功');
+insert into sys_dict_data values(1762520000000000463, 3, '发送失败', 'FAILED', 'gis_notification_send_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '发送失败');
+insert into sys_dict_data values(1762520000000000464, 4, '跳过', 'SKIPPED', 'gis_notification_send_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '跳过');
+insert into sys_dict_data values(1762520000000000471, 1, 'GB28181', 'GB28181', 'gis_video_platform_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GB28181');
+insert into sys_dict_data values(1762520000000000472, 2, '海康平台', 'HIKVISION', 'gis_video_platform_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '海康平台');
+insert into sys_dict_data values(1762520000000000473, 3, '大华平台', 'DAHUA', 'gis_video_platform_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '大华平台');
+insert into sys_dict_data values(1762520000000000474, 4, '直播流', 'STREAM_URL', 'gis_video_platform_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '直播流');
+insert into sys_dict_data values(1762520000000000475, 5, '其他', 'OTHER', 'gis_video_platform_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他');
+insert into sys_dict_data values(1762520000000000481, 1, '开启', 'OPEN', 'gis_control_command_type', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '开启');
+insert into sys_dict_data values(1762520000000000482, 2, '关闭', 'CLOSE', 'gis_control_command_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关闭');
+insert into sys_dict_data values(1762520000000000483, 3, '启动', 'START', 'gis_control_command_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启动');
+insert into sys_dict_data values(1762520000000000484, 4, '停止', 'STOP', 'gis_control_command_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '停止');
+insert into sys_dict_data values(1762520000000000485, 5, '开度调节', 'ADJUST_OPENING', 'gis_control_command_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '开度调节');
+insert into sys_dict_data values(1762520000000000486, 6, '复位', 'RESET', 'gis_control_command_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '复位');
+insert into sys_dict_data values(1762520000000000491, 1, '待认证', 'PENDING', 'gis_control_auth_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待认证');
+insert into sys_dict_data values(1762520000000000492, 2, '认证通过', 'PASSED', 'gis_control_auth_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '认证通过');
+insert into sys_dict_data values(1762520000000000493, 3, '认证失败', 'FAILED', 'gis_control_auth_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '认证失败');
+insert into sys_dict_data values(1762520000000000494, 4, '无需认证', 'NOT_REQUIRED', 'gis_control_auth_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '无需认证');
 insert into sys_dict_data values(1762520000000000501, 1, '待执行', 'PENDING', 'gis_control_execute_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待执行');
 insert into sys_dict_data values(1762520000000000502, 2, '执行中', 'EXECUTING', 'gis_control_execute_status', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '执行中');
 insert into sys_dict_data values(1762520000000000503, 3, '成功', 'SUCCESS', 'gis_control_execute_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '成功');

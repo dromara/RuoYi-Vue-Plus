@@ -1,11 +1,26 @@
 package org.dromara.gis;
 
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import org.dromara.gis.controller.GisControlCommandController;
+import org.dromara.gis.controller.GisDashboardController;
+import org.dromara.gis.controller.GisDeviceAccessConfigController;
+import org.dromara.gis.controller.GisDeviceCollectTaskController;
+import org.dromara.gis.controller.GisDeviceMetricConfigController;
+import org.dromara.gis.controller.GisDeviceStatusController;
+import org.dromara.gis.controller.GisMonitorDataController;
+import org.dromara.gis.controller.GisVideoChannelController;
+import org.dromara.gis.controller.GisWarningRecordController;
+import org.dromara.gis.controller.GisWarningRuleController;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,6 +47,42 @@ class GisPhase3SqlPolicyTest {
         "gis_notification_log",
         "gis_video_channel",
         "gis_control_command"
+    );
+
+    private static final List<Class<?>> PHASE3_CONTROLLERS = List.of(
+        GisDeviceAccessConfigController.class,
+        GisDeviceMetricConfigController.class,
+        GisDeviceCollectTaskController.class,
+        GisMonitorDataController.class,
+        GisDeviceStatusController.class,
+        GisWarningRuleController.class,
+        GisWarningRecordController.class,
+        GisVideoChannelController.class,
+        GisControlCommandController.class,
+        GisDashboardController.class
+    );
+
+    private static final List<String> PHASE3_DICT_TYPES = List.of(
+        "gis_device_access_mode",
+        "gis_device_access_protocol",
+        "gis_device_auth_type",
+        "gis_device_collect_mode",
+        "gis_device_collect_result_status",
+        "gis_metric_data_type",
+        "gis_monitor_data_status",
+        "gis_monitor_data_source_type",
+        "gis_raw_data_parse_status",
+        "gis_warning_condition_type",
+        "gis_warning_level",
+        "gis_warning_type",
+        "gis_warning_status",
+        "gis_warning_process_action",
+        "gis_notification_channel",
+        "gis_notification_send_status",
+        "gis_video_platform_type",
+        "gis_control_command_type",
+        "gis_control_auth_status",
+        "gis_control_execute_status"
     );
 
     /**
@@ -83,6 +134,38 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验三期控制器权限完整同步到全量SQL和更新SQL。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void phase3SqlScriptsDefineAllControllerPermissions() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"));
+
+        for (String permission : phase3ControllerPermissions()) {
+            assertThat(gisSql).contains(permission);
+            assertThat(updateSql).contains(permission);
+        }
+    }
+
+    /**
+     * 校验三期字典完整同步到全量SQL和更新SQL。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void phase3SqlScriptsDefineAllDictionaries() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"));
+
+        for (String dictType : PHASE3_DICT_TYPES) {
+            assertDictionaryInitialized(gisSql, dictType);
+            assertDictionaryInitialized(updateSql, dictType);
+        }
+    }
+
+    /**
      * 查找仓库根目录。
      *
      * @return 仓库根目录
@@ -111,5 +194,34 @@ class GisPhase3SqlPolicyTest {
         int end = sql.indexOf(";\n\n-- ----------------------------", start);
         assertThat(end).isGreaterThan(start);
         return sql.substring(start, end);
+    }
+
+    /**
+     * 读取三期控制器声明的权限集合。
+     *
+     * @return 权限集合
+     */
+    private Set<String> phase3ControllerPermissions() {
+        Set<String> permissions = new TreeSet<>();
+        for (Class<?> controller : PHASE3_CONTROLLERS) {
+            for (Method method : controller.getDeclaredMethods()) {
+                SaCheckPermission permission = method.getAnnotation(SaCheckPermission.class);
+                if (permission != null) {
+                    permissions.addAll(Arrays.asList(permission.value()));
+                }
+            }
+        }
+        return permissions;
+    }
+
+    /**
+     * 校验字典类型和字典值都存在初始化语句。
+     *
+     * @param sql SQL文本
+     * @param dictType 字典类型
+     */
+    private void assertDictionaryInitialized(String sql, String dictType) {
+        assertThat(sql).containsPattern("insert into sys_dict_type values\\([^;]*'" + dictType + "'");
+        assertThat(sql).containsPattern("insert into sys_dict_data values\\([^;]*'" + dictType + "'");
     }
 }

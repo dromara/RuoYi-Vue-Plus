@@ -119,6 +119,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-15：GIS 三期监测数据写入评审修复完成；latest 不再被乱序旧数据回退，设备最新采集时间改为条件前进更新，latest 首条并发唯一键冲突后重查更新，历史/最新 Mapper 接入 `GisDeptDataPermissionMapper`，列表查询补齐 `enterpriseId` 和 `params.beginTime/endTime` 采集时间范围条件。
 - 2026-07-15：GIS 三期实时监测与预警后端底座 Task 1-7 已全部完成并收口：表结构/枚举、设备接入配置、监测数据统一写入、设备状态日志、预警规则与处置闭环、视频通道与控制指令记录、监测汇总接口均已落地；最终 JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译、`git diff --check` 和生产代码临时标记扫描通过。本轮仍不连接真实设备、视频平台、通知渠道或控制网关，后续协议适配器必须调用统一监测写入服务。
 - 2026-07-15：GIS 三期前端后台管理方案 A 已在 `nanda-gis-web` 完成；新增三期字典接入、10 组 API 模块、三期共享 CRUD 后台页、设备接入配置、指标配置、采集任务、监测数据、预警规则、预警记录、视频通道、远程控制指令和后台式监测看板 9 个菜单页面。不建设大屏，不修改真实一张图或地图组件；三期契约测试 5 个通过，聚焦 ESLint 通过，三期路径 typecheck 过滤无诊断，旧 adapter/地图/大屏边界扫描无输出。
+- 2026-07-15：GIS 三期 SQL 发布脚本补漏完成；`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql` 已补齐 `fe57bb49` 后新增控制器权限和三期 20 组字典全集，`script/sql/gis.sql` 同步按控制器实际权限码收口，`GisPhase3SqlPolicyTest` 增加全量 SQL 与 update SQL 的权限/字典同步契约。
 
 ## 已知问题
 
@@ -139,6 +140,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。本轮操作列/详情修复复现同一基线，GIS 前端验收需同时运行 GIS 相关单测和必要的路径核对。
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
 - GIS 后端控制器新增或调整 `@SaCheckPermission` 后，必须同步回查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器/SQL 契约测试；三期监测数据曾在新增 `gis:monitor-data:simulate` 时漏补 SQL 按钮权限。
+- GIS 三期后续新增或调整字典时，必须同时同步 `script/sql/gis.sql` 和对应 update SQL 的 `sys_dict_type/sys_dict_data` 删除与初始化清单，并让 `GisPhase3SqlPolicyTest` 覆盖完整字典类型，不只抽样检查代表字典。
 - GIS 三期监测数据 latest 只能表示同设备同指标的最新正常采集值；乱序旧数据只能保留 raw/history，不能回退 latest 或设备 `lastCollectTime`。历史/最新监测数据 Mapper 必须继承 `GisDeptDataPermissionMapper` 并覆盖更新入口数据权限，列表查询需保留所属企业和采集时间范围过滤。
 - GIS 三期后端底座收口后的真实设备接入仍是后续工作；HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
 - GIS 三期全文件 `decimal(` 静态扫描会命中既有 `gis_layer_config.opacity` 字段，该字段不属于三期新增表；三期表级不使用 `decimal` 的约束由 `GisPhase3SqlPolicyTest` 按 13 张三期表块校验，除非单独做历史 SQL 类型治理，不要为三期收口修改该既有字段。
