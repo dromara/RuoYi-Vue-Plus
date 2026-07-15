@@ -115,6 +115,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-14：修复管网地图详情节点名称不可点击并按用户反馈调整为嵌套弹窗；antdv-next Table 节点名称列由无效 `customRender` 改为 `render`，父页面新增独立 `NestedMapPopupDetailDrawer` 打开节点详情，主抽屉不关闭、不切换上下文；随后移除会造成实际遮挡的固定 `zIndex: 1100`，由 Drawer 按打开顺序管理层级。
 - 2026-07-14：地图弹窗详情业务编码查询改造完成；`/gis/map/feature-detail` 支持 `bizType + bizCode` 且编码非空时优先，保留 `bizType + bizId` 兼容，九类编码解析继续走数据权限查询；模拟弹窗检索、收藏、最近打开、嵌套节点和关联管网首次详情统一使用业务编码，详情后的内部操作继续使用响应主键。JDK 25 后端 7 个测试类 69 个测试通过，前端 3 个测试文件 11 个测试通过，目录级 ESLint 通过，相关路径零新增类型错误。
 - 2026-07-14：管网节点、管网、排口和河道上下游拓扑展示改为从原始业务表实时推导；`/gis/topology` 不再注入或读取 `gis_topology_edge`，管网/节点关系以 `gis_pipeline.start_node_id/end_node_id` 和 `gis_pipeline_node.node_code` 为事实来源，排口/河道只展示企业、河道、同河道排口等确定关系；前端详情弹窗和地图弹窗模拟页接入拓扑只读共享面板。后端 9 个目标测试类 90 个测试通过，前端 3 个测试文件 9 个测试通过，聚焦 ESLint 和相关路径类型过滤通过。
+- 2026-07-15：GIS 三期实时监测与预警底座已完成 Task 1 表结构/枚举/菜单字典和 Task 2 配置管理 CRUD；新增设备接入配置、指标配置、采集任务三组后端分层和控制器，测试连接与采集任务手动运行在无设备阶段只写 `NOT_EXECUTED`，不连接真实设备。JDK 25 后端 Task 2 目标测试 2 个测试类、4 个测试通过。
 
 ## 已知问题
 
@@ -174,6 +175,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - `/gis/topology/{bizType}/{bizId}` 只读拓扑展示已改为从业务表实时推导，不再读取 `gis_topology_edge`；历史拓扑边 CRUD 和维护页面可暂留，但不能作为管网节点、管网、排口、河道上下游展示的事实来源。后续如需下线拓扑表需单独设计；如需排口到管网/节点精确连接，必须新增明确字段或关系模型，不能用坐标贴近、名称匹配或文本猜测。
 - GIS 拓扑查询返回的业务表推导边可能没有持久化 `edgeId`；前端 Table 必须使用函数型 row key 组合 `edgeId/source/target/direction/index`，不能只依赖 `row.edgeId`，否则虚拟边会出现 key 冲突或空 key。
 - GIS 轻量 MyBatis-Plus 单测读取 wrapper SQL 或参数前，可能需要先调用 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化表信息，并通过 `wrapper.getSqlSegment()` 触发参数构建；不要把测试环境的 lambda cache 问题误判为业务查询逻辑问题。
+- GIS 轻量单测校验 MyBatis-Plus `updateById` 时，如果使用 Mockito `argThat` 或无参 `any()`，需要显式写出实体泛型，例如 `ArgumentMatchers.<GisDeviceCollectTask>argThat(...)`，否则可能因 Mapper 重载签名产生编译歧义。
 - GIS 所属园区不是完整部门树选择；`/system/user/deptTree?deptCategory=region` 当前作为扁平园区选项来源，前端应使用已注册的 `GisParkDeptSelect` 自定义表单组件，将 `id/label/disabled` 转为 `value/label/disabled`，提交字段仍为 `deptId`。不要因“参考新增用户所属部门”而恢复 `TreeSelect`，也不要用 `Select + async componentProps` 承载园区数据加载。
 - GIS 所属园区名称字段 `deptName` 是响应展示字段，不是数据库字段；只要 VO 保留 `deptId` 和 `deptName`，`deptName` 必须标注 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，不要指望 MapStruct 或前端根据 `deptId` 自动补名称。
 - GIS 正式业务编码由后端新增链路生成，前端最多做预览；后续新增带编码的 GIS 业务表时，应复用 `GisBusinessCodeSupport.generateWhenBlank`，空编码调用正式取号，提交值等于当前预览值时也调用正式取号推进流水，正式生成码若已被历史业务数据占用则继续取下一号，无规则或规则禁用返回空，真正的非预览手工编码不覆盖且唯一校验只在非空时执行。

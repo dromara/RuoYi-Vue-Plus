@@ -189,3 +189,13 @@
 **解决方案**：涉及 GIS 轻量 Service 测试时，先用 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化相关 Entity 表信息；需要断言 wrapper SQL 或参数前调用 `wrapper.getSqlSegment()` 触发条件构建，再读取参数映射。测试应覆盖“业务表推导”契约本身，避免被拓扑表或测试基础设施偶然状态影响。
 
 **相关文件**：`GisTopologyServiceImplTest.java`、`GisPipelineServiceImplTest.java`、`GisTestMyBatisPlusUtils.java`
+
+## 2026-07-15 Mockito 校验 updateById 时需要显式实体泛型
+
+**现象**：GIS 三期配置管理服务测试在编译阶段报 `对updateById的引用不明确`，失败位置出现在 `verify(collectTaskMapper).updateById(argThat(...))`。
+
+**根因**：MyBatis-Plus 的 Mapper 存在多个 `updateById` 候选签名，Mockito 的 `argThat` 未声明目标泛型时，Java 编译器无法从 lambda 推断应匹配实体对象参数还是集合参数。
+
+**解决方案**：对 Mockito matcher 显式指定实体泛型，例如 `ArgumentMatchers.<GisDeviceCollectTask>any()` 和 `ArgumentMatchers.<GisDeviceCollectTask>argThat(...)`。后续涉及 `BaseMapperPlus.updateById` 的轻量单测，如果不用 `ArgumentCaptor`，应显式限定 matcher 类型。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisDeviceConfigServiceImplTest.java`

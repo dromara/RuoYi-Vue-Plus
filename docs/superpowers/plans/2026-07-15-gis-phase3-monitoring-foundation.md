@@ -511,7 +511,7 @@ git commit -m "feat: 新增GIS三期底座表和枚举"
   - `IGisDeviceCollectTaskService.runOnce(Long taskId): Boolean`
   - Standard CRUD services for three configuration modules.
 
-- [ ] **Step 1: Write failing service tests**
+- [x] ✅ **Step 1: Write failing service tests**
 
 Create `GisDeviceConfigServiceImplTest` with these core assertions:
 
@@ -587,7 +587,7 @@ void collectTaskRunOnceRecordsNotExecutedWhenRealDeviceIsUnavailable() {
 }
 ```
 
-- [ ] **Step 2: Implement CRUD classes**
+- [x] ✅ **Step 2: Implement CRUD classes**
 
 Follow existing `GisMonitorDevice` style. For each of the three modules:
 
@@ -623,7 +623,7 @@ public class GisDeviceAccessConfigController extends BaseController {
 
 `testConnection` must not connect to real equipment. It validates existence, writes `last_test_time` and `last_test_result = NOT_EXECUTED`, then returns `true`.
 
-- [ ] **Step 3: Add controller route policy test**
+- [x] ✅ **Step 3: Add controller route policy test**
 
 In `GisPhase3ControllerPolicyTest`:
 
@@ -644,7 +644,7 @@ void configurationControllersExposeExpectedRoutesAndPermissions() throws Excepti
 }
 ```
 
-- [ ] **Step 4: Run Task 2 tests**
+- [x] ✅ **Step 4: Run Task 2 tests**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -656,7 +656,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit Task 2**
+- [x] ✅ **Step 5: Commit Task 2**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain \
