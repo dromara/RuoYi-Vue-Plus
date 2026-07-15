@@ -6,6 +6,8 @@ import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
+import org.dromara.gis.controller.GisWarningRecordController;
+import org.dromara.gis.controller.GisWarningRuleController;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
@@ -13,6 +15,8 @@ import org.dromara.gis.domain.bo.GisDeviceStatusLogBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.bo.GisWarningRecordBo;
+import org.dromara.gis.domain.bo.GisWarningRuleBo;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -99,6 +103,35 @@ class GisPhase3ControllerPolicyTest {
         Method manual = GisDeviceStatusController.class.getDeclaredMethod("manual", Long.class, GisDeviceStatusLogBo.class);
         assertThat(manual.getAnnotation(PutMapping.class).value()).containsExactly("/{deviceId}/manual");
         assertThat(manual.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-status:manual");
+    }
+
+    /**
+     * 预警控制器暴露预期路由和权限。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void warningControllersExposeExpectedRoutesAndPermissions() throws Exception {
+        assertController(GisWarningRuleController.class, GisWarningRuleBo.class,
+            "/gis/warning-rule", "gis:warning-rule:list");
+        assertController(GisWarningRecordController.class, GisWarningRecordBo.class,
+            "/gis/warning-record", "gis:warning-record:list");
+
+        Method accept = GisWarningRecordController.class.getDeclaredMethod("accept", Long.class);
+        assertThat(accept.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/accept");
+        assertThat(accept.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+
+        Method process = GisWarningRecordController.class.getDeclaredMethod("process", Long.class, GisWarningRecordBo.class);
+        assertThat(process.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/process");
+        assertThat(process.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+
+        Method close = GisWarningRecordController.class.getDeclaredMethod("close", Long.class, GisWarningRecordBo.class);
+        assertThat(close.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/close");
+        assertThat(close.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+
+        Method falsePositive = GisWarningRecordController.class.getDeclaredMethod("falsePositive", Long.class, GisWarningRecordBo.class);
+        assertThat(falsePositive.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/false-positive");
+        assertThat(falsePositive.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
     }
 
     /**

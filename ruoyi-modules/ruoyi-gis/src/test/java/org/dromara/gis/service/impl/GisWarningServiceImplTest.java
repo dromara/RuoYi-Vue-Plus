@@ -1,0 +1,245 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisNotificationLog;
+import org.dromara.gis.domain.GisWarningProcessRecord;
+import org.dromara.gis.domain.GisWarningRecord;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisWarningRuleVo;
+import org.dromara.gis.mapper.GisNotificationLogMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
+import org.dromara.gis.mapper.GisWarningRecordMapper;
+import org.dromara.gis.mapper.GisWarningRuleMapper;
+import org.dromara.gis.service.IGisWarningRecordService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS预警服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisWarningServiceImplTest.TestConfig.class)
+class GisWarningServiceImplTest {
+
+    @Autowired
+    private GisWarningRuleMapper ruleMapper;
+
+    @Autowired
+    private GisWarningRecordMapper recordMapper;
+
+    @Autowired
+    private GisWarningProcessRecordMapper processRecordMapper;
+
+    @Autowired
+    private GisNotificationLogMapper notificationLogMapper;
+
+    @Autowired
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+
+    @Autowired
+    private GisWarningEvaluateServiceImpl service;
+
+    @Autowired
+    private IGisWarningRecordService warningRecordService;
+
+    /**
+     * 重置Mock。
+     */
+    @BeforeEach
+    void resetMock() {
+        reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper, monitorDeviceMapper);
+    }
+
+    /**
+     * 阈值命中时创建预警记录和待发送通知日志。
+     */
+    @Test
+    void evaluateCreatesWarningAndNotificationWhenThresholdMatched() {
+        GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
+        GisMonitorDataHistoryVo history = history("FLOW", "15", "NORMAL");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device("FLOW"));
+        when(ruleMapper.selectEnabledRules("FLOW", 10L, "FLOW")).thenReturn(List.of(rule));
+        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(null);
+        when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
+            GisWarningRecord record = invocation.getArgument(0);
+            record.setWarningId(100L);
+            return 1;
+        });
+        when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
+
+        service.evaluateMonitorData(history);
+
+        verify(recordMapper).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(record ->
+            "LEVEL_2".equals(record.getWarningLevel())
+                && "FLOW".equals(record.getMetricCode())
+                && "PENDING".equals(record.getWarningStatus())
+        ));
+        verify(notificationLogMapper).insert(org.mockito.ArgumentMatchers.<GisNotificationLog>argThat(log ->
+            "WARNING".equals(log.getBizType())
+                && "PENDING".equals(log.getSendStatus())
+        ));
+    }
+
+    /**
+     * 已有开放预警时更新触发次数，不重复创建。
+     */
+    @Test
+    void evaluateUpdatesOpenWarningInsteadOfCreatingDuplicate() {
+        GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
+        GisWarningRecord open = new GisWarningRecord();
+        open.setWarningId(100L);
+        open.setTriggerCount(1);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device("FLOW"));
+        when(ruleMapper.selectEnabledRules("FLOW", 10L, "FLOW")).thenReturn(List.of(rule));
+        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(open);
+        when(recordMapper.updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenReturn(1);
+
+        service.evaluateMonitorData(history("FLOW", "15", "NORMAL"));
+
+        verify(recordMapper, never()).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
+        verify(recordMapper).updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(update -> update.getTriggerCount() == 2));
+    }
+
+    /**
+     * 处置预警时写入处置记录并更新状态。
+     */
+    @Test
+    void processWarningWritesProcessRecordAndUpdatesStatus() {
+        GisWarningRecord record = new GisWarningRecord();
+        record.setWarningId(100L);
+        record.setWarningStatus("PENDING");
+        when(recordMapper.selectById(100L)).thenReturn(record);
+        when(recordMapper.updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenReturn(1);
+        when(processRecordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningProcessRecord>any())).thenReturn(1);
+
+        Boolean result = warningRecordService.process(100L, "已现场处置", "");
+
+        assertThat(result).isTrue();
+        verify(processRecordMapper).insert(org.mockito.ArgumentMatchers.<GisWarningProcessRecord>argThat(process ->
+            "PROCESS".equals(process.getProcessAction())
+                && "PENDING".equals(process.getBeforeStatus())
+                && "PROCESSED".equals(process.getAfterStatus())
+        ));
+    }
+
+    /**
+     * 已关闭预警不允许再次接收。
+     */
+    @Test
+    void acceptRejectsClosedWarning() {
+        GisWarningRecord record = new GisWarningRecord();
+        record.setWarningId(100L);
+        record.setWarningStatus("CLOSED");
+        when(recordMapper.selectById(100L)).thenReturn(record);
+
+        assertThatThrownBy(() -> warningRecordService.accept(100L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("预警状态不允许执行该操作");
+    }
+
+    private GisWarningRuleVo warningRule(String conditionType, Double thresholdValue, Double thresholdMin,
+                                         Double thresholdMax, String warningLevel, String warningType) {
+        GisWarningRuleVo rule = new GisWarningRuleVo();
+        rule.setRuleId(1L);
+        rule.setRuleCode("RULE-001");
+        rule.setRuleName("流量阈值预警");
+        rule.setDeviceType("FLOW");
+        rule.setMetricCode("FLOW");
+        rule.setConditionType(conditionType);
+        rule.setThresholdValue(thresholdValue);
+        rule.setThresholdMin(thresholdMin);
+        rule.setThresholdMax(thresholdMax);
+        rule.setWarningLevel(warningLevel);
+        rule.setWarningType(warningType);
+        return rule;
+    }
+
+    private GisMonitorDataHistoryVo history(String metricCode, String metricValue, String dataStatus) {
+        GisMonitorDataHistoryVo history = new GisMonitorDataHistoryVo();
+        history.setHistoryId(200L);
+        history.setDeviceId(10L);
+        history.setDeptId(30L);
+        history.setEnterpriseId(40L);
+        history.setMetricCode(metricCode);
+        history.setMetricName("瞬时流量");
+        history.setMetricValue(metricValue);
+        history.setCollectTime(LocalDateTime.of(2026, 7, 15, 10, 0));
+        history.setDataStatus(dataStatus);
+        return history;
+    }
+
+    private GisMonitorDeviceVo device(String deviceType) {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(10L);
+        device.setDeviceType(deviceType);
+        return device;
+    }
+
+    /**
+     * 测试配置。
+     */
+    @Configuration
+    static class TestConfig {
+
+        @Bean
+        GisWarningRuleMapper ruleMapper() {
+            return mock(GisWarningRuleMapper.class);
+        }
+
+        @Bean
+        GisWarningRecordMapper recordMapper() {
+            return mock(GisWarningRecordMapper.class);
+        }
+
+        @Bean
+        GisWarningProcessRecordMapper processRecordMapper() {
+            return mock(GisWarningProcessRecordMapper.class);
+        }
+
+        @Bean
+        GisNotificationLogMapper notificationLogMapper() {
+            return mock(GisNotificationLogMapper.class);
+        }
+
+        @Bean
+        GisMonitorDeviceMapper monitorDeviceMapper() {
+            return mock(GisMonitorDeviceMapper.class);
+        }
+
+        @Bean
+        GisWarningEvaluateServiceImpl warningEvaluateService(GisWarningRuleMapper ruleMapper,
+                                                             GisWarningRecordMapper recordMapper,
+                                                             GisNotificationLogMapper notificationLogMapper,
+                                                             GisMonitorDeviceMapper monitorDeviceMapper) {
+            return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper, monitorDeviceMapper);
+        }
+
+        @Bean
+        IGisWarningRecordService warningRecordService(GisWarningRecordMapper recordMapper,
+                                                      GisWarningProcessRecordMapper processRecordMapper) {
+            return new GisWarningRecordServiceImpl(recordMapper, processRecordMapper);
+        }
+    }
+}
