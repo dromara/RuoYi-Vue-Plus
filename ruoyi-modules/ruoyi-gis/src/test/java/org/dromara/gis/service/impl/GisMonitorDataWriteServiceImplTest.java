@@ -1,0 +1,322 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.domain.GisDeviceRawData;
+import org.dromara.gis.domain.GisMonitorDataHistory;
+import org.dromara.gis.domain.GisMonitorDataLatest;
+import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
+import org.dromara.gis.mapper.GisDeviceRawDataMapper;
+import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
+import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentMatchers;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS监测数据统一写入服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisMonitorDataWriteServiceImplTest.TestConfig.class)
+class GisMonitorDataWriteServiceImplTest {
+
+    private static final LocalDateTime COLLECT_TIME = LocalDateTime.of(2026, 7, 15, 9, 0);
+
+    @Autowired
+    private GisDeviceRawDataMapper rawDataMapper;
+
+    @Autowired
+    private GisMonitorDataHistoryMapper historyMapper;
+
+    @Autowired
+    private GisMonitorDataLatestMapper latestMapper;
+
+    @Autowired
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+
+    @Autowired
+    private GisDeviceMetricConfigMapper metricConfigMapper;
+
+    @Autowired
+    private IGisWarningEvaluateService warningEvaluateService;
+
+    @Autowired
+    private GisMonitorDataWriteServiceImpl service;
+
+    /**
+     * 重置Mock。
+     */
+    @BeforeEach
+    void resetMock() {
+        reset(rawDataMapper, historyMapper, latestMapper, monitorDeviceMapper, metricConfigMapper, warningEvaluateService);
+    }
+
+    /**
+     * 禁用设备不允许写入监测数据。
+     */
+    @Test
+    void writeRejectsDisabledDevice() {
+        GisMonitorDeviceVo device = device("FLOW", "1");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+
+        assertThatThrownBy(() -> service.write(writeBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("禁用设备不允许写入监测数据");
+
+        verify(rawDataMapper, never()).insert(ArgumentMatchers.<GisDeviceRawData>any());
+    }
+
+    /**
+     * 正常数据写入原始数据、历史数据、最新数据并触发预警计算。
+     */
+    @Test
+    void writeStoresRawHistoryLatestAndEvaluatesWarnings() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenAnswer(invocation -> {
+            GisMonitorDataHistory history = invocation.getArgument(0);
+            history.setHistoryId(200L);
+            return 1;
+        });
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+        when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
+
+        GisMonitorDataHistoryVo result = service.write(writeBo());
+
+        assertThat(result.getHistoryId()).isEqualTo(200L);
+        verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw -> "SUCCESS".equals(raw.getParseStatus())));
+        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>argThat(history -> "NORMAL".equals(history.getDataStatus())));
+        verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest -> latest.getRawDataId().equals(100L)));
+        verify(warningEvaluateService).evaluateMonitorData(ArgumentMatchers.<GisMonitorDataHistoryVo>any());
+    }
+
+    /**
+     * 超范围数据保留历史数据但不覆盖最新数据。
+     */
+    @Test
+    void writeOutOfRangeDataDoesNotUpdateLatestButKeepsHistory() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
+        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
+        when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
+
+        GisMonitorDataWriteBo bo = writeBo();
+        bo.setMetricValue("20");
+        GisMonitorDataHistoryVo result = service.write(bo);
+
+        assertThat(result.getDataStatus()).isEqualTo("EXCEEDED");
+        verify(latestMapper, never()).insert(ArgumentMatchers.<GisMonitorDataLatest>any());
+        verify(latestMapper, never()).updateById(ArgumentMatchers.<GisMonitorDataLatest>any());
+    }
+
+    /**
+     * 构造写入请求。
+     *
+     * @return 写入请求
+     */
+    private GisMonitorDataWriteBo writeBo() {
+        GisMonitorDataWriteBo bo = new GisMonitorDataWriteBo();
+        bo.setDeviceId(10L);
+        bo.setMetricCode("FLOW");
+        bo.setMetricValue("8");
+        bo.setCollectTime(COLLECT_TIME);
+        bo.setSourceType("MANUAL");
+        bo.setRawContent("{\"FLOW\":8}");
+        bo.setRemark("单元测试");
+        return bo;
+    }
+
+    /**
+     * 构造设备视图对象。
+     *
+     * @param deviceType 设备类型
+     * @param status 状态
+     * @return 设备视图对象
+     */
+    private GisMonitorDeviceVo device(String deviceType, String status) {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(10L);
+        device.setDeptId(100L);
+        device.setDeviceType(deviceType);
+        device.setStatus(status);
+        return device;
+    }
+
+    /**
+     * 构造指标配置视图对象。
+     *
+     * @param metricCode 指标编码
+     * @param metricName 指标名称
+     * @param unit 指标单位
+     * @param minValue 最小合法值
+     * @param maxValue 最大合法值
+     * @return 指标配置视图对象
+     */
+    private GisDeviceMetricConfigVo metric(String metricCode, String metricName, String unit, Double minValue, Double maxValue) {
+        GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
+        metric.setDeviceType("FLOW");
+        metric.setMetricCode(metricCode);
+        metric.setMetricName(metricName);
+        metric.setUnit(unit);
+        metric.setMinValue(minValue);
+        metric.setMaxValue(maxValue);
+        metric.setStatus("0");
+        return metric;
+    }
+
+    /**
+     * 测试配置。
+     */
+    @Configuration
+    static class TestConfig {
+
+        /**
+         * 原始数据Mapper。
+         *
+         * @return 原始数据Mapper
+         */
+        @Bean
+        GisDeviceRawDataMapper rawDataMapper() {
+            return mock(GisDeviceRawDataMapper.class);
+        }
+
+        /**
+         * 历史数据Mapper。
+         *
+         * @return 历史数据Mapper
+         */
+        @Bean
+        GisMonitorDataHistoryMapper historyMapper() {
+            return mock(GisMonitorDataHistoryMapper.class);
+        }
+
+        /**
+         * 最新数据Mapper。
+         *
+         * @return 最新数据Mapper
+         */
+        @Bean
+        GisMonitorDataLatestMapper latestMapper() {
+            return mock(GisMonitorDataLatestMapper.class);
+        }
+
+        /**
+         * 监测设备Mapper。
+         *
+         * @return 监测设备Mapper
+         */
+        @Bean
+        GisMonitorDeviceMapper monitorDeviceMapper() {
+            return mock(GisMonitorDeviceMapper.class);
+        }
+
+        /**
+         * 指标配置Mapper。
+         *
+         * @return 指标配置Mapper
+         */
+        @Bean
+        GisDeviceMetricConfigMapper metricConfigMapper() {
+            return mock(GisDeviceMetricConfigMapper.class);
+        }
+
+        /**
+         * 预警计算服务。
+         *
+         * @return 预警计算服务
+         */
+        @Bean
+        IGisWarningEvaluateService warningEvaluateService() {
+            return mock(IGisWarningEvaluateService.class);
+        }
+
+        /**
+         * 监测数据统一写入服务。
+         *
+         * @param rawDataMapper 原始数据Mapper
+         * @param historyMapper 历史数据Mapper
+         * @param latestMapper 最新数据Mapper
+         * @param monitorDeviceMapper 监测设备Mapper
+         * @param metricConfigMapper 指标配置Mapper
+         * @param warningEvaluateService 预警计算服务
+         * @return 监测数据统一写入服务
+         */
+        @Bean
+        GisMonitorDataWriteServiceImpl service(
+            GisDeviceRawDataMapper rawDataMapper,
+            GisMonitorDataHistoryMapper historyMapper,
+            GisMonitorDataLatestMapper latestMapper,
+            GisMonitorDeviceMapper monitorDeviceMapper,
+            GisDeviceMetricConfigMapper metricConfigMapper,
+            IGisWarningEvaluateService warningEvaluateService
+        ) {
+            return new GisMonitorDataWriteServiceImpl(
+                rawDataMapper,
+                historyMapper,
+                latestMapper,
+                monitorDeviceMapper,
+                metricConfigMapper,
+                warningEvaluateService
+            );
+        }
+
+        /**
+         * Spring工具。
+         *
+         * @return Spring工具
+         */
+        @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        /**
+         * MapStruct Plus转换器。
+         *
+         * @return 转换器
+         */
+        @Bean
+        io.github.linpeilie.Converter converter() {
+            return new io.github.linpeilie.Converter(new GisTestConverterFactory());
+        }
+    }
+}

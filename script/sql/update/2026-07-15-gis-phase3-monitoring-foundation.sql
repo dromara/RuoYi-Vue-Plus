@@ -363,6 +363,9 @@ where menu_id in (
         'gis:device-metric-config:list',
         'gis:device-collect-task:list',
         'gis:monitor-data:latest',
+        'gis:monitor-data:history',
+        'gis:monitor-data:write',
+        'gis:monitor-data:simulate',
         'gis:warning-rule:list',
         'gis:warning-record:list',
         'gis:video-channel:list',
@@ -377,6 +380,9 @@ where perms in (
     'gis:device-metric-config:list',
     'gis:device-collect-task:list',
     'gis:monitor-data:latest',
+    'gis:monitor-data:history',
+    'gis:monitor-data:write',
+    'gis:monitor-data:simulate',
     'gis:warning-rule:list',
     'gis:warning-record:list',
     'gis:video-channel:list',
@@ -388,6 +394,10 @@ insert into sys_menu values(1762500000000000330, '设备接入配置', 176250000
 insert into sys_menu values(1762500000000000340, '设备指标配置', 1762500000000000300, 4, 'device-metric-config', 'gisControl/device-metric-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-metric-config:list', 'profile', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备指标配置菜单');
 insert into sys_menu values(1762500000000000350, '设备采集任务', 1762500000000000300, 5, 'device-collect-task', 'gisControl/device-collect-task/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-collect-task:list', 'clock-circle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集任务菜单');
 insert into sys_menu values(1762500000000000360, '监测数据', 1762500000000000300, 6, 'monitor-data', 'gisControl/monitor-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:monitor-data:latest', 'dashboard', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据菜单');
+insert into sys_menu values(1762500000000000361, '最新监测数据', 1762500000000000360, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:latest', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000362, '历史监测数据', 1762500000000000360, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:history', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000363, '写入监测数据', 1762500000000000360, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:write', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000364, '模拟监测数据', 1762500000000000360, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:simulate', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000500, '监测预警', 2065264435655626754, 6, 'monitor-warning', null, '', 'N', 'Y', 'M', '0', '0', '', 'alert-triangle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测预警目录');
 insert into sys_menu values(1762500000000000510, '预警规则', 1762500000000000500, 1, 'warning-rule', 'gisControl/warning-rule/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warning-rule:list', 'setting', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警规则菜单');
 insert into sys_menu values(1762500000000000520, '预警记录', 1762500000000000500, 2, 'warning-record', 'gisControl/warning-record/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warning-record:list', 'bell', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警记录菜单');

@@ -1,0 +1,257 @@
+package org.dromara.gis.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.StringUtils;
+import org.dromara.gis.domain.GisDeviceRawData;
+import org.dromara.gis.domain.GisMonitorDataHistory;
+import org.dromara.gis.domain.GisMonitorDataLatest;
+import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
+import org.dromara.gis.enums.GisMonitorDataStatusEnum;
+import org.dromara.gis.enums.GisRawDataParseStatusEnum;
+import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
+import org.dromara.gis.mapper.GisDeviceRawDataMapper;
+import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
+import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+
+/**
+ * GIS监测数据统一写入Service业务层处理。
+ *
+ * @author Liu Hao
+ */
+@RequiredArgsConstructor
+@Service
+public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteService {
+
+    private final GisDeviceRawDataMapper rawDataMapper;
+    private final GisMonitorDataHistoryMapper historyMapper;
+    private final GisMonitorDataLatestMapper latestMapper;
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisDeviceMetricConfigMapper metricConfigMapper;
+    private final IGisWarningEvaluateService warningEvaluateService;
+
+    /**
+     * 写入监测数据。
+     *
+     * @param bo 监测数据写入请求
+     * @return 历史监测数据
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GisMonitorDataHistoryVo write(GisMonitorDataWriteBo bo) {
+        validWriteBo(bo);
+        LocalDateTime collectTime = bo.getCollectTime() == null ? LocalDateTime.now() : bo.getCollectTime();
+        GisMonitorDeviceVo device = requireDevice(bo.getDeviceId());
+        GisDeviceMetricConfigVo metric = requireMetric(device.getDeviceType(), bo.getMetricCode());
+        GisDeviceRawData raw = saveRawData(bo, device, collectTime);
+        GisMonitorDataHistory history = buildHistory(bo, device, metric, raw.getRawDataId(), collectTime);
+        if (historyMapper.existsDuplicate(history.getDeviceId(), history.getMetricCode(), history.getCollectTime(), history.getSourceType())) {
+            throw new ServiceException("监测数据重复");
+        }
+        historyMapper.insert(history);
+        if (GisMonitorDataStatusEnum.NORMAL.getCode().equals(history.getDataStatus())) {
+            upsertLatest(history);
+        }
+        updateDeviceLastCollectTime(device.getDeviceId(), collectTime);
+        GisMonitorDataHistoryVo vo = MapstructUtils.convert(history, GisMonitorDataHistoryVo.class);
+        warningEvaluateService.evaluateMonitorData(vo);
+        return vo;
+    }
+
+    /**
+     * 校验写入请求。
+     *
+     * @param bo 监测数据写入请求
+     */
+    private void validWriteBo(GisMonitorDataWriteBo bo) {
+        if (bo == null) {
+            throw new ServiceException("监测数据不能为空");
+        }
+        if (bo.getDeviceId() == null) {
+            throw new ServiceException("设备ID不能为空");
+        }
+        if (StringUtils.isBlank(bo.getMetricCode())) {
+            throw new ServiceException("指标编码不能为空");
+        }
+        if (StringUtils.isBlank(bo.getMetricValue())) {
+            throw new ServiceException("指标值不能为空");
+        }
+        if (!GisMonitorDataSourceTypeEnum.isValid(bo.getSourceType())) {
+            throw new ServiceException("数据来源不合法");
+        }
+    }
+
+    /**
+     * 获取可写入监测数据的设备。
+     *
+     * @param deviceId 设备ID
+     * @return 监测设备
+     */
+    private GisMonitorDeviceVo requireDevice(Long deviceId) {
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(deviceId);
+        if (device == null) {
+            throw new ServiceException("监测设备不存在");
+        }
+        if ("1".equals(device.getStatus())) {
+            throw new ServiceException("禁用设备不允许写入监测数据");
+        }
+        return device;
+    }
+
+    /**
+     * 获取启用的设备指标配置。
+     *
+     * @param deviceType 设备类型
+     * @param metricCode 指标编码
+     * @return 设备指标配置
+     */
+    private GisDeviceMetricConfigVo requireMetric(String deviceType, String metricCode) {
+        GisDeviceMetricConfigVo metric = metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode(deviceType, metricCode);
+        if (metric == null) {
+            throw new ServiceException("设备指标配置不存在或未启用");
+        }
+        return metric;
+    }
+
+    /**
+     * 保存原始数据。
+     *
+     * @param bo 监测数据写入请求
+     * @param device 监测设备
+     * @param collectTime 采集时间
+     * @return 原始数据
+     */
+    private GisDeviceRawData saveRawData(GisMonitorDataWriteBo bo, GisMonitorDeviceVo device, LocalDateTime collectTime) {
+        GisDeviceRawData raw = new GisDeviceRawData();
+        raw.setDeviceId(device.getDeviceId());
+        raw.setProtocolType(device.getProtocolType());
+        raw.setRawContent(StringUtils.defaultIfBlank(bo.getRawContent(), bo.getMetricValue()));
+        raw.setReceiveTime(collectTime);
+        raw.setParseStatus(GisRawDataParseStatusEnum.SUCCESS.getCode());
+        raw.setRemark(bo.getRemark());
+        rawDataMapper.insert(raw);
+        return raw;
+    }
+
+    /**
+     * 构建历史监测数据。
+     *
+     * @param bo 监测数据写入请求
+     * @param device 监测设备
+     * @param metric 指标配置
+     * @param rawDataId 原始数据ID
+     * @param collectTime 采集时间
+     * @return 历史监测数据
+     */
+    private GisMonitorDataHistory buildHistory(
+        GisMonitorDataWriteBo bo,
+        GisMonitorDeviceVo device,
+        GisDeviceMetricConfigVo metric,
+        Long rawDataId,
+        LocalDateTime collectTime
+    ) {
+        GisMonitorDataHistory history = new GisMonitorDataHistory();
+        history.setDeviceId(device.getDeviceId());
+        history.setDeptId(device.getDeptId());
+        history.setMetricCode(bo.getMetricCode());
+        history.setMetricName(StringUtils.defaultIfBlank(bo.getMetricName(), metric.getMetricName()));
+        history.setMetricValue(bo.getMetricValue());
+        history.setMetricUnit(StringUtils.defaultIfBlank(bo.getMetricUnit(), metric.getUnit()));
+        history.setCollectTime(collectTime);
+        history.setDataStatus(resolveDataStatus(bo.getMetricValue(), metric));
+        history.setSourceType(bo.getSourceType());
+        history.setRawDataId(rawDataId);
+        history.setRemark(bo.getRemark());
+        return history;
+    }
+
+    /**
+     * 解析监测数据状态。
+     *
+     * @param metricValue 指标值
+     * @param metric 指标配置
+     * @return 数据状态
+     */
+    private String resolveDataStatus(String metricValue, GisDeviceMetricConfigVo metric) {
+        if (metric.getMinValue() == null && metric.getMaxValue() == null) {
+            return GisMonitorDataStatusEnum.NORMAL.getCode();
+        }
+        try {
+            double value = Double.parseDouble(metricValue);
+            if ((metric.getMinValue() != null && value < metric.getMinValue())
+                || (metric.getMaxValue() != null && value > metric.getMaxValue())) {
+                return GisMonitorDataStatusEnum.EXCEEDED.getCode();
+            }
+            return GisMonitorDataStatusEnum.NORMAL.getCode();
+        } catch (NumberFormatException e) {
+            return GisMonitorDataStatusEnum.ABNORMAL.getCode();
+        }
+    }
+
+    /**
+     * 新增或更新最新监测数据。
+     *
+     * @param history 历史监测数据
+     */
+    private void upsertLatest(GisMonitorDataHistory history) {
+        GisMonitorDataLatest latest = latestMapper.selectByDeviceIdAndMetricCode(history.getDeviceId(), history.getMetricCode());
+        GisMonitorDataLatest save = buildLatest(history);
+        if (latest == null) {
+            latestMapper.insert(save);
+            return;
+        }
+        save.setLatestId(latest.getLatestId());
+        latestMapper.updateById(save);
+    }
+
+    /**
+     * 构建最新监测数据。
+     *
+     * @param history 历史监测数据
+     * @return 最新监测数据
+     */
+    private GisMonitorDataLatest buildLatest(GisMonitorDataHistory history) {
+        GisMonitorDataLatest latest = new GisMonitorDataLatest();
+        latest.setDeviceId(history.getDeviceId());
+        latest.setDeptId(history.getDeptId());
+        latest.setEnterpriseId(history.getEnterpriseId());
+        latest.setTargetType(history.getTargetType());
+        latest.setTargetId(history.getTargetId());
+        latest.setMetricCode(history.getMetricCode());
+        latest.setMetricName(history.getMetricName());
+        latest.setMetricValue(history.getMetricValue());
+        latest.setMetricUnit(history.getMetricUnit());
+        latest.setCollectTime(history.getCollectTime());
+        latest.setDataStatus(history.getDataStatus());
+        latest.setSourceType(history.getSourceType());
+        latest.setRawDataId(history.getRawDataId());
+        latest.setRemark(history.getRemark());
+        return latest;
+    }
+
+    /**
+     * 更新设备最新采集时间。
+     *
+     * @param deviceId 设备ID
+     * @param collectTime 采集时间
+     */
+    private void updateDeviceLastCollectTime(Long deviceId, LocalDateTime collectTime) {
+        GisMonitorDevice update = new GisMonitorDevice();
+        update.setDeviceId(deviceId);
+        update.setLastCollectTime(collectTime);
+        monitorDeviceMapper.updateById(update);
+    }
+}

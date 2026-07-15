@@ -67,6 +67,7 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("gis:device-metric-config:list");
         assertThat(sql).contains("gis:device-collect-task:list");
         assertThat(sql).contains("gis:monitor-data:latest");
+        assertThat(sql).contains("gis:monitor-data:simulate");
         assertThat(sql).contains("gis:warning-rule:list");
         assertThat(sql).contains("gis:warning-record:list");
         assertThat(sql).contains("gis:video-channel:list");

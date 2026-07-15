@@ -26,10 +26,10 @@
 
 | 方向 | 状态 | 当前结论 | 主要限制 |
 | --- | --- | --- | --- |
-| 后端 | 🔄 实施中 | 已完成三期表结构/枚举和配置管理 CRUD；后续继续监测写入、设备状态、预警、视频控制记录和看板接口 | 真实设备、视频平台、通知渠道和控制网关尚未接入 |
+| 后端 | 🔄 实施中 | 已完成三期表结构/枚举、配置管理 CRUD 和监测数据统一写入；后续继续设备状态、预警、视频控制记录和看板接口 | 真实设备、视频平台、通知渠道和控制网关尚未接入 |
 | 前端 | ⏸️ 暂缓 | 本轮不建设大屏前端页面，不修改真实 GIS 一张图 | 后续如需后台管理页或看板前端，需要单独设计 |
 | 联调 | ⚠️ 待确认 | 设备到场前通过手工/模拟数据入口验证业务逻辑 | 真实协议、采集频率、认证方式和设备字段映射需设备到场后确认 |
-| 验收 | 🔄 阶段验证中 | 已完成 Task 1 与 Task 2 后端目标测试；最终验收需等全部计划任务落地 | 需要持续运行 JDK 25 后端目标测试、SQL 静态检查和主代码编译 |
+| 验收 | 🔄 阶段验证中 | 已完成 Task 1、Task 2 与 Task 3 后端目标测试；最终验收需等全部计划任务落地 | 需要持续运行 JDK 25 后端目标测试、SQL 静态检查和主代码编译 |
 
 ## 任务台账
 
@@ -38,8 +38,8 @@
 | 三期底座 | 第 1 步设计 | 确认三期首轮采用全量底座方案：设备接入配置、指标配置、采集任务、监测数据、设备状态、预警、通知、视频通道、控制指令和监测汇总后端接口 | [设计](../specs/2026-07-15-gis-phase3-monitoring-foundation-design.md) / [GIS-CHANGE-0066](../GIS-DESIGN-CHANGES.md) | 当前文档变更 | 文档自检通过 | ✅ 已完成 |
 | 三期底座 | 实施计划 | 将全量底座拆分为数据库/枚举、配置 CRUD、监测写入、状态日志、预警闭环、视频控制记录、看板汇总和验证复盘 | [计划](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | 当前文档变更 | 计划自检通过 | ✅ 已完成 |
 | 数据库与字典 | 表结构与菜单权限 | 新增三期业务表、枚举字典、菜单和按钮权限 SQL | [计划 Task 1](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `fe57bb49c` | `GisPhase3SqlPolicyTest,GisPhase3EnumPolicyTest` 3 个测试通过；`git diff --check` 通过 | ✅ 已完成 |
-| 配置管理 | 接入配置、指标配置、采集任务 | 后端 CRUD、测试连接记录和无设备采集任务运行记录 | [计划 Task 2](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | 本轮提交 | `GisDeviceConfigServiceImplTest,GisPhase3ControllerPolicyTest` 4 个测试通过 | ✅ 已完成 |
-| 监测数据 | 统一写入服务 | 手工/模拟数据写入、原始数据、历史数据、最新数据、设备最新采集时间和预警计算入口 | 计划阶段拆分 | 未开始 | 未开始 | ❌ 未开始 |
+| 配置管理 | 接入配置、指标配置、采集任务 | 后端 CRUD、测试连接记录和无设备采集任务运行记录 | [计划 Task 2](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `4a2b1535d` | `GisDeviceConfigServiceImplTest,GisPhase3ControllerPolicyTest` 4 个测试通过 | ✅ 已完成 |
+| 监测数据 | 统一写入服务 | 手工/模拟数据写入、原始数据、历史数据、最新数据、设备最新采集时间和预警计算入口 | [计划 Task 3](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | 本轮提交 | `GisMonitorDataWriteServiceImplTest,GisPhase3ControllerPolicyTest` 5 个测试通过；`GisPhase3SqlPolicyTest` 2 个测试通过；`git diff --check` 通过 | ✅ 已完成 |
 | 设备状态 | 状态日志与人工标记 | 设备健康状态刷新、人工标记和状态变化留痕 | 计划阶段拆分 | 未开始 | 未开始 | ❌ 未开始 |
 | 预警闭环 | 规则、记录和处置 | 预警规则 CRUD、规则计算、预警记录、处置记录和通知日志 | 计划阶段拆分 | 未开始 | 未开始 | ❌ 未开始 |
 | 视频控制 | 视频通道和控制指令 | 视频通道维护、播放地址配置返回、云台请求记录、远程控制指令记录和状态流转 | 计划阶段拆分 | 未开始 | 未开始 | ❌ 未开始 |
@@ -62,6 +62,7 @@
 | 2026-07-15 | 三期全量底座实施计划 | 计划自检 | ✅ 通过 | 计划已覆盖设计范围，按 8 个可验收任务拆分，并列出目标测试和最终验证命令 |
 | 2026-07-15 | 三期数据库与字典 | `mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisPhase3SqlPolicyTest,GisPhase3EnumPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | Task 1 共 3 个测试通过，已提交 `fe57bb49c` |
 | 2026-07-15 | 三期配置管理 CRUD | `mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisDeviceConfigServiceImplTest,GisPhase3ControllerPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | Task 2 共 4 个测试通过；接入测试和采集任务运行均不连接真实设备，只写入 `NOT_EXECUTED` |
+| 2026-07-15 | 三期监测数据统一写入 | `mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMonitorDataWriteServiceImplTest,GisPhase3ControllerPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | Task 3 共 5 个测试通过；手工/模拟入口统一写入原始数据、历史数据和正常最新值，超范围数据不覆盖最新值 |
 
 ## 后续维护模板
 

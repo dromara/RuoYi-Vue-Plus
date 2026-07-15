@@ -115,7 +115,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-14：修复管网地图详情节点名称不可点击并按用户反馈调整为嵌套弹窗；antdv-next Table 节点名称列由无效 `customRender` 改为 `render`，父页面新增独立 `NestedMapPopupDetailDrawer` 打开节点详情，主抽屉不关闭、不切换上下文；随后移除会造成实际遮挡的固定 `zIndex: 1100`，由 Drawer 按打开顺序管理层级。
 - 2026-07-14：地图弹窗详情业务编码查询改造完成；`/gis/map/feature-detail` 支持 `bizType + bizCode` 且编码非空时优先，保留 `bizType + bizId` 兼容，九类编码解析继续走数据权限查询；模拟弹窗检索、收藏、最近打开、嵌套节点和关联管网首次详情统一使用业务编码，详情后的内部操作继续使用响应主键。JDK 25 后端 7 个测试类 69 个测试通过，前端 3 个测试文件 11 个测试通过，目录级 ESLint 通过，相关路径零新增类型错误。
 - 2026-07-14：管网节点、管网、排口和河道上下游拓扑展示改为从原始业务表实时推导；`/gis/topology` 不再注入或读取 `gis_topology_edge`，管网/节点关系以 `gis_pipeline.start_node_id/end_node_id` 和 `gis_pipeline_node.node_code` 为事实来源，排口/河道只展示企业、河道、同河道排口等确定关系；前端详情弹窗和地图弹窗模拟页接入拓扑只读共享面板。后端 9 个目标测试类 90 个测试通过，前端 3 个测试文件 9 个测试通过，聚焦 ESLint 和相关路径类型过滤通过。
-- 2026-07-15：GIS 三期实时监测与预警底座已完成 Task 1 表结构/枚举/菜单字典和 Task 2 配置管理 CRUD；新增设备接入配置、指标配置、采集任务三组后端分层和控制器，测试连接与采集任务手动运行在无设备阶段只写 `NOT_EXECUTED`，不连接真实设备。JDK 25 后端 Task 2 目标测试 2 个测试类、4 个测试通过。
+- 2026-07-15：GIS 三期实时监测与预警底座已完成 Task 1 表结构/枚举/菜单字典、Task 2 配置管理 CRUD 和 Task 3 监测数据统一写入；手工/模拟入口统一调用 `IGisMonitorDataWriteService`，写入原始数据、历史数据、正常最新值和设备最新采集时间，超范围数据保留历史但不覆盖最新值，预警计算入口暂由 Task 5 接续实现。JDK 25 后端 Task 3 目标测试 2 个测试类、5 个测试通过。
 
 ## 已知问题
 
@@ -135,6 +135,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 一期第 5 步已落地同步日志闭环，但仍暂不实现导入错误清单 Excel 文件生成/下载、预校验后确认导入、导入任务异步化和导出文件持久化到 OSS；这些需要后续增强时单独设计。
 - `nanda-gis-web` 当前 `pnpm -F @vben/web-antd run typecheck` 会先被 `tsconfig.json` 的 `baseUrl` TS5101 废弃项阻塞；加 `--ignoreDeprecations 6.0` 后仍存在 map_3d、tree-select-panel、workflow、演示目录、common-ui code-mirror 等既有基线类型错误。本轮操作列/详情修复复现同一基线，GIS 前端验收需同时运行 GIS 相关单测和必要的路径核对。
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
+- GIS 后端控制器新增或调整 `@SaCheckPermission` 后，必须同步回查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器/SQL 契约测试；三期监测数据曾在新增 `gis:monitor-data:simulate` 时漏补 SQL 按钮权限。
 - GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在提交占位、进行中等滞后状态。
 - GIS 阶段 README 中“实现提交”列也会影响下一步任务判断；即使状态已经是“已完成”，如果实现提交仍写提交占位，也需要回查前后端实际 commit 并修正，避免后续误判为未交付任务。
 - GIS 阶段 README 的“实现提交”列不要长期保留本轮提交占位；合并后应回填稳定 commit hash，尤其是跨前后端仓库任务，需要分别标明前端仓库和后端提交。

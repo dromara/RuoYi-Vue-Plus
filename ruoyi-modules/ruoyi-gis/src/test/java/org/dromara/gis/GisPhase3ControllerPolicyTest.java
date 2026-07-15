@@ -4,11 +4,16 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
+import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
+import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
+import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
@@ -49,6 +54,30 @@ class GisPhase3ControllerPolicyTest {
     }
 
     /**
+     * 监测数据控制器暴露预期路由和权限。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void monitorDataControllerExposesExpectedRoutesAndPermissions() throws Exception {
+        assertThat(GisMonitorDataController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/gis/monitor-data");
+
+        Method latest = GisMonitorDataController.class.getDeclaredMethod("latest", GisMonitorDataLatestBo.class, PageQuery.class);
+        assertThat(latest.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:latest");
+
+        Method history = GisMonitorDataController.class.getDeclaredMethod("history", GisMonitorDataHistoryBo.class, PageQuery.class);
+        assertThat(history.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:history");
+
+        Method manual = GisMonitorDataController.class.getDeclaredMethod("manual", GisMonitorDataWriteBo.class);
+        assertThat(manual.getAnnotation(PostMapping.class).value()).containsExactly("/manual");
+        assertThat(manual.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:write");
+
+        Method simulate = GisMonitorDataController.class.getDeclaredMethod("simulate", GisMonitorDataWriteBo.class);
+        assertThat(simulate.getAnnotation(PostMapping.class).value()).containsExactly("/simulate");
+        assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:simulate");
+    }
+
+    /**
      * 校验控制器基础路由和列表权限。
      *
      * @param controllerClass 控制器类型
@@ -62,7 +91,7 @@ class GisPhase3ControllerPolicyTest {
         Method list = controllerClass.getDeclaredMethod(
             "list",
             boClass,
-            org.dromara.common.mybatis.core.page.PageQuery.class
+            PageQuery.class
         );
         assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly(listPermission);
     }

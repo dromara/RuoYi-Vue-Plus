@@ -696,7 +696,7 @@ git commit -m "feat: 新增GIS设备接入配置管理"
   - `GisMonitorDataController.manual(GisMonitorDataWriteBo bo): R<GisMonitorDataHistoryVo>`
   - `GisMonitorDataController.simulate(GisMonitorDataWriteBo bo): R<GisMonitorDataHistoryVo>`
 
-- [ ] **Step 1: Write failing write service tests**
+- [x] ✅ **Step 1: Write failing write service tests**
 
 Create tests for these behaviors:
 
@@ -763,7 +763,7 @@ void writeOutOfRangeDataDoesNotUpdateLatestButKeepsHistory() {
 }
 ```
 
-- [ ] **Step 2: Implement write request BO**
+- [x] ✅ **Step 2: Implement write request BO**
 
 `GisMonitorDataWriteBo` fields:
 
@@ -788,7 +788,7 @@ if (StringUtils.isBlank(bo.getMetricValue())) throw new ServiceException("指标
 if (!GisMonitorDataSourceTypeEnum.isValid(bo.getSourceType())) throw new ServiceException("数据来源不合法");
 ```
 
-- [ ] **Step 3: Implement `GisMonitorDataWriteServiceImpl.write`**
+- [x] ✅ **Step 3: Implement `GisMonitorDataWriteServiceImpl.write`**
 
 Use this sequence:
 
@@ -814,7 +814,7 @@ public GisMonitorDataHistoryVo write(GisMonitorDataWriteBo bo) {
 }
 ```
 
-- [ ] **Step 4: Implement monitor data controller**
+- [x] ✅ **Step 4: Implement monitor data controller**
 
 Routes:
 
@@ -838,7 +838,7 @@ public R<GisMonitorDataHistoryVo> simulate(@Validated @RequestBody GisMonitorDat
 
 `simulate` sets `sourceType = SIMULATE` if request does not provide a source.
 
-- [ ] **Step 5: Run Task 3 tests**
+- [x] ✅ **Step 5: Run Task 3 tests**
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -850,7 +850,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit Task 3**
+- [x] ✅ **Step 6: Commit Task 3**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis \

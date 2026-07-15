@@ -28,4 +28,18 @@ public interface GisDeviceMetricConfigMapper extends BaseMapperPlus<GisDeviceMet
             .eq(GisDeviceMetricConfig::getMetricCode, metricCode)
             .ne(excludeId != null, GisDeviceMetricConfig::getMetricConfigId, excludeId));
     }
+
+    /**
+     * 查询启用的设备指标配置。
+     *
+     * @param deviceType 设备类型
+     * @param metricCode 指标编码
+     * @return 设备指标配置
+     */
+    default GisDeviceMetricConfigVo selectEnabledByDeviceTypeAndMetricCode(String deviceType, String metricCode) {
+        return selectVoOne(Wrappers.lambdaQuery(GisDeviceMetricConfig.class)
+            .eq(GisDeviceMetricConfig::getDeviceType, deviceType)
+            .eq(GisDeviceMetricConfig::getMetricCode, metricCode)
+            .eq(GisDeviceMetricConfig::getStatus, "0"));
+    }
 }
