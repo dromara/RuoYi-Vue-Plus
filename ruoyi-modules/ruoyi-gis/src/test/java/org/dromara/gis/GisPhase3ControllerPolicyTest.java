@@ -4,10 +4,12 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
+import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
+import org.dromara.gis.domain.bo.GisDeviceStatusLogBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.lang.reflect.Method;
@@ -75,6 +78,27 @@ class GisPhase3ControllerPolicyTest {
         Method simulate = GisMonitorDataController.class.getDeclaredMethod("simulate", GisMonitorDataWriteBo.class);
         assertThat(simulate.getAnnotation(PostMapping.class).value()).containsExactly("/simulate");
         assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:simulate");
+    }
+
+    /**
+     * 设备状态控制器暴露预期路由和权限。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void deviceStatusControllerExposesExpectedRoutesAndPermissions() throws Exception {
+        assertThat(GisDeviceStatusController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/gis/device-status");
+
+        Method list = GisDeviceStatusController.class.getDeclaredMethod("list", GisDeviceStatusLogBo.class, PageQuery.class);
+        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-status:query");
+
+        Method refresh = GisDeviceStatusController.class.getDeclaredMethod("refresh", Long.class);
+        assertThat(refresh.getAnnotation(PostMapping.class).value()).containsExactly("/{deviceId}/refresh");
+        assertThat(refresh.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-status:refresh");
+
+        Method manual = GisDeviceStatusController.class.getDeclaredMethod("manual", Long.class, GisDeviceStatusLogBo.class);
+        assertThat(manual.getAnnotation(PutMapping.class).value()).containsExactly("/{deviceId}/manual");
+        assertThat(manual.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-status:manual");
     }
 
     /**

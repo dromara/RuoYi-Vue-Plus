@@ -9,6 +9,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisDeviceStatusLog;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
@@ -17,11 +18,15 @@ import org.dromara.gis.enums.GisDeviceProtocolTypeEnum;
 import org.dromara.gis.enums.GisDeviceTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
+import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
+import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDeviceService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -37,6 +42,8 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceBindMapper deviceBindMapper;
     private final BusinessCodeService businessCodeService;
+    private final GisDeviceStatusLogMapper statusLogMapper;
+    private final GisDeviceCollectTaskMapper collectTaskMapper;
 
     /**
      * 查询监测设备。
@@ -139,6 +146,100 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         update.setDeviceId(deviceId);
         update.setStatus(status);
         return monitorDeviceMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 人工标记设备健康状态。
+     *
+     * @param deviceId     设备ID
+     * @param healthStatus 健康状态
+     * @param reason       状态变更原因
+     * @return 是否标记成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean markHealthStatus(Long deviceId, String healthStatus, String reason) {
+        validHealthChange(healthStatus, reason);
+        GisMonitorDevice device = requireDevice(deviceId);
+        return updateHealthStatus(device, healthStatus, reason);
+    }
+
+    /**
+     * 根据最新采集时间刷新设备健康状态。
+     *
+     * @param deviceId 设备ID
+     * @return 是否刷新成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean refreshHealthStatus(Long deviceId) {
+        GisMonitorDevice device = requireDevice(deviceId);
+        Integer intervalSeconds = collectTaskMapper.selectMinEnabledIntervalByDeviceId(deviceId);
+        int thresholdSeconds = intervalSeconds == null ? 600 : intervalSeconds * 3;
+        boolean offline = device.getLastCollectTime() == null
+            || device.getLastCollectTime().isBefore(LocalDateTime.now().minusSeconds(thresholdSeconds));
+        String nextStatus = offline
+            ? GisDeviceHealthStatusEnum.OFFLINE.getCode()
+            : GisDeviceHealthStatusEnum.ONLINE.getCode();
+        return updateHealthStatus(device, nextStatus, "系统刷新设备健康状态");
+    }
+
+    /**
+     * 校验设备健康状态变更。
+     *
+     * @param healthStatus 健康状态
+     * @param reason       状态变更原因
+     */
+    private void validHealthChange(String healthStatus, String reason) {
+        if (!GisDeviceHealthStatusEnum.isValid(healthStatus)) {
+            throw new ServiceException("设备健康状态不合法");
+        }
+        if (StringUtils.isBlank(reason)) {
+            throw new ServiceException("状态变更原因不能为空");
+        }
+    }
+
+    /**
+     * 查询设备，不存在时抛出业务异常。
+     *
+     * @param deviceId 设备ID
+     * @return 监测设备
+     */
+    private GisMonitorDevice requireDevice(Long deviceId) {
+        if (deviceId == null) {
+            throw new ServiceException("设备ID不能为空");
+        }
+        GisMonitorDevice device = monitorDeviceMapper.selectById(deviceId);
+        if (device == null) {
+            throw new ServiceException("设备不存在");
+        }
+        return device;
+    }
+
+    /**
+     * 更新设备健康状态并写入状态日志。
+     *
+     * @param device     监测设备
+     * @param nextStatus 目标状态
+     * @param reason     状态变更原因
+     * @return 是否更新成功
+     */
+    private Boolean updateHealthStatus(GisMonitorDevice device, String nextStatus, String reason) {
+        String beforeStatus = device.getHealthStatus();
+        GisMonitorDevice update = new GisMonitorDevice();
+        update.setDeviceId(device.getDeviceId());
+        update.setHealthStatus(nextStatus);
+        boolean updated = monitorDeviceMapper.updateById(update) > 0;
+        if (updated) {
+            GisDeviceStatusLog log = new GisDeviceStatusLog();
+            log.setDeviceId(device.getDeviceId());
+            log.setBeforeStatus(beforeStatus);
+            log.setAfterStatus(nextStatus);
+            log.setChangeReason(reason);
+            log.setChangeTime(LocalDateTime.now());
+            statusLogMapper.insert(log);
+        }
+        return updated;
     }
 
     /**

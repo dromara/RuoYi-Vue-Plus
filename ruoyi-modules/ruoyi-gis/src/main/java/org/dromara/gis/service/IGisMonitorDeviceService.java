@@ -66,6 +66,24 @@ public interface IGisMonitorDeviceService {
     Boolean updateStatus(Long deviceId, String status);
 
     /**
+     * 人工标记设备健康状态。
+     *
+     * @param deviceId 设备ID
+     * @param healthStatus 健康状态
+     * @param reason 状态变更原因
+     * @return 是否标记成功
+     */
+    Boolean markHealthStatus(Long deviceId, String healthStatus, String reason);
+
+    /**
+     * 根据最新采集时间刷新设备健康状态。
+     *
+     * @param deviceId 设备ID
+     * @return 是否刷新成功
+     */
+    Boolean refreshHealthStatus(Long deviceId);
+
+    /**
      * 校验并批量删除监测设备。
      *
      * @param ids     设备ID集合

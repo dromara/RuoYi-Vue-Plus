@@ -160,7 +160,13 @@ class GisMonitorDeviceServiceImplTest {
         GisMonitorDeviceServiceImpl gisMonitorDeviceService(GisMonitorDeviceMapper monitorDeviceMapper,
                                                             GisDeviceBindMapper deviceBindMapper,
                                                             BusinessCodeService businessCodeService) {
-            return new GisMonitorDeviceServiceImpl(monitorDeviceMapper, deviceBindMapper, businessCodeService);
+            return new GisMonitorDeviceServiceImpl(
+                monitorDeviceMapper,
+                deviceBindMapper,
+                businessCodeService,
+                mock(org.dromara.gis.mapper.GisDeviceStatusLogMapper.class),
+                mock(org.dromara.gis.mapper.GisDeviceCollectTaskMapper.class)
+            );
         }
 
         @Bean

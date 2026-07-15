@@ -1,0 +1,193 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisDeviceStatusLog;
+import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
+import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.system.api.BusinessCodeService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS设备状态服务测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+@SpringJUnitConfig(GisDeviceStatusServiceImplTest.TestConfig.class)
+class GisDeviceStatusServiceImplTest {
+
+    @Autowired
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+
+    @Autowired
+    private GisDeviceStatusLogMapper statusLogMapper;
+
+    @Autowired
+    private GisDeviceCollectTaskMapper collectTaskMapper;
+
+    @Autowired
+    private GisMonitorDeviceServiceImpl service;
+
+    /**
+     * 重置Mock。
+     */
+    @BeforeEach
+    void resetMock() {
+        reset(monitorDeviceMapper, statusLogMapper, collectTaskMapper);
+    }
+
+    /**
+     * 人工标记设备健康状态时同步写状态日志。
+     */
+    @Test
+    void markHealthStatusUpdatesDeviceAndWritesStatusLog() {
+        GisMonitorDevice device = new GisMonitorDevice();
+        device.setDeviceId(10L);
+        device.setHealthStatus("ONLINE");
+        when(monitorDeviceMapper.selectById(10L)).thenReturn(device);
+        when(monitorDeviceMapper.updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
+        when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
+
+        Boolean result = service.markHealthStatus(10L, "FAULT", "现场人工标记故障");
+
+        assertThat(result).isTrue();
+        verify(monitorDeviceMapper).updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>argThat(update -> "FAULT".equals(update.getHealthStatus())));
+        verify(statusLogMapper).insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>argThat(log ->
+            "ONLINE".equals(log.getBeforeStatus())
+                && "FAULT".equals(log.getAfterStatus())
+                && "现场人工标记故障".equals(log.getChangeReason())
+        ));
+    }
+
+    /**
+     * 设备超过采集阈值未上报时刷新为离线。
+     */
+    @Test
+    void refreshHealthStatusMarksOfflineWhenLastCollectTimeExpired() {
+        GisMonitorDevice device = new GisMonitorDevice();
+        device.setDeviceId(10L);
+        device.setHealthStatus("ONLINE");
+        device.setLastCollectTime(LocalDateTime.now().minusMinutes(20));
+        when(monitorDeviceMapper.selectById(10L)).thenReturn(device);
+        when(collectTaskMapper.selectMinEnabledIntervalByDeviceId(10L)).thenReturn(300);
+        when(monitorDeviceMapper.updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
+        when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
+
+        Boolean result = service.refreshHealthStatus(10L);
+
+        assertThat(result).isTrue();
+        verify(monitorDeviceMapper).updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>argThat(update -> "OFFLINE".equals(update.getHealthStatus())));
+    }
+
+    /**
+     * 人工标记拒绝非法健康状态。
+     */
+    @Test
+    void markHealthStatusRejectsInvalidStatus() {
+        assertThatThrownBy(() -> service.markHealthStatus(10L, "BAD", "状态测试"))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备健康状态不合法");
+    }
+
+    /**
+     * 测试配置。
+     */
+    @Configuration
+    static class TestConfig {
+
+        /**
+         * 监测设备Mapper。
+         *
+         * @return 监测设备Mapper
+         */
+        @Bean
+        GisMonitorDeviceMapper monitorDeviceMapper() {
+            return mock(GisMonitorDeviceMapper.class);
+        }
+
+        /**
+         * 设备绑定Mapper。
+         *
+         * @return 设备绑定Mapper
+         */
+        @Bean
+        org.dromara.gis.mapper.GisDeviceBindMapper deviceBindMapper() {
+            return mock(org.dromara.gis.mapper.GisDeviceBindMapper.class);
+        }
+
+        /**
+         * 设备状态日志Mapper。
+         *
+         * @return 设备状态日志Mapper
+         */
+        @Bean
+        GisDeviceStatusLogMapper statusLogMapper() {
+            return mock(GisDeviceStatusLogMapper.class);
+        }
+
+        /**
+         * 设备采集任务Mapper。
+         *
+         * @return 设备采集任务Mapper
+         */
+        @Bean
+        GisDeviceCollectTaskMapper collectTaskMapper() {
+            return mock(GisDeviceCollectTaskMapper.class);
+        }
+
+        /**
+         * 业务编号服务。
+         *
+         * @return 业务编号服务
+         */
+        @Bean
+        BusinessCodeService businessCodeService() {
+            return mock(BusinessCodeService.class);
+        }
+
+        /**
+         * 监测设备服务。
+         *
+         * @param monitorDeviceMapper 监测设备Mapper
+         * @param deviceBindMapper 设备绑定Mapper
+         * @param businessCodeService 业务编号服务
+         * @param statusLogMapper 状态日志Mapper
+         * @param collectTaskMapper 采集任务Mapper
+         * @return 监测设备服务
+         */
+        @Bean
+        GisMonitorDeviceServiceImpl service(
+            GisMonitorDeviceMapper monitorDeviceMapper,
+            org.dromara.gis.mapper.GisDeviceBindMapper deviceBindMapper,
+            BusinessCodeService businessCodeService,
+            GisDeviceStatusLogMapper statusLogMapper,
+            GisDeviceCollectTaskMapper collectTaskMapper
+        ) {
+            return new GisMonitorDeviceServiceImpl(
+                monitorDeviceMapper,
+                deviceBindMapper,
+                businessCodeService,
+                statusLogMapper,
+                collectTaskMapper
+            );
+        }
+    }
+}

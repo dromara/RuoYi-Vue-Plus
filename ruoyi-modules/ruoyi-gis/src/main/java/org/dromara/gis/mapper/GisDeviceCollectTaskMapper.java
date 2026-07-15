@@ -26,4 +26,21 @@ public interface GisDeviceCollectTaskMapper extends BaseMapperPlus<GisDeviceColl
             .eq(GisDeviceCollectTask::getTaskCode, taskCode)
             .ne(excludeId != null, GisDeviceCollectTask::getTaskId, excludeId));
     }
+
+    /**
+     * 查询设备启用采集任务中的最小采集间隔。
+     *
+     * @param deviceId 设备ID
+     * @return 最小采集间隔秒数
+     */
+    default Integer selectMinEnabledIntervalByDeviceId(Long deviceId) {
+        GisDeviceCollectTask task = selectOne(Wrappers.lambdaQuery(GisDeviceCollectTask.class)
+            .select(GisDeviceCollectTask::getCollectInterval)
+            .eq(GisDeviceCollectTask::getDeviceId, deviceId)
+            .eq(GisDeviceCollectTask::getEnabled, "0")
+            .eq(GisDeviceCollectTask::getStatus, "0")
+            .orderByAsc(GisDeviceCollectTask::getCollectInterval)
+            .last("limit 1"));
+        return task == null ? null : task.getCollectInterval();
+    }
 }
