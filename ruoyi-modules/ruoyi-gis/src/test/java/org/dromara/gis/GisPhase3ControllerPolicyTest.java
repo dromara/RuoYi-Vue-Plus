@@ -7,6 +7,7 @@ import org.dromara.gis.controller.GisDeviceMetricConfigController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisControlCommandController;
+import org.dromara.gis.controller.GisDashboardController;
 import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
 import org.dromara.gis.controller.GisWarningRuleController;
@@ -18,6 +19,7 @@ import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.bo.GisVideoChannelBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.bo.GisWarningRuleBo;
@@ -168,6 +170,24 @@ class GisPhase3ControllerPolicyTest {
     }
 
     /**
+     * 监测看板控制器暴露预期路由和权限。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void dashboardControllerExposesExpectedRoutesAndPermissions() throws Exception {
+        assertThat(GisDashboardController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/gis/dashboard");
+
+        assertDashboardRoute("summary", "/summary");
+        assertDashboardRoute("warningLevel", "/warning-level");
+        assertDashboardRoute("warningTrend", "/warning-trend");
+        assertDashboardRoute("deviceStatus", "/device-status");
+        assertDashboardRoute("drainageRank", "/drainage-rank");
+        assertDashboardRoute("realtimeEvents", "/realtime-events");
+        assertDashboardRoute("mapStatus", "/map-status");
+    }
+
+    /**
      * 校验控制器基础路由和列表权限。
      *
      * @param controllerClass 控制器类型
@@ -184,5 +204,18 @@ class GisPhase3ControllerPolicyTest {
             PageQuery.class
         );
         assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly(listPermission);
+    }
+
+    /**
+     * 校验看板路由和权限。
+     *
+     * @param methodName 方法名
+     * @param path 路由
+     * @throws Exception 反射失败时抛出
+     */
+    private void assertDashboardRoute(String methodName, String path) throws Exception {
+        Method method = GisDashboardController.class.getDeclaredMethod(methodName, GisDashboardQueryBo.class);
+        assertThat(method.getAnnotation(GetMapping.class).value()).containsExactly(path);
+        assertThat(method.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:dashboard:query");
     }
 }

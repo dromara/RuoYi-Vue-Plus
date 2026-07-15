@@ -7,6 +7,7 @@ import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisEmergencyPool;
+import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 
 import java.util.List;
@@ -67,5 +68,23 @@ public interface GisEmergencyPoolMapper extends GisDeptDataPermissionMapper<GisE
         }
         return selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
             .eq(GisEmergencyPool::getEnterpriseId, enterpriseId));
+    }
+
+    /**
+     * 汇总应急池可用容量。
+     *
+     * @param bo 查询条件
+     * @return 可用容量合计
+     */
+    default Double sumAvailableCapacity(GisDashboardQueryBo bo) {
+        GisDashboardQueryBo query = bo == null ? new GisDashboardQueryBo() : bo;
+        return selectList(Wrappers.lambdaQuery(GisEmergencyPool.class)
+                .eq(query.getDeptId() != null, GisEmergencyPool::getDeptId, query.getDeptId())
+                .eq(query.getEnterpriseId() != null, GisEmergencyPool::getEnterpriseId, query.getEnterpriseId()))
+            .stream()
+            .map(GisEmergencyPool::getAvailableCapacity)
+            .filter(java.util.Objects::nonNull)
+            .mapToDouble(Double::doubleValue)
+            .sum();
     }
 }

@@ -1,12 +1,15 @@
 package org.dromara.gis.mapper;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 
 import java.time.LocalDateTime;
@@ -60,5 +63,51 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
                 .isNull(GisMonitorDevice::getLastCollectTime)
                 .or()
                 .le(GisMonitorDevice::getLastCollectTime, collectTime)));
+    }
+
+    /**
+     * 按看板条件统计设备总数。
+     *
+     * @param bo 查询条件
+     * @return 设备总数
+     */
+    default Long countTotal(GisDashboardQueryBo bo) {
+        return selectCount(buildDashboardWrapper(bo));
+    }
+
+    /**
+     * 按健康状态统计设备数量。
+     *
+     * @param healthStatus 健康状态
+     * @param bo 查询条件
+     * @return 设备数量
+     */
+    default Long countByHealthStatus(String healthStatus, GisDashboardQueryBo bo) {
+        return selectCount(buildDashboardWrapper(bo)
+            .eq(StringUtils.isNotBlank(healthStatus), GisMonitorDevice::getHealthStatus, healthStatus));
+    }
+
+    /**
+     * 统计异常设备数量。
+     *
+     * @param bo 查询条件
+     * @return 异常设备数量
+     */
+    default Long countAbnormal(GisDashboardQueryBo bo) {
+        return selectCount(buildDashboardWrapper(bo)
+            .in(GisMonitorDevice::getHealthStatus, "OFFLINE", "FAULT"));
+    }
+
+    /**
+     * 构建看板设备查询条件。
+     *
+     * @param bo 查询条件
+     * @return 查询条件
+     */
+    default LambdaQueryWrapper<GisMonitorDevice> buildDashboardWrapper(GisDashboardQueryBo bo) {
+        GisDashboardQueryBo query = bo == null ? new GisDashboardQueryBo() : bo;
+        return Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .eq(query.getDeptId() != null, GisMonitorDevice::getDeptId, query.getDeptId())
+            .eq(StringUtils.isNotBlank(query.getDeviceType()), GisMonitorDevice::getDeviceType, query.getDeviceType());
     }
 }
