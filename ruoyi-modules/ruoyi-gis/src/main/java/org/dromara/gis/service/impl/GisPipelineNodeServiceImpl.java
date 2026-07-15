@@ -11,7 +11,6 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
-import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
@@ -46,6 +45,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     private final GisPipelineMapper pipelineMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
     private final BusinessCodeService businessCodeService;
+    private final GisParkDeptResolver parkDeptResolver;
 
     /**
      * 查询排水节点。
@@ -214,7 +214,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         if (rows == null || rows.isEmpty()) {
             return true;
         }
-        Long deptId = LoginHelper.getDeptId();
+        Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
         List<GisPipelineNode> pipelineNodes = rows.stream()
             .map(bo -> buildImportedNode(bo, deptId))
             .toList();

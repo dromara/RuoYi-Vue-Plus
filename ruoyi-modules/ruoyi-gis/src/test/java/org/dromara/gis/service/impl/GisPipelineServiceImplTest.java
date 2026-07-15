@@ -12,6 +12,8 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.system.api.BusinessCodeService;
+import org.dromara.system.domain.vo.SysDeptVo;
+import org.dromara.system.service.ISysDeptService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -58,6 +60,9 @@ class GisPipelineServiceImplTest {
     private GisPipelineNodeMapper pipelineNodeMapper;
 
     @Autowired
+    private ISysDeptService sysDeptService;
+
+    @Autowired
     private GisPipelineServiceImpl service;
 
     @BeforeAll
@@ -67,7 +72,7 @@ class GisPipelineServiceImplTest {
 
     @BeforeEach
     void resetMock() {
-        reset(pipelineMapper, pipelineNodeMapper);
+        reset(pipelineMapper, pipelineNodeMapper, sysDeptService);
     }
 
     @Test
@@ -162,6 +167,7 @@ class GisPipelineServiceImplTest {
 
         try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
             loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
 
             Boolean result = service.importExcelRows(List.of(
                 pipelineExcelBo("PN-START", "PN-END"),
@@ -212,6 +218,7 @@ class GisPipelineServiceImplTest {
 
         try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
             loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
 
             Boolean result = service.importExcelRows(rows);
 
@@ -223,11 +230,87 @@ class GisPipelineServiceImplTest {
         verify(pipelineMapper, never()).updateBatchById(anyCollection(), anyInt());
     }
 
+    @Test
+    void importExcelRowsUsesNearestRegionAncestorAsParkDeptId() {
+        when(pipelineMapper.selectList(any())).thenReturn(List.of());
+        when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+        when(sysDeptService.selectDeptById(3003L)).thenReturn(dept(3003L, 2001L, "enterprise"));
+        when(sysDeptService.selectDeptById(2001L)).thenReturn(dept(2001L, 1000L, "region"));
+
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(3003L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("enterprise");
+
+            Boolean result = service.importExcelRows(List.of(pipelineExcelBo("PN-A", "PN-B")));
+
+            assertThat(result).isTrue();
+        }
+
+        ArgumentCaptor<Collection<GisPipeline>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineMapper).insertBatch(insertCaptor.capture(), eq(500));
+        assertThat(insertCaptor.getValue().iterator().next().getDeptId()).isEqualTo(2001L);
+    }
+
+    @Test
+    void importExcelRowsKeepsExcelLengthWhenLengthPresent() {
+        when(pipelineMapper.selectList(any())).thenReturn(List.of());
+        when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(List.of("PN-START", "PN-END"))).thenReturn(Map.of(
+            "PN-START", endpoint(101L, "PN-START", "起点节点", 118.0D, 32.0D),
+            "PN-END", endpoint(102L, "PN-END", "终点节点", 118.01D, 32.0D)
+        ));
+
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
+
+            Boolean result = service.importExcelRows(List.of(pipelineExcelBo("PN-START", "PN-END")));
+
+            assertThat(result).isTrue();
+        }
+
+        ArgumentCaptor<Collection<GisPipeline>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineMapper).insertBatch(insertCaptor.capture(), eq(500));
+        assertThat(insertCaptor.getValue().iterator().next().getTotalLength()).isEqualTo(16.5D);
+    }
+
+    @Test
+    void importExcelRowsCalculatesLengthFromEndpointCoordinatesWhenExcelLengthMissing() {
+        PipelineExcelBo row = pipelineExcelBo("PN-START", "PN-END");
+        row.setLength(null);
+        when(pipelineMapper.selectList(any())).thenReturn(List.of());
+        when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(List.of("PN-START", "PN-END"))).thenReturn(Map.of(
+            "PN-START", endpoint(101L, "PN-START", "起点节点", 118.0D, 32.0D),
+            "PN-END", endpoint(102L, "PN-END", "终点节点", 118.001D, 32.0D)
+        ));
+
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
+
+            Boolean result = service.importExcelRows(List.of(row));
+
+            assertThat(result).isTrue();
+        }
+
+        ArgumentCaptor<Collection<GisPipeline>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineMapper).insertBatch(insertCaptor.capture(), eq(500));
+        assertThat(insertCaptor.getValue().iterator().next().getTotalLength()).isBetween(94D, 95D);
+    }
+
     private GisPipelineNodeVo endpoint(Long nodeId, String nodeCode, String name) {
         GisPipelineNodeVo vo = new GisPipelineNodeVo();
         vo.setNodeId(nodeId);
         vo.setNodeCode(nodeCode);
         vo.setPipelineNodeName(name);
+        return vo;
+    }
+
+    private GisPipelineNodeVo endpoint(Long nodeId, String nodeCode, String name, Double longitude, Double latitude) {
+        GisPipelineNodeVo vo = endpoint(nodeId, nodeCode, name);
+        vo.setLongitude(longitude);
+        vo.setLatitude(latitude);
         return vo;
     }
 
@@ -251,6 +334,14 @@ class GisPipelineServiceImplTest {
         return bo;
     }
 
+    private SysDeptVo dept(Long deptId, Long parentId, String deptCategory) {
+        SysDeptVo vo = new SysDeptVo();
+        vo.setDeptId(deptId);
+        vo.setParentId(parentId);
+        vo.setDeptCategory(deptCategory);
+        return vo;
+    }
+
     @Configuration
     static class TestConfig {
 
@@ -268,14 +359,25 @@ class GisPipelineServiceImplTest {
         GisPipelineServiceImpl gisPipelineService(
             GisPipelineMapper pipelineMapper,
             GisPipelineNodeMapper pipelineNodeMapper,
-            BusinessCodeService businessCodeService
+            BusinessCodeService businessCodeService,
+            GisParkDeptResolver parkDeptResolver
         ) {
-            return new GisPipelineServiceImpl(pipelineMapper, pipelineNodeMapper, businessCodeService);
+            return new GisPipelineServiceImpl(pipelineMapper, pipelineNodeMapper, businessCodeService, parkDeptResolver);
         }
 
         @Bean
         BusinessCodeService businessCodeService() {
             return mock(BusinessCodeService.class);
+        }
+
+        @Bean
+        ISysDeptService sysDeptService() {
+            return mock(ISysDeptService.class);
+        }
+
+        @Bean
+        GisParkDeptResolver gisParkDeptResolver(ISysDeptService sysDeptService) {
+            return new GisParkDeptResolver(sysDeptService);
         }
     }
 }

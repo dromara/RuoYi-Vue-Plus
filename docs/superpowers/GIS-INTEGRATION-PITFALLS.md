@@ -259,3 +259,23 @@
 **解决方案**：将三期 20 组字典的删除清单、`sys_dict_type` 和 `sys_dict_data` 初始化同步写入 update 脚本，并扩展 `GisPhase3SqlPolicyTest`：从三期控制器反射 `@SaCheckPermission` 校验全量 SQL 与 update SQL 均包含权限；用三期字典清单校验两份 SQL 均包含字典类型和值初始化。
 
 **相关文件**：`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
+
+## 2026-07-15 管网和节点导入不能直接使用当前部门作为所属园区
+
+**现象**：企业用户或非园区部门用户导入管网、节点 Excel 时，导入记录的 `deptId` 写成了当前登录人的部门 ID，而不是其上级园区部门 ID，导致所属园区和数据权限边界不符合“所属园区”口径。
+
+**根因**：`GisPipelineServiceImpl.importExcelRows` 和 `GisPipelineNodeServiceImpl.importExcelRows` 直接调用 `LoginHelper.getDeptId()`。GIS 的 `deptId/dept_id` 字段语义已经收口为“所属园区 ID（部门 ID）”，当前用户部门可能是企业或其他下级部门，不能直接作为园区 ID。
+
+**解决方案**：新增 `GisParkDeptResolver`，当前登录部门类别为 `region` 时直接使用当前部门，否则通过 `ISysDeptService.selectDeptById` 沿父级部门链查找最近 `deptCategory=region` 的部门；未能解析园区时抛业务异常，避免继续写入错误归属。管网和节点导入统一调用该解析器，并补充两个服务回归测试。
+
+**相关文件**：`GisParkDeptResolver.java`、`GisPipelineServiceImpl.java`、`GisPipelineNodeServiceImpl.java`、`GisPipelineServiceImplTest.java`、`GisPipelineNodeServiceImplTest.java`
+
+## 2026-07-15 管网导入长度补算不能覆盖Excel长度
+
+**现象**：管网 Excel 中已经填写 `length` 时，如果导入链路仍按起点和终点节点经纬度重新计算，会覆盖人工维护或外部系统提供的管段长度；但当 `length` 为空时，导入后的管网长度又缺少可用默认值。
+
+**根因**：管网导入原先只执行 `pipeline.setTotalLength(bo.getLength())`，没有按节点坐标补算空长度；新增补算能力时如果不先判断 Excel 值，会把“补缺省值”误做成“统一重算长度”。
+
+**解决方案**：导入时优先返回 Excel 的 `length`；仅对 `length == null` 的导入行收集起点和终点节点编码，批量调用 `GisPipelineNodeMapper.selectVoMapByNodeCodes` 查询节点表。起终点节点均存在且经纬度完整时按 Haversine 球面距离计算并四舍五入到 0.1 米；节点缺失或坐标不完整时保持长度为空，避免写入臆测值。
+
+**相关文件**：`GisPipelineServiceImpl.java`、`GisPipelineNodeMapper.java`、`GisPipelineServiceImplTest.java`

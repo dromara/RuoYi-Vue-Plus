@@ -120,6 +120,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-15：GIS 三期实时监测与预警后端底座 Task 1-7 已全部完成并收口：表结构/枚举、设备接入配置、监测数据统一写入、设备状态日志、预警规则与处置闭环、视频通道与控制指令记录、监测汇总接口均已落地；最终 JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译、`git diff --check` 和生产代码临时标记扫描通过。本轮仍不连接真实设备、视频平台、通知渠道或控制网关，后续协议适配器必须调用统一监测写入服务。
 - 2026-07-15：GIS 三期前端后台管理方案 A 已在 `nanda-gis-web` 完成；新增三期字典接入、10 组 API 模块、三期共享 CRUD 后台页、设备接入配置、指标配置、采集任务、监测数据、预警规则、预警记录、视频通道、远程控制指令和后台式监测看板 9 个菜单页面。不建设大屏，不修改真实一张图或地图组件；三期契约测试 5 个通过，聚焦 ESLint 通过，三期路径 typecheck 过滤无诊断，旧 adapter/地图/大屏边界扫描无输出。
 - 2026-07-15：GIS 三期 SQL 发布脚本补漏完成；`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql` 已补齐 `fe57bb49` 后新增控制器权限和三期 20 组字典全集，`script/sql/gis.sql` 同步按控制器实际权限码收口，`GisPhase3SqlPolicyTest` 增加全量 SQL 与 update SQL 的权限/字典同步契约。
+- 2026-07-15：修复 GIS 管网和节点导入所属园区写入口径；管网、节点 Excel 导入不再直接使用当前登录部门 ID，而是通过 `GisParkDeptResolver` 从当前部门向上查找最近 `deptCategory=region` 部门作为 `deptId`，目标测试 `GisPipelineServiceImplTest,GisPipelineNodeServiceImplTest` 共 18 个通过。
+- 2026-07-15：修复 GIS 管网导入长度写入口径；管网 Excel 导入优先使用 `length`，仅当 `length` 为空时才按起点和终点节点经纬度计算距离并写入 `totalLength`，坐标缺失时保持为空。
 
 ## 已知问题
 
@@ -186,6 +188,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 轻量 MyBatis-Plus 单测读取 wrapper SQL 或参数前，可能需要先调用 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化表信息，并通过 `wrapper.getSqlSegment()` 触发参数构建；不要把测试环境的 lambda cache 问题误判为业务查询逻辑问题。
 - GIS 轻量单测校验 MyBatis-Plus `updateById` 时，如果使用 Mockito `argThat` 或无参 `any()`，需要显式写出实体泛型，例如 `ArgumentMatchers.<GisDeviceCollectTask>argThat(...)`，否则可能因 Mapper 重载签名产生编译歧义。
 - GIS 所属园区不是完整部门树选择；`/system/user/deptTree?deptCategory=region` 当前作为扁平园区选项来源，前端应使用已注册的 `GisParkDeptSelect` 自定义表单组件，将 `id/label/disabled` 转为 `value/label/disabled`，提交字段仍为 `deptId`。不要因“参考新增用户所属部门”而恢复 `TreeSelect`，也不要用 `Select + async componentProps` 承载园区数据加载。
+- GIS 后端导入链路如果需要默认写入所属园区，不能直接用 `LoginHelper.getDeptId()`；当前登录部门可能是企业或下级部门，应复用 `GisParkDeptResolver.resolveCurrentParkDeptId()` 查找当前部门或上级链路中最近的 `deptCategory=region` 部门 ID。
+- GIS 管网导入长度补算只是兜底逻辑：Excel `length` 非空时必须保留原值；只有 `length == null` 才查询起点/终点节点并按经纬度计算，节点不存在或任一经纬度为空时不要写入推测长度。
 - GIS 所属园区名称字段 `deptName` 是响应展示字段，不是数据库字段；只要 VO 保留 `deptId` 和 `deptName`，`deptName` 必须标注 `@Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")`，不要指望 MapStruct 或前端根据 `deptId` 自动补名称。
 - GIS 正式业务编码由后端新增链路生成，前端最多做预览；后续新增带编码的 GIS 业务表时，应复用 `GisBusinessCodeSupport.generateWhenBlank`，空编码调用正式取号，提交值等于当前预览值时也调用正式取号推进流水，正式生成码若已被历史业务数据占用则继续取下一号，无规则或规则禁用返回空，真正的非预览手工编码不覆盖且唯一校验只在非空时执行。
 - GIS 前端新增表单如果接入编码预览，只能调用 `/system/business-code-rule/preview`，不能调用正式取号接口；预览返回非空才禁用编码字段，返回空必须恢复可编辑并允许提交空编码，编辑模式不重新预览。

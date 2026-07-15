@@ -15,6 +15,8 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVoToGisPipelineNodeMapperImpl;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.system.api.BusinessCodeService;
+import org.dromara.system.domain.vo.SysDeptVo;
+import org.dromara.system.service.ISysDeptService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -63,11 +65,14 @@ class GisPipelineNodeServiceImplTest {
     private GisRelationResponseAssembler relationResponseAssembler;
 
     @Autowired
+    private ISysDeptService sysDeptService;
+
+    @Autowired
     private GisPipelineNodeServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(pipelineNodeMapper, pipelineMapper, relationResponseAssembler);
+        reset(pipelineNodeMapper, pipelineMapper, relationResponseAssembler, sysDeptService);
     }
 
     @Test
@@ -181,6 +186,7 @@ class GisPipelineNodeServiceImplTest {
 
         try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
             loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
 
             Boolean result = service.importExcelRows(List.of(
                 pipelineNodeExcelBo("PN-001"),
@@ -231,6 +237,7 @@ class GisPipelineNodeServiceImplTest {
 
         try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
             loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
 
             Boolean result = service.importExcelRows(rows);
 
@@ -240,6 +247,27 @@ class GisPipelineNodeServiceImplTest {
         verify(pipelineNodeMapper, times(2)).selectList(any());
         verify(pipelineNodeMapper, times(2)).insertBatch(anyCollection(), eq(500));
         verify(pipelineNodeMapper, never()).updateBatchById(anyCollection(), anyInt());
+    }
+
+    @Test
+    void importExcelRowsUsesNearestRegionAncestorAsParkDeptId() {
+        when(pipelineNodeMapper.selectList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+        when(sysDeptService.selectDeptById(3003L)).thenReturn(dept(3003L, 2001L, "enterprise"));
+        when(sysDeptService.selectDeptById(2001L)).thenReturn(dept(2001L, 1000L, "region"));
+
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(3003L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("enterprise");
+
+            Boolean result = service.importExcelRows(List.of(pipelineNodeExcelBo("PN-REGION")));
+
+            assertThat(result).isTrue();
+        }
+
+        ArgumentCaptor<Collection<GisPipelineNode>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineNodeMapper).insertBatch(insertCaptor.capture(), eq(500));
+        assertThat(insertCaptor.getValue().iterator().next().getDeptId()).isEqualTo(2001L);
     }
 
     private GisPipelineNodeBo buildBo() {
@@ -276,6 +304,14 @@ class GisPipelineNodeServiceImplTest {
         return bo;
     }
 
+    private SysDeptVo dept(Long deptId, Long parentId, String deptCategory) {
+        SysDeptVo vo = new SysDeptVo();
+        vo.setDeptId(deptId);
+        vo.setParentId(parentId);
+        vo.setDeptCategory(deptCategory);
+        return vo;
+    }
+
     @Configuration
     static class TestConfig {
 
@@ -300,11 +336,23 @@ class GisPipelineNodeServiceImplTest {
         }
 
         @Bean
+        ISysDeptService sysDeptService() {
+            return mock(ISysDeptService.class);
+        }
+
+        @Bean
         GisPipelineNodeServiceImpl gisPipelineNodeService(GisPipelineNodeMapper pipelineNodeMapper,
                                                           GisPipelineMapper pipelineMapper,
                                                           GisRelationResponseAssembler relationResponseAssembler,
-                                                          BusinessCodeService businessCodeService) {
-            return new GisPipelineNodeServiceImpl(pipelineNodeMapper, pipelineMapper, relationResponseAssembler, businessCodeService);
+                                                          BusinessCodeService businessCodeService,
+                                                          GisParkDeptResolver parkDeptResolver) {
+            return new GisPipelineNodeServiceImpl(pipelineNodeMapper, pipelineMapper, relationResponseAssembler,
+                businessCodeService, parkDeptResolver);
+        }
+
+        @Bean
+        GisParkDeptResolver gisParkDeptResolver(ISysDeptService sysDeptService) {
+            return new GisParkDeptResolver(sysDeptService);
         }
 
         @Bean

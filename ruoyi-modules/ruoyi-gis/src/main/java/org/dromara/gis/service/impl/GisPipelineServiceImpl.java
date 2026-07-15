@@ -12,7 +12,6 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
-import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.bo.PipelineExcelBo;
@@ -40,10 +39,12 @@ import java.util.*;
 public class GisPipelineServiceImpl implements IGisPipelineService {
 
     private static final int IMPORT_BATCH_SIZE = 500;
+    private static final double EARTH_RADIUS_METERS = 6371008.8D;
 
     private final GisPipelineMapper pipelineMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final BusinessCodeService businessCodeService;
+    private final GisParkDeptResolver parkDeptResolver;
 
     /**
      * 查询管网基础信息。
@@ -314,9 +315,10 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         if (rows == null || rows.isEmpty()) {
             return true;
         }
-        Long deptId = LoginHelper.getDeptId();
+        Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
+        Map<String, GisPipelineNodeVo> endpointNodeMap = loadImportEndpointNodes(rows);
         List<GisPipeline> pipelines = rows.stream()
-            .map(bo -> buildImportedPipeline(bo, deptId))
+            .map(bo -> buildImportedPipeline(bo, deptId, endpointNodeMap))
             .toList();
         for (int fromIndex = 0; fromIndex < pipelines.size(); fromIndex += IMPORT_BATCH_SIZE) {
             int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, pipelines.size());
@@ -330,9 +332,10 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      *
      * @param bo     管线Excel行
      * @param deptId 当前部门ID
+     * @param endpointNodeMap 起终点节点映射
      * @return 管网实体
      */
-    private GisPipeline buildImportedPipeline(PipelineExcelBo bo, Long deptId) {
+    private GisPipeline buildImportedPipeline(PipelineExcelBo bo, Long deptId, Map<String, GisPipelineNodeVo> endpointNodeMap) {
         GisPipeline pipeline = new GisPipeline();
         pipeline.setPipelineId(IdUtil.getSnowflakeNextId());
         pipeline.setDeptId(deptId);
@@ -342,7 +345,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         pipeline.setRegionName(bo.getRoad());
         pipeline.setStartNodeId(bo.getStartPointNo());
         pipeline.setEndNodeId(bo.getEndPointNo());
-        pipeline.setTotalLength(bo.getLength());
+        pipeline.setTotalLength(resolveImportedLength(bo, endpointNodeMap));
         pipeline.setPipeDiameter(bo.getPipeDiameter());
         pipeline.setPipeMaterial(bo.getMaterial());
         if (bo.getStartBurialDepth() != null && bo.getEndBurialDepth() != null) {
@@ -359,6 +362,85 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         }
         pipeline.setStatus(SystemConstants.NORMAL);
         return pipeline;
+    }
+
+    /**
+     * 加载需要补算长度的导入端点节点。
+     *
+     * @param rows Excel导入行
+     * @return 节点编号到节点视图对象的映射
+     */
+    private Map<String, GisPipelineNodeVo> loadImportEndpointNodes(List<PipelineExcelBo> rows) {
+        List<String> nodeCodes = new ArrayList<>();
+        rows.forEach(item -> {
+            if (item != null && item.getLength() == null) {
+                if (StringUtils.isNotBlank(item.getStartPointNo())) {
+                    nodeCodes.add(item.getStartPointNo());
+                }
+                if (StringUtils.isNotBlank(item.getEndPointNo())) {
+                    nodeCodes.add(item.getEndPointNo());
+                }
+            }
+        });
+        if (nodeCodes.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByNodeCodes(nodeCodes);
+        return nodeMap == null ? Map.of() : nodeMap;
+    }
+
+    /**
+     * 解析导入管网长度，优先使用Excel长度，空值时按起终点坐标补算。
+     *
+     * @param bo              管线Excel行
+     * @param endpointNodeMap 起终点节点映射
+     * @return 管网长度，单位米
+     */
+    private Double resolveImportedLength(PipelineExcelBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
+        if (bo.getLength() != null) {
+            return bo.getLength();
+        }
+        if (endpointNodeMap == null || endpointNodeMap.isEmpty()) {
+            return null;
+        }
+        GisPipelineNodeVo startNode = endpointNodeMap.get(bo.getStartPointNo());
+        GisPipelineNodeVo endNode = endpointNodeMap.get(bo.getEndPointNo());
+        if (!hasCoordinate(startNode) || !hasCoordinate(endNode)) {
+            return null;
+        }
+        double distanceMeters = distanceMeters(startNode.getLongitude(), startNode.getLatitude(),
+            endNode.getLongitude(), endNode.getLatitude());
+        return Math.round(distanceMeters * 10D) / 10D;
+    }
+
+    /**
+     * 判断节点是否有完整经纬度。
+     *
+     * @param node 管网节点
+     * @return true 表示经纬度完整
+     */
+    private static boolean hasCoordinate(GisPipelineNodeVo node) {
+        return node != null && node.getLongitude() != null && node.getLatitude() != null;
+    }
+
+    /**
+     * 按经纬度计算球面距离。
+     *
+     * @param longitude1 起点经度
+     * @param latitude1  起点纬度
+     * @param longitude2 终点经度
+     * @param latitude2  终点纬度
+     * @return 距离，单位米
+     */
+    private static double distanceMeters(Double longitude1, Double latitude1, Double longitude2, Double latitude2) {
+        double lat1 = Math.toRadians(latitude1);
+        double lat2 = Math.toRadians(latitude2);
+        double deltaLat = Math.toRadians(latitude2 - latitude1);
+        double deltaLon = Math.toRadians(longitude2 - longitude1);
+        double a = Math.sin(deltaLat / 2D) * Math.sin(deltaLat / 2D)
+            + Math.cos(lat1) * Math.cos(lat2) * Math.sin(deltaLon / 2D) * Math.sin(deltaLon / 2D);
+        double c = 2D * Math.atan2(Math.sqrt(a), Math.sqrt(1D - a));
+        return EARTH_RADIUS_METERS * c;
     }
 
     /**
