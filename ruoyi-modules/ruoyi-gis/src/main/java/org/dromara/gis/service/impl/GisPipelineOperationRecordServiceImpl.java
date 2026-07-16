@@ -318,7 +318,6 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
         if (ext == null
             || !StringUtils.equals(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode(), ext.getBizType())
             || !StringUtils.equals(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(), ext.getRefType())
-            || !StringUtils.equals(recordId, ext.getRefId())
             || !StringUtils.equals(OssExtSourceEnum.GIS.getCode(), ext.getSource())
             || Boolean.TRUE.equals(ext.getIsTemp())) {
             throw new ServiceException("现场图片OSS业务信息不正确");
