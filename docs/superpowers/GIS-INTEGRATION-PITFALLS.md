@@ -299,3 +299,13 @@
 **解决方案**：周边查询内部从单中心点升级为锚点列表。显式传入 `longitude/latitude` 时继续优先；未传显式中心点且源要素为管网时，复用详情中补齐的 `startNode/endNode`，把起点和终点节点合法坐标作为两个锚点，候选点按到两个端点的最小距离过滤和排序。响应字段保持兼容，`centerLongitude/centerLatitude` 返回第一个有效锚点。
 
 **相关文件**：`GisMapServiceImpl.java`、`GisMapServiceImplTest.java`、`docs/superpowers/specs/2026-07-15-gis-map-nearby-pipeline-endpoints-design.md`
+
+## 2026-07-16 GIS 模块不能直接依赖 system 模块
+
+**现象**：`ruoyi-gis` 直接依赖 `ruoyi-system`，并在 Controller 和 Service 中引用 `ISysFormLockService`、`ISysOssService`、`ISysDeptService`、`SysOssVo`、`SysOssExt`、`SysDeptVo` 等 system 内部类型。
+
+**根因**：早期 GIS 为了快速复用系统能力，绕过 `ruoyi-api` 直接注入 system 内部 Service，导致模块边界被打穿，system 内部 VO/Entity 变动会影响 GIS 编译。
+
+**解决方案**：跨模块能力必须先在 `ruoyi-api` 暴露窄接口和 DTO，再由 `ruoyi-system` 实现。GIS 主代码只允许引用 `org.dromara.system.api` 与 `org.dromara.system.api.domain`，并通过策略测试禁止 `org.dromara.system.service` 和 `org.dromara.system.domain` 回流。
+
+**相关文件**：`ruoyi-api/src/main/java/org/dromara/system/api/*`、`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/*`、`ruoyi-modules/ruoyi-gis/pom.xml`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisModuleBoundaryPolicyTest.java`

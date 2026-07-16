@@ -11,9 +11,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.lang.reflect.Method;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -44,5 +48,32 @@ class GisModuleBoundaryPolicyTest {
             .isEqualTo(List.class);
         assertThat(DeptDTO.class.getDeclaredField("deptCategory").getType()).isEqualTo(String.class);
         assertThat(DeptDTO.class.getDeclaredField("leader").getType()).isEqualTo(Long.class);
+    }
+
+    @Test
+    void gisPomDoesNotDependOnRuoyiSystem() throws IOException {
+        String pom = Files.readString(Path.of("pom.xml"));
+        assertThat(pom).doesNotContain("<artifactId>ruoyi-system</artifactId>");
+    }
+
+    @Test
+    void gisMainSourceDoesNotImportSystemInternalPackages() throws IOException {
+        Path sourceRoot = Path.of("src/main/java");
+        try (Stream<Path> files = Files.walk(sourceRoot)) {
+            List<String> violations = files
+                .filter(path -> path.toString().endsWith(".java"))
+                .filter(path -> {
+                    try {
+                        String source = Files.readString(path);
+                        return source.contains("org.dromara.system.service")
+                            || source.contains("org.dromara.system.domain");
+                    } catch (IOException e) {
+                        throw new IllegalStateException(e);
+                    }
+                })
+                .map(Path::toString)
+                .toList();
+            assertThat(violations).isEmpty();
+        }
     }
 }
