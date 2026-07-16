@@ -76,4 +76,3 @@ JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home
 - [ ] **Step 4: 运行测试并确认通过**
 
 Run 同 Step 2。
-

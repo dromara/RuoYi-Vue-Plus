@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
@@ -54,6 +55,7 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
@@ -133,6 +135,15 @@ public class GisMapServiceImpl implements IGisMapService {
         private boolean hasMarkerProcessStatuses() {
             return !markerProcessStatuses.isEmpty();
         }
+    }
+
+    /**
+     * 排口关联摘要批量查询上下文。
+     */
+    private record OutfallRelationSummaryContext(
+        Map<Long, String> flowByOutfallId,
+        Map<Long, String> onlineStatusByOutfallId
+    ) {
     }
 
     private final GisMapLayerConfigMapper layerConfigMapper;
@@ -636,10 +647,12 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> enterpriseRelationGroups(GisEnterpriseVo enterprise) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long enterpriseId = enterprise.getEnterpriseId();
-        addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfallMapper.selectByEnterpriseId(enterpriseId).stream()
-            .map(this::outfallRelationItem)
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseId(enterpriseId));
+        OutfallRelationSummaryContext outfallSummaryContext = outfallRelationSummaryContext(outfalls);
+        addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfalls.stream()
+            .map(outfall -> outfallRelationItem(outfall, outfallSummaryContext))
             .toList());
-        addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, emergencyPoolMapper.selectByEnterpriseId(enterpriseId).stream()
+        addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, safeList(emergencyPoolMapper.selectByEnterpriseId(enterpriseId)).stream()
             .map(this::emergencyPoolSearchItem)
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.ENTERPRISE, enterpriseId));
@@ -682,8 +695,10 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> riverRelationGroups(GisRiverVo river) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long riverId = river.getRiverId();
-        addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfallMapper.selectByRiverId(riverId).stream()
-            .map(this::outfallRelationItem)
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByRiverId(riverId));
+        OutfallRelationSummaryContext outfallSummaryContext = outfallRelationSummaryContext(outfalls);
+        addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfalls.stream()
+            .map(outfall -> outfallRelationItem(outfall, outfallSummaryContext))
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.HYDRAULIC_FACILITY, hydraulicFacilityMapper.selectByRiverId(riverId).stream()
             .map(this::hydraulicFacilitySearchItem)
@@ -999,13 +1014,15 @@ public class GisMapServiceImpl implements IGisMapService {
      * 构造企业详情摘要。
      */
     private Map<String, Object> enterpriseDetailSummary(GisEnterpriseVo enterprise) {
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseId(enterprise.getEnterpriseId()));
+        List<GisEmergencyPoolVo> pools = safeList(emergencyPoolMapper.selectByEnterpriseId(enterprise.getEnterpriseId()));
         return searchSummary(
             "enterpriseName", enterprise.getEnterpriseName(),
             "enterpriseCode", enterprise.getEnterpriseCode(),
             "deptName", enterprise.getDeptName(),
             "industry", enterprise.getIndustry(),
-            "outfallCount", outfallMapper.countByEnterpriseId(enterprise.getEnterpriseId()),
-            "emergencyPoolCount", emergencyPoolMapper.countByEnterpriseId(enterprise.getEnterpriseId())
+            "outfallCount", (long) outfalls.size(),
+            "emergencyPoolCount", (long) pools.size()
         );
     }
 
@@ -1800,15 +1817,29 @@ public class GisMapServiceImpl implements IGisMapService {
      * 将排口转换为关联设施地图摘要。
      */
     private GisMapSearchItemVo outfallRelationItem(GisOutfallVo outfall) {
-        return outfallSearchItem(outfall, true);
+        return outfallRelationItem(outfall, outfallRelationSummaryContext(List.of(outfall)));
+    }
+
+    /**
+     * 将排口转换为关联设施地图摘要。
+     */
+    private GisMapSearchItemVo outfallRelationItem(GisOutfallVo outfall, OutfallRelationSummaryContext context) {
+        return outfallSearchItem(outfall, true, context);
     }
 
     /**
      * 将排口转换为地图摘要。
      */
     private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall, boolean includeRealtime) {
+        return outfallSearchItem(outfall, includeRealtime, null);
+    }
+
+    /**
+     * 将排口转换为地图摘要。
+     */
+    private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall, boolean includeRealtime, OutfallRelationSummaryContext context) {
         GisMapFeatureVo feature = GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode());
-        Map<String, Object> summary = outfallSummary(outfall, includeRealtime);
+        Map<String, Object> summary = outfallSummary(outfall, includeRealtime, context);
         if (feature != null) {
             feature.setSummary(summary);
         }
@@ -1832,14 +1863,32 @@ public class GisMapServiceImpl implements IGisMapService {
      * 构造排口地图摘要。
      */
     private Map<String, Object> outfallSummary(GisOutfallVo outfall, boolean includeRealtime) {
+        return outfallSummary(outfall, includeRealtime, null);
+    }
+
+    /**
+     * 构造排口地图摘要。
+     */
+    private Map<String, Object> outfallSummary(GisOutfallVo outfall, boolean includeRealtime, OutfallRelationSummaryContext context) {
+        String currentRealtimeFlow = null;
+        String onlineStatus = null;
+        if (includeRealtime) {
+            if (context == null) {
+                currentRealtimeFlow = currentRealtimeFlow(outfall.getOutfallId());
+                onlineStatus = onlineStatus(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId());
+            } else {
+                currentRealtimeFlow = context.flowByOutfallId().get(outfall.getOutfallId());
+                onlineStatus = context.onlineStatusByOutfallId().get(outfall.getOutfallId());
+            }
+        }
         return searchSummary(
             "outfallName", outfall.getOutfallName(),
             "outfallCode", outfall.getOutfallCode(),
             "outfallType", outfall.getOutfallType(),
             "dischargeDestination", outfall.getDischargeDestination(),
             "designDischarge", outfall.getDesignDischarge(),
-            "currentRealtimeFlow", includeRealtime ? currentRealtimeFlow(outfall.getOutfallId()) : null,
-            "onlineStatus", includeRealtime ? onlineStatus(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId()) : null
+            "currentRealtimeFlow", currentRealtimeFlow,
+            "onlineStatus", onlineStatus
         );
     }
 
@@ -2161,6 +2210,7 @@ public class GisMapServiceImpl implements IGisMapService {
         return safeList(monitorDataLatestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
                 .eq(GisMonitorDataLatest::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
                 .eq(GisMonitorDataLatest::getTargetId, outfallId)
+                .eq(GisMonitorDataLatest::getMetricCode, "FLOW")
                 .isNotNull(GisMonitorDataLatest::getMetricValue)
                 .orderByDesc(GisMonitorDataLatest::getCollectTime)
                 .orderByDesc(GisMonitorDataLatest::getLatestId)
@@ -2173,6 +2223,79 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
+     * 构造排口关联摘要批量查询上下文。
+     */
+    private OutfallRelationSummaryContext outfallRelationSummaryContext(List<GisOutfallVo> outfalls) {
+        List<Long> outfallIds = safeList(outfalls).stream()
+            .map(GisOutfallVo::getOutfallId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (outfallIds.isEmpty()) {
+            return new OutfallRelationSummaryContext(Map.of(), Map.of());
+        }
+        return new OutfallRelationSummaryContext(
+            currentRealtimeFlowByOutfallIds(outfallIds),
+            onlineStatusByOutfallIds(outfallIds)
+        );
+    }
+
+    /**
+     * 批量查询排口当前实时流量。
+     */
+    private Map<Long, String> currentRealtimeFlowByOutfallIds(List<Long> outfallIds) {
+        return safeList(monitorDataLatestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
+                .eq(GisMonitorDataLatest::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+                .in(GisMonitorDataLatest::getTargetId, outfallIds)
+                .eq(GisMonitorDataLatest::getMetricCode, "FLOW")
+                .isNotNull(GisMonitorDataLatest::getMetricValue)
+                .orderByDesc(GisMonitorDataLatest::getCollectTime)
+                .orderByDesc(GisMonitorDataLatest::getLatestId)))
+            .stream()
+            .filter(data -> "FLOW".equals(data.getMetricCode()))
+            .filter(data -> data.getTargetId() != null)
+            .filter(data -> StringUtils.isNotBlank(data.getMetricValue()))
+            .collect(Collectors.toMap(
+                GisMonitorDataLatestVo::getTargetId,
+                GisMonitorDataLatestVo::getMetricValue,
+                (first, ignored) -> first,
+                LinkedHashMap::new
+            ));
+    }
+
+    /**
+     * 批量查询排口在线状态。
+     */
+    private Map<Long, String> onlineStatusByOutfallIds(List<Long> outfallIds) {
+        List<GisDeviceBindVo> binds = safeList(deviceBindMapper.selectVoList(Wrappers.lambdaQuery(GisDeviceBind.class)
+            .eq(GisDeviceBind::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+            .in(GisDeviceBind::getTargetId, outfallIds)
+            .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode())));
+        if (binds.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> deviceIds = binds.stream()
+            .map(GisDeviceBindVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (deviceIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, GisMonitorDeviceVo> deviceMap = safeList(monitorDeviceMapper.selectVoByIds(deviceIds)).stream()
+            .filter(device -> device.getDeviceId() != null)
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (a, b) -> a));
+        Map<Long, List<GisMonitorDeviceVo>> devicesByOutfallId = binds.stream()
+            .filter(bind -> bind.getTargetId() != null)
+            .filter(bind -> deviceMap.containsKey(bind.getDeviceId()))
+            .collect(Collectors.groupingBy(GisDeviceBindVo::getTargetId, LinkedHashMap::new,
+                Collectors.mapping(bind -> deviceMap.get(bind.getDeviceId()), Collectors.toList())));
+        Map<Long, String> result = new LinkedHashMap<>();
+        devicesByOutfallId.forEach((outfallId, devices) -> result.put(outfallId, resolveOnlineStatus(devices)));
+        return result;
+    }
+
+    /**
      * 按绑定设备推导目标对象在线状态。
      */
     private String onlineStatus(GisMapBizTypeEnum targetType, Long targetId) {
@@ -2180,6 +2303,13 @@ public class GisMapServiceImpl implements IGisMapService {
             .map(bind -> monitorDeviceMapper.selectVoById(bind.getDeviceId()))
             .filter(Objects::nonNull)
             .toList();
+        return resolveOnlineStatus(devices);
+    }
+
+    /**
+     * 按设备健康状态推导在线状态。
+     */
+    private String resolveOnlineStatus(List<GisMonitorDeviceVo> devices) {
         return devices.stream()
             .map(GisMonitorDeviceVo::getHealthStatus)
             .filter(StringUtils::isNotBlank)

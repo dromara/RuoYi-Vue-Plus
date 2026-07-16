@@ -55,6 +55,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -64,6 +65,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -465,8 +467,11 @@ class GisMapServiceImplTest {
         enterprise.setLatitude(32.060255D);
         enterprise.setStatus("0");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(2L);
-        when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(1L);
+        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(
+            outfall(11L, "OF-011", "一号排口"),
+            outfall(12L, "OF-012", "二号排口")
+        ));
+        when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(pool(21L, "POOL-021", "一号应急池")));
         GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
         bo.setBizType("ENTERPRISE");
         bo.setBizId(1L);
@@ -488,6 +493,8 @@ class GisMapServiceImplTest {
             .containsEntry("emergencyPoolCount", 1L);
         assertThat(detail.getDetail()).isSameAs(enterprise);
         verify(enterpriseMapper, never()).selectVoList(any());
+        verify(outfallMapper, never()).countByEnterpriseId(1L);
+        verify(emergencyPoolMapper, never()).countByEnterpriseId(1L);
     }
 
     @Test
@@ -776,7 +783,11 @@ class GisMapServiceImplTest {
         outfall.setOutfallType("RAIN");
         outfall.setDischargeDestination("秦淮河");
         outfall.setDesignDischarge(120.5D);
-        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall));
+        GisOutfallVo secondOutfall = outfall(13L, "OF-013", "企业二号排口");
+        secondOutfall.setOutfallType("SEWAGE");
+        secondOutfall.setDischargeDestination("市政管网");
+        secondOutfall.setDesignDischarge(66.0D);
+        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall, secondOutfall));
         GisEmergencyPoolVo pool = pool(12L, "POOL-012", "企业应急池");
         pool.setAddress("厂区东侧");
         pool.setTotalCapacity(500D);
@@ -786,13 +797,20 @@ class GisMapServiceImplTest {
         GisDeviceBindVo bind = bind(101L, 20L, "ENTERPRISE", 1L);
         when(deviceBindMapper.selectEnabledByTarget("ENTERPRISE", 1L)).thenReturn(List.of(bind));
         when(monitorDeviceMapper.selectVoById(20L)).thenReturn(device(20L, "DEV-020", "企业设备"));
-        when(deviceBindMapper.selectEnabledByTarget("OUTFALL", 11L)).thenReturn(List.of(bind(102L, 30L, "OUTFALL", 11L)));
+        when(deviceBindMapper.selectVoList(any())).thenReturn(List.of(
+            bind(102L, 30L, "OUTFALL", 11L),
+            bind(103L, 31L, "OUTFALL", 13L)
+        ));
         GisMonitorDeviceVo outfallDevice = device(30L, "DEV-030", "排口设备");
         outfallDevice.setHealthStatus("ONLINE");
-        when(monitorDeviceMapper.selectVoById(30L)).thenReturn(outfallDevice);
-        GisMonitorDataLatestVo latest = new GisMonitorDataLatestVo();
-        latest.setMetricValue("88.6");
-        when(monitorDataLatestMapper.selectVoList(any())).thenReturn(List.of(latest));
+        GisMonitorDeviceVo secondOutfallDevice = device(31L, "DEV-031", "二号排口设备");
+        secondOutfallDevice.setHealthStatus("OFFLINE");
+        when(monitorDeviceMapper.selectVoByIds(List.of(30L, 31L))).thenReturn(List.of(outfallDevice, secondOutfallDevice));
+        when(monitorDataLatestMapper.selectVoList(any())).thenReturn(List.of(
+            latestMonitor(1003L, 11L, "COD", "7.1", LocalDateTime.of(2026, 7, 16, 10, 5)),
+            latestMonitor(1002L, 11L, "FLOW", "88.6", LocalDateTime.of(2026, 7, 16, 10, 0)),
+            latestMonitor(1001L, 13L, "FLOW", "45.2", LocalDateTime.of(2026, 7, 16, 9, 55))
+        ));
 
         GisMapRelationResultVo result = service.queryRelations(relationBo("ENTERPRISE", 1L));
 
@@ -800,7 +818,7 @@ class GisMapServiceImplTest {
         assertThat(result.getSource().getName()).isEqualTo("测试企业");
         GisMapRelationGroupVo outfalls = relationGroup(result, "OUTFALL");
         assertThat(outfalls.getRelationName()).isEqualTo("排口");
-        assertThat(outfalls.getTotal()).isEqualTo(1L);
+        assertThat(outfalls.getTotal()).isEqualTo(2L);
         assertThat(outfalls.getItems().getFirst().getFeatureId()).isEqualTo("OUTFALL:11");
         assertThat(outfalls.getItems().getFirst().getSummary())
             .containsEntry("outfallCode", "OF-011")
@@ -809,6 +827,10 @@ class GisMapServiceImplTest {
             .containsEntry("designDischarge", 120.5D)
             .containsEntry("currentRealtimeFlow", "88.6")
             .containsEntry("onlineStatus", "ONLINE");
+        assertThat(outfalls.getItems().get(1).getSummary())
+            .containsEntry("outfallCode", "OF-013")
+            .containsEntry("currentRealtimeFlow", "45.2")
+            .containsEntry("onlineStatus", "OFFLINE");
         GisMapRelationGroupVo pools = relationGroup(result, "EMERGENCY_POOL");
         assertThat(pools.getItems().getFirst().getName()).isEqualTo("企业应急池");
         assertThat(pools.getItems().getFirst().getSummary())
@@ -819,6 +841,11 @@ class GisMapServiceImplTest {
             .containsEntry("availableStatus", "AVAILABLE");
         GisMapRelationGroupVo devices = relationGroup(result, "MONITOR_DEVICE");
         assertThat(devices.getItems().getFirst().getFeatureId()).isEqualTo("MONITOR_DEVICE:20");
+        verify(monitorDataLatestMapper, times(1)).selectVoList(any());
+        verify(deviceBindMapper, times(1)).selectVoList(any());
+        verify(monitorDeviceMapper, times(1)).selectVoByIds(List.of(30L, 31L));
+        verify(deviceBindMapper, never()).selectEnabledByTarget("OUTFALL", 11L);
+        verify(deviceBindMapper, never()).selectEnabledByTarget("OUTFALL", 13L);
     }
 
     @Test
@@ -1206,6 +1233,17 @@ class GisMapServiceImplTest {
         device.setLatitude(32.061D);
         device.setStatus("0");
         return device;
+    }
+
+    private GisMonitorDataLatestVo latestMonitor(Long latestId, Long targetId, String metricCode, String metricValue, LocalDateTime collectTime) {
+        GisMonitorDataLatestVo latest = new GisMonitorDataLatestVo();
+        latest.setLatestId(latestId);
+        latest.setTargetType("OUTFALL");
+        latest.setTargetId(targetId);
+        latest.setMetricCode(metricCode);
+        latest.setMetricValue(metricValue);
+        latest.setCollectTime(collectTime);
+        return latest;
     }
 
     private GisMarkerVo markerVo(Long markerId, String markerCode, String markerName, Double longitude, Double latitude) {
