@@ -25,11 +25,13 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -71,7 +73,10 @@ class GisPipelineOperationRecordServiceImplTest {
     void insertByBoPersistsRecordWithPipelineIdAndDefaultOperationTime() {
         when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
         when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
-        when(ossService.selectByIds("1001,1002")).thenReturn(List.of(ossDto(1001L), ossDto(1002L)));
+        when(ossService.selectByIds("1001,1002"))
+            .thenReturn(List.of(ossDtoWithoutRefId(1001L), ossDtoWithoutRefId(1002L)))
+            .thenReturn(List.of(ossDtoForRecord(1001L), ossDtoForRecord(1002L)));
+        when(ossService.updateExtByIds(any(), any(OssExtDTO.class))).thenReturn(true);
         when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(1);
         GisPipelineOperationRecordBo bo = buildBo();
         bo.setOperationTime(null);
@@ -101,6 +106,67 @@ class GisPipelineOperationRecordServiceImplTest {
                 org.assertj.core.groups.Tuple.tuple(2048L, "image/jpeg"),
                 org.assertj.core.groups.Tuple.tuple(2048L, "image/jpeg")
             );
+    }
+
+    @Test
+    void insertByBoBackfillsOssRefIdWithRecordIdBeforeSavingAttachments() {
+        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
+        when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
+        when(ossService.selectByIds("1001,1002"))
+            .thenReturn(List.of(ossDtoWithoutRefId(1001L), ossDtoWithoutRefId(1002L)))
+            .thenReturn(List.of(ossDtoForRecord(1001L), ossDtoForRecord(1002L)));
+        when(ossService.updateExtByIds(any(), any(OssExtDTO.class))).thenReturn(true);
+        when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(buildBo());
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<OssExtDTO> extCaptor = ArgumentCaptor.forClass(OssExtDTO.class);
+        verify(ossService).updateExtByIds(eq(List.of(1001L, 1002L)), extCaptor.capture());
+        assertThat(extCaptor.getValue().getRefId()).isEqualTo("2001");
+        assertThat(extCaptor.getValue().getRefType()).isEqualTo(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode());
+        ArgumentCaptor<GisAttachment> attachmentCaptor = ArgumentCaptor.forClass(GisAttachment.class);
+        verify(attachmentMapper, times(2)).insert(attachmentCaptor.capture());
+        assertThat(attachmentCaptor.getAllValues())
+            .extracting(GisAttachment::getBizType, GisAttachment::getBizId, GisAttachment::getAttachmentType)
+            .containsOnly(org.assertj.core.groups.Tuple.tuple(
+                GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(), "2001", GisAttachmentTypeEnum.SITE_IMAGE.getCode()));
+    }
+
+    @Test
+    void insertByBoRejectsOssAlreadyBoundToAnotherOperationRecord() {
+        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
+        when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
+        OssDTO oss = ossDtoWithoutRefId(1001L);
+        oss.getExt().setRefId("9999");
+        when(ossService.selectByIds("1001,1002")).thenReturn(List.of(oss, ossDtoWithoutRefId(1002L)));
+
+        assertThatThrownBy(() -> service.insertByBo(buildBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("现场图片OSS已绑定其他运维记录");
+        verify(ossService, never()).updateExtByIds(any(), any(OssExtDTO.class));
+        verify(attachmentMapper, never()).insert(any(GisAttachment.class));
+    }
+
+    @Test
+    void deleteWithValidByIdsRejectsMissingRecord() {
+        when(recordMapper.selectByIds(List.of(2001L, 2002L))).thenReturn(List.of(record(2001L)));
+
+        assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(2001L, 2002L), true))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("运维记录不存在或无权访问");
+        verify(recordMapper, never()).deleteByIds(any(Collection.class));
+    }
+
+    @Test
+    void deleteWithValidByIdsDeletesExistingRecords() {
+        when(recordMapper.selectByIds(List.of(2001L, 2002L))).thenReturn(List.of(record(2001L), record(2002L)));
+        when(recordMapper.deleteByIds(List.of(2001L, 2002L))).thenReturn(2);
+
+        Boolean result = service.deleteWithValidByIds(List.of(2001L, 2002L), true);
+
+        assertThat(result).isTrue();
+        verify(recordMapper).deleteByIds(List.of(2001L, 2002L));
     }
 
     @Test
@@ -185,6 +251,25 @@ class GisPipelineOperationRecordServiceImplTest {
         dto.setFileSuffix(".jpg");
         dto.setExt(ext);
         return dto;
+    }
+
+    private OssDTO ossDtoWithoutRefId(Long ossId) {
+        OssDTO dto = ossDto(ossId);
+        dto.getExt().setRefId(null);
+        return dto;
+    }
+
+    private OssDTO ossDtoForRecord(Long ossId) {
+        OssDTO dto = ossDto(ossId);
+        dto.getExt().setRefId("2001");
+        return dto;
+    }
+
+    private GisPipelineOperationRecord record(Long recordId) {
+        GisPipelineOperationRecord record = new GisPipelineOperationRecord();
+        record.setRecordId(recordId);
+        record.setPipelineId(1L);
+        return record;
     }
 
     private GisPipelineVo pipelineVo() {

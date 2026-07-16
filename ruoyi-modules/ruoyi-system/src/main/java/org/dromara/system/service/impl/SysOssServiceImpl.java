@@ -21,6 +21,7 @@ import org.dromara.common.oss.enums.AccessPolicy;
 import org.dromara.common.oss.factory.OssFactory;
 import org.dromara.common.oss.model.Options;
 import org.dromara.common.oss.model.PutObjectResult;
+import org.dromara.common.redis.utils.CacheUtils;
 import org.dromara.system.api.OssService;
 import org.dromara.system.api.domain.OssDTO;
 import org.dromara.system.api.domain.OssExtDTO;
@@ -46,6 +47,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -274,6 +276,54 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
     }
 
     /**
+     * 批量合并更新OSS扩展信息。
+     *
+     * @param ids    OSS对象ID集合
+     * @param ossExt 扩展信息
+     * @return 结果
+     */
+    @Override
+    public Boolean updateOssExtByIds(Collection<Long> ids, SysOssExt ossExt) {
+        if (ids == null || ids.isEmpty()) {
+            throw new ServiceException("OSS对象ID不能为空");
+        }
+        if (ossExt == null) {
+            throw new ServiceException("OSS扩展信息不能为空");
+        }
+        List<Long> distinctIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (distinctIds.isEmpty()) {
+            throw new ServiceException("OSS对象ID不能为空");
+        }
+        List<SysOss> list = ossMapper.selectByIds(distinctIds);
+        if (list.size() != distinctIds.size()) {
+            throw new ServiceException("OSS对象不存在");
+        }
+        for (SysOss item : list) {
+            SysOssExt merged = mergeOssExt(parseSysOssExt(item.getExt1()), ossExt);
+            SysOss update = new SysOss();
+            update.setOssId(item.getOssId());
+            update.setExt1(JsonUtils.toJsonString(merged));
+            if (ossMapper.updateById(update) <= 0) {
+                throw new ServiceException("OSS扩展信息更新失败");
+            }
+            evictOssCache(item.getOssId());
+        }
+        return true;
+    }
+
+    /**
+     * 批量更新OSS扩展信息。
+     *
+     * @param ids    OSS对象ID集合
+     * @param ossExt 扩展信息
+     * @return 结果
+     */
+    @Override
+    public Boolean updateExtByIds(Collection<Long> ids, OssExtDTO ossExt) {
+        return updateOssExtByIds(ids, BeanUtil.toBean(ossExt, SysOssExt.class));
+    }
+
+    /**
      * 组装上传结果并持久化文件元数据。
      *
      * @param originalfileName 原始文件名
@@ -295,6 +345,83 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
         ossMapper.insert(oss);
         SysOssVo sysOssVo = MapstructUtils.convert(oss, SysOssVo.class);
         return this.matchingUrl(sysOssVo);
+    }
+
+    /**
+     * 解析系统OSS扩展信息。
+     *
+     * @param ext1 扩展信息JSON
+     * @return OSS扩展信息
+     */
+    private SysOssExt parseSysOssExt(String ext1) {
+        try {
+            SysOssExt ext = JsonUtils.parseObject(ext1, SysOssExt.class);
+            return ext == null ? new SysOssExt() : ext;
+        } catch (Exception e) {
+            log.warn("OSS ext1解析失败", e);
+            return new SysOssExt();
+        }
+    }
+
+    /**
+     * 合并OSS扩展信息，只覆盖更新对象中非空字段。
+     *
+     * @param current 当前扩展信息
+     * @param update  更新扩展信息
+     * @return 合并后的扩展信息
+     */
+    private SysOssExt mergeOssExt(SysOssExt current, SysOssExt update) {
+        SysOssExt merged = current == null ? new SysOssExt() : current;
+        if (update.getBizType() != null) {
+            merged.setBizType(update.getBizType());
+        }
+        if (update.getFileSize() != null) {
+            merged.setFileSize(update.getFileSize());
+        }
+        if (update.getContentType() != null) {
+            merged.setContentType(update.getContentType());
+        }
+        if (update.getSource() != null) {
+            merged.setSource(update.getSource());
+        }
+        if (update.getUploadIp() != null) {
+            merged.setUploadIp(update.getUploadIp());
+        }
+        if (update.getRemark() != null) {
+            merged.setRemark(update.getRemark());
+        }
+        if (update.getTags() != null) {
+            merged.setTags(update.getTags());
+        }
+        if (update.getRefId() != null) {
+            merged.setRefId(update.getRefId());
+        }
+        if (update.getRefType() != null) {
+            merged.setRefType(update.getRefType());
+        }
+        if (update.getIsTemp() != null) {
+            merged.setIsTemp(update.getIsTemp());
+        }
+        if (update.getMd5() != null) {
+            merged.setMd5(update.getMd5());
+        }
+        if (update.getOriginalPath() != null) {
+            merged.setOriginalPath(update.getOriginalPath());
+        }
+        return merged;
+    }
+
+    /**
+     * 清理OSS缓存。
+     *
+     * @param ossId OSS对象ID
+     */
+    private void evictOssCache(Long ossId) {
+        try {
+            CacheUtils.evict(CacheNames.SYS_OSS, ossId);
+        } catch (Exception e) {
+            log.debug("OSS缓存清理失败, ossId={}", ossId, e);
+        }
     }
 
     /**

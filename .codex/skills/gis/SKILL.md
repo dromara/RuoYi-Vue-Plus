@@ -124,6 +124,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-15：修复 GIS 管网导入长度写入口径；管网 Excel 导入优先使用 `length`，仅当 `length` 为空时才按起点和终点节点经纬度计算距离并写入 `totalLength`，坐标缺失时保持为空。
 - 2026-07-15：修复 GIS 管网导入长度补算非法坐标问题；按节点经纬度计算长度前校验经度 `[-180, 180]`、纬度 `[-90, 90]` 且为有限数，非法坐标不参与补算。
 - 2026-07-15：修复 GIS 地图周边设施管网取点口径；管网没有中心点，`/gis/map/nearby` 在未传显式中心点且源要素为管网时改用起点和终点节点坐标作为两个锚点，候选设施按最近端点距离过滤、排序和展示；JDK 25 聚焦回归 4 个测试类、54 个测试通过。
+- 2026-07-16：修复 GIS 管网运维记录删除和现场图片反写口径；新增 `DELETE /gis/pipeline/operation-record/{recordIds}` 逻辑删除接口与菜单权限，系统 OSS 增加 ext 批量合并更新能力，新增运维记录后反写现场图片 OSS `refId=recordId` 并写入 `gis_attachment(OPERATION_RECORD/SITE_IMAGE)`；前端现场图片上传阶段不再传 `refId`，后端 3 个目标测试类 17 个测试通过，前端 2 个聚焦测试文件 11 个测试通过。
 
 ## 已知问题
 
@@ -131,6 +132,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
 - 2026-07-13：本机 Maven 仓库曾只有 `imagen-core:0.9.0`、`utilities:0.9.0`、`jgridshift-core:1.3` 的 JAR 而缺少对应 POM，Reactor 仍会按依赖描述符缺失处理并阻塞测试；已使用 `mvn install:install-file -DgeneratePom=true` 补齐本地元数据。其他环境若复现，应先检查 JAR 与 POM 是否同时存在，再按依赖来源补齐，不能仅凭 JAR 文件判断依赖可用。
 - 2026-07-14：只用 `mvn -pl ruoyi-modules/ruoyi-gis` 跑 GIS 测试时可能解析到本地仓库旧版 `ruoyi-system`，导致当前源码已有的方法签名在编译时被误报不存在；涉及当前 reactor 依赖源码的 GIS 测试应使用 `-am`，并在指定单测试类时加 `-Dsurefire.failIfNoSpecifiedTests=false`。
+- 2026-07-16：管网运维记录现场图片上传阶段没有记录主键，前端不得预填 `ossExt.refId`；新增记录后必须由后端在同一业务事务中反写 OSS ext 并建立 `gis_attachment` 关联。后续类似“先上传文件、后创建业务”的 GIS 子资源，应优先复用系统 OSS ext 更新能力，避免前端猜测临时业务 ID。
 - GIS 通用附件的同一种 `bizType` 必须固定使用同一种业务标识策略；当前九类对象统一保存业务编码。存量标注附件升级前必须确认关联标注存在且 `marker_code` 非空，升级脚本会使用 `SIGNAL SQLSTATE '45000'` 主动终止异常迁移，不能绕过检查直接把标注主键转成字符串。
 - GIS 通用附件业务表不得持久化 OSS 访问 URL；附件原文件 URL 和缩略图 URL 只能通过 `ossId/thumbnailOssId` 的 `OSS_ID_TO_URL` 翻译派生，或前端调用 `/resource/oss/listByIds` 查询。前端附件列表不得恢复 MIME 类型列，操作列保持右侧固定。
 - GIS 地图详情的 `detail.bizId` 可能是数字业务主键，不能直接传给通用附件接口；地图弹窗必须通过 `config.codeField` 从业务详情记录读取业务编码，缺失时只允许回退地图摘要 `detail.code`，编码为空则停止附件请求。

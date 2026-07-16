@@ -1131,6 +1131,7 @@ insert into sys_menu values(1762500000000000136, '管网导入', 176250000000000
 insert into sys_menu values(1762500000000000137, '管网导出', 1762500000000000130, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000138, '管网运维记录查询', 1762500000000000130, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000139, '管网运维记录新增', 1762500000000000130, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000001409, '管网运维记录删除', 1762500000000000130, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000141, '标注点查询', 1762500000000000140, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000142, '标注点新增', 1762500000000000140, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

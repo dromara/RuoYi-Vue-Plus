@@ -1,6 +1,7 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
@@ -12,6 +13,7 @@ import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.dromara.gis.service.IGisPipelineOperationRecordService;
 import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -64,5 +66,19 @@ public class GisPipelineOperationRecordController extends BaseController {
                        @Validated @RequestBody GisPipelineOperationRecordBo bo) {
         bo.setPipelineId(pipelineId);
         return toAjax(operationRecordService.insertByBo(bo));
+    }
+
+    /**
+     * 删除管网运维记录。
+     *
+     * @param recordIds 运维记录ID集合
+     * @return 操作结果
+     */
+    @SaCheckPermission("gis:pipeline:operationRecord:remove")
+    @Log(title = "GIS管网运维记录", businessType = BusinessType.DELETE)
+    @DeleteMapping("/operation-record/{recordIds}")
+    public R<Void> remove(@NotEmpty(message = "主键不能为空")
+                          @PathVariable Long[] recordIds) {
+        return toAjax(operationRecordService.deleteWithValidByIds(List.of(recordIds), true));
     }
 }

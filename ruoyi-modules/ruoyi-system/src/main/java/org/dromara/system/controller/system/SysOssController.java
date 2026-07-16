@@ -82,6 +82,22 @@ public class SysOssController extends BaseController {
     }
 
     /**
+     * 更新OSS扩展信息。
+     *
+     * @param ossIds OSS对象ID串
+     * @param ossExt 扩展信息
+     * @return 操作结果
+     */
+    @SaCheckPermission("system:oss:edit")
+    @Log(title = "OSS对象存储", businessType = BusinessType.UPDATE)
+    @PutMapping("/{ossIds}/ext")
+    public R<Void> updateExt(@NotEmpty(message = "主键不能为空")
+                             @PathVariable Long[] ossIds,
+                             @RequestBody SysOssExt ossExt) {
+        return toAjax(ossService.updateOssExtByIds(List.of(ossIds), ossExt));
+    }
+
+    /**
      * 下载OSS对象
      *
      * @param ossId OSS对象ID

@@ -63,6 +63,15 @@ public interface ISysOssService {
     SysOssVo upload(File file, SysOssExt ossExt);
 
     /**
+     * 批量合并更新OSS扩展信息
+     *
+     * @param ids    OSS对象ID集合
+     * @param ossExt 扩展信息
+     * @return 结果
+     */
+    Boolean updateOssExtByIds(Collection<Long> ids, SysOssExt ossExt);
+
+    /**
      * 文件下载方法，支持一次性下载完整文件
      *
      * @param ossId OSS对象ID

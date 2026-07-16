@@ -26,6 +26,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -124,6 +125,29 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     }
 
     /**
+     * 删除管网运维记录。
+     *
+     * @param ids     运维记录ID集合
+     * @param isValid 是否校验
+     * @return 是否删除成功
+     */
+    @Override
+    public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
+        if (ids == null || ids.isEmpty()) {
+            throw new ServiceException("运维记录ID不能为空");
+        }
+        List<Long> distinctIds = ids.stream().filter(Objects::nonNull).distinct().toList();
+        if (distinctIds.isEmpty()) {
+            throw new ServiceException("运维记录ID不能为空");
+        }
+        List<GisPipelineOperationRecord> records = recordMapper.selectByIds(distinctIds);
+        if (Boolean.TRUE.equals(isValid) && records.size() != distinctIds.size()) {
+            throw new ServiceException("运维记录不存在或无权访问");
+        }
+        return recordMapper.deleteByIds(distinctIds) > 0;
+    }
+
+    /**
      * 保存前校验管网运维记录。
      *
      * @param bo 管网运维记录
@@ -194,22 +218,34 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
         if (distinctOssIds.isEmpty()) {
             return;
         }
-        Map<Long, OssDTO> ossMap = ossService.selectByIds(StringUtils.joinComma(distinctOssIds)).stream()
+        Map<Long, OssDTO> preBindOssMap = ossService.selectByIds(StringUtils.joinComma(distinctOssIds)).stream()
             .filter(item -> item.getOssId() != null)
             .collect(Collectors.toMap(OssDTO::getOssId, Function.identity()));
-        if (!ossMap.keySet().containsAll(distinctOssIds)) {
+        if (!preBindOssMap.keySet().containsAll(distinctOssIds)) {
             throw new ServiceException("现场图片OSS不存在");
         }
-        String preBindBizId = pipeline.getPipelineCode();
-        distinctOssIds.forEach(ossId -> validateSiteImageOssExt(ossMap.get(ossId), preBindBizId));
         String attachmentBizId = String.valueOf(recordId);
+        distinctOssIds.forEach(ossId -> validateSiteImageOssExtBeforeBind(preBindOssMap.get(ossId), attachmentBizId));
+        OssExtDTO updateExt = new OssExtDTO();
+        updateExt.setBizType("gis_attachment");
+        updateExt.setRefType(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode());
+        updateExt.setRefId(attachmentBizId);
+        updateExt.setSource("gis");
+        updateExt.setIsTemp(false);
+        if (!Boolean.TRUE.equals(ossService.updateExtByIds(distinctOssIds, updateExt))) {
+            throw new ServiceException("现场图片OSS业务信息更新失败");
+        }
+        Map<Long, OssDTO> boundOssMap = ossService.selectByIds(StringUtils.joinComma(distinctOssIds)).stream()
+            .filter(item -> item.getOssId() != null)
+            .collect(Collectors.toMap(OssDTO::getOssId, Function.identity()));
+        distinctOssIds.forEach(ossId -> validateSiteImageOssExtAfterBind(boundOssMap.get(ossId), attachmentBizId));
         long currentCount = attachmentMapper.countByBiz(
             GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(),
             attachmentBizId,
             GisAttachmentTypeEnum.SITE_IMAGE.getCode()
         );
         for (int index = 0; index < distinctOssIds.size(); index++) {
-            OssDTO oss = ossMap.get(distinctOssIds.get(index));
+            OssDTO oss = boundOssMap.get(distinctOssIds.get(index));
             GisAttachment attachment = buildSiteImageAttachment(
                 attachmentBizId,
                 oss,
@@ -255,12 +291,32 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
      * @param oss   OSS信息
      * @param bizId 管网编号
      */
-    private void validateSiteImageOssExt(OssDTO oss, String bizId) {
+    private void validateSiteImageOssExtBeforeBind(OssDTO oss, String recordId) {
         OssExtDTO ext = oss == null ? null : oss.getExt();
         if (ext == null
             || !StringUtils.equals("gis_attachment", ext.getBizType())
             || !StringUtils.equals(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(), ext.getRefType())
-            || !StringUtils.equals(bizId, ext.getRefId())
+            || !StringUtils.equals("gis", ext.getSource())
+            || Boolean.TRUE.equals(ext.getIsTemp())) {
+            throw new ServiceException("现场图片OSS业务信息不正确");
+        }
+        if (StringUtils.isNotBlank(ext.getRefId()) && !StringUtils.equals(recordId, ext.getRefId())) {
+            throw new ServiceException("现场图片OSS已绑定其他运维记录");
+        }
+    }
+
+    /**
+     * 校验现场图片 OSS 已绑定当前运维记录。
+     *
+     * @param oss      OSS信息
+     * @param recordId 运维记录ID文本
+     */
+    private void validateSiteImageOssExtAfterBind(OssDTO oss, String recordId) {
+        OssExtDTO ext = oss == null ? null : oss.getExt();
+        if (ext == null
+            || !StringUtils.equals("gis_attachment", ext.getBizType())
+            || !StringUtils.equals(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(), ext.getRefType())
+            || !StringUtils.equals(recordId, ext.getRefId())
             || !StringUtils.equals("gis", ext.getSource())
             || Boolean.TRUE.equals(ext.getIsTemp())) {
             throw new ServiceException("现场图片OSS业务信息不正确");

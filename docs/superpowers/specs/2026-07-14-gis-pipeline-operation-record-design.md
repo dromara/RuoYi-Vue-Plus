@@ -153,6 +153,15 @@ git diff --check
 - 记录卡片内提供删除入口，确认后调用删除接口并刷新列表。
 - 设计文档以本后端仓库文档为准，前端仓库不再新增独立设计文档。
 
+2026-07-16 设计修订二：
+
+- 补齐后端删除接口 `DELETE /gis/pipeline/operation-record/{recordIds}`，权限为 `gis:pipeline:operationRecord:remove`，删除前校验记录存在并执行逻辑删除。
+- 现场图片上传时不再传入 `refId`，仅写入 `bizType=gis_attachment`、`refType=OPERATION_RECORD`、`source=gis`、`isTemp=false` 等可校验元数据。
+- 系统 OSS 服务新增扩展信息更新能力，支持按 OSS ID 批量合并更新 `ext1` JSON，保留上传阶段写入的 `fileSize`、`contentType` 等字段。
+- 新增运维记录保存成功取得 `recordId` 后，GIS 服务调用 OSS 扩展信息更新能力反写 `refId=recordId`，再将现场图片写入 `gis_attachment`，附件 `bizType=OPERATION_RECORD`、`bizId=recordId`、`attachmentType=SITE_IMAGE`。
+- 后端校验 OSS 现场图片时允许新增前 `refId` 为空，但不允许绑定到其他记录；反写后再次查询用于写附件的数据。
+- 前端上传现场图片的 `ossExt` 移除 `refId` 字段，新增运维记录接口仍提交 `ossIds`。
+
 验证结果：
 
 - 后端聚焦测试通过：`GisPipelineOperationRecordPolicyTest`、`GisPipelineOperationRecordServiceImplTest` 共 7 个用例通过。

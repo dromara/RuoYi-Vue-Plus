@@ -3,6 +3,7 @@ package org.dromara.gis.service;
 import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -36,4 +37,13 @@ public interface IGisPipelineOperationRecordService {
      * @return 是否新增成功
      */
     Boolean insertByBo(GisPipelineOperationRecordBo bo);
+
+    /**
+     * 删除管网运维记录。
+     *
+     * @param ids     运维记录ID集合
+     * @param isValid 是否校验
+     * @return 是否删除成功
+     */
+    Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 }

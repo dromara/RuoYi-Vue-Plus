@@ -771,3 +771,84 @@ git diff --stat
 ```
 
 Expected: only files listed in this plan changed, with no unrelated edits.
+
+---
+
+## 2026-07-16 删除接口与 OSS refId 反写修订计划
+
+**Goal:** 补齐管网运维记录删除后端接口，并将现场图片上传调整为先无 `refId` 上传、保存运维记录后反写 OSS `refId`。
+
+**Architecture:** 删除接口继续挂在 `/gis/pipeline` 控制器下，由 service 校验记录存在后逻辑删除。OSS 反写能力放在系统 OSS 服务中，提供内部 API 与管理端接口；GIS 新增运维记录保存后调用内部 API 批量合并更新 `ext1`，再写入 `gis_attachment`。
+
+**Tech Stack:** Java 25, Spring Boot, MyBatis-Plus, RuoYi Plus, Vue 3, TypeScript, Vitest, antdv-next, pnpm。
+
+### Task A: 后端删除接口测试与实现
+
+**Files:**
+- Modify: `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPipelineOperationRecordPolicyTest.java`
+- Modify: `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImplTest.java`
+- Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPipelineOperationRecordController.java`
+- Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisPipelineOperationRecordService.java`
+- Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImpl.java`
+- Modify: `script/sql/gis.sql`
+- Modify: `script/sql/update/2026-07-14-gis-pipeline-operation-record.sql`
+
+**Interfaces:**
+- Produces: `Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid)`
+- Produces: `DELETE /gis/pipeline/operation-record/{recordIds}`
+
+- [ ] Write failing policy and service tests for delete route, permission, SQL permission, missing-record rejection, and successful logical delete.
+- [ ] Run focused Maven tests and confirm failure is caused by missing delete implementation.
+- [ ] Implement controller/service/interface/SQL changes.
+- [ ] Re-run focused Maven tests and confirm pass.
+
+### Task B: OSS ext 反写能力测试与实现
+
+**Files:**
+- Modify: `ruoyi-modules/ruoyi-system/src/test/java/org/dromara/system/SysOssPolicyTest.java`
+- Modify: `ruoyi-api/src/main/java/org/dromara/system/api/OssService.java`
+- Modify: `ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/ISysOssService.java`
+- Modify: `ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/SysOssServiceImpl.java`
+- Modify: `ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/controller/system/SysOssController.java`
+
+**Interfaces:**
+- Produces: `Boolean updateOssExtByIds(Collection<Long> ids, SysOssExt ossExt)`
+- Produces: `Boolean updateExtByIds(Collection<Long> ids, OssExtDTO ossExt)`
+- Produces: `PUT /resource/oss/{ossIds}/ext`
+
+- [ ] Write failing policy tests proving the service/controller/API contracts exist and implementation merges `ext1` instead of replacing it blindly.
+- [ ] Run focused system OSS test and confirm failure.
+- [ ] Implement OSS ext merge/update logic and controller route.
+- [ ] Re-run focused system OSS test and confirm pass.
+
+### Task C: 运维图片无 refId 上传与新增后反写
+
+**Files:**
+- Modify: `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPipelineOperationRecordPolicyTest.java`
+- Modify: `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImplTest.java`
+- Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImpl.java`
+- Modify: `../nanda-gis-web/src/views/gisControl/map-popup-simulator/pipeline-operation-record-modal.vue`
+- Modify: `../nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts`
+
+**Interfaces:**
+- Consumes: `OssService.updateExtByIds(Collection<Long> ids, OssExtDTO ossExt)`
+- Preserves: `gisPipelineOperationRecordAdd(pipelineId, data)` submits `ossIds`
+
+- [ ] Write failing backend tests proving OSS upload metadata may omit `refId`, bound OSS with another `refId` is rejected, and successful insert backfills `refId=recordId`.
+- [ ] Write failing frontend test proving upload `ossExt` does not include `refId`.
+- [ ] Run backend and frontend focused tests and confirm failure.
+- [ ] Implement backend validation/backfill and frontend upload metadata change.
+- [ ] Re-run backend and frontend focused tests and confirm pass.
+
+### Task D: 文档、台账和最终验证
+
+**Files:**
+- Modify: `docs/superpowers/GIS-DESIGN-CHANGES.md`
+- Modify: `docs/superpowers/gis-phase*/README.md` if the relevant phase has a pending operation-record entry.
+- Modify: `.codex/skills/gis/SKILL.md`
+- Modify: `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md`
+
+- [ ] Record the design change and implementation result.
+- [ ] Run backend focused tests: `./mvnw -pl ruoyi-modules/ruoyi-gis,ruoyi-modules/ruoyi-system -Dtest=GisPipelineOperationRecordPolicyTest,GisPipelineOperationRecordServiceImplTest,SysOssPolicyTest test`
+- [ ] Run frontend focused tests: `pnpm exec vitest run --dom src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts src/api/gis/pipeline-operation-record/__tests__/index.test.ts`
+- [ ] Run `git diff --check` in both backend and frontend repositories.

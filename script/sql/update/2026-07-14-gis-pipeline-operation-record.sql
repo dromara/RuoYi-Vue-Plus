@@ -48,15 +48,18 @@ where menu_id in (
     from sys_menu
     where perms in (
         'gis:pipeline:operationRecord:list',
-        'gis:pipeline:operationRecord:add'
+        'gis:pipeline:operationRecord:add',
+        'gis:pipeline:operationRecord:remove'
     )
 );
 
 delete from sys_menu
 where perms in (
     'gis:pipeline:operationRecord:list',
-    'gis:pipeline:operationRecord:add'
+    'gis:pipeline:operationRecord:add',
+    'gis:pipeline:operationRecord:remove'
 );
 
 insert into sys_menu values(1762500000000000138, '管网运维记录查询', 1762500000000000130, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000139, '管网运维记录新增', 1762500000000000130, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000001409, '管网运维记录删除', 1762500000000000130, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

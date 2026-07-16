@@ -819,3 +819,13 @@
 **解决方案**：详情请求增加 `bizCode`，编码非空时优先通过九类业务唯一编码字段解析对象，并继续使用带数据权限的 `selectVoList` 保持访问边界；`bizCode` 为空时保留 `bizId` 兼容既有内部调用。真实地图和模拟弹窗首次加载详情统一使用 `bizType + bizCode`，详情响应继续返回 `bizId`，收藏、关联、编辑、删除、导出等后续内部操作仍使用该主键。轻量服务测试构造 Lambda Wrapper 前需调用 `GisTestMyBatisPlusUtils.initTableInfo` 初始化表信息缓存，避免测试环境因 Lambda 列缓存缺失失败。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisMapFeatureDetailBo.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/support/GisMapFeatureCodeResolver.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/support/GisMapFeatureCodeResolverTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java`、`nanda-gis-web/src/api/gis/map-popup-simulator/index.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/index.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`
+
+## 2026-07-16 先上传 OSS 再新增业务时不能要求前端传 refId
+
+**现象**：管网运维记录新增弹窗可以先上传现场图片，但新增运维记录前还没有 `recordId`；如果上传 OSS 时强制要求 `ossExt.refId`，前端只能传空、猜测临时 ID 或放弃现场图片关联。同时管网运维记录前端已有删除入口，后端缺少对应删除接口。
+
+**根因**：通用附件和 OSS ext 的边界没有覆盖“先上传文件、后创建业务数据”的流程。现场图片上传时只能确定 `bizType=OPERATION_RECORD` 和附件类型，无法确定最终记录主键；原有系统 OSS 服务只有上传和查询能力，没有按 OSS ID 合并更新 ext 的接口。运维记录 CRUD 也漏掉了删除入口和对应菜单权限 SQL。
+
+**解决方案**：前端现场图片上传阶段移除 `ossExt.refId`，只上传可提前确定的扩展信息；后端新增运维记录保存成功拿到 `recordId` 后，调用系统 OSS ext 批量更新能力按非空字段合并写入 `refId=recordId`，再重新查询 OSS 并写入 `gis_attachment` 的 `OPERATION_RECORD + SITE_IMAGE` 关联。系统 OSS 控制器同步提供 `PUT /resource/oss/{ossIds}/ext` 供同类场景复用；运维记录补齐 `DELETE /gis/pipeline/operation-record/{recordIds}` 和 `gis:pipeline:operationRecord:remove` 菜单权限。
+
+**相关文件**：`ruoyi-api/src/main/java/org/dromara/system/api/OssService.java`、`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/controller/system/SysOssController.java`、`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/SysOssServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPipelineOperationRecordController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImpl.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-14-gis-pipeline-operation-record.sql`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/pipeline-operation-record-modal.vue`

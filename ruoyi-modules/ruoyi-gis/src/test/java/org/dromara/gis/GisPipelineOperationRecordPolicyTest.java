@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import java.lang.reflect.Method;
 import java.nio.file.Files;
@@ -55,6 +56,13 @@ class GisPipelineOperationRecordPolicyTest {
             .containsExactly("gis:pipeline:operationRecord:add");
         assertThat(add.getAnnotation(PostMapping.class).value())
             .containsExactly("/{pipelineId}/operation-record");
+
+        Method remove = GisPipelineOperationRecordController.class.getDeclaredMethod(
+            "remove", Long[].class);
+        assertThat(remove.getAnnotation(SaCheckPermission.class).value())
+            .containsExactly("gis:pipeline:operationRecord:remove");
+        assertThat(remove.getAnnotation(DeleteMapping.class).value())
+            .containsExactly("/operation-record/{recordIds}");
     }
 
     @Test
@@ -83,6 +91,9 @@ class GisPipelineOperationRecordPolicyTest {
         assertThat(IGisPipelineOperationRecordService.class
             .getDeclaredMethod("insertByBo", GisPipelineOperationRecordBo.class)
             .getReturnType()).isEqualTo(Boolean.class);
+        assertThat(IGisPipelineOperationRecordService.class
+            .getDeclaredMethod("deleteWithValidByIds", java.util.Collection.class, Boolean.class)
+            .getReturnType()).isEqualTo(Boolean.class);
     }
 
     @Test
@@ -104,6 +115,7 @@ class GisPipelineOperationRecordPolicyTest {
         assertThat(serviceSource).contains(
             "org.dromara.system.api.OssService",
             "org.dromara.system.api.domain.OssDTO",
+            "ossService.updateExtByIds",
             "GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode()",
             "GisAttachmentTypeEnum.SITE_IMAGE.getCode()"
         );
@@ -130,10 +142,12 @@ class GisPipelineOperationRecordPolicyTest {
         assertThat(initSql).doesNotContain("site_image_oss_ids");
         assertThat(initSql).contains("gis:pipeline:operationRecord:list");
         assertThat(initSql).contains("gis:pipeline:operationRecord:add");
+        assertThat(initSql).contains("gis:pipeline:operationRecord:remove");
         assertThat(updateSql).contains("create table if not exists gis_pipeline_operation_record");
         assertThat(updateSql).contains("drop column site_image_oss_ids");
         assertThat(updateSql).contains("gis:pipeline:operationRecord:list");
         assertThat(updateSql).contains("gis:pipeline:operationRecord:add");
+        assertThat(updateSql).contains("gis:pipeline:operationRecord:remove");
     }
 
     private Path repositoryRoot() {
