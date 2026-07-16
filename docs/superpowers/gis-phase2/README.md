@@ -42,6 +42,7 @@
 | 设计 | [管网模拟弹窗运维增强设计](../specs/2026-07-14-gis-map-popup-pipeline-ops-design.md) | 二期后台补充：管网运维记录、操作按钮和节点详情嵌套弹窗交互 |
 | 设计 | [地图弹窗详情按业务编码查询设计](../specs/2026-07-14-gis-map-popup-detail-by-code-design.md) | 二期后台补充：真实图层和模拟弹窗使用 `bizType + bizCode` 查询详情，保留主键兼容 |
 | 设计 | [管网周边设施双端点查询设计](../specs/2026-07-15-gis-map-nearby-pipeline-endpoints-design.md) | 二期后台补充：管网没有中心点，周边设施改用起点和终点节点坐标查询 |
+| 设计 | [排水户地图弹窗详情调整设计](../specs/2026-07-16-enterprise-map-popup-detail-design.md) | 二期后台补充：排水户弹窗按企业信息、排口、应急池、监测汇总、预警记录、附件和企业操作按钮展示 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
@@ -64,6 +65,7 @@
 | 计划 | [管网模拟弹窗运维增强实施计划](../plans/2026-07-14-gis-map-popup-pipeline-ops.md) | 二期后台补充实施拆解：管网运维面板、节点嵌套详情、操作事件和验证 |
 | 计划 | [地图弹窗详情按业务编码查询实施计划](../plans/2026-07-14-gis-map-popup-detail-by-code.md) | 二期后台补充实施拆解：九类编码解析、详情服务兼容、模拟弹窗编码调用链和验证收口 |
 | 计划 | [管网周边设施双端点查询实施计划](../plans/2026-07-15-gis-map-nearby-pipeline-endpoints.md) | 二期后台补充实施拆解：后端周边查询管网端点锚点、目标测试和文档收口 |
+| 计划 | [排水户地图弹窗详情调整实施计划](../plans/2026-07-16-enterprise-map-popup-detail.md) | 二期后台补充实施拆解：排水户信息区、基础信息、排口/应急池、监测汇总、预警筛选、附件和操作按钮 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -110,6 +112,7 @@
 | 后台运营页面 | 地图弹窗详情按业务编码查询 | 扩展 `/gis/map/feature-detail` 支持 `bizType + bizCode`，模拟弹窗首次详情加载统一改用业务编码；响应继续返回主键供收藏、关联和后台业务操作使用 | [设计](../specs/2026-07-14-gis-map-popup-detail-by-code-design.md)、[计划](../plans/2026-07-14-gis-map-popup-detail-by-code.md) / [GIS-CHANGE-0064](../GIS-DESIGN-CHANGES.md) | 后端 `e81fbc629`、`4b3eadfd9`；前端仓库 `5f47b162d`、`f6baad317` | JDK 25 后端 7 个测试类、69 个测试通过；前端模拟弹窗 3 个测试文件、11 个测试通过；目录级 ESLint 通过；相关路径零新增类型错误，全量 typecheck 仍受既有基线阻塞 | ✅ 已完成 |
 | 后台运营页面 | 业务表实时推导上下游拓扑 | 管网节点、管网、排口和河道拓扑展示不再依赖 `gis_topology_edge`；管网/节点按起终点节点编号实时推导上下游，排口按企业、河道和同河道排口展示确定关联，地图弹窗拓扑页签取消占位 | [设计](../specs/2026-07-14-gis-business-derived-topology-design.md)、[计划](../plans/2026-07-14-gis-business-derived-topology.md) / [GIS-CHANGE-0065](../GIS-DESIGN-CHANGES.md) | 设计 `3e86c086e`；计划 `f08945a09`；后端 `5a362eaf8`、`abb5f9682`；前端仓库 `20edaef61`、`f0e0e1f51` | 后端 9 个目标测试类、90 个测试通过；前端 3 个测试文件、9 个测试通过；聚焦 ESLint、相关路径类型过滤和前后端 `git diff --check` 通过 | ✅ 已完成 |
 | 后台运营页面 | 管网运维记录删除与现场图片反写 | 补齐管网运维记录删除接口；现场图片先上传 OSS 且不传 `refId`，新增运维记录成功后由后端反写 OSS `refId` 并落通用附件关联；OSS ext 的 `bizType/source` 统一使用 `common-core` 公共枚举 | [设计](../specs/2026-07-14-gis-pipeline-operation-record-design.md)、[计划](../plans/2026-07-14-gis-pipeline-operation-record.md) / [GIS-CHANGE-0072](../GIS-DESIGN-CHANGES.md)、[GIS-CHANGE-0073](../GIS-DESIGN-CHANGES.md) | 后端 `a1bde6e42`、`30d0f2985`；前端仓库 `8154822ae`；公共枚举归属本轮修正 | 后端 `GisAttachmentPolicyTest,GisAttachmentServiceImplTest,GisPipelineOperationRecordPolicyTest,GisPipelineOperationRecordServiceImplTest` 4 个测试类、30 个测试通过；前端模拟弹窗 1 个测试文件、9 个测试通过；前后端 `git diff --check` 通过 | ✅ 已完成 |
+| 后台运营页面 | 排水户地图弹窗详情调整 | 排水户弹窗信息区和基础信息改为企业专属字段；排口和应急池使用专属卡片并支持点击名称打开详情；监测汇总、预警记录支持筛选；操作区补齐编辑、删除、导出、定位、刷新、新增排口/应急池 | [设计](../specs/2026-07-16-enterprise-map-popup-detail-design.md)、[计划](../plans/2026-07-16-enterprise-map-popup-detail.md) / [GIS-CHANGE-0075](../GIS-DESIGN-CHANGES.md) | 设计文档已迁移至后端；前端仓库 `0ac7dff14`、`99b77eb35`、`abd44218d`、`f4bd057da`、`a8526b6ed`、`dce4d48b6` | 前端 `enterprise-detail-drawer.test.ts` 8 个测试通过；`pipeline-ops-drawer.test.ts` 10 个测试通过；`pnpm typecheck` 仍失败于项目既有非本次范围类型问题 | ✅ 已完成 |
 | 归属字段调整 | 所属园区字段收口 | 二期标注点、地图摘要、后台详情辅助面板和拓扑等路径同步将“所属区域”调整为“所属园区”，业务归属字段继续使用 `deptId/dept_id` | [设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) / [GIS-CHANGE-0039](../GIS-DESIGN-CHANGES.md) | 后端 `e1240322b`、`56eedb986`；前端仓库 `b5856f3b1`、`a3ac0b9a1`、`2c3a78a08`、`1fb56c95e` | 后端 17 个目标测试类、111 个测试通过；前端 17 个测试文件、118 个测试通过；GIS 路径过滤 typecheck 无输出；旧字段静态清理和 diff 空白检查无输出 | ✅ 已完成 |
 
 ## 二期执行决策记录
@@ -195,6 +198,7 @@
 | 2026-07-15 | 后端 | 管网周边设施双端点查询回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapNearbyPolicyTest,GisMapRelationPolicyTest,GisMapFeatureDetailPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 4 个测试类、54 个测试通过，覆盖管网起终点节点作为周边查询锚点、既有周边设施、关联设施和要素详情回归 |
 | 2026-07-16 | 前后端 | 管网运维记录删除与现场图片反写回归 | 后端 JDK 25 聚焦测试、前端模拟弹窗聚焦测试、前后端 `git diff --check` / [GIS-CHANGE-0072](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 后端 3 个测试类、17 个测试通过，覆盖删除接口权限、逻辑删除、OSS ext 合并和新增后图片 `refId` 反写；前端 2 个测试文件、11 个测试通过，覆盖上传不传 `refId` 和抽屉根节点契约 |
 | 2026-07-16 | 前后端 | OSS ext 枚举化回归 | 后端 JDK 25 聚焦测试、前端模拟弹窗聚焦测试、前后端 `git diff --check` / [GIS-CHANGE-0073](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 后端 4 个测试类、30 个测试通过，覆盖 OSS ext `bizType/source` 使用 `common-core` 公共枚举、通用附件上传和运维图片反写；前端 1 个测试文件、9 个测试通过，覆盖运维图片上传使用 TS enum |
+| 2026-07-16 | 前端 | 排水户地图弹窗详情调整回归 | `pnpm exec vitest run --dom src/views/gisControl/map-popup-simulator/__tests__/enterprise-detail-drawer.test.ts`、`pnpm exec vitest run --dom src/views/gisControl/map-popup-simulator/__tests__/pipeline-ops-drawer.test.ts` / [GIS-CHANGE-0075](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 排水户弹窗字段、排口/应急池详情跳转、监测汇总、预警筛选、企业操作按钮和新增关联设施预填测试 8 个通过；运维记录图片 80x80 尺寸断言测试 10 个通过 |
 
 ## 新前端迁移补充记录
 
