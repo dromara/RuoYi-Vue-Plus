@@ -64,9 +64,9 @@ Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 扩展 `DeptService`：
 
 ```java
-DeptDTO selectDeptById(Long deptId);
+DeptDTO selectDeptDtoById(Long deptId);
 
-List<DeptDTO> selectDeptByIds(Collection<Long> deptIds);
+List<DeptDTO> selectDeptDtoByIds(Collection<Long> deptIds);
 ```
 
 同步扩展 `DeptDTO` 字段：
@@ -74,7 +74,7 @@ List<DeptDTO> selectDeptByIds(Collection<Long> deptIds);
 - `deptCategory`：用于判断是否为园区部门。
 - `leader`：保持现有负责人查询能力可复用。
 
-`SysDeptServiceImpl` 将 `SysDeptVo` 转为 `DeptDTO`。GIS 的 `GisParkDeptResolver` 使用 `DeptDTO.parentId/deptCategory` 向上查找最近园区部门，`GisRelationResponseAssembler` 使用 `selectDeptByIds` 批量补齐部门名称。
+`SysDeptServiceImpl` 将 `SysDeptVo` 转为 `DeptDTO`。方法命名使用 `selectDeptDtoById/selectDeptDtoByIds`，避免和 `ISysDeptService#selectDeptById(Long): SysDeptVo` 发生 Java 返回类型冲突。GIS 的 `GisParkDeptResolver` 使用 `DeptDTO.parentId/deptCategory` 向上查找最近园区部门，`GisRelationResponseAssembler` 使用 `selectDeptDtoByIds` 批量补齐部门名称。
 
 ## GIS 改造设计
 
@@ -103,12 +103,12 @@ formLockService.checkOwned("gis:enterprise", String.valueOf(bo.getEnterpriseId()
 
 `GisParkDeptResolver` 改为注入 `DeptService`：
 
-- 从 `LoginHelper.getDeptId()` 开始调用 `selectDeptById`。
+- 从 `LoginHelper.getDeptId()` 开始调用 `selectDeptDtoById`。
 - 当前部门 `deptCategory=region` 时返回当前部门 ID。
 - 否则沿 `parentId` 向上查找，直到找到 `region` 或链路结束。
 - 历史异常或空链路按现有业务失败语义处理，不吞掉错误。
 
-`GisRelationResponseAssembler` 改为通过 `DeptService.selectDeptByIds` 批量查询部门名称映射。
+`GisRelationResponseAssembler` 改为通过 `DeptService.selectDeptDtoByIds` 批量查询部门名称映射。
 
 ## 测试与验收
 
