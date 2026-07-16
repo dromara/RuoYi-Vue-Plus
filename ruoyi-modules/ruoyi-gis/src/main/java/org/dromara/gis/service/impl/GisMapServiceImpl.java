@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.GisMapFavorite;
 import org.dromara.gis.domain.GisMarker;
+import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisPipeline;
@@ -45,6 +46,7 @@ import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
 import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
+import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -53,6 +55,7 @@ import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMapGeometryTypeEnum;
 import org.dromara.gis.enums.GisMarkerVisibilityScopeEnum;
@@ -63,6 +66,7 @@ import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
+import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -143,6 +147,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisPipelineMapper pipelineMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisMonitorDataLatestMapper monitorDataLatestMapper;
     private final GisMarkerMapper markerMapper;
     private final GisMapFeatureCodeResolver featureCodeResolver;
 
@@ -632,7 +637,7 @@ public class GisMapServiceImpl implements IGisMapService {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long enterpriseId = enterprise.getEnterpriseId();
         addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfallMapper.selectByEnterpriseId(enterpriseId).stream()
-            .map(this::outfallSearchItem)
+            .map(this::outfallRelationItem)
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, emergencyPoolMapper.selectByEnterpriseId(enterpriseId).stream()
             .map(this::emergencyPoolSearchItem)
@@ -678,7 +683,7 @@ public class GisMapServiceImpl implements IGisMapService {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long riverId = river.getRiverId();
         addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfallMapper.selectByRiverId(riverId).stream()
-            .map(this::outfallSearchItem)
+            .map(this::outfallRelationItem)
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.HYDRAULIC_FACILITY, hydraulicFacilityMapper.selectByRiverId(riverId).stream()
             .map(this::hydraulicFacilitySearchItem)
@@ -969,10 +974,15 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo enterpriseDetail(Long bizId) {
         GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(bizId);
         ensureFeatureExists(enterprise);
+        GisMapFeatureVo feature = GisMapFeatureAssembler.fromEnterpriseOrNull(enterprise, GisMapBizTypeEnum.ENTERPRISE.getLayerCode());
+        Map<String, Object> summary = enterpriseDetailSummary(enterprise);
+        if (feature != null) {
+            feature.setSummary(summary);
+        }
         return toFeatureDetail(
             GisMapBizTypeEnum.ENTERPRISE,
             bizId,
-            GisMapFeatureAssembler.fromEnterpriseOrNull(enterprise, GisMapBizTypeEnum.ENTERPRISE.getLayerCode()),
+            feature,
             enterprise.getEnterpriseName(),
             enterprise.getEnterpriseCode(),
             enterprise.getStatus(),
@@ -980,8 +990,22 @@ public class GisMapServiceImpl implements IGisMapService {
             enterprise.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("enterpriseName", enterprise.getEnterpriseName(), "enterpriseCode", enterprise.getEnterpriseCode()),
+            summary,
             enterprise
+        );
+    }
+
+    /**
+     * 构造企业详情摘要。
+     */
+    private Map<String, Object> enterpriseDetailSummary(GisEnterpriseVo enterprise) {
+        return searchSummary(
+            "enterpriseName", enterprise.getEnterpriseName(),
+            "enterpriseCode", enterprise.getEnterpriseCode(),
+            "deptName", enterprise.getDeptName(),
+            "industry", enterprise.getIndustry(),
+            "outfallCount", outfallMapper.countByEnterpriseId(enterprise.getEnterpriseId()),
+            "emergencyPoolCount", emergencyPoolMapper.countByEnterpriseId(enterprise.getEnterpriseId())
         );
     }
 
@@ -1769,8 +1793,27 @@ public class GisMapServiceImpl implements IGisMapService {
      * 将排口转换为地图摘要。
      */
     private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall) {
+        return outfallSearchItem(outfall, false);
+    }
+
+    /**
+     * 将排口转换为关联设施地图摘要。
+     */
+    private GisMapSearchItemVo outfallRelationItem(GisOutfallVo outfall) {
+        return outfallSearchItem(outfall, true);
+    }
+
+    /**
+     * 将排口转换为地图摘要。
+     */
+    private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall, boolean includeRealtime) {
+        GisMapFeatureVo feature = GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode());
+        Map<String, Object> summary = outfallSummary(outfall, includeRealtime);
+        if (feature != null) {
+            feature.setSummary(summary);
+        }
         return toSearchItem(
-            GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
+            feature,
             GisMapBizTypeEnum.OUTFALL,
             outfall.getOutfallId(),
             GisMapBizTypeEnum.OUTFALL.getLayerCode(),
@@ -1781,7 +1824,22 @@ public class GisMapServiceImpl implements IGisMapService {
             outfall.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("outfallName", outfall.getOutfallName(), "outfallCode", outfall.getOutfallCode())
+            summary
+        );
+    }
+
+    /**
+     * 构造排口地图摘要。
+     */
+    private Map<String, Object> outfallSummary(GisOutfallVo outfall, boolean includeRealtime) {
+        return searchSummary(
+            "outfallName", outfall.getOutfallName(),
+            "outfallCode", outfall.getOutfallCode(),
+            "outfallType", outfall.getOutfallType(),
+            "dischargeDestination", outfall.getDischargeDestination(),
+            "designDischarge", outfall.getDesignDischarge(),
+            "currentRealtimeFlow", includeRealtime ? currentRealtimeFlow(outfall.getOutfallId()) : null,
+            "onlineStatus", includeRealtime ? onlineStatus(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId()) : null
         );
     }
 
@@ -1789,8 +1847,13 @@ public class GisMapServiceImpl implements IGisMapService {
      * 将应急池转换为地图摘要。
      */
     private GisMapSearchItemVo emergencyPoolSearchItem(GisEmergencyPoolVo pool) {
+        GisMapFeatureVo feature = GisMapFeatureAssembler.fromEmergencyPoolOrNull(pool, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode());
+        Map<String, Object> summary = emergencyPoolSummary(pool);
+        if (feature != null) {
+            feature.setSummary(summary);
+        }
         return toSearchItem(
-            GisMapFeatureAssembler.fromEmergencyPoolOrNull(pool, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode()),
+            feature,
             GisMapBizTypeEnum.EMERGENCY_POOL,
             pool.getPoolId(),
             GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode(),
@@ -1801,7 +1864,21 @@ public class GisMapServiceImpl implements IGisMapService {
             pool.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("poolName", pool.getPoolName(), "poolCode", pool.getPoolCode())
+            summary
+        );
+    }
+
+    /**
+     * 构造应急池地图摘要。
+     */
+    private Map<String, Object> emergencyPoolSummary(GisEmergencyPoolVo pool) {
+        return searchSummary(
+            "poolName", pool.getPoolName(),
+            "poolCode", pool.getPoolCode(),
+            "address", pool.getAddress(),
+            "totalCapacity", pool.getTotalCapacity(),
+            "availableCapacity", pool.getAvailableCapacity(),
+            "availableStatus", pool.getAvailableStatus()
         );
     }
 
@@ -2072,6 +2149,47 @@ public class GisMapServiceImpl implements IGisMapService {
      */
     private String deptIdToString(Long deptId) {
         return deptId == null ? null : String.valueOf(deptId);
+    }
+
+    /**
+     * 查询排口当前实时流量。
+     */
+    private String currentRealtimeFlow(Long outfallId) {
+        if (outfallId == null) {
+            return null;
+        }
+        return safeList(monitorDataLatestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
+                .eq(GisMonitorDataLatest::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+                .eq(GisMonitorDataLatest::getTargetId, outfallId)
+                .isNotNull(GisMonitorDataLatest::getMetricValue)
+                .orderByDesc(GisMonitorDataLatest::getCollectTime)
+                .orderByDesc(GisMonitorDataLatest::getLatestId)
+                .last("limit 1")))
+            .stream()
+            .map(GisMonitorDataLatestVo::getMetricValue)
+            .filter(StringUtils::isNotBlank)
+            .findFirst()
+            .orElse(null);
+    }
+
+    /**
+     * 按绑定设备推导目标对象在线状态。
+     */
+    private String onlineStatus(GisMapBizTypeEnum targetType, Long targetId) {
+        List<GisMonitorDeviceVo> devices = safeList(deviceBindMapper.selectEnabledByTarget(targetType.getCode(), targetId)).stream()
+            .map(bind -> monitorDeviceMapper.selectVoById(bind.getDeviceId()))
+            .filter(Objects::nonNull)
+            .toList();
+        return devices.stream()
+            .map(GisMonitorDeviceVo::getHealthStatus)
+            .filter(StringUtils::isNotBlank)
+            .filter(GisDeviceHealthStatusEnum.ONLINE.getCode()::equals)
+            .findFirst()
+            .orElseGet(() -> devices.stream()
+                .map(GisMonitorDeviceVo::getHealthStatus)
+                .filter(StringUtils::isNotBlank)
+                .findFirst()
+                .orElse(null));
     }
 
     /**

@@ -25,6 +25,7 @@ import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
+import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -38,6 +39,7 @@ import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
+import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -112,6 +114,9 @@ class GisMapServiceImplTest {
     private GisMonitorDeviceMapper monitorDeviceMapper;
 
     @jakarta.annotation.Resource
+    private GisMonitorDataLatestMapper monitorDataLatestMapper;
+
+    @jakarta.annotation.Resource
     private GisMarkerMapper markerMapper;
 
     @jakarta.annotation.Resource
@@ -132,6 +137,7 @@ class GisMapServiceImplTest {
             pipelineMapper,
             pipelineNodeMapper,
             monitorDeviceMapper,
+            monitorDataLatestMapper,
             markerMapper
         );
     }
@@ -459,6 +465,8 @@ class GisMapServiceImplTest {
         enterprise.setLatitude(32.060255D);
         enterprise.setStatus("0");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(2L);
+        when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(1L);
         GisMapFeatureDetailBo bo = new GisMapFeatureDetailBo();
         bo.setBizType("ENTERPRISE");
         bo.setBizId(1L);
@@ -475,6 +483,9 @@ class GisMapServiceImplTest {
         assertThat(detail.getLongitude()).isEqualTo(118.796877D);
         assertThat(detail.getLatitude()).isEqualTo(32.060255D);
         assertThat(detail.getLocated()).isTrue();
+        assertThat(detail.getSummary())
+            .containsEntry("outfallCount", 2L)
+            .containsEntry("emergencyPoolCount", 1L);
         assertThat(detail.getDetail()).isSameAs(enterprise);
         verify(enterpriseMapper, never()).selectVoList(any());
     }
@@ -761,11 +772,27 @@ class GisMapServiceImplTest {
     void queryRelationsReturnsEnterpriseOutfallsPoolsAndDevices() {
         GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "测试企业");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall(11L, "OF-011", "企业排口")));
-        when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(pool(12L, "POOL-012", "企业应急池")));
+        GisOutfallVo outfall = outfall(11L, "OF-011", "企业排口");
+        outfall.setOutfallType("RAIN");
+        outfall.setDischargeDestination("秦淮河");
+        outfall.setDesignDischarge(120.5D);
+        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall));
+        GisEmergencyPoolVo pool = pool(12L, "POOL-012", "企业应急池");
+        pool.setAddress("厂区东侧");
+        pool.setTotalCapacity(500D);
+        pool.setAvailableCapacity(320D);
+        pool.setAvailableStatus("AVAILABLE");
+        when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(pool));
         GisDeviceBindVo bind = bind(101L, 20L, "ENTERPRISE", 1L);
         when(deviceBindMapper.selectEnabledByTarget("ENTERPRISE", 1L)).thenReturn(List.of(bind));
         when(monitorDeviceMapper.selectVoById(20L)).thenReturn(device(20L, "DEV-020", "企业设备"));
+        when(deviceBindMapper.selectEnabledByTarget("OUTFALL", 11L)).thenReturn(List.of(bind(102L, 30L, "OUTFALL", 11L)));
+        GisMonitorDeviceVo outfallDevice = device(30L, "DEV-030", "排口设备");
+        outfallDevice.setHealthStatus("ONLINE");
+        when(monitorDeviceMapper.selectVoById(30L)).thenReturn(outfallDevice);
+        GisMonitorDataLatestVo latest = new GisMonitorDataLatestVo();
+        latest.setMetricValue("88.6");
+        when(monitorDataLatestMapper.selectVoList(any())).thenReturn(List.of(latest));
 
         GisMapRelationResultVo result = service.queryRelations(relationBo("ENTERPRISE", 1L));
 
@@ -775,8 +802,21 @@ class GisMapServiceImplTest {
         assertThat(outfalls.getRelationName()).isEqualTo("排口");
         assertThat(outfalls.getTotal()).isEqualTo(1L);
         assertThat(outfalls.getItems().getFirst().getFeatureId()).isEqualTo("OUTFALL:11");
+        assertThat(outfalls.getItems().getFirst().getSummary())
+            .containsEntry("outfallCode", "OF-011")
+            .containsEntry("outfallType", "RAIN")
+            .containsEntry("dischargeDestination", "秦淮河")
+            .containsEntry("designDischarge", 120.5D)
+            .containsEntry("currentRealtimeFlow", "88.6")
+            .containsEntry("onlineStatus", "ONLINE");
         GisMapRelationGroupVo pools = relationGroup(result, "EMERGENCY_POOL");
         assertThat(pools.getItems().getFirst().getName()).isEqualTo("企业应急池");
+        assertThat(pools.getItems().getFirst().getSummary())
+            .containsEntry("poolCode", "POOL-012")
+            .containsEntry("address", "厂区东侧")
+            .containsEntry("totalCapacity", 500D)
+            .containsEntry("availableCapacity", 320D)
+            .containsEntry("availableStatus", "AVAILABLE");
         GisMapRelationGroupVo devices = relationGroup(result, "MONITOR_DEVICE");
         assertThat(devices.getItems().getFirst().getFeatureId()).isEqualTo("MONITOR_DEVICE:20");
     }
@@ -1278,6 +1318,11 @@ class GisMapServiceImplTest {
         }
 
         @Bean
+        GisMonitorDataLatestMapper monitorDataLatestMapper() {
+            return mock(GisMonitorDataLatestMapper.class);
+        }
+
+        @Bean
         GisMarkerMapper markerMapper() {
             return mock(GisMarkerMapper.class);
         }
@@ -1296,6 +1341,7 @@ class GisMapServiceImplTest {
             GisPipelineMapper pipelineMapper,
             GisPipelineNodeMapper pipelineNodeMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
+            GisMonitorDataLatestMapper monitorDataLatestMapper,
             GisMarkerMapper markerMapper,
             GisMapFeatureCodeResolver featureCodeResolver
         ) {
@@ -1312,6 +1358,7 @@ class GisMapServiceImplTest {
                 pipelineMapper,
                 pipelineNodeMapper,
                 monitorDeviceMapper,
+                monitorDataLatestMapper,
                 markerMapper,
                 featureCodeResolver
             );
