@@ -5,6 +5,7 @@ import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.bo.GisMarkerBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
+import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,8 @@ class GisAttachmentBizResolverTest {
 
     private IGisMarkerService markerService;
 
+    private IGisPipelineOperationRecordService pipelineOperationRecordService;
+
     private GisAttachmentBizResolver resolver;
 
     /**
@@ -62,6 +65,7 @@ class GisAttachmentBizResolverTest {
         pipelineNodeService = mock(IGisPipelineNodeService.class);
         monitorDeviceService = mock(IGisMonitorDeviceService.class);
         markerService = mock(IGisMarkerService.class);
+        pipelineOperationRecordService = mock(IGisPipelineOperationRecordService.class);
         resolver = new GisAttachmentBizResolver(
             enterpriseService,
             outfallService,
@@ -71,7 +75,8 @@ class GisAttachmentBizResolverTest {
             pipelineService,
             pipelineNodeService,
             monitorDeviceService,
-            markerService
+            markerService,
+            pipelineOperationRecordService
         );
     }
 
@@ -119,6 +124,26 @@ class GisAttachmentBizResolverTest {
         ArgumentCaptor<GisMarkerBo> captor = ArgumentCaptor.forClass(GisMarkerBo.class);
         verify(markerService).queryList(captor.capture());
         assertThat(captor.getValue().getMarkerCode()).isEqualTo("MARKER-001");
+    }
+
+    /**
+     * 校验运维记录附件按记录ID解析。
+     */
+    @Test
+    void resolveOperationRecordByRecordId() {
+        GisPipelineOperationRecordVo record = new GisPipelineOperationRecordVo();
+        record.setRecordId(2001L);
+        record.setOperationContent("清淤巡检");
+        when(pipelineOperationRecordService.queryById(2001L)).thenReturn(record);
+
+        GisAttachmentBizContext result = resolver.resolve("OPERATION_RECORD", "2001");
+
+        assertThat(result.bizType()).isEqualTo("OPERATION_RECORD");
+        assertThat(result.bizId()).isEqualTo("2001");
+        assertThat(result.bizName()).isEqualTo("清淤巡检");
+        assertThat(result.longitude()).isNull();
+        assertThat(result.latitude()).isNull();
+        verify(pipelineOperationRecordService).queryById(2001L);
     }
 
     /**

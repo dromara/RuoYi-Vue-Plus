@@ -89,18 +89,31 @@ insert into sys_menu values(1762500000000000503, '通用附件下载', 206526443
 insert into sys_menu values(1762500000000000504, '通用附件删除', 2065264435655626754, 94, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:attachment:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 -- ----------------------------
--- GIS 附件业务类型字典
+-- GIS 附件类型字典
 -- ----------------------------
 delete from sys_dict_data where dict_type = 'gis_attachment_type';
 delete from sys_dict_type where dict_type = 'gis_attachment_type';
+delete from sys_dict_data where dict_type = 'gis_attachment_biz_type';
+delete from sys_dict_type where dict_type = 'gis_attachment_biz_type';
 
-insert into sys_dict_type values(1762510000000000024, 'GIS附件业务类型', 'gis_attachment_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用附件业务用途类型');
+insert into sys_dict_type values(1762510000000000024, 'GIS附件类型', 'gis_attachment_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用附件类型');
+insert into sys_dict_type values(1762510000000000025, 'GIS附件业务类型', 'gis_attachment_biz_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用附件关联业务类型');
 
 insert into sys_dict_data values(1762520000000000231, 1, '标注图片', 'MARKER_IMAGE', 'gis_attachment_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '标注现场图片');
 insert into sys_dict_data values(1762520000000000232, 2, '企业附件', 'ENTERPRISE_ATTACHMENT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业业务附件');
 insert into sys_dict_data values(1762520000000000233, 3, '设计图纸', 'DESIGN_DRAWING', 'gis_attachment_type', '', 'processing', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网或设施设计图纸');
 insert into sys_dict_data values(1762520000000000234, 4, '验收报告', 'ACCEPTANCE_REPORT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '工程验收报告');
-insert into sys_dict_data values(1762520000000000235, 5, '运维记录', 'OPERATION_RECORD', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设施运维记录');
+insert into sys_dict_data values(1762520000000000235, 5, '现场图片', 'SITE_IMAGE', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '现场图片');
 insert into sys_dict_data values(1762520000000000236, 6, '内部资料', 'INTERNAL_MATERIAL', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '内部使用资料');
 insert into sys_dict_data values(1762520000000000237, 7, '对外文件', 'EXTERNAL_FILE', 'gis_attachment_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '对外提供文件');
 insert into sys_dict_data values(1762520000000000238, 8, '其他附件', 'OTHER', 'gis_attachment_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他附件');
+insert into sys_dict_data values(1762520000000000241, 1, '企业', 'ENTERPRISE', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业');
+insert into sys_dict_data values(1762520000000000242, 2, '排口', 'OUTFALL', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
+insert into sys_dict_data values(1762520000000000243, 3, '应急池', 'EMERGENCY_POOL', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池');
+insert into sys_dict_data values(1762520000000000244, 4, '河道', 'RIVER', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道');
+insert into sys_dict_data values(1762520000000000245, 5, '水利设施', 'HYDRAULIC_FACILITY', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '水利设施');
+insert into sys_dict_data values(1762520000000000246, 6, '管网', 'PIPELINE', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网');
+insert into sys_dict_data values(1762520000000000247, 7, '管网节点', 'PIPELINE_NODE', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网节点');
+insert into sys_dict_data values(1762520000000000248, 8, '监测设备', 'MONITOR_DEVICE', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '监测设备');
+insert into sys_dict_data values(1762520000000000249, 9, '用户标注点', 'MARKER', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '用户标注点');
+insert into sys_dict_data values(1762520000000000250, 10, '运维', 'OPERATION_RECORD', 'gis_attachment_biz_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '运维');

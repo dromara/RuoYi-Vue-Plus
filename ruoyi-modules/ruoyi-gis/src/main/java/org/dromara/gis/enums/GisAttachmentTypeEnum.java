@@ -6,7 +6,7 @@ import lombok.Getter;
 import java.util.Arrays;
 
 /**
- * GIS附件业务类型枚举。
+ * GIS附件类型枚举。
  *
  * @author Liu Hao
  */
@@ -35,9 +35,9 @@ public enum GisAttachmentTypeEnum {
     ACCEPTANCE_REPORT("ACCEPTANCE_REPORT", "验收报告"),
 
     /**
-     * 运维记录。
+     * 现场图片。
      */
-    OPERATION_RECORD("OPERATION_RECORD", "运维记录"),
+    SITE_IMAGE("SITE_IMAGE", "现场图片"),
 
     /**
      * 内部资料。

@@ -23,6 +23,7 @@ import org.dromara.common.oss.model.Options;
 import org.dromara.common.oss.model.PutObjectResult;
 import org.dromara.system.api.OssService;
 import org.dromara.system.api.domain.OssDTO;
+import org.dromara.system.api.domain.OssExtDTO;
 import org.dromara.system.domain.SysOss;
 import org.dromara.system.domain.SysOssExt;
 import org.dromara.system.domain.bo.SysOssBo;
@@ -143,10 +144,10 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
             if (ObjectUtil.isNotNull(vo)) {
                 try {
                     vo.setUrl(this.matchingUrl(vo).getUrl());
-                    return BeanUtil.toBean(vo, OssDTO.class);
+                    return buildOssDto(vo);
                 } catch (Exception ignored) {
                     // 如果oss异常无法连接则将数据直接返回
-                    return BeanUtil.toBean(vo, OssDTO.class);
+                    return buildOssDto(vo);
                 }
             }
             return null;
@@ -328,5 +329,23 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
             oss.setUrl(instance.presignGetUrl(oss.getFileName(), Duration.ofSeconds(120)));
         }
         return oss;
+    }
+
+    /**
+     * 将系统 OSS 视图转换为 API DTO，并解析 ext1 JSON。
+     *
+     * @param vo OSS视图对象
+     * @return OSS API DTO
+     */
+    private OssDTO buildOssDto(SysOssVo vo) {
+        OssDTO dto = BeanUtil.toBean(vo, OssDTO.class);
+        OssExtDTO ext = null;
+        try {
+            ext = JsonUtils.parseObject(vo.getExt1(), OssExtDTO.class);
+        } catch (Exception e) {
+            log.warn("OSS ext1解析失败, ossId={}", vo.getOssId(), e);
+        }
+        dto.setExt(ext);
+        return dto;
     }
 }

@@ -43,4 +43,9 @@ public class OssDTO implements Serializable {
      */
     private String url;
 
+    /**
+     * 扩展字段对象
+     */
+    private OssExtDTO ext;
+
 }

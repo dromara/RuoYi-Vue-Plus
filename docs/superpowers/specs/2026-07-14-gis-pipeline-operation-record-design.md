@@ -10,9 +10,10 @@
 
 - 新增管网运维记录后端表和标准分层代码。
 - 提供管网详情页签可调用的运维记录列表接口。
+- 提供地图弹窗可调用的新增和删除接口。
 - 支持按运维时间范围筛选。
 - 前端移除管网运维记录本地模拟数据，改为打开页签时懒加载后端数据。
-- 保持当前管网弹窗卡片式展示和空状态。
+- 保持当前管网弹窗卡片式展示和空状态，新增录入使用居中弹窗。
 
 ## 非目标
 
@@ -32,7 +33,6 @@
 - `operation_content`：运维内容。
 - `operation_unit`：运维单位。
 - `principal`：负责人。
-- `site_image_oss_ids`：现场图片 OSS ID 列表，逗号分隔。
 - `remark`：备注。
 - 通用审计字段和 `del_flag`。
 
@@ -50,14 +50,25 @@ GET /gis/pipeline/{pipelineId}/operation-records
 POST /gis/pipeline/{pipelineId}/operation-record
 ```
 
-权限为 `gis:pipeline:operationRecord:add`。保存前校验管网存在、运维内容不为空、运维时间缺省时填充当前时间。该接口本次不接入弹窗 UI，但后端能力完整。
+权限为 `gis:pipeline:operationRecord:add`。保存前校验管网存在、运维内容不为空、运维时间缺省时填充当前时间。
+
+同步提供单条或批量删除接口：
+
+```text
+DELETE /gis/pipeline/operation-record/{recordIds}
+```
+
+权限为 `gis:pipeline:operationRecord:remove`。删除前校验记录存在，并按项目通用删除模式执行逻辑删除。
 
 ## 前端对接
 
 前端新增 `src/api/gis/pipeline-operation-record` API 模块：
 
 - `gisPipelineOperationRecordList(pipelineId, query)`：调用列表接口。
+- `gisPipelineOperationRecordAdd(pipelineId, data)`：调用新增接口。
+- `gisPipelineOperationRecordRemove(recordIds)`：调用删除接口。
 - `GisPipelineOperationRecordVO`：字段与后端 VO 对齐。
+- `GisPipelineOperationRecordForm`：新增表单模型，使用 `Partial<GisPipelineOperationRecordVO>`。
 - `GisPipelineOperationRecordQuery`：包含 `params.beginTime`、`params.endTime`。
 
 `map-popup-detail-drawer.vue` 中移除 `pipelineOperationRecords` 本地模拟 computed。新增 `pipelineOperationRecords`、`pipelineOperationLoading` 状态和 `loadPipelineOperationRecords()` 方法。
@@ -69,13 +80,17 @@ POST /gis/pipeline/{pipelineId}/operation-record
 3. 调用后端列表接口，结果写入 `pipelineOperationRecords`。
 4. `RangePicker` 变化和“重置”按钮重新查询后端。
 
+新增运维记录时，页签内只展示“新增运维记录”按钮，不常驻新增表单，也不展示表单重置按钮。用户点击新增后，在屏幕中间打开 `Modal`，填写运维时间、运维内容、运维单位、负责人、现场图片 OSS ID 和备注。Modal 点击确认时调用新增接口；新增成功后关闭 Modal、清空表单并刷新当前列表。
+
+删除运维记录时，每条记录卡片右上角展示“删除”，使用 `Popconfirm` 二次确认后调用删除接口；删除成功后刷新当前列表，并保留当前时间筛选条件。
+
 展示字段保持不变：
 
 - 运维时间：`operationTime`。
 - 运维内容：`operationContent`。
 - 运维单位：`operationUnit`。
 - 负责人：`principal`。
-- 现场图片：先展示 `siteImageOssIds` 文本；若为空显示 `-`。
+- 现场图片：新增时先上传到 OSS，提交运维记录时携带 `ossIds`，后端保存运维记录后写入附件表关联。
 
 ## SQL 与权限
 
@@ -85,6 +100,7 @@ POST /gis/pipeline/{pipelineId}/operation-record
 
 - `gis:pipeline:operationRecord:list`：查询管网运维记录。
 - `gis:pipeline:operationRecord:add`：新增管网运维记录。
+- `gis:pipeline:operationRecord:remove`：删除管网运维记录。
 
 如果环境未导入按钮权限，前端接口会被权限拦截；因此 SQL 是本次后端对接的必要交付物。
 
@@ -92,7 +108,10 @@ POST /gis/pipeline/{pipelineId}/operation-record
 
 - 管网不存在或无权访问：后端抛出 `ServiceException("管网不存在或无权访问")`。
 - 运维内容为空：后端抛出 `ServiceException("运维内容不能为空")`。
+- 删除记录不存在：后端抛出业务异常，不执行删除。
 - 列表接口异常：前端保持页签不崩溃，由请求层提示错误。
+- 新增接口异常：Modal 保持打开，由请求层提示错误，并在 finally 中恢复确认按钮 loading。
+- 删除接口异常：记录仍保留，由请求层提示错误，并在 finally 中恢复删除按钮 loading。
 - 列表为空：前端显示“暂无运维记录”。
 - 现场图片为空：显示 `-`。
 
@@ -101,12 +120,12 @@ POST /gis/pipeline/{pipelineId}/operation-record
 后端测试：
 
 - 策略测试验证 controller 路由、权限、模型字段、SQL 表和权限。
-- Service 单测验证列表查询前校验管网存在、新增默认运维时间、缺失内容拒绝保存。
+- Service 单测验证列表查询前校验管网存在、新增默认运维时间、缺失内容拒绝保存、删除接口校验并逻辑删除。
 
 前端测试：
 
-- API 源码契约测试验证接口路径为 `/gis/pipeline/{pipelineId}/operation-records`。
-- 弹窗源码契约测试验证已调用 `gisPipelineOperationRecordList`，保留 `RangePicker`，不再拼装“例行巡检/资料复核”模拟记录。
+- API 源码契约测试验证列表、新增、删除接口路径。
+- 弹窗源码契约测试验证已调用 `gisPipelineOperationRecordList`、`gisPipelineOperationRecordAdd`、`gisPipelineOperationRecordRemove`，保留 `RangePicker`，新增表单放在居中 Modal 中，不再拼装“例行巡检/资料复核”模拟记录。
 
 验证命令：
 
@@ -121,9 +140,18 @@ git diff --check
 已于 2026-07-14 按本设计落地。
 
 - 后端已新增 `gis_pipeline_operation_record` 表、升级 SQL、权限按钮、Entity/BO/VO/Mapper/Service/Controller。
-- 列表接口为 `GET /gis/pipeline/{pipelineId}/operation-records`，新增接口为 `POST /gis/pipeline/{pipelineId}/operation-record`。
+- 列表接口为 `GET /gis/pipeline/{pipelineId}/operation-records`，新增接口为 `POST /gis/pipeline/{pipelineId}/operation-record`，删除接口为 `DELETE /gis/pipeline/operation-record/{recordIds}`。
 - 前端已新增 `src/api/gis/pipeline-operation-record`，地图弹窗管网“运维记录”页签已移除本地模拟数据，改为按页签和时间范围调用后端接口。
 - 真实菜单父 ID 使用当前 `gis.sql` 中的管网管理菜单 `1762500000000000130`。
+
+2026-07-16 设计修订：
+
+- 地图弹窗管网“运维记录”页签只展示“新增运维记录”入口，点击后打开居中 Modal 录入。
+- Modal 确认后调用新增接口，成功后关闭 Modal、清空表单并刷新列表。
+- Modal 中“现场图片”使用点击或拖入上传，支持多文件；上传先走 OSS 接口拿到 `ossIds`，新增运维记录接口提交这些 `ossIds`。
+- 后端新增运维记录时先插入 `gis_pipeline_operation_record`，再查询 OSS 信息并批量插入 `gis_attachment`，关联 `bizType=PIPELINE`、`bizId=pipelineCode`、`attachmentType=OPERATION_RECORD`；OSS 必须带有通用附件上传链路写入的 `ext1` 元数据。
+- 记录卡片内提供删除入口，确认后调用删除接口并刷新列表。
+- 设计文档以本后端仓库文档为准，前端仓库不再新增独立设计文档。
 
 验证结果：
 

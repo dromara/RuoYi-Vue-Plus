@@ -46,7 +46,7 @@ public enum GisMapBizTypeEnum {
     PIPELINE("PIPELINE", "pipeline", "管网"),
 
     /**
-     * 排水节点。
+     * 管网节点。
      */
     PIPELINE_NODE("PIPELINE_NODE", "pipeline_node", "节点"),
 

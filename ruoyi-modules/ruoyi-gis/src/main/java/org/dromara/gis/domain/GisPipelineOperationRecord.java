@@ -55,11 +55,6 @@ public class GisPipelineOperationRecord extends BaseEntity {
     private String principal;
 
     /**
-     * 现场图片OSS ID列表。
-     */
-    private String siteImageOssIds;
-
-    /**
      * 备注。
      */
     private String remark;

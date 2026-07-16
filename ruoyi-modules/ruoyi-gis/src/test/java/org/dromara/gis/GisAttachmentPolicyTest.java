@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import org.dromara.gis.controller.GisAttachmentController;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
+import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.IGisAttachmentService;
@@ -130,12 +131,16 @@ class GisAttachmentPolicyTest {
         assertThat(initSql).contains("gis:attachment:download");
         assertThat(initSql).contains("gis:attachment:remove");
         assertThat(initSql).contains("gis_attachment_type");
+        assertThat(initSql).contains("gis_attachment_biz_type");
         assertThat(initSql).contains("设计图纸", "DESIGN_DRAWING");
         assertThat(initSql).contains("验收报告", "ACCEPTANCE_REPORT");
-        assertThat(initSql).contains("运维记录", "OPERATION_RECORD");
+        assertThat(initSql).contains("现场图片", "SITE_IMAGE");
+        assertThat(initSql).contains("运维", "OPERATION_RECORD");
         assertThat(updateSql).contains("设计图纸", "DESIGN_DRAWING");
         assertThat(updateSql).contains("验收报告", "ACCEPTANCE_REPORT");
-        assertThat(updateSql).contains("运维记录", "OPERATION_RECORD");
+        assertThat(updateSql).contains("现场图片", "SITE_IMAGE");
+        assertThat(updateSql).contains("gis_attachment_biz_type");
+        assertThat(updateSql).contains("运维", "OPERATION_RECORD");
         assertThat(initSql).doesNotContain("create table gis_" + "marker_attachment");
         assertThat(initSql).doesNotContain("gis:marker:" + "attachment:");
 
@@ -155,7 +160,20 @@ class GisAttachmentPolicyTest {
     void attachmentTypeEnumAcceptsPipelineDocumentTypes() {
         assertThat(GisAttachmentTypeEnum.isValid("DESIGN_DRAWING")).isTrue();
         assertThat(GisAttachmentTypeEnum.isValid("ACCEPTANCE_REPORT")).isTrue();
-        assertThat(GisAttachmentTypeEnum.isValid("OPERATION_RECORD")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("SITE_IMAGE")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("OPERATION_RECORD")).isFalse();
+    }
+
+    /**
+     * 校验附件业务类型枚举包含 GIS 对象和运维业务。
+     */
+    @Test
+    void attachmentBizTypeEnumAcceptsGisObjectsAndOperationRecord() {
+        assertThat(GisAttachmentBizTypeEnum.fromCode("PIPELINE")).contains(GisAttachmentBizTypeEnum.PIPELINE);
+        assertThat(GisAttachmentBizTypeEnum.fromCode("MARKER")).contains(GisAttachmentBizTypeEnum.MARKER);
+        assertThat(GisAttachmentBizTypeEnum.fromCode("OPERATION_RECORD"))
+            .contains(GisAttachmentBizTypeEnum.OPERATION_RECORD);
+        assertThat(GisAttachmentBizTypeEnum.OPERATION_RECORD.getInfo()).isEqualTo("运维");
     }
 
     /**

@@ -7,19 +7,31 @@ import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.GisPipelineOperationRecord;
 import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
+import org.dromara.gis.enums.GisAttachmentTypeEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
 import org.dromara.gis.service.IGisPipelineOperationRecordService;
 import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.system.api.OssService;
+import org.dromara.system.api.domain.OssDTO;
+import org.dromara.system.api.domain.OssExtDTO;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * GIS管网运维记录Service业务层处理。
@@ -33,7 +45,29 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
 
     private final GisPipelineOperationRecordMapper recordMapper;
 
+    private final GisAttachmentMapper attachmentMapper;
+
+    private final OssService ossService;
+
     private final IGisPipelineService pipelineService;
+
+    /**
+     * 查询管网运维记录详情。
+     *
+     * @param recordId 运维记录ID
+     * @return 管网运维记录
+     */
+    @Override
+    public GisPipelineOperationRecordVo queryById(Long recordId) {
+        if (recordId == null) {
+            throw new ServiceException("运维记录ID不能为空");
+        }
+        GisPipelineOperationRecordVo vo = recordMapper.selectVoById(recordId);
+        if (vo != null) {
+            ensurePipelineExists(vo.getPipelineId());
+        }
+        return vo;
+    }
 
     /**
      * 查询管网运维记录列表。
@@ -43,7 +77,8 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
      * @return 管网运维记录列表
      */
     @Override
-    public List<GisPipelineOperationRecordVo> queryListByPipelineId(Long pipelineId, GisPipelineOperationRecordBo bo) {
+    public List<GisPipelineOperationRecordVo> queryListByPipelineId(
+        Long pipelineId, GisPipelineOperationRecordBo bo) {
         ensurePipelineExists(pipelineId);
         return recordMapper.selectVoList(buildQueryWrapper(pipelineId, bo));
     }
@@ -55,7 +90,8 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
      * @param bo         查询条件
      * @return 查询包装器
      */
-    private LambdaQueryWrapper<GisPipelineOperationRecord> buildQueryWrapper(Long pipelineId, GisPipelineOperationRecordBo bo) {
+    private LambdaQueryWrapper<GisPipelineOperationRecord> buildQueryWrapper(
+        Long pipelineId, GisPipelineOperationRecordBo bo) {
         Map<String, Object> params = bo == null ? Map.of() : bo.getParams();
         Object beginTime = params == null ? null : params.get("beginTime");
         Object endTime = params == null ? null : params.get("endTime");
@@ -77,10 +113,14 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     @Transactional(rollbackFor = Exception.class)
     public Boolean insertByBo(GisPipelineOperationRecordBo bo) {
         validBoBeforeSave(bo);
-        ensurePipelineExists(bo.getPipelineId());
+        GisPipelineVo pipeline = ensurePipelineExists(bo.getPipelineId());
         GisPipelineOperationRecord add = MapstructUtils.convert(bo, GisPipelineOperationRecord.class);
         fillDefaultsBeforeInsert(add);
-        return recordMapper.insert(add) > 0;
+        boolean saved = recordMapper.insert(add) > 0;
+        if (saved) {
+            insertSiteImageAttachments(add.getRecordId(), pipeline, bo.getOssIds());
+        }
+        return saved;
     }
 
     /**
@@ -126,5 +166,121 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
         if (entity.getOperationTime() == null) {
             entity.setOperationTime(LocalDateTime.now());
         }
+    }
+
+    /**
+     * 新增现场图片附件关联。
+     *
+     * @param recordId 运维记录ID
+     * @param pipeline 管网信息
+     * @param ossIds   OSS ID集合
+     */
+    private void insertSiteImageAttachments(Long recordId, GisPipelineVo pipeline, List<Long> ossIds) {
+        if (ossIds == null || ossIds.isEmpty()) {
+            return;
+        }
+        if (recordId == null) {
+            throw new ServiceException("运维记录ID不能为空");
+        }
+        if (pipeline == null || StringUtils.isBlank(pipeline.getPipelineCode())) {
+            throw new ServiceException("管网编号不能为空");
+        }
+        List<Long> distinctOssIds = ossIds.stream()
+            .filter(Objects::nonNull)
+            .collect(Collectors.collectingAndThen(
+                Collectors.toCollection(LinkedHashSet::new),
+                List::copyOf
+            ));
+        if (distinctOssIds.isEmpty()) {
+            return;
+        }
+        Map<Long, OssDTO> ossMap = ossService.selectByIds(StringUtils.joinComma(distinctOssIds)).stream()
+            .filter(item -> item.getOssId() != null)
+            .collect(Collectors.toMap(OssDTO::getOssId, Function.identity()));
+        if (!ossMap.keySet().containsAll(distinctOssIds)) {
+            throw new ServiceException("现场图片OSS不存在");
+        }
+        String preBindBizId = pipeline.getPipelineCode();
+        distinctOssIds.forEach(ossId -> validateSiteImageOssExt(ossMap.get(ossId), preBindBizId));
+        String attachmentBizId = String.valueOf(recordId);
+        long currentCount = attachmentMapper.countByBiz(
+            GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(),
+            attachmentBizId,
+            GisAttachmentTypeEnum.SITE_IMAGE.getCode()
+        );
+        for (int index = 0; index < distinctOssIds.size(); index++) {
+            OssDTO oss = ossMap.get(distinctOssIds.get(index));
+            GisAttachment attachment = buildSiteImageAttachment(
+                attachmentBizId,
+                oss,
+                Math.toIntExact(currentCount + index + 1)
+            );
+            if (attachmentMapper.insert(attachment) <= 0) {
+                throw new ServiceException("现场图片附件保存失败");
+            }
+        }
+    }
+
+    /**
+     * 构造现场图片附件关联。
+     *
+     * @param bizId     运维记录ID文本
+     * @param oss       OSS信息
+     * @param sortOrder 排序号
+     * @return 附件实体
+     */
+    private GisAttachment buildSiteImageAttachment(String bizId, OssDTO oss, Integer sortOrder) {
+        GisAttachment attachment = new GisAttachment();
+        attachment.setBizType(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode());
+        attachment.setBizId(bizId);
+        attachment.setAttachmentType(GisAttachmentTypeEnum.SITE_IMAGE.getCode());
+        attachment.setOssId(oss.getOssId());
+        attachment.setThumbnailOssId(null);
+        attachment.setFileName(
+            StringUtils.isNotBlank(oss.getOriginalName()) ? oss.getOriginalName() : oss.getFileName()
+        );
+        attachment.setFileExtension(resolveFileExtension(oss.getFileSuffix(), attachment.getFileName()));
+        attachment.setFileSize(oss.getExt() == null ? null : oss.getExt().getFileSize());
+        attachment.setContentType(oss.getExt() == null ? null : oss.getExt().getContentType());
+        attachment.setWatermarkText(null);
+        attachment.setSortOrder(sortOrder);
+        attachment.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+        attachment.setRemark(null);
+        return attachment;
+    }
+
+    /**
+     * 校验现场图片 OSS 来自 GIS 通用附件上传链路。
+     *
+     * @param oss   OSS信息
+     * @param bizId 管网编号
+     */
+    private void validateSiteImageOssExt(OssDTO oss, String bizId) {
+        OssExtDTO ext = oss == null ? null : oss.getExt();
+        if (ext == null
+            || !StringUtils.equals("gis_attachment", ext.getBizType())
+            || !StringUtils.equals(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(), ext.getRefType())
+            || !StringUtils.equals(bizId, ext.getRefId())
+            || !StringUtils.equals("gis", ext.getSource())
+            || Boolean.TRUE.equals(ext.getIsTemp())) {
+            throw new ServiceException("现场图片OSS业务信息不正确");
+        }
+    }
+
+    /**
+     * 解析文件扩展名。
+     *
+     * @param fileSuffix OSS文件后缀
+     * @param fileName   文件名
+     * @return 文件扩展名
+     */
+    private String resolveFileExtension(String fileSuffix, String fileName) {
+        if (StringUtils.isNotBlank(fileSuffix)) {
+            return fileSuffix.startsWith(".") ? fileSuffix : "." + fileSuffix;
+        }
+        if (StringUtils.isBlank(fileName) || !fileName.contains(".")) {
+            return "";
+        }
+        return fileName.substring(fileName.lastIndexOf('.'));
     }
 }

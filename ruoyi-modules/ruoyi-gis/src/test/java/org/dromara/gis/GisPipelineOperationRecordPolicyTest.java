@@ -5,8 +5,13 @@ import org.dromara.gis.controller.GisPipelineOperationRecordController;
 import org.dromara.gis.domain.GisPipelineOperationRecord;
 import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
+import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
+import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
 import org.dromara.gis.service.IGisPipelineOperationRecordService;
+import org.dromara.system.api.OssService;
+import org.dromara.system.api.domain.OssDTO;
+import org.dromara.system.api.domain.OssExtDTO;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * GIS管网运维记录接口策略测试。
@@ -59,7 +65,11 @@ class GisPipelineOperationRecordPolicyTest {
         assertThat(GisPipelineOperationRecord.class.getDeclaredField("operationContent").getType()).isEqualTo(String.class);
         assertThat(GisPipelineOperationRecord.class.getDeclaredField("operationUnit").getType()).isEqualTo(String.class);
         assertThat(GisPipelineOperationRecord.class.getDeclaredField("principal").getType()).isEqualTo(String.class);
-        assertThat(GisPipelineOperationRecord.class.getDeclaredField("siteImageOssIds").getType()).isEqualTo(String.class);
+        assertThatThrownBy(() -> GisPipelineOperationRecord.class.getDeclaredField("siteImageOssIds"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> GisPipelineOperationRecordVo.class.getDeclaredField("siteImageOssIds"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThat(GisPipelineOperationRecordBo.class.getDeclaredField("ossIds").getType()).isEqualTo(List.class);
         assertThat(GisPipelineOperationRecordBo.class.getDeclaredField("params").getType()).isEqualTo(Map.class);
         assertThat(GisPipelineOperationRecordVo.class.getDeclaredField("operationTime").getType()).isEqualTo(LocalDateTime.class);
     }
@@ -76,6 +86,39 @@ class GisPipelineOperationRecordPolicyTest {
     }
 
     @Test
+    void operationRecordAttachmentUsesApiOssContractAndBizTypeEnum() throws Exception {
+        assertThat(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode()).isEqualTo("OPERATION_RECORD");
+        assertThat(GisAttachmentTypeEnum.SITE_IMAGE.getCode()).isEqualTo("SITE_IMAGE");
+        assertThat(OssDTO.class.getDeclaredField("ext").getType()).isEqualTo(OssExtDTO.class);
+        assertThatThrownBy(() -> OssDTO.class.getDeclaredField("ext1"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> OssDTO.class.getDeclaredField("fileSize"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThatThrownBy(() -> OssDTO.class.getDeclaredField("contentType"))
+            .isInstanceOf(NoSuchFieldException.class);
+        assertThat(OssExtDTO.class.getDeclaredField("fileSize").getType()).isEqualTo(Long.class);
+        assertThat(OssExtDTO.class.getDeclaredField("contentType").getType()).isEqualTo(String.class);
+
+        String serviceSource = Files.readString(Path.of("").toAbsolutePath()
+            .resolve("src/main/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImpl.java"));
+        assertThat(serviceSource).contains(
+            "org.dromara.system.api.OssService",
+            "org.dromara.system.api.domain.OssDTO",
+            "GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode()",
+            "GisAttachmentTypeEnum.SITE_IMAGE.getCode()"
+        );
+        assertThat(serviceSource).doesNotContain(
+            "PIPELINE_OPERATION_RECORD_BIZ_TYPE",
+            "GisMapBizTypeEnum.PIPELINE.getCode()",
+            "org.dromara.system.service.ISysOssService",
+            "org.dromara.system.domain.vo.SysOssVo"
+        );
+
+        assertThat(OssService.class.getDeclaredMethod("selectByIds", String.class).getReturnType())
+            .isEqualTo(List.class);
+    }
+
+    @Test
     void sqlDeclaresTableAndMenuPermissions() throws Exception {
         Path root = repositoryRoot();
         String initSql = Files.readString(root.resolve("script/sql/gis.sql"));
@@ -84,9 +127,11 @@ class GisPipelineOperationRecordPolicyTest {
         assertThat(initSql).contains("create table gis_pipeline_operation_record");
         assertThat(initSql).contains("comment = 'GIS管网运维记录表'");
         assertThat(initSql).contains("operation_content  varchar(1000) not null comment '运维内容'");
+        assertThat(initSql).doesNotContain("site_image_oss_ids");
         assertThat(initSql).contains("gis:pipeline:operationRecord:list");
         assertThat(initSql).contains("gis:pipeline:operationRecord:add");
         assertThat(updateSql).contains("create table if not exists gis_pipeline_operation_record");
+        assertThat(updateSql).contains("drop column site_image_oss_ids");
         assertThat(updateSql).contains("gis:pipeline:operationRecord:list");
         assertThat(updateSql).contains("gis:pipeline:operationRecord:add");
     }

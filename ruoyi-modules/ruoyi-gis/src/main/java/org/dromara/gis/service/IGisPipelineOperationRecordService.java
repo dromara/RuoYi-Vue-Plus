@@ -13,6 +13,14 @@ import java.util.List;
 public interface IGisPipelineOperationRecordService {
 
     /**
+     * 查询管网运维记录详情。
+     *
+     * @param recordId 运维记录ID
+     * @return 管网运维记录
+     */
+    GisPipelineOperationRecordVo queryById(Long recordId);
+
+    /**
      * 查询管网运维记录列表。
      *
      * @param pipelineId 管网ID

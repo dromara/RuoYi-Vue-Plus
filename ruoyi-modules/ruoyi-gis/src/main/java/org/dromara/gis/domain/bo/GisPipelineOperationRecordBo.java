@@ -10,6 +10,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -62,10 +63,9 @@ public class GisPipelineOperationRecordBo implements Serializable {
     private String principal;
 
     /**
-     * 现场图片OSS ID列表。
+     * 现场图片OSS ID集合。
      */
-    @ExcelProperty(value = "现场图片OSS ID列表")
-    private String siteImageOssIds;
+    private List<Long> ossIds;
 
     /**
      * 备注。

@@ -58,12 +58,6 @@ public class GisPipelineOperationRecordVo implements Serializable {
     private String principal;
 
     /**
-     * 现场图片OSS ID列表。
-     */
-    @ExcelProperty(value = "现场图片OSS ID列表")
-    private String siteImageOssIds;
-
-    /**
      * 备注。
      */
     @ExcelProperty(value = "备注")

@@ -11,7 +11,6 @@ create table if not exists gis_pipeline_operation_record
     operation_content  varchar(1000) not null comment '运维内容',
     operation_unit     varchar(128)  null comment '运维单位',
     principal          varchar(64)   null comment '负责人',
-    site_image_oss_ids varchar(500)  null comment '现场图片OSS ID列表',
     remark             varchar(500)  null comment '备注',
     create_dept        bigint        null comment '创建部门',
     create_by          bigint        null comment '创建者',
@@ -23,6 +22,25 @@ create table if not exists gis_pipeline_operation_record
     key idx_gis_pipeline_operation_record_pipeline_id (pipeline_id),
     key idx_gis_pipeline_operation_record_time (operation_time)
 ) comment = 'GIS管网运维记录表';
+
+set @schema_name = database();
+
+set @sql = (
+    select if(
+        exists (
+            select 1
+            from information_schema.columns
+            where table_schema = @schema_name
+              and table_name = 'gis_pipeline_operation_record'
+              and column_name = 'site_image_oss_ids'
+        ),
+        'alter table gis_pipeline_operation_record drop column site_image_oss_ids',
+        'select 1'
+    )
+);
+prepare stmt from @sql;
+execute stmt;
+deallocate prepare stmt;
 
 delete from sys_role_menu
 where menu_id in (
