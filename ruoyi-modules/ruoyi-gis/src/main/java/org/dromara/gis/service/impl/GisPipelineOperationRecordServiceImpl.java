@@ -288,8 +288,8 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     /**
      * 校验现场图片 OSS 来自 GIS 通用附件上传链路。
      *
-     * @param oss   OSS信息
-     * @param bizId 管网编号
+     * @param oss      OSS信息
+     * @param recordId 管网编号
      */
     private void validateSiteImageOssExtBeforeBind(OssDTO oss, String recordId) {
         OssExtDTO ext = oss == null ? null : oss.getExt();
