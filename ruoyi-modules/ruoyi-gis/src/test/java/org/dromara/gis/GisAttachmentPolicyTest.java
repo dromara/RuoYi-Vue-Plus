@@ -2,13 +2,13 @@ package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.baomidou.mybatisplus.annotation.TableName;
+import org.dromara.common.core.enums.OssExtBizTypeEnum;
+import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.gis.controller.GisAttachmentController;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
-import org.dromara.gis.enums.GisOssExtBizTypeEnum;
-import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.IGisAttachmentService;
 import org.junit.jupiter.api.Tag;
@@ -185,16 +185,16 @@ class GisAttachmentPolicyTest {
      */
     @Test
     void ossExtBizTypeAndSourceUseEnumsInsteadOfInlineStrings() throws Exception {
-        assertThat(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()).isEqualTo("gis_attachment");
-        assertThat(GisOssExtSourceEnum.GIS.getCode()).isEqualTo("gis");
+        assertThat(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode()).isEqualTo("gis_attachment");
+        assertThat(OssExtSourceEnum.GIS.getCode()).isEqualTo("gis");
 
         Path root = repositoryRoot();
         String attachmentService = Files.readString(root.resolve(
             "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisAttachmentServiceImpl.java"));
 
         assertThat(attachmentService).contains(
-            "GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()",
-            "GisOssExtSourceEnum.GIS.getCode()"
+            "OssExtBizTypeEnum.GIS_ATTACHMENT.getCode()",
+            "OssExtSourceEnum.GIS.getCode()"
         );
         assertThat(attachmentService).doesNotContain(
             "setBizType(\"gis_attachment\")",

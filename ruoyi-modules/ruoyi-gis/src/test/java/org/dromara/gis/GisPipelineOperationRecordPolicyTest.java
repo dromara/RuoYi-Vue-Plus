@@ -1,14 +1,14 @@
 package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import org.dromara.common.core.enums.OssExtBizTypeEnum;
+import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.gis.controller.GisPipelineOperationRecordController;
 import org.dromara.gis.domain.GisPipelineOperationRecord;
 import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
-import org.dromara.gis.enums.GisOssExtBizTypeEnum;
-import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
 import org.dromara.gis.service.IGisPipelineOperationRecordService;
 import org.dromara.system.api.OssService;
@@ -102,8 +102,8 @@ class GisPipelineOperationRecordPolicyTest {
     void operationRecordAttachmentUsesApiOssContractAndBizTypeEnum() throws Exception {
         assertThat(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode()).isEqualTo("OPERATION_RECORD");
         assertThat(GisAttachmentTypeEnum.SITE_IMAGE.getCode()).isEqualTo("SITE_IMAGE");
-        assertThat(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()).isEqualTo("gis_attachment");
-        assertThat(GisOssExtSourceEnum.GIS.getCode()).isEqualTo("gis");
+        assertThat(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode()).isEqualTo("gis_attachment");
+        assertThat(OssExtSourceEnum.GIS.getCode()).isEqualTo("gis");
         assertThat(OssDTO.class.getDeclaredField("ext").getType()).isEqualTo(OssExtDTO.class);
         assertThatThrownBy(() -> OssDTO.class.getDeclaredField("ext1"))
             .isInstanceOf(NoSuchFieldException.class);
@@ -122,8 +122,8 @@ class GisPipelineOperationRecordPolicyTest {
             "ossService.updateExtByIds",
             "GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode()",
             "GisAttachmentTypeEnum.SITE_IMAGE.getCode()",
-            "GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()",
-            "GisOssExtSourceEnum.GIS.getCode()"
+            "OssExtBizTypeEnum.GIS_ATTACHMENT.getCode()",
+            "OssExtSourceEnum.GIS.getCode()"
         );
         assertThat(serviceSource).doesNotContain(
             "PIPELINE_OPERATION_RECORD_BIZ_TYPE",

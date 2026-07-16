@@ -1,5 +1,7 @@
 package org.dromara.gis.service.impl;
 
+import org.dromara.common.core.enums.OssExtBizTypeEnum;
+import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.translation.annotation.Translation;
@@ -7,8 +9,6 @@ import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
-import org.dromara.gis.enums.GisOssExtBizTypeEnum;
-import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.GisAttachmentBizContext;
 import org.dromara.gis.service.GisAttachmentBizResolver;
@@ -97,10 +97,10 @@ class GisAttachmentServiceImplTest {
         assertThat(result.getThumbnailUrl()).isNull();
         ArgumentCaptor<SysOssExt> captor = ArgumentCaptor.forClass(SysOssExt.class);
         verify(ossService).upload(any(MultipartFile.class), captor.capture());
-        assertThat(captor.getValue().getBizType()).isEqualTo(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
+        assertThat(captor.getValue().getBizType()).isEqualTo(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         assertThat(captor.getValue().getRefType()).isEqualTo("ENTERPRISE");
         assertThat(captor.getValue().getRefId()).isEqualTo("ENT-001");
-        assertThat(captor.getValue().getSource()).isEqualTo(GisOssExtSourceEnum.GIS.getCode());
+        assertThat(captor.getValue().getSource()).isEqualTo(OssExtSourceEnum.GIS.getCode());
         assertThat(captor.getValue().getRemark()).isEqualTo("年度巡检材料");
     }
 

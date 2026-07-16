@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.enums.OssExtBizTypeEnum;
+import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
@@ -15,8 +17,6 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
-import org.dromara.gis.enums.GisOssExtBizTypeEnum;
-import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
 import org.dromara.gis.service.IGisPipelineOperationRecordService;
@@ -229,10 +229,10 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
         String attachmentBizId = String.valueOf(recordId);
         distinctOssIds.forEach(ossId -> validateSiteImageOssExtBeforeBind(preBindOssMap.get(ossId), attachmentBizId));
         OssExtDTO updateExt = new OssExtDTO();
-        updateExt.setBizType(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
+        updateExt.setBizType(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         updateExt.setRefType(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode());
         updateExt.setRefId(attachmentBizId);
-        updateExt.setSource(GisOssExtSourceEnum.GIS.getCode());
+        updateExt.setSource(OssExtSourceEnum.GIS.getCode());
         updateExt.setIsTemp(false);
         if (!Boolean.TRUE.equals(ossService.updateExtByIds(distinctOssIds, updateExt))) {
             throw new ServiceException("现场图片OSS业务信息更新失败");
@@ -296,9 +296,9 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     private void validateSiteImageOssExtBeforeBind(OssDTO oss, String recordId) {
         OssExtDTO ext = oss == null ? null : oss.getExt();
         if (ext == null
-            || !StringUtils.equals(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode(), ext.getBizType())
+            || !StringUtils.equals(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode(), ext.getBizType())
             || !StringUtils.equals(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(), ext.getRefType())
-            || !StringUtils.equals(GisOssExtSourceEnum.GIS.getCode(), ext.getSource())
+            || !StringUtils.equals(OssExtSourceEnum.GIS.getCode(), ext.getSource())
             || Boolean.TRUE.equals(ext.getIsTemp())) {
             throw new ServiceException("现场图片OSS业务信息不正确");
         }
@@ -316,10 +316,10 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     private void validateSiteImageOssExtAfterBind(OssDTO oss, String recordId) {
         OssExtDTO ext = oss == null ? null : oss.getExt();
         if (ext == null
-            || !StringUtils.equals(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode(), ext.getBizType())
+            || !StringUtils.equals(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode(), ext.getBizType())
             || !StringUtils.equals(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode(), ext.getRefType())
             || !StringUtils.equals(recordId, ext.getRefId())
-            || !StringUtils.equals(GisOssExtSourceEnum.GIS.getCode(), ext.getSource())
+            || !StringUtils.equals(OssExtSourceEnum.GIS.getCode(), ext.getSource())
             || Boolean.TRUE.equals(ext.getIsTemp())) {
             throw new ServiceException("现场图片OSS业务信息不正确");
         }

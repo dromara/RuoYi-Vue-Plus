@@ -1,4 +1,4 @@
-package org.dromara.gis.enums;
+package org.dromara.common.core.enums;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -7,18 +7,18 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * GIS OSS扩展来源枚举。
+ * OSS扩展业务类型枚举。
  *
  * @author Liu Hao
  */
 @Getter
 @AllArgsConstructor
-public enum GisOssExtSourceEnum {
+public enum OssExtBizTypeEnum {
 
     /**
-     * GIS业务。
+     * GIS通用附件。
      */
-    GIS("gis", "GIS业务");
+    GIS_ATTACHMENT("gis_attachment", "GIS通用附件");
 
     /**
      * 编码。
@@ -31,12 +31,12 @@ public enum GisOssExtSourceEnum {
     private final String info;
 
     /**
-     * 根据编码查询来源。
+     * 根据编码查询业务类型。
      *
      * @param code 编码
-     * @return 来源
+     * @return 业务类型
      */
-    public static Optional<GisOssExtSourceEnum> fromCode(String code) {
+    public static Optional<OssExtBizTypeEnum> fromCode(String code) {
         return Arrays.stream(values())
             .filter(item -> item.code.equals(code))
             .findFirst();
