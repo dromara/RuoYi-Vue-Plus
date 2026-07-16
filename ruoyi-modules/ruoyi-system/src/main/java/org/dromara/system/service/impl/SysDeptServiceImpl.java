@@ -225,10 +225,33 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
     @Override
     public List<DeptDTO> selectDeptsByList() {
         List<SysDeptVo> list = deptMapper.selectDeptList(deptMapper.lambda()
-            .select(SysDept::getDeptId, SysDept::getDeptName, SysDept::getParentId)
+            .select(SysDept::getDeptId, SysDept::getDeptName, SysDept::getParentId,
+                SysDept::getDeptCategory, SysDept::getLeader)
             .eq(SysDept::getStatus, SystemConstants.NORMAL)
             .build());
         return BeanUtil.copyToList(list, DeptDTO.class);
+    }
+
+    /**
+     * 根据部门ID查询跨模块部门信息。
+     *
+     * @param deptId 部门ID
+     * @return 部门信息
+     */
+    @Override
+    public DeptDTO selectDeptDtoById(Long deptId) {
+        return BeanUtil.toBean(SpringUtils.getAopProxy(this).selectDeptById(deptId), DeptDTO.class);
+    }
+
+    /**
+     * 根据部门ID集合查询跨模块部门信息。
+     *
+     * @param deptIds 部门ID集合
+     * @return 部门信息列表
+     */
+    @Override
+    public List<DeptDTO> selectDeptDtoByIds(Collection<Long> deptIds) {
+        return BeanUtil.copyToList(selectDeptByIds(deptIds), DeptDTO.class);
     }
 
     /**

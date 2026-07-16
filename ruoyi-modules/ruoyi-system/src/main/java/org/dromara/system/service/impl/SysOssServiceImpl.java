@@ -254,6 +254,19 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
     }
 
     /**
+     * 上传 MultipartFile 到对象存储服务，并返回跨模块OSS DTO。
+     *
+     * @param file   上传文件
+     * @param ossExt 扩展信息
+     * @return OSS文件信息
+     */
+    @Override
+    public OssDTO upload(MultipartFile file, OssExtDTO ossExt) {
+        SysOssVo vo = upload(file, BeanUtil.toBean(ossExt, SysOssExt.class));
+        return buildOssDto(vo);
+    }
+
+    /**
      * 上传文件到对象存储服务，并保存文件信息到数据库
      *
      * @param file 要上传的文件对象

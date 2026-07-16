@@ -37,6 +37,22 @@ public interface DeptService {
     List<DeptDTO> selectDeptsByList();
 
     /**
+     * 根据部门ID查询部门。
+     *
+     * @param deptId 部门ID
+     * @return 部门信息
+     */
+    DeptDTO selectDeptDtoById(Long deptId);
+
+    /**
+     * 根据部门ID集合查询部门。
+     *
+     * @param deptIds 部门ID集合
+     * @return 部门信息列表
+     */
+    List<DeptDTO> selectDeptDtoByIds(Collection<Long> deptIds);
+
+    /**
      * 根据部门 ID 列表查询部门名称映射关系
      *
      * @param deptIds 部门 ID 列表

@@ -3,6 +3,7 @@ package org.dromara.system.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.system.api.FormLockCleanService;
+import org.dromara.system.api.FormLockService;
 import org.dromara.system.domain.bo.SysFormLockAcquireBo;
 import org.dromara.system.domain.bo.SysFormLockBo;
 import org.dromara.system.domain.bo.SysFormLockHeartbeatBo;
@@ -16,7 +17,7 @@ import org.dromara.system.domain.vo.SysFormLockVo;
  *
  * @author Codex
  */
-public interface ISysFormLockService extends FormLockCleanService {
+public interface ISysFormLockService extends FormLockCleanService, FormLockService {
 
     /**
      * 分页查询表单编辑锁。

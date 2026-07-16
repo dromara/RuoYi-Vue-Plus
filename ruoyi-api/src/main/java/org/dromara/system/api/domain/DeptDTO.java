@@ -33,4 +33,14 @@ public class DeptDTO implements Serializable {
      */
     private String deptName;
 
+    /**
+     * 部门类别编码
+     */
+    private String deptCategory;
+
+    /**
+     * 负责人ID
+     */
+    private Long leader;
+
 }
