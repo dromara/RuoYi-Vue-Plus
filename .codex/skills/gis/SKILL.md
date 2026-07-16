@@ -27,6 +27,7 @@ description: nanda-gis AI 编码规范、关键约束等
 12. GIS 各阶段的任务状态、待确认事项和验收记录维护在 `docs/superpowers/gis-phase-期数/README.md` 台账中，例如一期为 `docs/superpowers/gis-phase1/README.md`；如果对应阶段目录不存在，需要先创建。阶段台账必须链接全局设计变更文档，但不能替代全局设计变更记录。
 13. 提交代码必须要使用中文，满足提交规范fix、update、feat、docs等
 14. 系统涉及到通用的SQL脚本不能直接写入到ry_vue.sql，而是写入到system_ext.sql。GIS相关的写入到gis.sql。
+15. 模块如果需要使用到其他模块的能力，需要在api模块中定义接口，其他模块通过调用接口来实现，禁止直接依赖其他模块。
 
 ## 当前进度
 
