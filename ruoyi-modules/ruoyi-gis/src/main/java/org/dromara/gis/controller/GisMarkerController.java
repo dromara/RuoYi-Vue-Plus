@@ -16,7 +16,7 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMarkerBo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.service.IGisMarkerService;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,7 +41,7 @@ import java.util.List;
 public class GisMarkerController extends BaseController {
 
     private final IGisMarkerService markerService;
-    private final ISysFormLockService formLockService;
+    private final FormLockService formLockService;
 
     /**
      * 查询GIS用户标注点列表。

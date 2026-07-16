@@ -3,8 +3,8 @@ package org.dromara.gis.service.impl;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.satoken.utils.LoginHelper;
-import org.dromara.system.domain.vo.SysDeptVo;
-import org.dromara.system.service.ISysDeptService;
+import org.dromara.system.api.DeptService;
+import org.dromara.system.api.domain.DeptDTO;
 import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
@@ -22,7 +22,7 @@ public class GisParkDeptResolver {
 
     private static final String REGION_DEPT_CATEGORY = "region";
 
-    private final ISysDeptService sysDeptService;
+    private final DeptService deptService;
 
     /**
      * 解析当前登录用户对应的所属园区部门ID。
@@ -50,7 +50,7 @@ public class GisParkDeptResolver {
         Set<Long> visitedDeptIds = new HashSet<>();
         Long cursor = deptId;
         while (cursor != null && visitedDeptIds.add(cursor)) {
-            SysDeptVo dept = sysDeptService.selectDeptById(cursor);
+            DeptDTO dept = deptService.selectDeptDtoById(cursor);
             if (dept == null) {
                 break;
             }

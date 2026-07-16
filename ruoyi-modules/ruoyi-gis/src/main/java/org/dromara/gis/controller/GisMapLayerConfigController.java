@@ -16,7 +16,7 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMapLayerConfigBo;
 import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
 import org.dromara.gis.service.IGisMapLayerConfigService;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,7 +41,7 @@ import java.util.List;
 public class GisMapLayerConfigController extends BaseController {
 
     private final IGisMapLayerConfigService layerConfigService;
-    private final ISysFormLockService formLockService;
+    private final FormLockService formLockService;
 
     /**
      * 查询GIS地图图层配置列表。

@@ -17,8 +17,8 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
-import org.dromara.system.domain.vo.SysDeptVo;
-import org.dromara.system.service.ISysDeptService;
+import org.dromara.system.api.DeptService;
+import org.dromara.system.api.domain.DeptDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -50,7 +50,7 @@ class GisRelationResponseAssemblerTest {
     private final GisEmergencyPoolMapper emergencyPoolMapper = mock(GisEmergencyPoolMapper.class);
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper = mock(GisHydraulicFacilityMapper.class);
     private final GisPipelineNodeMapper pipelineNodeMapper = mock(GisPipelineNodeMapper.class);
-    private final ISysDeptService deptService = mock(ISysDeptService.class);
+    private final DeptService deptService = mock(DeptService.class);
     private GisRelationResponseAssembler assembler;
 
     @BeforeEach
@@ -87,10 +87,10 @@ class GisRelationResponseAssemblerTest {
     void enrichOutfallsLoadsDeptNameByBatchDeptIds() {
         GisOutfallVo outfall = new GisOutfallVo();
         outfall.setDeptId(1761000000000000101L);
-        SysDeptVo dept = new SysDeptVo();
+        DeptDTO dept = new DeptDTO();
         dept.setDeptId(1761000000000000101L);
         dept.setDeptName("江北园区");
-        when(deptService.selectDeptByIds(List.of(1761000000000000101L))).thenReturn(List.of(dept));
+        when(deptService.selectDeptDtoByIds(List.of(1761000000000000101L))).thenReturn(List.of(dept));
 
         assembler.enrichOutfalls(List.of(outfall));
 
@@ -127,10 +127,10 @@ class GisRelationResponseAssemblerTest {
     void enrichPipelineNodesLoadsDeptName() {
         GisPipelineNodeVo node = new GisPipelineNodeVo();
         node.setDeptId(1761000000000000101L);
-        SysDeptVo dept = new SysDeptVo();
+        DeptDTO dept = new DeptDTO();
         dept.setDeptId(1761000000000000101L);
         dept.setDeptName("江北园区");
-        when(deptService.selectDeptByIds(List.of(1761000000000000101L))).thenReturn(List.of(dept));
+        when(deptService.selectDeptDtoByIds(List.of(1761000000000000101L))).thenReturn(List.of(dept));
 
         assembler.enrichPipelineNodes(List.of(node));
 

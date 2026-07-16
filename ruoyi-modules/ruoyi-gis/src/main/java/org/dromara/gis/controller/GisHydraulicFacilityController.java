@@ -24,7 +24,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisHydraulicFacilityService;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -47,7 +47,7 @@ public class GisHydraulicFacilityController extends BaseController {
     private final IGisHydraulicFacilityService hydraulicFacilityService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
-    private final ISysFormLockService formLockService;
+    private final FormLockService formLockService;
 
     /**
      * 查询河道水利设施列表。

@@ -19,8 +19,8 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
-import org.dromara.system.domain.vo.SysDeptVo;
-import org.dromara.system.service.ISysDeptService;
+import org.dromara.system.api.DeptService;
+import org.dromara.system.api.domain.DeptDTO;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -49,7 +49,7 @@ public class GisRelationResponseAssembler {
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
-    private final ISysDeptService deptService;
+    private final DeptService deptService;
 
     /**
      * 补全排口响应中的企业和河道对象。
@@ -269,14 +269,14 @@ public class GisRelationResponseAssembler {
         if (cleanIds.isEmpty()) {
             return Collections.emptyMap();
         }
-        List<SysDeptVo> records = deptService.selectDeptByIds(cleanIds);
+        List<DeptDTO> records = deptService.selectDeptDtoByIds(cleanIds);
         if (records == null || records.isEmpty()) {
             return Collections.emptyMap();
         }
         return records.stream()
             .filter(Objects::nonNull)
             .filter(item -> item.getDeptId() != null)
-            .collect(Collectors.toMap(SysDeptVo::getDeptId, SysDeptVo::getDeptName, (left, right) -> left));
+            .collect(Collectors.toMap(DeptDTO::getDeptId, DeptDTO::getDeptName, (left, right) -> left));
     }
 
     private static void fillDeptName(GisOutfallVo vo, Map<Long, String> deptNames) {

@@ -18,7 +18,7 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisTopologyEdgeBo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.service.IGisTopologyEdgeService;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,7 +43,7 @@ import java.util.List;
 public class GisTopologyEdgeController extends BaseController {
 
     private final IGisTopologyEdgeService topologyEdgeService;
-    private final ISysFormLockService formLockService;
+    private final FormLockService formLockService;
 
     /**
      * 查询GIS轻量拓扑边关系列表。

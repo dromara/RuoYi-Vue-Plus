@@ -12,7 +12,7 @@ import org.dromara.gis.controller.GisPipelineController;
 import org.dromara.gis.controller.GisPipelineNodeController;
 import org.dromara.gis.controller.GisRiverController;
 import org.dromara.gis.controller.GisTopologyEdgeController;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -63,7 +63,7 @@ class GisFormLockPolicyTest {
 
     private static void assertFormLockField(Class<?> controllerClass) throws NoSuchFieldException {
         Field field = controllerClass.getDeclaredField("formLockService");
-        assertThat(field.getType()).isEqualTo(ISysFormLockService.class);
+        assertThat(field.getType()).isEqualTo(FormLockService.class);
     }
 
     private static Method findPlainPutEditMethod(Class<?> controllerClass) {

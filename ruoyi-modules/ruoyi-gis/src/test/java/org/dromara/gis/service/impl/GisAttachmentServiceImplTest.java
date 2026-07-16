@@ -12,9 +12,9 @@ import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.GisAttachmentBizContext;
 import org.dromara.gis.service.GisAttachmentBizResolver;
-import org.dromara.system.domain.SysOssExt;
-import org.dromara.system.domain.vo.SysOssVo;
-import org.dromara.system.service.ISysOssService;
+import org.dromara.system.api.OssService;
+import org.dromara.system.api.domain.OssDTO;
+import org.dromara.system.api.domain.OssExtDTO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ class GisAttachmentServiceImplTest {
     private GisAttachmentBizResolver bizResolver;
 
     @jakarta.annotation.Resource
-    private ISysOssService ossService;
+    private OssService ossService;
 
     @jakarta.annotation.Resource
     private GisAttachmentServiceImpl service;
@@ -75,7 +75,7 @@ class GisAttachmentServiceImplTest {
     void uploadPersistsGeneralAttachmentMetadata() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
         when(attachmentMapper.countByBiz("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL")).thenReturn(0L);
-        when(ossService.upload(any(MultipartFile.class), any(SysOssExt.class))).thenReturn(ossVo("report.pdf", ".pdf"));
+        when(ossService.upload(any(MultipartFile.class), any(OssExtDTO.class))).thenReturn(ossDto("report.pdf", ".pdf"));
         when(attachmentMapper.insert(any(GisAttachment.class))).thenAnswer(invocation -> {
             GisAttachment attachment = invocation.getArgument(0);
             attachment.setAttachmentId(10L);
@@ -95,7 +95,7 @@ class GisAttachmentServiceImplTest {
         assertThat(result.getRemark()).isEqualTo("年度巡检材料");
         assertThat(result.getFileUrl()).isNull();
         assertThat(result.getThumbnailUrl()).isNull();
-        ArgumentCaptor<SysOssExt> captor = ArgumentCaptor.forClass(SysOssExt.class);
+        ArgumentCaptor<OssExtDTO> captor = ArgumentCaptor.forClass(OssExtDTO.class);
         verify(ossService).upload(any(MultipartFile.class), captor.capture());
         assertThat(captor.getValue().getBizType()).isEqualTo(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         assertThat(captor.getValue().getRefType()).isEqualTo("ENTERPRISE");
@@ -155,7 +155,7 @@ class GisAttachmentServiceImplTest {
     void nonMarkerAttachmentDoesNotUseImageWhitelist() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
         when(attachmentMapper.countByBiz("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL")).thenReturn(0L);
-        when(ossService.upload(any(MultipartFile.class), any(SysOssExt.class))).thenReturn(ossVo("archive.zip", ".zip"));
+        when(ossService.upload(any(MultipartFile.class), any(OssExtDTO.class))).thenReturn(ossDto("archive.zip", ".zip"));
         when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(1);
 
         assertThatCode(() -> service.upload(
@@ -202,7 +202,7 @@ class GisAttachmentServiceImplTest {
     void uploadCleansOssWhenAttachmentSaveFails() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
         when(attachmentMapper.countByBiz("ENTERPRISE", "ENT-001", "OTHER")).thenReturn(0L);
-        when(ossService.upload(any(MultipartFile.class), any(SysOssExt.class))).thenReturn(ossVo("a.txt", ".txt"));
+        when(ossService.upload(any(MultipartFile.class), any(OssExtDTO.class))).thenReturn(ossDto("a.txt", ".txt"));
         when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(0);
 
         assertThatThrownBy(() -> service.upload(
@@ -291,8 +291,8 @@ class GisAttachmentServiceImplTest {
      * @param suffix   文件扩展名
      * @return OSS响应
      */
-    private SysOssVo ossVo(String fileName, String suffix) {
-        SysOssVo oss = new SysOssVo();
+    private OssDTO ossDto(String fileName, String suffix) {
+        OssDTO oss = new OssDTO();
         oss.setOssId(99L);
         oss.setOriginalName(fileName);
         oss.setFileName(fileName);
@@ -353,8 +353,8 @@ class GisAttachmentServiceImplTest {
          * @return OSS服务Mock
          */
         @Bean
-        ISysOssService ossService() {
-            return mock(ISysOssService.class);
+        OssService ossService() {
+            return mock(OssService.class);
         }
 
         /**
@@ -368,7 +368,7 @@ class GisAttachmentServiceImplTest {
         @Bean
         GisAttachmentServiceImpl gisAttachmentService(GisAttachmentMapper attachmentMapper,
                                                        GisAttachmentBizResolver bizResolver,
-                                                       ISysOssService ossService) {
+                                                       OssService ossService) {
             return new GisAttachmentServiceImpl(attachmentMapper, bizResolver, ossService);
         }
 

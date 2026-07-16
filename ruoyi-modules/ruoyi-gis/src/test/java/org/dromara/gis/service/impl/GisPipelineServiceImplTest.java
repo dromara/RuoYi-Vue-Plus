@@ -12,8 +12,8 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.system.api.BusinessCodeService;
-import org.dromara.system.domain.vo.SysDeptVo;
-import org.dromara.system.service.ISysDeptService;
+import org.dromara.system.api.DeptService;
+import org.dromara.system.api.domain.DeptDTO;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -60,7 +60,7 @@ class GisPipelineServiceImplTest {
     private GisPipelineNodeMapper pipelineNodeMapper;
 
     @Autowired
-    private ISysDeptService sysDeptService;
+    private DeptService deptService;
 
     @Autowired
     private GisPipelineServiceImpl service;
@@ -72,7 +72,7 @@ class GisPipelineServiceImplTest {
 
     @BeforeEach
     void resetMock() {
-        reset(pipelineMapper, pipelineNodeMapper, sysDeptService);
+        reset(pipelineMapper, pipelineNodeMapper, deptService);
     }
 
     @Test
@@ -234,8 +234,8 @@ class GisPipelineServiceImplTest {
     void importExcelRowsUsesNearestRegionAncestorAsParkDeptId() {
         when(pipelineMapper.selectList(any())).thenReturn(List.of());
         when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
-        when(sysDeptService.selectDeptById(3003L)).thenReturn(dept(3003L, 2001L, "enterprise"));
-        when(sysDeptService.selectDeptById(2001L)).thenReturn(dept(2001L, 1000L, "region"));
+        when(deptService.selectDeptDtoById(3003L)).thenReturn(dept(3003L, 2001L, "enterprise"));
+        when(deptService.selectDeptDtoById(2001L)).thenReturn(dept(2001L, 1000L, "region"));
 
         try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
             loginHelper.when(LoginHelper::getDeptId).thenReturn(3003L);
@@ -367,8 +367,8 @@ class GisPipelineServiceImplTest {
         return bo;
     }
 
-    private SysDeptVo dept(Long deptId, Long parentId, String deptCategory) {
-        SysDeptVo vo = new SysDeptVo();
+    private DeptDTO dept(Long deptId, Long parentId, String deptCategory) {
+        DeptDTO vo = new DeptDTO();
         vo.setDeptId(deptId);
         vo.setParentId(parentId);
         vo.setDeptCategory(deptCategory);
@@ -404,13 +404,13 @@ class GisPipelineServiceImplTest {
         }
 
         @Bean
-        ISysDeptService sysDeptService() {
-            return mock(ISysDeptService.class);
+        DeptService deptService() {
+            return mock(DeptService.class);
         }
 
         @Bean
-        GisParkDeptResolver gisParkDeptResolver(ISysDeptService sysDeptService) {
-            return new GisParkDeptResolver(sysDeptService);
+        GisParkDeptResolver gisParkDeptResolver(DeptService deptService) {
+            return new GisParkDeptResolver(deptService);
         }
     }
 }

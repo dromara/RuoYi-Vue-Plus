@@ -16,9 +16,9 @@ import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.GisAttachmentBizContext;
 import org.dromara.gis.service.GisAttachmentBizResolver;
 import org.dromara.gis.service.IGisAttachmentService;
-import org.dromara.system.domain.SysOssExt;
-import org.dromara.system.domain.vo.SysOssVo;
-import org.dromara.system.service.ISysOssService;
+import org.dromara.system.api.OssService;
+import org.dromara.system.api.domain.OssDTO;
+import org.dromara.system.api.domain.OssExtDTO;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,7 +63,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
     /**
      * OSS服务。
      */
-    private final ISysOssService ossService;
+    private final OssService ossService;
 
     /**
      * 查询业务对象附件列表。
@@ -106,7 +106,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
         validateFile(attachmentType, file);
         Long count = attachmentMapper.countByBiz(bizType, bizId, attachmentType);
         validateMarkerImageCount(attachmentType, count);
-        SysOssVo oss = ossService.upload(file, buildOssExt(bizType, bizId, remark, file));
+        OssDTO oss = ossService.upload(file, buildOssExt(bizType, bizId, remark, file));
         GisAttachment add = buildAttachment(bizType, bizId, attachmentType, remark, file, oss, count, context);
         boolean saved = attachmentMapper.insert(add) > 0;
         if (!saved) {
@@ -231,8 +231,8 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      * @param file    上传文件
      * @return OSS扩展信息
      */
-    private SysOssExt buildOssExt(String bizType, String bizId, String remark, MultipartFile file) {
-        SysOssExt ext = new SysOssExt();
+    private OssExtDTO buildOssExt(String bizType, String bizId, String remark, MultipartFile file) {
+        OssExtDTO ext = new OssExtDTO();
         ext.setBizType(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         ext.setRefType(bizType);
         ext.setRefId(bizId);
@@ -258,7 +258,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      * @return 附件实体
      */
     private GisAttachment buildAttachment(String bizType, String bizId, String attachmentType,
-                                          String remark, MultipartFile file, SysOssVo oss, Long count,
+                                          String remark, MultipartFile file, OssDTO oss, Long count,
                                           GisAttachmentBizContext context) {
         GisAttachment attachment = new GisAttachment();
         attachment.setBizType(bizType);

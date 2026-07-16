@@ -26,7 +26,7 @@ import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisLayerService;
 import org.dromara.gis.service.IGisPipelineNodeService;
-import org.dromara.system.service.ISysFormLockService;
+import org.dromara.system.api.FormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -49,7 +49,7 @@ public class GisPipelineNodeController extends BaseController {
     private final IGisPipelineNodeService pipelineNodeService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
-    private final ISysFormLockService formLockService;
+    private final FormLockService formLockService;
     private final IGisLayerService layerService;
 
     /**
