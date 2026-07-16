@@ -6,6 +6,7 @@ import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.gis.controller.GisPipelineOperationRecordController;
 import org.dromara.gis.domain.GisPipelineOperationRecord;
 import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
+import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
@@ -82,6 +83,9 @@ class GisPipelineOperationRecordPolicyTest {
         assertThat(GisPipelineOperationRecordBo.class.getDeclaredField("ossIds").getType()).isEqualTo(List.class);
         assertThat(GisPipelineOperationRecordBo.class.getDeclaredField("params").getType()).isEqualTo(Map.class);
         assertThat(GisPipelineOperationRecordVo.class.getDeclaredField("operationTime").getType()).isEqualTo(LocalDateTime.class);
+        assertThat(GisPipelineOperationRecordVo.class.getDeclaredField("siteImages").getType()).isEqualTo(List.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("fileUrl").getType()).isEqualTo(String.class);
+        assertThat(GisAttachmentVo.class.getDeclaredField("thumbnailUrl").getType()).isEqualTo(String.class);
     }
 
     @Test

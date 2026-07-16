@@ -8,6 +8,8 @@ import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.GisPipelineOperationRecord;
 import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
+import org.dromara.gis.domain.vo.GisAttachmentVo;
+import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
@@ -69,6 +71,31 @@ class GisPipelineOperationRecordServiceImplTest {
     @BeforeEach
     void resetMock() {
         reset(recordMapper, attachmentMapper, ossService, pipelineService);
+    }
+
+    @Test
+    void queryListByPipelineIdReturnsSiteImagesFromAttachments() {
+        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
+        when(recordMapper.selectVoList(any())).thenReturn(List.of(operationRecordVo(2001L), operationRecordVo(2002L)));
+        when(attachmentMapper.selectVoList(any())).thenReturn(List.of(
+            siteImageAttachment(3001L, "2001", "现场图片1.jpg", "https://oss.example.com/site-1.jpg", "https://oss.example.com/site-1-thumb.jpg"),
+            siteImageAttachment(3002L, "2001", "现场图片2.jpg", "https://oss.example.com/site-2.jpg", null),
+            siteImageAttachment(3003L, "2002", "现场图片3.jpg", "https://oss.example.com/site-3.jpg", "https://oss.example.com/site-3-thumb.jpg")
+        ));
+
+        List<GisPipelineOperationRecordVo> records = service.queryListByPipelineId(1L, new GisPipelineOperationRecordBo());
+
+        assertThat(records).hasSize(2);
+        assertThat(records.get(0).getSiteImages())
+            .extracting(GisAttachmentVo::getAttachmentId, GisAttachmentVo::getFileName, GisAttachmentVo::getFileUrl, GisAttachmentVo::getThumbnailUrl)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple(3001L, "现场图片1.jpg", "https://oss.example.com/site-1.jpg", "https://oss.example.com/site-1-thumb.jpg"),
+                org.assertj.core.groups.Tuple.tuple(3002L, "现场图片2.jpg", "https://oss.example.com/site-2.jpg", null)
+            );
+        assertThat(records.get(1).getSiteImages())
+            .extracting(GisAttachmentVo::getAttachmentId, GisAttachmentVo::getFileUrl)
+            .containsExactly(org.assertj.core.groups.Tuple.tuple(3003L, "https://oss.example.com/site-3.jpg"));
+        verify(attachmentMapper).selectVoList(any());
     }
 
     @Test
@@ -274,6 +301,32 @@ class GisPipelineOperationRecordServiceImplTest {
         record.setRecordId(recordId);
         record.setPipelineId(1L);
         return record;
+    }
+
+    private GisPipelineOperationRecordVo operationRecordVo(Long recordId) {
+        GisPipelineOperationRecordVo vo = new GisPipelineOperationRecordVo();
+        vo.setRecordId(recordId);
+        vo.setPipelineId(1L);
+        vo.setOperationContent("清淤巡检" + recordId);
+        return vo;
+    }
+
+    private GisAttachmentVo siteImageAttachment(
+        Long attachmentId,
+        String bizId,
+        String fileName,
+        String fileUrl,
+        String thumbnailUrl
+    ) {
+        GisAttachmentVo vo = new GisAttachmentVo();
+        vo.setAttachmentId(attachmentId);
+        vo.setBizType(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode());
+        vo.setBizId(bizId);
+        vo.setAttachmentType(GisAttachmentTypeEnum.SITE_IMAGE.getCode());
+        vo.setFileName(fileName);
+        vo.setFileUrl(fileUrl);
+        vo.setThumbnailUrl(thumbnailUrl);
+        return vo;
     }
 
     private GisPipelineVo pipelineVo() {

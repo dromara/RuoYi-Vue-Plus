@@ -8,6 +8,7 @@ import org.dromara.gis.domain.GisPipelineOperationRecord;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * GIS管网运维记录视图对象 gis_pipeline_operation_record。
@@ -62,6 +63,11 @@ public class GisPipelineOperationRecordVo implements Serializable {
      */
     @ExcelProperty(value = "备注")
     private String remark;
+
+    /**
+     * 现场图片附件列表。
+     */
+    private List<GisAttachmentVo> siteImages;
 
     /**
      * 创建部门。

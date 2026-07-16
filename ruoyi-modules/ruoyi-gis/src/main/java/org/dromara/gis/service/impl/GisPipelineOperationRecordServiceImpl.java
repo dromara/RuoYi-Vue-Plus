@@ -12,6 +12,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.GisPipelineOperationRecord;
 import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
+import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
@@ -83,7 +84,42 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     public List<GisPipelineOperationRecordVo> queryListByPipelineId(
         Long pipelineId, GisPipelineOperationRecordBo bo) {
         ensurePipelineExists(pipelineId);
-        return recordMapper.selectVoList(buildQueryWrapper(pipelineId, bo));
+        List<GisPipelineOperationRecordVo> records = recordMapper.selectVoList(buildQueryWrapper(pipelineId, bo));
+        fillSiteImages(records);
+        return records;
+    }
+
+    /**
+     * 填充运维记录现场图片。
+     *
+     * @param records 运维记录列表
+     */
+    private void fillSiteImages(List<GisPipelineOperationRecordVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<String> recordIds = records.stream()
+            .map(GisPipelineOperationRecordVo::getRecordId)
+            .filter(Objects::nonNull)
+            .map(String::valueOf)
+            .toList();
+        if (recordIds.isEmpty()) {
+            records.forEach(record -> record.setSiteImages(List.of()));
+            return;
+        }
+        List<GisAttachmentVo> siteImages = attachmentMapper.selectVoList(Wrappers.lambdaQuery(GisAttachment.class)
+            .eq(GisAttachment::getBizType, GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode())
+            .eq(GisAttachment::getAttachmentType, GisAttachmentTypeEnum.SITE_IMAGE.getCode())
+            .in(GisAttachment::getBizId, recordIds)
+            .orderByAsc(GisAttachment::getSortOrder)
+            .orderByAsc(GisAttachment::getAttachmentId));
+        Map<String, List<GisAttachmentVo>> imagesByBizId = siteImages.stream()
+            .collect(Collectors.groupingBy(GisAttachmentVo::getBizId));
+        records.forEach(record -> record.setSiteImages(
+            record.getRecordId() == null
+                ? List.of()
+                : imagesByBizId.getOrDefault(String.valueOf(record.getRecordId()), List.of())
+        ));
     }
 
     /**
