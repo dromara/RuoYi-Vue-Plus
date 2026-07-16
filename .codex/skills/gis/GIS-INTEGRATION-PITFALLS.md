@@ -829,3 +829,13 @@
 **解决方案**：前端现场图片上传阶段移除 `ossExt.refId`，只上传可提前确定的扩展信息；后端新增运维记录保存成功拿到 `recordId` 后，调用系统 OSS ext 批量更新能力按非空字段合并写入 `refId=recordId`，再重新查询 OSS 并写入 `gis_attachment` 的 `OPERATION_RECORD + SITE_IMAGE` 关联。系统 OSS 控制器同步提供 `PUT /resource/oss/{ossIds}/ext` 供同类场景复用；运维记录补齐 `DELETE /gis/pipeline/operation-record/{recordIds}` 和 `gis:pipeline:operationRecord:remove` 菜单权限。
 
 **相关文件**：`ruoyi-api/src/main/java/org/dromara/system/api/OssService.java`、`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/controller/system/SysOssController.java`、`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/SysOssServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisPipelineOperationRecordController.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImpl.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-14-gis-pipeline-operation-record.sql`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/pipeline-operation-record-modal.vue`
+
+## 2026-07-16 OSS ext 固定字段不能散落字符串
+
+**现象**：管网运维记录现场图片和通用附件上传都要写入 OSS ext，`bizType` 固定为 `gis_attachment`，`source` 固定为 `gis`；如果这些值直接散落在服务层和前端上传体，后续字段值调整或复用新来源时容易漏改。
+
+**根因**：之前只把通用附件的业务对象类型和附件类型抽成了 `GisAttachmentBizTypeEnum/GisAttachmentTypeEnum`，但 OSS ext 自身的业务类型和来源没有独立枚举，导致 `GisAttachmentServiceImpl`、`GisPipelineOperationRecordServiceImpl` 和前端运维图片上传直接写字符串。
+
+**解决方案**：新增 `GisOssExtBizTypeEnum` 和 `GisOssExtSourceEnum`，后端写入、反写和校验 OSS ext 时统一使用枚举；前端运维记录现场图片上传新增 TS enum，上传体使用 enum 成员。策略测试扫描关键服务源码，禁止重新出现 `setBizType("gis_attachment")`、`setSource("gis")` 或校验时裸写 `StringUtils.equals("gis...")`。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/enums/GisOssExtBizTypeEnum.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/enums/GisOssExtSourceEnum.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisAttachmentServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisAttachmentPolicyTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPipelineOperationRecordPolicyTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/pipeline-operation-record-modal.vue`

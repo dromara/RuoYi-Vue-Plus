@@ -7,6 +7,8 @@ import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
 import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
+import org.dromara.gis.enums.GisOssExtBizTypeEnum;
+import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
 import org.dromara.gis.service.IGisPipelineOperationRecordService;
 import org.dromara.system.api.OssService;
@@ -100,6 +102,8 @@ class GisPipelineOperationRecordPolicyTest {
     void operationRecordAttachmentUsesApiOssContractAndBizTypeEnum() throws Exception {
         assertThat(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode()).isEqualTo("OPERATION_RECORD");
         assertThat(GisAttachmentTypeEnum.SITE_IMAGE.getCode()).isEqualTo("SITE_IMAGE");
+        assertThat(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()).isEqualTo("gis_attachment");
+        assertThat(GisOssExtSourceEnum.GIS.getCode()).isEqualTo("gis");
         assertThat(OssDTO.class.getDeclaredField("ext").getType()).isEqualTo(OssExtDTO.class);
         assertThatThrownBy(() -> OssDTO.class.getDeclaredField("ext1"))
             .isInstanceOf(NoSuchFieldException.class);
@@ -117,13 +121,19 @@ class GisPipelineOperationRecordPolicyTest {
             "org.dromara.system.api.domain.OssDTO",
             "ossService.updateExtByIds",
             "GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode()",
-            "GisAttachmentTypeEnum.SITE_IMAGE.getCode()"
+            "GisAttachmentTypeEnum.SITE_IMAGE.getCode()",
+            "GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()",
+            "GisOssExtSourceEnum.GIS.getCode()"
         );
         assertThat(serviceSource).doesNotContain(
             "PIPELINE_OPERATION_RECORD_BIZ_TYPE",
             "GisMapBizTypeEnum.PIPELINE.getCode()",
             "org.dromara.system.service.ISysOssService",
-            "org.dromara.system.domain.vo.SysOssVo"
+            "org.dromara.system.domain.vo.SysOssVo",
+            "setBizType(\"gis_attachment\")",
+            "setSource(\"gis\")",
+            "StringUtils.equals(\"gis_attachment\"",
+            "StringUtils.equals(\"gis\""
         );
 
         assertThat(OssService.class.getDeclaredMethod("selectByIds", String.class).getReturnType())

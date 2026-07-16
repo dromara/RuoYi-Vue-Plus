@@ -7,6 +7,8 @@ import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
+import org.dromara.gis.enums.GisOssExtBizTypeEnum;
+import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.IGisAttachmentService;
 import org.junit.jupiter.api.Tag;
@@ -174,6 +176,30 @@ class GisAttachmentPolicyTest {
         assertThat(GisAttachmentBizTypeEnum.fromCode("OPERATION_RECORD"))
             .contains(GisAttachmentBizTypeEnum.OPERATION_RECORD);
         assertThat(GisAttachmentBizTypeEnum.OPERATION_RECORD.getInfo()).isEqualTo("运维");
+    }
+
+    /**
+     * 校验OSS扩展信息的业务类型和来源通过枚举维护。
+     *
+     * @throws Exception 文件读取异常
+     */
+    @Test
+    void ossExtBizTypeAndSourceUseEnumsInsteadOfInlineStrings() throws Exception {
+        assertThat(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()).isEqualTo("gis_attachment");
+        assertThat(GisOssExtSourceEnum.GIS.getCode()).isEqualTo("gis");
+
+        Path root = repositoryRoot();
+        String attachmentService = Files.readString(root.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisAttachmentServiceImpl.java"));
+
+        assertThat(attachmentService).contains(
+            "GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode()",
+            "GisOssExtSourceEnum.GIS.getCode()"
+        );
+        assertThat(attachmentService).doesNotContain(
+            "setBizType(\"gis_attachment\")",
+            "setSource(\"gis\")"
+        );
     }
 
     /**

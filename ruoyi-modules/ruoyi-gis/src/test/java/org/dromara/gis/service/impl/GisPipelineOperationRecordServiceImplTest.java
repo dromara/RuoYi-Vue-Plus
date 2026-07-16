@@ -9,6 +9,8 @@ import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
+import org.dromara.gis.enums.GisOssExtBizTypeEnum;
+import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
 import org.dromara.gis.service.IGisPipelineService;
@@ -124,7 +126,9 @@ class GisPipelineOperationRecordServiceImplTest {
         ArgumentCaptor<OssExtDTO> extCaptor = ArgumentCaptor.forClass(OssExtDTO.class);
         verify(ossService).updateExtByIds(eq(List.of(1001L, 1002L)), extCaptor.capture());
         assertThat(extCaptor.getValue().getRefId()).isEqualTo("2001");
+        assertThat(extCaptor.getValue().getBizType()).isEqualTo(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         assertThat(extCaptor.getValue().getRefType()).isEqualTo(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode());
+        assertThat(extCaptor.getValue().getSource()).isEqualTo(GisOssExtSourceEnum.GIS.getCode());
         ArgumentCaptor<GisAttachment> attachmentCaptor = ArgumentCaptor.forClass(GisAttachment.class);
         verify(attachmentMapper, times(2)).insert(attachmentCaptor.capture());
         assertThat(attachmentCaptor.getAllValues())
@@ -237,10 +241,10 @@ class GisPipelineOperationRecordServiceImplTest {
 
     private OssDTO ossDto(Long ossId) {
         OssExtDTO ext = new OssExtDTO();
-        ext.setBizType("gis_attachment");
+        ext.setBizType(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         ext.setRefType(GisAttachmentBizTypeEnum.OPERATION_RECORD.getCode());
         ext.setRefId("PIPE-001");
-        ext.setSource("gis");
+        ext.setSource(GisOssExtSourceEnum.GIS.getCode());
         ext.setIsTemp(false);
         ext.setFileSize(2048L);
         ext.setContentType("image/jpeg");

@@ -10,6 +10,8 @@ import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisOssExtBizTypeEnum;
+import org.dromara.gis.enums.GisOssExtSourceEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.GisAttachmentBizContext;
 import org.dromara.gis.service.GisAttachmentBizResolver;
@@ -231,10 +233,10 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      */
     private SysOssExt buildOssExt(String bizType, String bizId, String remark, MultipartFile file) {
         SysOssExt ext = new SysOssExt();
-        ext.setBizType("gis_attachment");
+        ext.setBizType(GisOssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         ext.setRefType(bizType);
         ext.setRefId(bizId);
-        ext.setSource("gis");
+        ext.setSource(GisOssExtSourceEnum.GIS.getCode());
         ext.setIsTemp(false);
         ext.setFileSize(file.getSize());
         ext.setContentType(file.getContentType());
