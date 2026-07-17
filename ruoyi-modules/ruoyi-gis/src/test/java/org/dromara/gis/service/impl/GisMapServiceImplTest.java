@@ -1,11 +1,21 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisDeviceBind;
+import org.dromara.gis.domain.GisEmergencyPool;
+import org.dromara.gis.domain.GisEnterprise;
+import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.GisMapFavorite;
+import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
+import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.GisPipeline;
+import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
@@ -141,6 +151,15 @@ class GisMapServiceImplTest {
 
     @BeforeEach
     void resetMock() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisEnterprise.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisOutfall.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisEmergencyPool.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisRiver.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisHydraulicFacility.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisPipeline.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisPipelineNode.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDevice.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisMarker.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataLatest.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataHistory.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisWarningRecord.class);
@@ -345,7 +364,7 @@ class GisMapServiceImplTest {
         GisOutfallVo skipped = outfall(12L, "OF-012", "其他企业排口");
         skipped.setEnterpriseId(2L);
         when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
-        when(outfallMapper.selectVoList(any())).thenReturn(List.of(matched, skipped));
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of(matched));
         when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
         when(riverMapper.selectVoList(any())).thenReturn(List.of());
         when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
@@ -364,6 +383,23 @@ class GisMapServiceImplTest {
         assertThat(result.getGroups()).hasSize(1);
         assertThat(result.getGroups().getFirst().getItems()).extracting("featureId")
             .containsExactly("OUTFALL:11");
+    }
+
+    @Test
+    void searchPushesOutfallKeywordStatusEnterpriseAndRiverFiltersToWrapper() {
+        when(outfallMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("排口");
+        bo.setBizTypes(List.of("OUTFALL"));
+        bo.setStatuses(List.of("0"));
+        bo.setEnterpriseIds(List.of(1L));
+        bo.setRiverIds(List.of(2L));
+
+        service.search(bo);
+
+        ArgumentCaptor<LambdaQueryWrapper<GisOutfall>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(outfallMapper).selectVoList(captor.capture());
+        assertSearchWrapperContains(captor.getValue(), "outfall_name", "outfall_code", "status", "enterprise_id", "river_id");
     }
 
     @Test
@@ -402,7 +438,7 @@ class GisMapServiceImplTest {
         when(hydraulicFacilityMapper.selectVoList(any())).thenReturn(List.of());
         when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
         when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
-        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of(online, offline));
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of(online));
         when(markerMapper.selectVoList(any())).thenReturn(List.of());
         GisMapSearchBo bo = new GisMapSearchBo();
         bo.setKeyword("设备");
@@ -414,6 +450,22 @@ class GisMapServiceImplTest {
         assertThat(result.getTotal()).isEqualTo(1L);
         assertThat(result.getGroups().getFirst().getItems()).extracting("featureId")
             .containsExactly("MONITOR_DEVICE:20");
+    }
+
+    @Test
+    void searchPushesMonitorDeviceKeywordStatusAndHealthFiltersToWrapper() {
+        when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("设备");
+        bo.setBizTypes(List.of("MONITOR_DEVICE"));
+        bo.setStatuses(List.of("0"));
+        bo.setDeviceHealthStatuses(List.of("ONLINE"));
+
+        service.search(bo);
+
+        ArgumentCaptor<LambdaQueryWrapper<GisMonitorDevice>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(monitorDeviceMapper).selectVoList(captor.capture());
+        assertSearchWrapperContains(captor.getValue(), "device_name", "device_code", "status", "health_status");
     }
 
     @Test
@@ -430,7 +482,7 @@ class GisMapServiceImplTest {
         when(pipelineMapper.selectVoList(any())).thenReturn(List.of());
         when(pipelineNodeMapper.selectVoList(any())).thenReturn(List.of());
         when(monitorDeviceMapper.selectVoList(any())).thenReturn(List.of());
-        when(markerMapper.selectVoList(any())).thenReturn(List.of(pending, closed));
+        when(markerMapper.selectVoList(any())).thenReturn(List.of(pending));
         GisMapSearchBo bo = new GisMapSearchBo();
         bo.setKeyword("问题");
         bo.setBizTypes(List.of("MARKER"));
@@ -441,6 +493,23 @@ class GisMapServiceImplTest {
         assertThat(result.getTotal()).isEqualTo(1L);
         assertThat(result.getGroups().getFirst().getItems()).extracting("featureId")
             .containsExactly("MARKER:1");
+    }
+
+    @Test
+    void searchPushesMarkerKeywordStatusEnterpriseAndProcessFiltersToWrapper() {
+        when(markerMapper.selectVoList(any())).thenReturn(List.of());
+        GisMapSearchBo bo = new GisMapSearchBo();
+        bo.setKeyword("问题");
+        bo.setBizTypes(List.of("MARKER"));
+        bo.setStatuses(List.of("0"));
+        bo.setEnterpriseIds(List.of(1L));
+        bo.setMarkerProcessStatuses(List.of("PENDING"));
+
+        service.search(bo);
+
+        ArgumentCaptor<LambdaQueryWrapper<GisMarker>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(markerMapper).selectVoList(captor.capture());
+        assertSearchWrapperContains(captor.getValue(), "marker_name", "marker_code", "description", "dept_id", "status", "enterprise_id", "process_status");
     }
 
     @Test
@@ -466,6 +535,11 @@ class GisMapServiceImplTest {
         assertThat(result.getTotal()).isEqualTo(1L);
         assertThat(result.getGroups().getFirst().getItems().getFirst().getLocated()).isFalse();
         assertThat(result.getGroups().getFirst().getItems().getFirst().getName()).isEqualTo("缺坐标企业");
+    }
+
+    private static <T> void assertSearchWrapperContains(LambdaQueryWrapper<T> wrapper, String... columns) {
+        String sqlSegment = wrapper.getSqlSegment();
+        assertThat(sqlSegment).contains(columns);
     }
 
     @Test

@@ -1,5 +1,7 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -1633,12 +1635,17 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询企业检索结果。
      */
     private List<GisMapSearchItemVo> searchEnterprises(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisEnterprise> wrapper = Wrappers.lambdaQuery(GisEnterprise.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisEnterprise::getEnterpriseName, keyword)
+                .or()
+                .like(GisEnterprise::getEnterpriseCode, keyword)
+                .or()
+                .like(GisEnterprise::getAddress, keyword))
+            .in(criteria.hasEnterpriseIds(), GisEnterprise::getEnterpriseId, criteria.enterpriseIds());
+        applySearchStatus(wrapper, includeDisabled, criteria, GisEnterprise::getStatus);
+        return enterpriseMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getEnterpriseName(), item.getEnterpriseCode(), item.getAddress()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
-            .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromEnterpriseOrNull(item, GisMapBizTypeEnum.ENTERPRISE.getLayerCode()),
                 GisMapBizTypeEnum.ENTERPRISE,
@@ -1660,13 +1667,16 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询排口检索结果。
      */
     private List<GisMapSearchItemVo> searchOutfalls(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return outfallMapper.selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisOutfall> wrapper = Wrappers.lambdaQuery(GisOutfall.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisOutfall::getOutfallName, keyword)
+                .or()
+                .like(GisOutfall::getOutfallCode, keyword))
+            .in(criteria.hasEnterpriseIds(), GisOutfall::getEnterpriseId, criteria.enterpriseIds())
+            .in(criteria.hasRiverIds(), GisOutfall::getRiverId, criteria.riverIds());
+        applySearchStatus(wrapper, includeDisabled, criteria, GisOutfall::getStatus);
+        return outfallMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getOutfallName(), item.getOutfallCode()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
-            .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
-            .filter(item -> matchesRiverFilter(item.getRiverId(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromOutfallOrNull(item, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
                 GisMapBizTypeEnum.OUTFALL,
@@ -1688,12 +1698,15 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询应急池检索结果。
      */
     private List<GisMapSearchItemVo> searchEmergencyPools(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return emergencyPoolMapper.selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisEmergencyPool> wrapper = Wrappers.lambdaQuery(GisEmergencyPool.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisEmergencyPool::getPoolName, keyword)
+                .or()
+                .like(GisEmergencyPool::getPoolCode, keyword))
+            .in(criteria.hasEnterpriseIds(), GisEmergencyPool::getEnterpriseId, criteria.enterpriseIds());
+        applySearchStatus(wrapper, includeDisabled, criteria, GisEmergencyPool::getStatus);
+        return emergencyPoolMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getPoolName(), item.getPoolCode()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
-            .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromEmergencyPoolOrNull(item, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode()),
                 GisMapBizTypeEnum.EMERGENCY_POOL,
@@ -1715,12 +1728,15 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询河道检索结果。
      */
     private List<GisMapSearchItemVo> searchRivers(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return riverMapper.selectVoList(Wrappers.lambdaQuery(GisRiver.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisRiver::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisRiver> wrapper = Wrappers.lambdaQuery(GisRiver.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisRiver::getRiverName, keyword)
+                .or()
+                .like(GisRiver::getRiverCode, keyword))
+            .in(criteria.hasRiverIds(), GisRiver::getRiverId, criteria.riverIds());
+        applySearchStatus(wrapper, includeDisabled, criteria, GisRiver::getStatus);
+        return riverMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getRiverName(), item.getRiverCode()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
-            .filter(item -> matchesRiverFilter(item.getRiverId(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromRiverOrNull(item, GisMapBizTypeEnum.RIVER.getLayerCode()),
                 GisMapBizTypeEnum.RIVER,
@@ -1742,12 +1758,15 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询水利设施检索结果。
      */
     private List<GisMapSearchItemVo> searchHydraulicFacilities(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return hydraulicFacilityMapper.selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisHydraulicFacility::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisHydraulicFacility> wrapper = Wrappers.lambdaQuery(GisHydraulicFacility.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisHydraulicFacility::getFacilityName, keyword)
+                .or()
+                .like(GisHydraulicFacility::getFacilityCode, keyword))
+            .in(criteria.hasRiverIds(), GisHydraulicFacility::getRiverId, criteria.riverIds());
+        applySearchStatus(wrapper, includeDisabled, criteria, GisHydraulicFacility::getStatus);
+        return hydraulicFacilityMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getFacilityName(), item.getFacilityCode()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
-            .filter(item -> matchesRiverFilter(item.getRiverId(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromHydraulicFacilityOrNull(item, GisMapBizTypeEnum.HYDRAULIC_FACILITY.getLayerCode()),
                 GisMapBizTypeEnum.HYDRAULIC_FACILITY,
@@ -1769,11 +1788,14 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询管网检索结果。
      */
     private List<GisMapSearchItemVo> searchPipelines(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return pipelineMapper.selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisPipeline> wrapper = Wrappers.lambdaQuery(GisPipeline.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisPipeline::getPipelineName, keyword)
+                .or()
+                .like(GisPipeline::getPipelineCode, keyword));
+        applySearchStatus(wrapper, includeDisabled, criteria, GisPipeline::getStatus);
+        return pipelineMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getPipelineName(), item.getPipelineCode()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromPipelineOrNull(item, GisMapBizTypeEnum.PIPELINE.getLayerCode()),
                 GisMapBizTypeEnum.PIPELINE,
@@ -1795,11 +1817,14 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询排水节点检索结果。
      */
     private List<GisMapSearchItemVo> searchPipelineNodes(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return pipelineNodeMapper.selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisPipelineNode> wrapper = Wrappers.lambdaQuery(GisPipelineNode.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisPipelineNode::getPipelineNodeName, keyword)
+                .or()
+                .like(GisPipelineNode::getNodeCode, keyword));
+        applySearchStatus(wrapper, includeDisabled, criteria, GisPipelineNode::getStatus);
+        return pipelineNodeMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getPipelineNodeName(), item.getNodeCode()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromPipelineNodeOrNull(item, GisMapBizTypeEnum.PIPELINE_NODE.getLayerCode()),
                 GisMapBizTypeEnum.PIPELINE_NODE,
@@ -1821,13 +1846,20 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询监测设备检索结果。
      */
     private List<GisMapSearchItemVo> searchMonitorDevices(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return monitorDeviceMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        List<Long> deviceIds = searchDeviceIdsByEnterpriseFilter(criteria);
+        if (criteria.hasEnterpriseIds() && deviceIds.isEmpty()) {
+            return List.of();
+        }
+        LambdaQueryWrapper<GisMonitorDevice> wrapper = Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisMonitorDevice::getDeviceName, keyword)
+                .or()
+                .like(GisMonitorDevice::getDeviceCode, keyword))
+            .in(criteria.hasEnterpriseIds(), GisMonitorDevice::getDeviceId, deviceIds)
+            .in(criteria.hasDeviceHealthStatuses(), GisMonitorDevice::getHealthStatus, criteria.deviceHealthStatuses());
+        applySearchStatus(wrapper, includeDisabled, criteria, GisMonitorDevice::getStatus);
+        return monitorDeviceMapper.selectVoList(wrapper)
             .stream()
-            .filter(item -> matches(keyword, item.getDeviceName(), item.getDeviceCode()))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
-            .filter(item -> matchesDeviceEnterpriseFilter(item.getDeviceId(), criteria))
-            .filter(item -> matchesDeviceHealth(item.getHealthStatus(), criteria))
             .map(item -> toSearchItem(
                 GisMapFeatureAssembler.fromMonitorDeviceOrNull(item, GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode()),
                 GisMapBizTypeEnum.MONITOR_DEVICE,
@@ -1849,15 +1881,51 @@ public class GisMapServiceImpl implements IGisMapService {
      * 查询用户标注点检索结果。
      */
     private List<GisMapSearchItemVo> searchMarkers(String keyword, boolean includeDisabled, GisMapFilterCriteria criteria) {
-        return markerMapper.selectVoList(Wrappers.lambdaQuery(GisMarker.class)
-                .eq(!includeDisabled && !criteria.hasStatuses(), GisMarker::getStatus, GisCommonStatusEnum.ENABLED.getCode()))
+        LambdaQueryWrapper<GisMarker> wrapper = Wrappers.lambdaQuery(GisMarker.class)
+            .and(StringUtils.isNotBlank(keyword), item -> item
+                .like(GisMarker::getMarkerName, keyword)
+                .or()
+                .like(GisMarker::getMarkerCode, keyword)
+                .or()
+                .like(GisMarker::getDescription, keyword)
+                .or()
+                .like(GisMarker::getDeptId, keyword))
+            .in(criteria.hasEnterpriseIds(), GisMarker::getEnterpriseId, criteria.enterpriseIds())
+            .in(criteria.hasMarkerProcessStatuses(), GisMarker::getProcessStatus, criteria.markerProcessStatuses());
+        applySearchStatus(wrapper, includeDisabled, criteria, GisMarker::getStatus);
+        return markerMapper.selectVoList(wrapper)
             .stream()
             .filter(this::canAccessMarker)
-            .filter(item -> matches(keyword, item.getMarkerName(), item.getMarkerCode(), item.getDescription(), item.getDeptName(), deptIdToString(item.getDeptId())))
-            .filter(item -> matchesCommonStatus(item.getStatus(), criteria))
-            .filter(item -> matchesEnterpriseFilter(item.getEnterpriseId(), criteria))
-            .filter(item -> matchesMarkerProcessStatus(item.getProcessStatus(), criteria))
             .map(this::markerSearchItem)
+            .toList();
+    }
+
+    /**
+     * 应用检索状态条件。
+     */
+    private <T> void applySearchStatus(LambdaQueryWrapper<T> wrapper, boolean includeDisabled, GisMapFilterCriteria criteria, SFunction<T, String> column) {
+        if (criteria.hasStatuses()) {
+            wrapper.in(column, criteria.statuses());
+        } else if (!includeDisabled) {
+            wrapper.eq(column, GisCommonStatusEnum.ENABLED.getCode());
+        }
+    }
+
+    /**
+     * 按企业筛选条件查询设备ID。
+     */
+    private List<Long> searchDeviceIdsByEnterpriseFilter(GisMapFilterCriteria criteria) {
+        if (!criteria.hasEnterpriseIds()) {
+            return List.of();
+        }
+        return deviceBindMapper.selectVoList(Wrappers.lambdaQuery(GisDeviceBind.class)
+                .eq(GisDeviceBind::getTargetType, GisMapBizTypeEnum.ENTERPRISE.getCode())
+                .in(GisDeviceBind::getTargetId, criteria.enterpriseIds())
+                .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode()))
+            .stream()
+            .map(GisDeviceBindVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
             .toList();
     }
 

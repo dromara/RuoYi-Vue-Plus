@@ -839,3 +839,13 @@
 **解决方案**：后端新增 `common-core` 公共枚举 `OssExtBizTypeEnum` 和 `OssExtSourceEnum`，写入、反写和校验 OSS ext 时统一使用公共枚举；前端运维记录现场图片上传新增 TS enum，上传体使用 enum 成员。策略测试扫描关键服务源码，禁止重新出现 `setBizType("gis_attachment")`、`setSource("gis")` 或校验时裸写 `StringUtils.equals("gis...")`。
 
 **相关文件**：`ruoyi-common/ruoyi-common-core/src/main/java/org/dromara/common/core/enums/OssExtBizTypeEnum.java`、`ruoyi-common/ruoyi-common-core/src/main/java/org/dromara/common/core/enums/OssExtSourceEnum.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisAttachmentServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisPipelineOperationRecordServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisAttachmentPolicyTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPipelineOperationRecordPolicyTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/pipeline-operation-record-modal.vue`
+
+## 2026-07-17 地图检索下推 wrapper 后，mock mapper 不会自动模拟数据库过滤
+
+**现象**：为 `/gis/map/search` 增加 wrapper 条件下推后，旧的服务单测仍让 mock mapper 返回未过滤集合，导致结果断言失败，看起来像业务筛选失效。
+
+**根因**：优化后筛选职责从 Java Stream `filter` 前移到 MyBatis-Plus `LambdaQueryWrapper`，真实运行时由数据库执行条件；Mockito mock mapper 只返回预设列表，不会执行 wrapper SQL，因此不能继续用“返回未过滤集合”来验证最终结果。
+
+**解决方案**：保留行为测试，但让 mock mapper 返回数据库过滤后的候选结果；新增 wrapper 捕获测试，通过 `ArgumentCaptor<LambdaQueryWrapper<...>>` 和 `getSqlSegment()` 明确断言关键词、状态、企业、河道、设备健康和标注处理状态进入 SQL 条件。轻量 wrapper 测试前需要初始化对应实体表信息缓存。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisTestMyBatisPlusUtils.java`
