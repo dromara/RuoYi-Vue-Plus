@@ -2,11 +2,13 @@ package org.dromara.gis;
 
 import org.dromara.gis.domain.GisMapLayerConfig;
 import org.dromara.gis.domain.GisUserLayerPreference;
+import org.dromara.gis.controller.GisMapController;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMapGeometryTypeEnum;
 import org.dromara.gis.enums.GisMapLayerTypeEnum;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.springframework.web.bind.annotation.GetMapping;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -53,6 +55,16 @@ class GisMapPolicyTest {
         assertThat(GisMapGeometryTypeEnum.POINT.getCode()).isEqualTo("POINT");
         assertThat(GisMapBizTypeEnum.ENTERPRISE.getCode()).isEqualTo("ENTERPRISE");
         assertThat(GisMapBizTypeEnum.MONITOR_DEVICE.getLayerCode()).isEqualTo("monitor_device");
+    }
+
+    @Test
+    void mapControllerExposesOutfallDashboardRoute() throws Exception {
+        var method = GisMapController.class.getDeclaredMethod("outfallDashboard", Long.class);
+
+        assertThat(method.getAnnotation(GetMapping.class).value())
+            .containsExactly("/outfall-dashboard/{outfallId}");
+        assertThat(method.getAnnotation(cn.dev33.satoken.annotation.SaCheckPermission.class).value())
+            .containsExactly("gis:map:query");
     }
 
     @Test

@@ -13,6 +13,7 @@ import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
+import org.dromara.gis.domain.vo.GisMapOutfallDashboardVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 
@@ -62,6 +63,14 @@ public interface IGisMapService {
      * @return 地图要素详情
      */
     GisMapFeatureDetailVo queryFeatureDetail(GisMapFeatureDetailBo bo);
+
+    /**
+     * 查询排口地图弹窗聚合详情。
+     *
+     * @param outfallId 排口ID
+     * @return 排口地图弹窗聚合详情
+     */
+    GisMapOutfallDashboardVo queryOutfallDashboard(Long outfallId);
 
     /**
      * 查询地图关联设施。

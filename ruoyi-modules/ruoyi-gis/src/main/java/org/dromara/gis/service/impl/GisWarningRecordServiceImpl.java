@@ -61,6 +61,8 @@ public class GisWarningRecordServiceImpl implements IGisWarningRecordService {
             .eq(query.getDeviceId() != null, GisWarningRecord::getDeviceId, query.getDeviceId())
             .eq(query.getDeptId() != null, GisWarningRecord::getDeptId, query.getDeptId())
             .eq(query.getEnterpriseId() != null, GisWarningRecord::getEnterpriseId, query.getEnterpriseId())
+            .eq(StringUtils.isNotBlank(query.getTargetType()), GisWarningRecord::getTargetType, query.getTargetType())
+            .eq(query.getTargetId() != null, GisWarningRecord::getTargetId, query.getTargetId())
             .eq(StringUtils.isNotBlank(query.getWarningLevel()), GisWarningRecord::getWarningLevel, query.getWarningLevel())
             .eq(StringUtils.isNotBlank(query.getWarningStatus()), GisWarningRecord::getWarningStatus, query.getWarningStatus())
             .ge(beginTime != null, GisWarningRecord::getTriggerTime, beginTime)

@@ -18,6 +18,7 @@ import org.dromara.gis.domain.vo.GisMapFavoriteVo;
 import org.dromara.gis.domain.vo.GisMapLayerDataVo;
 import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
+import org.dromara.gis.domain.vo.GisMapOutfallDashboardVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.service.IGisMapService;
@@ -94,6 +95,17 @@ public class GisMapController extends BaseController {
     @GetMapping("/feature-detail")
     public R<GisMapFeatureDetailVo> featureDetail(GisMapFeatureDetailBo bo) {
         return R.ok(mapService.queryFeatureDetail(bo));
+    }
+
+    /**
+     * 查询排口地图弹窗聚合详情。
+     *
+     * @param outfallId 排口ID
+     */
+    @SaCheckPermission("gis:map:query")
+    @GetMapping("/outfall-dashboard/{outfallId}")
+    public R<GisMapOutfallDashboardVo> outfallDashboard(@PathVariable Long outfallId) {
+        return R.ok(mapService.queryOutfallDashboard(outfallId));
     }
 
     /**

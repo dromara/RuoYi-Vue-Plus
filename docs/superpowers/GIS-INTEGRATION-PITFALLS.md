@@ -309,3 +309,23 @@
 **解决方案**：跨模块能力必须先在 `ruoyi-api` 暴露窄接口和 DTO，再由 `ruoyi-system` 实现。GIS 主代码只允许引用 `org.dromara.system.api` 与 `org.dromara.system.api.domain`，并通过策略测试禁止 `org.dromara.system.service` 和 `org.dromara.system.domain` 回流。
 
 **相关文件**：`ruoyi-api/src/main/java/org/dromara/system/api/*`、`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/*`、`ruoyi-modules/ruoyi-gis/pom.xml`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisModuleBoundaryPolicyTest.java`
+
+## 2026-07-17 预警记录列表必须按目标对象过滤
+
+**现象**：排口地图弹窗按 `targetType=OUTFALL`、`targetId=排口ID` 查询预警记录时，如果后端查询 wrapper 不使用这两个字段，可能返回同企业或全局范围的其他预警，弹窗“排口预警记录”与当前排口不一致。
+
+**根因**：`GisWarningRecordServiceImpl` 的查询构造只覆盖了预警状态、企业、设备等常用列表条件，没有同步纳入三期预警模型中的目标对象字段，导致前端传参存在但服务层未过滤。
+
+**解决方案**：在预警记录查询 wrapper 中加入 `targetType`、`targetId` 条件，并补充服务测试覆盖同一企业下不同目标对象的隔离查询。后续新增目标对象维度查询时，前后端参数和 Service wrapper 必须一起验证。
+
+**相关文件**：`GisWarningRecordServiceImpl.java`、`GisWarningServiceImplTest.java`、`map-popup-detail-drawer.vue`
+
+## 2026-07-17 轻量测试新增实体时需要初始化 MyBatis-Plus 表信息
+
+**现象**：排口弹窗聚合服务测试新增监测最新、监测历史、预警记录和设备绑定 wrapper 断言后，轻量单测可能因 Lambda 列缓存或表信息未初始化而失败，错误看起来像业务查询构造失败。
+
+**根因**：该类测试没有启动完整 MyBatis 上下文，新增参与 wrapper 的实体类不会自动进入 MyBatis-Plus `TableInfoHelper` 缓存；读取 lambda wrapper SQL 或参数时会触发列缓存解析。
+
+**解决方案**：在测试初始化中显式调用 `GisTestMyBatisPlusUtils.initTableInfo(...)` 注册新增实体，并通过测试覆盖排口聚合接口所需的最新读数、历史排放、超标次数和预警统计。后续轻量服务测试只要新增 wrapper 实体，就同步初始化表信息。
+
+**相关文件**：`GisMapServiceImplTest.java`、`GisMonitorDataLatest.java`、`GisMonitorDataHistory.java`、`GisWarningRecord.java`、`GisDeviceBind.java`

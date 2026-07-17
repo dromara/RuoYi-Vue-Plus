@@ -1,8 +1,13 @@
 package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
+import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisMapFavorite;
+import org.dromara.gis.domain.GisMonitorDataHistory;
+import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisUserLayerPreference;
+import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
@@ -24,13 +29,16 @@ import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisMapOutfallDashboardVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
@@ -40,12 +48,14 @@ import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
+import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
+import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.GisMapFeatureCodeResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -119,6 +129,12 @@ class GisMapServiceImplTest {
     private GisMonitorDataLatestMapper monitorDataLatestMapper;
 
     @jakarta.annotation.Resource
+    private GisMonitorDataHistoryMapper monitorDataHistoryMapper;
+
+    @jakarta.annotation.Resource
+    private GisWarningRecordMapper warningRecordMapper;
+
+    @jakarta.annotation.Resource
     private GisMarkerMapper markerMapper;
 
     @jakarta.annotation.Resource
@@ -126,6 +142,10 @@ class GisMapServiceImplTest {
 
     @BeforeEach
     void resetMock() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataLatest.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataHistory.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisWarningRecord.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisDeviceBind.class);
         reset(
             layerConfigMapper,
             preferenceMapper,
@@ -140,6 +160,8 @@ class GisMapServiceImplTest {
             pipelineNodeMapper,
             monitorDeviceMapper,
             monitorDataLatestMapper,
+            monitorDataHistoryMapper,
+            warningRecordMapper,
             markerMapper
         );
     }
@@ -548,6 +570,47 @@ class GisMapServiceImplTest {
         assertThat(detailOutfall.getEnterprise()).isSameAs(enterprise);
         assertThat(detailOutfall.getRiverName()).isEqualTo("秦淮河");
         assertThat(detailOutfall.getRiver()).isSameAs(river);
+    }
+
+    @Test
+    void queryOutfallDashboardAggregatesRealtimeHistoryAndWarningStatus() {
+        GisOutfallVo outfall = outfall(1L, "OF-001", "一号排口");
+        outfall.setEnterpriseId(10L);
+        outfall.setRiverId(20L);
+        when(outfallMapper.selectVoById(1L)).thenReturn(outfall);
+        when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise(10L, "ENT-010", "南大企业"));
+        when(riverMapper.selectVoById(20L)).thenReturn(river(20L, "RV-020", "秦淮河"));
+        GisMonitorDataLatestVo flow = latestMonitor(101L, 1L, "FLOW", "88.6", LocalDateTime.of(2026, 7, 17, 9, 0));
+        flow.setMetricName("瞬时流量");
+        flow.setMetricUnit("m3/h");
+        flow.setDataStatus("NORMAL");
+        GisMonitorDataLatestVo cod = latestMonitor(102L, 1L, "COD", "63", LocalDateTime.of(2026, 7, 17, 9, 1));
+        cod.setMetricName("COD");
+        cod.setMetricUnit("mg/L");
+        cod.setDataStatus("EXCEEDED");
+        when(monitorDataLatestMapper.selectVoList(any())).thenReturn(List.of(flow, cod));
+        when(monitorDataHistoryMapper.selectVoList(any())).thenReturn(List.of(
+            historyMonitor(201L, 1L, "FLOW", "10.5", "NORMAL"),
+            historyMonitor(202L, 1L, "FLOW", "20.0", "EXCEEDED"),
+            historyMonitor(203L, 1L, "COD", "70", "EXCEEDED")
+        ));
+        when(warningRecordMapper.selectVoList(any())).thenReturn(List.of(
+            warningRecord(301L, "PENDING"),
+            warningRecord(302L, "CLOSED")
+        ));
+
+        GisMapOutfallDashboardVo dashboard = service.queryOutfallDashboard(1L);
+
+        assertThat(dashboard.getDetail().getBizType()).isEqualTo("OUTFALL");
+        assertThat(dashboard.getOutfall().getEnterpriseName()).isEqualTo("南大企业");
+        assertThat(dashboard.getLatestReadings()).extracting("metricCode")
+            .containsExactly("FLOW", "COD");
+        assertThat(dashboard.getCurrentRealtimeFlow()).isEqualTo("88.6");
+        assertThat(dashboard.getHistoricalDischargeTotal()).isEqualTo(30.5D);
+        assertThat(dashboard.getExceedCount()).isEqualTo(2L);
+        assertThat(dashboard.getWarningCount()).isEqualTo(2L);
+        assertThat(dashboard.getOpenWarningCount()).isEqualTo(1L);
+        assertThat(dashboard.getWarningStatus()).isEqualTo("WARNING");
     }
 
     @Test
@@ -1246,6 +1309,27 @@ class GisMapServiceImplTest {
         return latest;
     }
 
+    private GisMonitorDataHistoryVo historyMonitor(Long historyId, Long targetId, String metricCode,
+                                                   String metricValue, String dataStatus) {
+        GisMonitorDataHistoryVo history = new GisMonitorDataHistoryVo();
+        history.setHistoryId(historyId);
+        history.setTargetType("OUTFALL");
+        history.setTargetId(targetId);
+        history.setMetricCode(metricCode);
+        history.setMetricValue(metricValue);
+        history.setDataStatus(dataStatus);
+        return history;
+    }
+
+    private GisWarningRecordVo warningRecord(Long warningId, String warningStatus) {
+        GisWarningRecordVo record = new GisWarningRecordVo();
+        record.setWarningId(warningId);
+        record.setTargetType("OUTFALL");
+        record.setTargetId(1L);
+        record.setWarningStatus(warningStatus);
+        return record;
+    }
+
     private GisMarkerVo markerVo(Long markerId, String markerCode, String markerName, Double longitude, Double latitude) {
         GisMarkerVo marker = new GisMarkerVo();
         marker.setMarkerId(markerId);
@@ -1361,6 +1445,16 @@ class GisMapServiceImplTest {
         }
 
         @Bean
+        GisMonitorDataHistoryMapper monitorDataHistoryMapper() {
+            return mock(GisMonitorDataHistoryMapper.class);
+        }
+
+        @Bean
+        GisWarningRecordMapper warningRecordMapper() {
+            return mock(GisWarningRecordMapper.class);
+        }
+
+        @Bean
         GisMarkerMapper markerMapper() {
             return mock(GisMarkerMapper.class);
         }
@@ -1380,6 +1474,8 @@ class GisMapServiceImplTest {
             GisPipelineNodeMapper pipelineNodeMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
             GisMonitorDataLatestMapper monitorDataLatestMapper,
+            GisMonitorDataHistoryMapper monitorDataHistoryMapper,
+            GisWarningRecordMapper warningRecordMapper,
             GisMarkerMapper markerMapper,
             GisMapFeatureCodeResolver featureCodeResolver
         ) {
@@ -1397,6 +1493,8 @@ class GisMapServiceImplTest {
                 pipelineNodeMapper,
                 monitorDeviceMapper,
                 monitorDataLatestMapper,
+                monitorDataHistoryMapper,
+                warningRecordMapper,
                 markerMapper,
                 featureCodeResolver
             );

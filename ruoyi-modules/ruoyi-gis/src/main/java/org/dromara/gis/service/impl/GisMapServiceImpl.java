@@ -12,6 +12,7 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.GisMapFavorite;
 import org.dromara.gis.domain.GisMarker;
+import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
@@ -19,6 +20,7 @@ import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.GisUserLayerPreference;
+import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.bo.GisMapFavoriteBo;
 import org.dromara.gis.domain.bo.GisMapLayerDataBo;
@@ -41,12 +43,14 @@ import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapNearbyGroupVo;
 import org.dromara.gis.domain.vo.GisMapNearbyItemVo;
 import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
+import org.dromara.gis.domain.vo.GisMapOutfallDashboardVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
 import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
@@ -54,6 +58,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
+import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
@@ -61,6 +66,8 @@ import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMapGeometryTypeEnum;
 import org.dromara.gis.enums.GisMarkerVisibilityScopeEnum;
+import org.dromara.gis.enums.GisMonitorDataStatusEnum;
+import org.dromara.gis.enums.GisWarningStatusEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -68,6 +75,7 @@ import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMapFavoriteMapper;
 import org.dromara.gis.mapper.GisMapLayerConfigMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
+import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
@@ -75,6 +83,7 @@ import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
+import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.GisMapFeatureAssembler;
 import org.dromara.gis.service.GisMapFeatureCodeResolver;
 import org.dromara.gis.service.IGisMapService;
@@ -159,6 +168,8 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisMonitorDataLatestMapper monitorDataLatestMapper;
+    private final GisMonitorDataHistoryMapper monitorDataHistoryMapper;
+    private final GisWarningRecordMapper warningRecordMapper;
     private final GisMarkerMapper markerMapper;
     private final GisMapFeatureCodeResolver featureCodeResolver;
 
@@ -294,6 +305,61 @@ public class GisMapServiceImpl implements IGisMapService {
             case MONITOR_DEVICE -> monitorDeviceDetail(bizId);
             case MARKER -> markerDetail(bizId);
         };
+    }
+
+    /**
+     * 查询排口地图弹窗聚合详情。
+     *
+     * @param outfallId 排口ID
+     * @return 排口地图弹窗聚合详情
+     */
+    @Override
+    public GisMapOutfallDashboardVo queryOutfallDashboard(Long outfallId) {
+        if (outfallId == null) {
+            throw new ServiceException("排口ID不能为空");
+        }
+        GisMapFeatureDetailVo detail = outfallDetail(outfallId);
+        GisOutfallVo outfall = (GisOutfallVo) detail.getDetail();
+        List<GisMonitorDataLatestVo> latestReadings = safeList(monitorDataLatestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
+            .eq(GisMonitorDataLatest::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+            .eq(GisMonitorDataLatest::getTargetId, outfallId)
+            .orderByAsc(GisMonitorDataLatest::getMetricCode)
+            .orderByDesc(GisMonitorDataLatest::getCollectTime)
+            .orderByDesc(GisMonitorDataLatest::getLatestId)));
+        List<GisMonitorDataHistoryVo> histories = safeList(monitorDataHistoryMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
+            .eq(GisMonitorDataHistory::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+            .eq(GisMonitorDataHistory::getTargetId, outfallId)));
+        List<GisWarningRecordVo> warnings = safeList(warningRecordMapper.selectVoList(Wrappers.lambdaQuery(GisWarningRecord.class)
+            .eq(GisWarningRecord::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+            .eq(GisWarningRecord::getTargetId, outfallId)
+            .orderByDesc(GisWarningRecord::getTriggerTime)
+            .orderByDesc(GisWarningRecord::getWarningId)));
+        long openWarningCount = warnings.stream()
+            .filter(warning -> openWarningStatuses().contains(warning.getWarningStatus()))
+            .count();
+
+        GisMapOutfallDashboardVo dashboard = new GisMapOutfallDashboardVo();
+        dashboard.setDetail(detail);
+        dashboard.setOutfall(outfall);
+        dashboard.setLatestReadings(latestReadings);
+        dashboard.setCurrentRealtimeFlow(latestReadings.stream()
+            .filter(reading -> "FLOW".equals(reading.getMetricCode()))
+            .map(GisMonitorDataLatestVo::getMetricValue)
+            .filter(StringUtils::isNotBlank)
+            .findFirst()
+            .orElse(null));
+        dashboard.setOnlineStatus(onlineStatus(GisMapBizTypeEnum.OUTFALL, outfallId));
+        dashboard.setWarningStatus(openWarningCount > 0 ? "WARNING" : "NORMAL");
+        dashboard.setHistoricalDischargeTotal(histories.stream()
+            .filter(history -> "FLOW".equals(history.getMetricCode()))
+            .mapToDouble(history -> parseMetricDouble(history.getMetricValue()))
+            .sum());
+        dashboard.setExceedCount(histories.stream()
+            .filter(history -> GisMonitorDataStatusEnum.EXCEEDED.getCode().equals(history.getDataStatus()))
+            .count());
+        dashboard.setWarningCount((long) warnings.size());
+        dashboard.setOpenWarningCount(openWarningCount);
+        return dashboard;
     }
 
     /**
@@ -622,6 +688,31 @@ public class GisMapServiceImpl implements IGisMapService {
      */
     private <T> List<T> safeList(List<T> list) {
         return list == null ? List.of() : list;
+    }
+
+    /**
+     * 未闭环预警状态集合。
+     */
+    private Set<String> openWarningStatuses() {
+        return Set.of(
+            GisWarningStatusEnum.PENDING.getCode(),
+            GisWarningStatusEnum.PROCESSING.getCode(),
+            GisWarningStatusEnum.PROCESSED.getCode()
+        );
+    }
+
+    /**
+     * 解析监测数值。
+     */
+    private double parseMetricDouble(String value) {
+        if (StringUtils.isBlank(value)) {
+            return 0D;
+        }
+        try {
+            return Double.parseDouble(value);
+        } catch (NumberFormatException e) {
+            return 0D;
+        }
     }
 
     /**
