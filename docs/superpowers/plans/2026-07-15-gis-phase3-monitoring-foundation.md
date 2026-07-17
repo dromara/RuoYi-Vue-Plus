@@ -233,14 +233,14 @@ class GisPhase3SqlPolicyTest {
     void gisSqlDefinesPhase3MenusAndDictionaries() throws Exception {
         String sql = Files.readString(GIS_SQL);
 
-        assertThat(sql).contains("gis:device-access-config:list");
-        assertThat(sql).contains("gis:device-metric-config:list");
-        assertThat(sql).contains("gis:device-collect-task:list");
-        assertThat(sql).contains("gis:monitor-data:latest");
-        assertThat(sql).contains("gis:warning-rule:list");
-        assertThat(sql).contains("gis:warning-record:list");
-        assertThat(sql).contains("gis:video-channel:list");
-        assertThat(sql).contains("gis:control-command:list");
+        assertThat(sql).contains("gis:deviceAccessConfig:list");
+        assertThat(sql).contains("gis:deviceMetricConfig:list");
+        assertThat(sql).contains("gis:deviceCollectTask:list");
+        assertThat(sql).contains("gis:monitorData:latest");
+        assertThat(sql).contains("gis:warningRule:list");
+        assertThat(sql).contains("gis:warningRecord:list");
+        assertThat(sql).contains("gis:videoChannel:list");
+        assertThat(sql).contains("gis:controlCommand:list");
         assertThat(sql).contains("gis:dashboard:query");
         assertThat(sql).contains("gis_warning_level");
         assertThat(sql).contains("gis_monitor_data_status");
@@ -603,7 +603,7 @@ public class GisDeviceAccessConfigController extends BaseController {
     /**
      * 查询设备接入配置列表。
      */
-    @SaCheckPermission("gis:device-access-config:list")
+    @SaCheckPermission("gis:deviceAccessConfig:list")
     @GetMapping("/list")
     public PageResult<GisDeviceAccessConfigVo> list(GisDeviceAccessConfigBo bo, PageQuery pageQuery) {
         return deviceAccessConfigService.queryPageList(bo, pageQuery);
@@ -612,7 +612,7 @@ public class GisDeviceAccessConfigController extends BaseController {
     /**
      * 测试设备接入配置。
      */
-    @SaCheckPermission("gis:device-access-config:test")
+    @SaCheckPermission("gis:deviceAccessConfig:test")
     @Log(title = "设备接入配置", businessType = BusinessType.OTHER)
     @PostMapping("/{configId}/test")
     public R<Boolean> test(@PathVariable Long configId) {
@@ -630,17 +630,17 @@ In `GisPhase3ControllerPolicyTest`:
 ```java
 @Test
 void configurationControllersExposeExpectedRoutesAndPermissions() throws Exception {
-    assertController(GisDeviceAccessConfigController.class, "/gis/device-access-config", "gis:device-access-config:list");
-    assertController(GisDeviceMetricConfigController.class, "/gis/device-metric-config", "gis:device-metric-config:list");
-    assertController(GisDeviceCollectTaskController.class, "/gis/device-collect-task", "gis:device-collect-task:list");
+    assertController(GisDeviceAccessConfigController.class, "/gis/device-access-config", "gis:deviceAccessConfig:list");
+    assertController(GisDeviceMetricConfigController.class, "/gis/device-metric-config", "gis:deviceMetricConfig:list");
+    assertController(GisDeviceCollectTaskController.class, "/gis/device-collect-task", "gis:deviceCollectTask:list");
 
     Method test = GisDeviceAccessConfigController.class.getDeclaredMethod("test", Long.class);
     assertThat(test.getAnnotation(PostMapping.class).value()).containsExactly("/{configId}/test");
-    assertThat(test.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-access-config:test");
+    assertThat(test.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceAccessConfig:test");
 
     Method run = GisDeviceCollectTaskController.class.getDeclaredMethod("run", Long.class);
     assertThat(run.getAnnotation(PostMapping.class).value()).containsExactly("/{taskId}/run");
-    assertThat(run.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-collect-task:run");
+    assertThat(run.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceCollectTask:run");
 }
 ```
 
@@ -819,19 +819,19 @@ public GisMonitorDataHistoryVo write(GisMonitorDataWriteBo bo) {
 Routes:
 
 ```java
-@SaCheckPermission("gis:monitor-data:latest")
+@SaCheckPermission("gis:monitorData:latest")
 @GetMapping("/latest/list")
 public PageResult<GisMonitorDataLatestVo> latest(GisMonitorDataLatestBo bo, PageQuery pageQuery)
 
-@SaCheckPermission("gis:monitor-data:history")
+@SaCheckPermission("gis:monitorData:history")
 @GetMapping("/history/list")
 public PageResult<GisMonitorDataHistoryVo> history(GisMonitorDataHistoryBo bo, PageQuery pageQuery)
 
-@SaCheckPermission("gis:monitor-data:write")
+@SaCheckPermission("gis:monitorData:write")
 @PostMapping("/manual")
 public R<GisMonitorDataHistoryVo> manual(@Validated @RequestBody GisMonitorDataWriteBo bo)
 
-@SaCheckPermission("gis:monitor-data:simulate")
+@SaCheckPermission("gis:monitorData:simulate")
 @PostMapping("/simulate")
 public R<GisMonitorDataHistoryVo> simulate(@Validated @RequestBody GisMonitorDataWriteBo bo)
 ```
@@ -945,15 +945,15 @@ String nextStatus = offline ? "OFFLINE" : "ONLINE";
 - [x] ✅ **Step 3: Add status controller routes**
 
 ```java
-@SaCheckPermission("gis:device-status:query")
+@SaCheckPermission("gis:deviceStatus:query")
 @GetMapping("/log/list")
 public PageResult<GisDeviceStatusLogVo> list(GisDeviceStatusLogBo bo, PageQuery pageQuery)
 
-@SaCheckPermission("gis:device-status:refresh")
+@SaCheckPermission("gis:deviceStatus:refresh")
 @PostMapping("/{deviceId}/refresh")
 public R<Boolean> refresh(@PathVariable Long deviceId)
 
-@SaCheckPermission("gis:device-status:manual")
+@SaCheckPermission("gis:deviceStatus:manual")
 @PutMapping("/{deviceId}/manual")
 public R<Boolean> manual(@PathVariable Long deviceId, @RequestBody GisDeviceStatusLogBo bo)
 ```
@@ -1123,15 +1123,15 @@ Use:
 Permissions:
 
 ```text
-gis:warning-rule:list
-gis:warning-rule:query
-gis:warning-rule:add
-gis:warning-rule:edit
-gis:warning-rule:status
-gis:warning-rule:remove
-gis:warning-record:list
-gis:warning-record:query
-gis:warning-record:process
+gis:warningRule:list
+gis:warningRule:query
+gis:warningRule:add
+gis:warningRule:edit
+gis:warningRule:status
+gis:warningRule:remove
+gis:warningRecord:list
+gis:warningRecord:query
+gis:warningRecord:process
 ```
 
 - [x] ✅ **Step 5: Run Task 5 tests**

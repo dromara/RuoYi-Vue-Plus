@@ -1000,7 +1000,7 @@ Before the `PIPELINE` footer template, add:
     新增排口
   </Button>
   <Button
-    v-access:code="['gis:emergency-pool:add']"
+    v-access:code="['gis:emergencyPool:add']"
     :disabled="!detail"
     @click="handleCreateEnterpriseRelation('EMERGENCY_POOL')"
   >

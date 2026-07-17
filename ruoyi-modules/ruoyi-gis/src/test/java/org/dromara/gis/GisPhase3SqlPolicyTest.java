@@ -21,6 +21,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,6 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("local")
 @Tag("dev")
 class GisPhase3SqlPolicyTest {
+
+    private static final Pattern HYPHENATED_GIS_PERMISSION_PATTERN = Pattern.compile("gis:[A-Za-z0-9]+-[A-Za-z0-9:-]+");
 
     private static final List<String> TABLES = List.of(
         "gis_device_access_config",
@@ -114,19 +118,19 @@ class GisPhase3SqlPolicyTest {
     void gisSqlDefinesPhase3MenusAndDictionaries() throws Exception {
         String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 
-        assertThat(sql).contains("gis:device-access-config:list");
-        assertThat(sql).contains("gis:device-metric-config:list");
-        assertThat(sql).contains("gis:device-collect-task:list");
-        assertThat(sql).contains("gis:monitor-data:latest");
-        assertThat(sql).contains("gis:monitor-data:simulate");
-        assertThat(sql).contains("gis:warning-rule:list");
-        assertThat(sql).contains("gis:warning-record:list");
-        assertThat(sql).contains("gis:video-channel:list");
-        assertThat(sql).contains("gis:video-channel:ptz");
-        assertThat(sql).contains("gis:control-command:list");
-        assertThat(sql).contains("gis:control-command:send");
-        assertThat(sql).contains("gis:control-command:auth");
-        assertThat(sql).contains("gis:control-command:cancel");
+        assertThat(sql).contains("gis:deviceAccessConfig:list");
+        assertThat(sql).contains("gis:deviceMetricConfig:list");
+        assertThat(sql).contains("gis:deviceCollectTask:list");
+        assertThat(sql).contains("gis:monitorData:latest");
+        assertThat(sql).contains("gis:monitorData:simulate");
+        assertThat(sql).contains("gis:warningRule:list");
+        assertThat(sql).contains("gis:warningRecord:list");
+        assertThat(sql).contains("gis:videoChannel:list");
+        assertThat(sql).contains("gis:videoChannel:ptz");
+        assertThat(sql).contains("gis:controlCommand:list");
+        assertThat(sql).contains("gis:controlCommand:send");
+        assertThat(sql).contains("gis:controlCommand:auth");
+        assertThat(sql).contains("gis:controlCommand:cancel");
         assertThat(sql).contains("gis:dashboard:query");
         assertThat(sql).contains("gis_warning_level");
         assertThat(sql).contains("gis_monitor_data_status");
@@ -147,6 +151,29 @@ class GisPhase3SqlPolicyTest {
             assertThat(gisSql).contains(permission);
             assertThat(updateSql).contains(permission);
         }
+    }
+
+    /**
+     * 校验GIS菜单权限码使用驼峰命名，不允许出现短横线。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void gisMenuPermissionsUseCamelCaseWithoutHyphen() throws Exception {
+        List<Path> sqlFiles = List.of(
+            repositoryRoot().resolve("script/sql/gis.sql"),
+            repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql")
+        );
+
+        Set<String> hyphenatedPermissions = new TreeSet<>();
+        for (Path sqlFile : sqlFiles) {
+            Matcher matcher = HYPHENATED_GIS_PERMISSION_PATTERN.matcher(Files.readString(sqlFile));
+            while (matcher.find()) {
+                hyphenatedPermissions.add(matcher.group());
+            }
+        }
+
+        assertThat(hyphenatedPermissions).isEmpty();
     }
 
     /**

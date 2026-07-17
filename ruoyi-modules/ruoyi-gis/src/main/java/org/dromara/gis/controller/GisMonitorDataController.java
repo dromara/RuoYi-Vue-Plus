@@ -44,7 +44,7 @@ public class GisMonitorDataController extends BaseController {
      * @param pageQuery 分页参数
      * @return 最新监测数据分页列表
      */
-    @SaCheckPermission("gis:monitor-data:latest")
+    @SaCheckPermission("gis:monitorData:latest")
     @GetMapping("/latest/list")
     public R<PageResult<GisMonitorDataLatestVo>> latest(GisMonitorDataLatestBo bo, PageQuery pageQuery) {
         return R.ok(latestService.queryPageList(bo, pageQuery));
@@ -57,7 +57,7 @@ public class GisMonitorDataController extends BaseController {
      * @param pageQuery 分页参数
      * @return 历史监测数据分页列表
      */
-    @SaCheckPermission("gis:monitor-data:history")
+    @SaCheckPermission("gis:monitorData:history")
     @GetMapping("/history/list")
     public R<PageResult<GisMonitorDataHistoryVo>> history(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
         return R.ok(historyService.queryPageList(bo, pageQuery));
@@ -69,7 +69,7 @@ public class GisMonitorDataController extends BaseController {
      * @param bo 监测数据写入请求
      * @return 历史监测数据
      */
-    @SaCheckPermission("gis:monitor-data:write")
+    @SaCheckPermission("gis:monitorData:write")
     @Log(title = "监测数据", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping("/manual")
@@ -86,7 +86,7 @@ public class GisMonitorDataController extends BaseController {
      * @param bo 监测数据写入请求
      * @return 历史监测数据
      */
-    @SaCheckPermission("gis:monitor-data:simulate")
+    @SaCheckPermission("gis:monitorData:simulate")
     @Log(title = "监测数据", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping("/simulate")

@@ -48,7 +48,7 @@ public class GisDeviceBindController extends BaseController {
     /**
      * 查询设备点位绑定关系列表。
      */
-    @SaCheckPermission("gis:device-bind:list")
+    @SaCheckPermission("gis:deviceBind:list")
     @GetMapping("/list")
     public R<PageResult<GisDeviceBindVo>> list(GisDeviceBindBo bo, PageQuery pageQuery) {
         return R.ok(deviceBindService.queryPageList(bo, pageQuery));
@@ -60,7 +60,7 @@ public class GisDeviceBindController extends BaseController {
      * @param bo       查询条件
      * @param response HTTP响应
      */
-    @SaCheckPermission("gis:device-bind:export")
+    @SaCheckPermission("gis:deviceBind:export")
     @Log(title = "设备点位绑定关系", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(GisDeviceBindBo bo, HttpServletResponse response) {
@@ -74,7 +74,7 @@ public class GisDeviceBindController extends BaseController {
      *
      * @param response HTTP响应
      */
-    @SaCheckPermission("gis:device-bind:import")
+    @SaCheckPermission("gis:deviceBind:import")
     @GetMapping("/template")
     public void template(HttpServletResponse response) {
         ExcelBuilder.of(new ArrayList<>(), GisDeviceBindBo.class).sheetName("设备点位绑定关系").toResponse(response);
@@ -85,7 +85,7 @@ public class GisDeviceBindController extends BaseController {
      *
      * @param file 导入文件
      */
-    @SaCheckPermission("gis:device-bind:import")
+    @SaCheckPermission("gis:deviceBind:import")
     @Log(title = "设备点位绑定关系", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
@@ -101,7 +101,7 @@ public class GisDeviceBindController extends BaseController {
      *
      * @param bindId 绑定ID
      */
-    @SaCheckPermission("gis:device-bind:query")
+    @SaCheckPermission("gis:deviceBind:query")
     @GetMapping("/{bindId}")
     public R<GisDeviceBindVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long bindId) {
         return R.ok(deviceBindService.queryById(bindId));
@@ -110,7 +110,7 @@ public class GisDeviceBindController extends BaseController {
     /**
      * 新增设备点位绑定关系。
      */
-    @SaCheckPermission("gis:device-bind:add")
+    @SaCheckPermission("gis:deviceBind:add")
     @Log(title = "设备点位绑定关系", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
@@ -128,7 +128,7 @@ public class GisDeviceBindController extends BaseController {
      *
      * @param bindIds 绑定ID数组
      */
-    @SaCheckPermission("gis:device-bind:remove")
+    @SaCheckPermission("gis:deviceBind:remove")
     @Log(title = "设备点位绑定关系", businessType = BusinessType.DELETE)
     @DeleteMapping("/{bindIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] bindIds) {
@@ -148,7 +148,7 @@ public class GisDeviceBindController extends BaseController {
     /**
      * 修改设备点位绑定状态。
      */
-    @SaCheckPermission("gis:device-bind:status")
+    @SaCheckPermission("gis:deviceBind:status")
     @Log(title = "设备点位绑定关系", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisDeviceBindBo bo) {
@@ -166,7 +166,7 @@ public class GisDeviceBindController extends BaseController {
      *
      * @param deviceId 设备ID
      */
-    @SaCheckPermission("gis:device-bind:list")
+    @SaCheckPermission("gis:deviceBind:list")
     @GetMapping("/by-device/{deviceId}")
     public R<List<GisDeviceBindVo>> byDevice(@NotNull(message = "设备ID不能为空") @PathVariable Long deviceId) {
         return R.ok(deviceBindService.queryByDeviceId(deviceId));
@@ -178,7 +178,7 @@ public class GisDeviceBindController extends BaseController {
      * @param targetType 绑定对象类型
      * @param targetId   绑定对象ID
      */
-    @SaCheckPermission("gis:device-bind:list")
+    @SaCheckPermission("gis:deviceBind:list")
     @GetMapping("/by-target")
     public R<List<GisDeviceBindVo>> byTarget(
         @NotNull(message = "绑定对象类型不能为空") String targetType,

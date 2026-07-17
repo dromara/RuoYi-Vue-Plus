@@ -30,21 +30,21 @@ public class GisWarningRecordController extends BaseController {
     private final IGisWarningRecordService warningRecordService;
 
     /** 查询预警记录列表。 */
-    @SaCheckPermission("gis:warning-record:list")
+    @SaCheckPermission("gis:warningRecord:list")
     @GetMapping("/list")
     public R<PageResult<GisWarningRecordVo>> list(GisWarningRecordBo bo, PageQuery pageQuery) {
         return R.ok(warningRecordService.queryPageList(bo, pageQuery));
     }
 
     /** 查询预警记录详情。 */
-    @SaCheckPermission("gis:warning-record:query")
+    @SaCheckPermission("gis:warningRecord:query")
     @GetMapping("/{warningId}")
     public R<GisWarningRecordVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long warningId) {
         return R.ok(warningRecordService.queryById(warningId));
     }
 
     /** 接收预警。 */
-    @SaCheckPermission("gis:warning-record:process")
+    @SaCheckPermission("gis:warningRecord:process")
     @Log(title = "预警记录", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/{warningId}/accept")
@@ -53,7 +53,7 @@ public class GisWarningRecordController extends BaseController {
     }
 
     /** 处置预警。 */
-    @SaCheckPermission("gis:warning-record:process")
+    @SaCheckPermission("gis:warningRecord:process")
     @Log(title = "预警记录", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/{warningId}/process")
@@ -62,7 +62,7 @@ public class GisWarningRecordController extends BaseController {
     }
 
     /** 关闭预警。 */
-    @SaCheckPermission("gis:warning-record:process")
+    @SaCheckPermission("gis:warningRecord:process")
     @Log(title = "预警记录", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/{warningId}/close")
@@ -71,7 +71,7 @@ public class GisWarningRecordController extends BaseController {
     }
 
     /** 标记误报。 */
-    @SaCheckPermission("gis:warning-record:process")
+    @SaCheckPermission("gis:warningRecord:process")
     @Log(title = "预警记录", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/{warningId}/false-positive")

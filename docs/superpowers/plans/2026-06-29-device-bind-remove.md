@@ -12,7 +12,7 @@
 
 - 删除绑定是删除记录，不是把 `bind_status` 改为解除。
 - 保留现有 `PUT /gis/device-bind/status` 和前端 `ApiSwitch`。
-- 删除权限标识固定为 `gis:device-bind:remove`。
+- 删除权限标识固定为 `gis:deviceBind:remove`。
 - 后端删除接口固定为 `DELETE /gis/device-bind/{bindIds}`。
 - 前端 API 路径必须与后端路由一致。
 
@@ -124,7 +124,7 @@ import jakarta.validation.constraints.NotEmpty;
 Add method after `add(...)` or before `status(...)`:
 
 ```java
-@SaCheckPermission("gis:device-bind:remove")
+@SaCheckPermission("gis:deviceBind:remove")
 @Log(title = "设备点位绑定关系", businessType = BusinessType.DELETE)
 @DeleteMapping("/{bindIds}")
 public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] bindIds) {
@@ -147,9 +147,9 @@ public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Lo
 Change device-bind menu rows in `script/sql/gis.sql` to include:
 
 ```sql
-insert into sys_menu values(1762500000000000324, '设备绑定删除', 1762500000000000320, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000325, '设备绑定导入', 1762500000000000320, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000326, '设备绑定导出', 1762500000000000320, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-bind:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000324, '设备绑定删除', 1762500000000000320, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceBind:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000325, '设备绑定导入', 1762500000000000320, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceBind:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000326, '设备绑定导出', 1762500000000000320, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceBind:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 ```
 
 - [ ] **Step 3: Verify backend compile and target tests**
@@ -181,7 +181,7 @@ In `../nanda-gis-web/src/views/gisControl/_shared/__tests__/action-column.test.t
 expect(content).toContain('<ApiSwitch');
 expect(content).toContain('deviceBindChangeStatus');
 expect(content).toContain('deviceBindRemove');
-expect(content).toContain('gis:device-bind:remove');
+expect(content).toContain('gis:deviceBind:remove');
 expect(content).toContain('确认删除');
 expect(content).not.toContain('解除绑定');
 expect(content).not.toContain('解绑');
@@ -195,7 +195,7 @@ Run:
 cd ../nanda-gis-web && pnpm test:unit -- src/views/gisControl/_shared/__tests__/action-column.test.ts
 ```
 
-Expected: fails because `deviceBindRemove` and `gis:device-bind:remove` are missing.
+Expected: fails because `deviceBindRemove` and `gis:deviceBind:remove` are missing.
 
 - [ ] **Step 3: Add API wrapper**
 
@@ -251,7 +251,7 @@ Add toolbar button:
 
 ```vue
 <a-button
-  v-access:code="['gis:device-bind:remove']"
+  v-access:code="['gis:deviceBind:remove']"
   danger
   @click="handleMultiDelete"
   >删除</a-button
@@ -262,7 +262,7 @@ Add row button:
 
 ```vue
 <Popconfirm title="确认删除？" @confirm="handleSingleDelete(row)">
-  <action-button v-access:code="['gis:device-bind:remove']" danger>
+  <action-button v-access:code="['gis:deviceBind:remove']" danger>
     删除
   </action-button>
 </Popconfirm>

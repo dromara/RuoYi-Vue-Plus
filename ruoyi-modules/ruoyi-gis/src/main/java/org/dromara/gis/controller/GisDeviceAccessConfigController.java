@@ -37,7 +37,7 @@ public class GisDeviceAccessConfigController extends BaseController {
     /**
      * 查询设备接入配置列表。
      */
-    @SaCheckPermission("gis:device-access-config:list")
+    @SaCheckPermission("gis:deviceAccessConfig:list")
     @GetMapping("/list")
     public R<PageResult<GisDeviceAccessConfigVo>> list(GisDeviceAccessConfigBo bo, PageQuery pageQuery) {
         return R.ok(deviceAccessConfigService.queryPageList(bo, pageQuery));
@@ -48,7 +48,7 @@ public class GisDeviceAccessConfigController extends BaseController {
      *
      * @param configId 配置ID
      */
-    @SaCheckPermission("gis:device-access-config:query")
+    @SaCheckPermission("gis:deviceAccessConfig:query")
     @GetMapping("/{configId}")
     public R<GisDeviceAccessConfigVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long configId) {
         return R.ok(deviceAccessConfigService.queryById(configId));
@@ -57,7 +57,7 @@ public class GisDeviceAccessConfigController extends BaseController {
     /**
      * 新增设备接入配置。
      */
-    @SaCheckPermission("gis:device-access-config:add")
+    @SaCheckPermission("gis:deviceAccessConfig:add")
     @Log(title = "设备接入配置", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
@@ -68,7 +68,7 @@ public class GisDeviceAccessConfigController extends BaseController {
     /**
      * 修改设备接入配置。
      */
-    @SaCheckPermission("gis:device-access-config:edit")
+    @SaCheckPermission("gis:deviceAccessConfig:edit")
     @Log(title = "设备接入配置", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping()
@@ -81,7 +81,7 @@ public class GisDeviceAccessConfigController extends BaseController {
      *
      * @param configIds 配置ID数组
      */
-    @SaCheckPermission("gis:device-access-config:remove")
+    @SaCheckPermission("gis:deviceAccessConfig:remove")
     @Log(title = "设备接入配置", businessType = BusinessType.DELETE)
     @DeleteMapping("/{configIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] configIds) {
@@ -93,7 +93,7 @@ public class GisDeviceAccessConfigController extends BaseController {
      *
      * @param configId 配置ID
      */
-    @SaCheckPermission("gis:device-access-config:test")
+    @SaCheckPermission("gis:deviceAccessConfig:test")
     @Log(title = "设备接入配置", businessType = BusinessType.OTHER)
     @PostMapping("/{configId}/test")
     public R<Boolean> test(@PathVariable Long configId) {

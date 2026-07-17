@@ -32,21 +32,21 @@ public class GisWarningRuleController extends BaseController {
     private final IGisWarningRuleService warningRuleService;
 
     /** 查询预警规则列表。 */
-    @SaCheckPermission("gis:warning-rule:list")
+    @SaCheckPermission("gis:warningRule:list")
     @GetMapping("/list")
     public R<PageResult<GisWarningRuleVo>> list(GisWarningRuleBo bo, PageQuery pageQuery) {
         return R.ok(warningRuleService.queryPageList(bo, pageQuery));
     }
 
     /** 查询预警规则详情。 */
-    @SaCheckPermission("gis:warning-rule:query")
+    @SaCheckPermission("gis:warningRule:query")
     @GetMapping("/{ruleId}")
     public R<GisWarningRuleVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long ruleId) {
         return R.ok(warningRuleService.queryById(ruleId));
     }
 
     /** 新增预警规则。 */
-    @SaCheckPermission("gis:warning-rule:add")
+    @SaCheckPermission("gis:warningRule:add")
     @Log(title = "预警规则", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping
@@ -55,7 +55,7 @@ public class GisWarningRuleController extends BaseController {
     }
 
     /** 修改预警规则。 */
-    @SaCheckPermission("gis:warning-rule:edit")
+    @SaCheckPermission("gis:warningRule:edit")
     @Log(title = "预警规则", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping
@@ -64,7 +64,7 @@ public class GisWarningRuleController extends BaseController {
     }
 
     /** 修改预警规则状态。 */
-    @SaCheckPermission("gis:warning-rule:status")
+    @SaCheckPermission("gis:warningRule:status")
     @Log(title = "预警规则", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisWarningRuleBo bo) {
@@ -72,7 +72,7 @@ public class GisWarningRuleController extends BaseController {
     }
 
     /** 删除预警规则。 */
-    @SaCheckPermission("gis:warning-rule:remove")
+    @SaCheckPermission("gis:warningRule:remove")
     @Log(title = "预警规则", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ruleIds}")
     public R<Void> remove(@PathVariable Long[] ruleIds) {

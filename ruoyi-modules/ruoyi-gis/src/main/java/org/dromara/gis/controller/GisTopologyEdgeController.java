@@ -52,7 +52,7 @@ public class GisTopologyEdgeController extends BaseController {
      * @param pageQuery 分页参数
      * @return GIS轻量拓扑边关系分页列表
      */
-    @SaCheckPermission("gis:topology-edge:list")
+    @SaCheckPermission("gis:topologyEdge:list")
     @GetMapping("/list")
     public R<PageResult<GisTopologyEdgeVo>> list(GisTopologyEdgeBo bo, PageQuery pageQuery) {
         return R.ok(topologyEdgeService.queryPageList(bo, pageQuery));
@@ -64,7 +64,7 @@ public class GisTopologyEdgeController extends BaseController {
      * @param bo       查询条件
      * @param response HTTP响应
      */
-    @SaCheckPermission("gis:topology-edge:export")
+    @SaCheckPermission("gis:topologyEdge:export")
     @Log(title = "GIS轻量拓扑关系", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(GisTopologyEdgeBo bo, HttpServletResponse response) {
@@ -78,7 +78,7 @@ public class GisTopologyEdgeController extends BaseController {
      * @param edgeId 拓扑边ID
      * @return GIS轻量拓扑边关系详情
      */
-    @SaCheckPermission("gis:topology-edge:query")
+    @SaCheckPermission("gis:topologyEdge:query")
     @GetMapping("/{edgeId}")
     public R<GisTopologyEdgeVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long edgeId) {
         return R.ok(topologyEdgeService.queryById(edgeId));
@@ -90,7 +90,7 @@ public class GisTopologyEdgeController extends BaseController {
      * @param bo GIS轻量拓扑边关系
      * @return 操作结果
      */
-    @SaCheckPermission("gis:topology-edge:add")
+    @SaCheckPermission("gis:topologyEdge:add")
     @Log(title = "GIS轻量拓扑关系", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
@@ -104,7 +104,7 @@ public class GisTopologyEdgeController extends BaseController {
      * @param bo GIS轻量拓扑边关系
      * @return 操作结果
      */
-    @SaCheckPermission("gis:topology-edge:edit")
+    @SaCheckPermission("gis:topologyEdge:edit")
     @Log(title = "GIS轻量拓扑关系", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping()
@@ -119,7 +119,7 @@ public class GisTopologyEdgeController extends BaseController {
      * @param bo GIS轻量拓扑边关系
      * @return 操作结果
      */
-    @SaCheckPermission("gis:topology-edge:status")
+    @SaCheckPermission("gis:topologyEdge:status")
     @Log(title = "GIS轻量拓扑关系", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisTopologyEdgeBo bo) {
@@ -132,7 +132,7 @@ public class GisTopologyEdgeController extends BaseController {
      * @param edgeIds 拓扑边ID数组
      * @return 操作结果
      */
-    @SaCheckPermission("gis:topology-edge:remove")
+    @SaCheckPermission("gis:topologyEdge:remove")
     @Log(title = "GIS轻量拓扑关系", businessType = BusinessType.DELETE)
     @DeleteMapping("/{edgeIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] edgeIds) {

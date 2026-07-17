@@ -34,7 +34,7 @@ public class GisImportLogController extends BaseController {
      * @param pageQuery 分页参数
      * @return 导入日志分页列表
      */
-    @SaCheckPermission("gis:import-log:list")
+    @SaCheckPermission("gis:importLog:list")
     @GetMapping("/list")
     public R<PageResult<GisImportLogVo>> list(GisImportLogBo bo, PageQuery pageQuery) {
         return R.ok(importLogService.queryPageList(bo, pageQuery));

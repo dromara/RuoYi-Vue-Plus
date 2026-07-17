@@ -55,7 +55,7 @@ public class GisMonitorDeviceController extends BaseController {
     /**
      * 查询监测设备列表。
      */
-    @SaCheckPermission("gis:monitor-device:list")
+    @SaCheckPermission("gis:monitorDevice:list")
     @GetMapping("/list")
     public R<PageResult<GisMonitorDeviceVo>> list(GisMonitorDeviceBo bo, PageQuery pageQuery) {
         return R.ok(monitorDeviceService.queryPageList(bo, pageQuery));
@@ -67,7 +67,7 @@ public class GisMonitorDeviceController extends BaseController {
      * @param bo       查询条件
      * @param response HTTP响应
      */
-    @SaCheckPermission("gis:monitor-device:export")
+    @SaCheckPermission("gis:monitorDevice:export")
     @Log(title = "监测设备", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
     public void export(GisMonitorDeviceBo bo, HttpServletResponse response) {
@@ -81,7 +81,7 @@ public class GisMonitorDeviceController extends BaseController {
      *
      * @param response HTTP响应
      */
-    @SaCheckPermission("gis:monitor-device:import")
+    @SaCheckPermission("gis:monitorDevice:import")
     @GetMapping("/template")
     public void template(HttpServletResponse response) {
         ExcelBuilder.of(new ArrayList<>(), GisMonitorDeviceBo.class).sheetName("监测设备").toResponse(response);
@@ -92,7 +92,7 @@ public class GisMonitorDeviceController extends BaseController {
      *
      * @param file 导入文件
      */
-    @SaCheckPermission("gis:monitor-device:import")
+    @SaCheckPermission("gis:monitorDevice:import")
     @Log(title = "监测设备", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
@@ -108,7 +108,7 @@ public class GisMonitorDeviceController extends BaseController {
      *
      * @param deviceId 设备ID
      */
-    @SaCheckPermission("gis:monitor-device:query")
+    @SaCheckPermission("gis:monitorDevice:query")
     @GetMapping("/{deviceId}")
     public R<GisMonitorDeviceVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long deviceId) {
         return R.ok(monitorDeviceService.queryById(deviceId));
@@ -117,7 +117,7 @@ public class GisMonitorDeviceController extends BaseController {
     /**
      * 新增监测设备。
      */
-    @SaCheckPermission("gis:monitor-device:add")
+    @SaCheckPermission("gis:monitorDevice:add")
     @Log(title = "监测设备", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
@@ -133,7 +133,7 @@ public class GisMonitorDeviceController extends BaseController {
     /**
      * 修改监测设备。
      */
-    @SaCheckPermission("gis:monitor-device:edit")
+    @SaCheckPermission("gis:monitorDevice:edit")
     @Log(title = "监测设备", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping()
@@ -151,7 +151,7 @@ public class GisMonitorDeviceController extends BaseController {
     /**
      * 修改监测设备状态。
      */
-    @SaCheckPermission("gis:monitor-device:status")
+    @SaCheckPermission("gis:monitorDevice:status")
     @Log(title = "监测设备", businessType = BusinessType.UPDATE)
     @PutMapping("/status")
     public R<Void> status(@RequestBody GisMonitorDeviceBo bo) {
@@ -171,7 +171,7 @@ public class GisMonitorDeviceController extends BaseController {
      *
      * @param deviceIds 设备ID数组
      */
-    @SaCheckPermission("gis:monitor-device:remove")
+    @SaCheckPermission("gis:monitorDevice:remove")
     @Log(title = "监测设备", businessType = BusinessType.DELETE)
     @DeleteMapping("/{deviceIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] deviceIds) {
@@ -193,7 +193,7 @@ public class GisMonitorDeviceController extends BaseController {
      *
      * @param deviceId 设备ID
      */
-    @SaCheckPermission("gis:device-bind:list")
+    @SaCheckPermission("gis:deviceBind:list")
     @GetMapping("/{deviceId}/binds")
     public R<List<GisDeviceBindVo>> binds(@NotNull(message = "设备ID不能为空") @PathVariable Long deviceId) {
         return R.ok(deviceBindService.queryByDeviceId(deviceId));

@@ -64,7 +64,7 @@ class GisTopologyEdgePolicyTest {
             GisTopologyEdgeBo.class,
             org.dromara.common.mybatis.core.page.PageQuery.class
         );
-        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:list");
+        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:list");
         assertThat(list.getAnnotation(GetMapping.class).value()).containsExactly("/list");
 
         Method export = GisTopologyEdgeController.class.getDeclaredMethod(
@@ -72,27 +72,27 @@ class GisTopologyEdgePolicyTest {
             GisTopologyEdgeBo.class,
             jakarta.servlet.http.HttpServletResponse.class
         );
-        assertThat(export.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:export");
+        assertThat(export.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:export");
         assertThat(export.getAnnotation(PostMapping.class).value()).containsExactly("/export");
 
         Method getInfo = GisTopologyEdgeController.class.getDeclaredMethod("getInfo", Long.class);
-        assertThat(getInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:query");
+        assertThat(getInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:query");
         assertThat(getInfo.getAnnotation(GetMapping.class).value()).containsExactly("/{edgeId}");
 
         Method add = GisTopologyEdgeController.class.getDeclaredMethod("add", GisTopologyEdgeBo.class);
-        assertThat(add.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:add");
+        assertThat(add.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:add");
         assertThat(add.getAnnotation(PostMapping.class).value()).isEmpty();
 
         Method edit = GisTopologyEdgeController.class.getDeclaredMethod("edit", GisTopologyEdgeBo.class);
-        assertThat(edit.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:edit");
+        assertThat(edit.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:edit");
         assertThat(edit.getAnnotation(PutMapping.class).value()).isEmpty();
 
         Method status = GisTopologyEdgeController.class.getDeclaredMethod("status", GisTopologyEdgeBo.class);
-        assertThat(status.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:status");
+        assertThat(status.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:status");
         assertThat(status.getAnnotation(PutMapping.class).value()).containsExactly("/status");
 
         Method remove = GisTopologyEdgeController.class.getDeclaredMethod("remove", Long[].class);
-        assertThat(remove.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:remove");
+        assertThat(remove.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:remove");
         assertThat(remove.getAnnotation(DeleteMapping.class).value()).containsExactly("/{edgeIds}");
     }
 
@@ -196,8 +196,8 @@ class GisTopologyEdgePolicyTest {
         assertThat(sql).contains("comment = 'GIS轻量拓扑边关系表'");
         assertThat(sql).contains("comment '起点对象类型'");
         assertThat(sql).contains("uk_gis_topology_edge_unique");
-        assertThat(sql).contains("gis:topology-edge:list");
-        assertThat(sql).contains("gis:topology-edge:status");
+        assertThat(sql).contains("gis:topologyEdge:list");
+        assertThat(sql).contains("gis:topologyEdge:status");
         assertThat(sql).contains("gis:topology:query");
         assertThat(sql).contains("gis_topology_object_type");
         assertThat(sql).contains("gis_topology_edge_type");

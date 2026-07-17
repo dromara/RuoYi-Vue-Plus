@@ -212,11 +212,11 @@
 
 ## 2026-07-15 新增控制器权限必须同步补 SQL 按钮权限
 
-**现象**：GIS 三期监测数据控制器新增 `/gis/monitor-data/simulate` 接口并声明 `@SaCheckPermission("gis:monitor-data:simulate")`，但 `script/sql/gis.sql` 只初始化了 latest、history、write 三个监测数据按钮权限，SQL 契约测试补充断言后失败。
+**现象**：GIS 三期监测数据控制器新增 `/gis/monitor-data/simulate` 接口并声明 `@SaCheckPermission("gis:monitorData:simulate")`，但 `script/sql/gis.sql` 只初始化了 latest、history、write 三个监测数据按钮权限，SQL 契约测试补充断言后失败。
 
 **根因**：Task 1 先落菜单和字典时还没有真实控制器实现，后续 Task 3 增加模拟写入接口后没有同步回查初始化 SQL 和存量升级 SQL，导致接口权限与菜单按钮权限漂移。
 
-**解决方案**：控制器新增或调整 `@SaCheckPermission` 后，需要同步检查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器契约测试。监测数据本轮已补充 `gis:monitor-data:simulate` 按钮，并在增量 SQL 中补齐 latest、history、write、simulate 四个监测数据按钮权限。
+**解决方案**：控制器新增或调整 `@SaCheckPermission` 后，需要同步检查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器契约测试。监测数据本轮已补充 `gis:monitorData:simulate` 按钮，并在增量 SQL 中补齐 latest、history、write、simulate 四个监测数据按钮权限。
 
 **相关文件**：`GisMonitorDataController.java`、`GisPhase3ControllerPolicyTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
 

@@ -175,7 +175,7 @@ class GisTopologyEdgePolicyTest {
             GisTopologyEdgeBo.class,
             org.dromara.common.mybatis.core.page.PageQuery.class
         );
-        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:list");
+        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:list");
         assertThat(list.getAnnotation(GetMapping.class).value()).containsExactly("/list");
 
         Method export = GisTopologyEdgeController.class.getDeclaredMethod(
@@ -183,27 +183,27 @@ class GisTopologyEdgePolicyTest {
             GisTopologyEdgeBo.class,
             jakarta.servlet.http.HttpServletResponse.class
         );
-        assertThat(export.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:export");
+        assertThat(export.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:export");
         assertThat(export.getAnnotation(PostMapping.class).value()).containsExactly("/export");
 
         Method getInfo = GisTopologyEdgeController.class.getDeclaredMethod("getInfo", Long.class);
-        assertThat(getInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:query");
+        assertThat(getInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:query");
         assertThat(getInfo.getAnnotation(GetMapping.class).value()).containsExactly("/{edgeId}");
 
         Method add = GisTopologyEdgeController.class.getDeclaredMethod("add", GisTopologyEdgeBo.class);
-        assertThat(add.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:add");
+        assertThat(add.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:add");
         assertThat(add.getAnnotation(PostMapping.class).value()).isEmpty();
 
         Method edit = GisTopologyEdgeController.class.getDeclaredMethod("edit", GisTopologyEdgeBo.class);
-        assertThat(edit.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:edit");
+        assertThat(edit.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:edit");
         assertThat(edit.getAnnotation(PutMapping.class).value()).isEmpty();
 
         Method status = GisTopologyEdgeController.class.getDeclaredMethod("status", GisTopologyEdgeBo.class);
-        assertThat(status.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:status");
+        assertThat(status.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:status");
         assertThat(status.getAnnotation(PutMapping.class).value()).containsExactly("/status");
 
         Method remove = GisTopologyEdgeController.class.getDeclaredMethod("remove", Long[].class);
-        assertThat(remove.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topology-edge:remove");
+        assertThat(remove.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:topologyEdge:remove");
         assertThat(remove.getAnnotation(DeleteMapping.class).value()).containsExactly("/{edgeIds}");
     }
 
@@ -268,8 +268,8 @@ class GisTopologyEdgePolicyTest {
         assertThat(sql).contains("comment = 'GIS轻量拓扑边关系表'");
         assertThat(sql).contains("comment '起点对象类型'");
         assertThat(sql).contains("uk_gis_topology_edge_unique");
-        assertThat(sql).contains("gis:topology-edge:list");
-        assertThat(sql).contains("gis:topology-edge:status");
+        assertThat(sql).contains("gis:topologyEdge:list");
+        assertThat(sql).contains("gis:topologyEdge:status");
         assertThat(sql).contains("gis:topology:query");
         assertThat(sql).contains("gis_topology_object_type");
         assertThat(sql).contains("gis_topology_edge_type");
@@ -357,13 +357,13 @@ create table gis_topology_edge
 Add menu under GIS control parent:
 
 ```sql
-insert into sys_menu values(1762500000000000150, '拓扑关系维护', 1762500000000000100, 5, 'topology-edge', 'gisControl/topology-edge/index', '', 'N', 'Y', 'C', '0', '0', 'gis:topology-edge:list', 'share-2', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS拓扑关系维护菜单');
-insert into sys_menu values(1762500000000000151, '拓扑关系查询', 1762500000000000150, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000152, '拓扑关系新增', 1762500000000000150, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000153, '拓扑关系修改', 1762500000000000150, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000154, '拓扑关系删除', 1762500000000000150, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000155, '拓扑关系导出', 1762500000000000150, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000156, '拓扑关系状态', 1762500000000000150, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology-edge:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000150, '拓扑关系维护', 1762500000000000100, 5, 'topology-edge', 'gisControl/topology-edge/index', '', 'N', 'Y', 'C', '0', '0', 'gis:topologyEdge:list', 'share-2', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS拓扑关系维护菜单');
+insert into sys_menu values(1762500000000000151, '拓扑关系查询', 1762500000000000150, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topologyEdge:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000152, '拓扑关系新增', 1762500000000000150, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topologyEdge:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000153, '拓扑关系修改', 1762500000000000150, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topologyEdge:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000154, '拓扑关系删除', 1762500000000000150, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topologyEdge:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000155, '拓扑关系导出', 1762500000000000150, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topologyEdge:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000156, '拓扑关系状态', 1762500000000000150, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topologyEdge:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000157, '拓扑查询接口', 1762500000000000150, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 ```
 
@@ -545,7 +545,7 @@ public interface GisTopologyEdgeMapper extends GisDeptDataPermissionMapper<GisTo
 Controller must match policy test and include export:
 
 ```java
-@SaCheckPermission("gis:topology-edge:export")
+@SaCheckPermission("gis:topologyEdge:export")
 @Log(title = "GIS轻量拓扑关系", businessType = BusinessType.EXPORT)
 @PostMapping("/export")
 public void export(GisTopologyEdgeBo bo, HttpServletResponse response) {
@@ -1001,10 +1001,10 @@ describe('GIS topology edge admin page', () => {
     expect(source).toContain('topologyEdgeList');
     expect(source).toContain('topologyEdgeRemove');
     expect(source).toContain('topologyEdgeChangeStatus');
-    expect(source).toContain("v-access:code=\"['gis:topology-edge:add']\"");
-    expect(source).toContain("v-access:code=\"['gis:topology-edge:remove']\"");
-    expect(source).toContain("v-access:code=\"['gis:topology-edge:query']\"");
-    expect(source).toContain("v-access:code=\"['gis:topology-edge:edit']\"");
+    expect(source).toContain("v-access:code=\"['gis:topologyEdge:add']\"");
+    expect(source).toContain("v-access:code=\"['gis:topologyEdge:remove']\"");
+    expect(source).toContain("v-access:code=\"['gis:topologyEdge:query']\"");
+    expect(source).toContain("v-access:code=\"['gis:topologyEdge:edit']\"");
     expect(source).toContain('ApiSwitch');
     expect(source).not.toContain("from '#/api/gis/map");
     expect(source).not.toContain('gisControl/home');
@@ -1096,7 +1096,7 @@ Columns must include a `status` slot for `ApiSwitch`.
     :api="() => topologyEdgeChangeStatus({ edgeId: row.edgeId, status: row.status })"
     checked-value="0"
     un-checked-value="1"
-    v-access:code="['gis:topology-edge:status']"
+    v-access:code="['gis:topologyEdge:status']"
   />
 </template>
 ```
@@ -1224,4 +1224,4 @@ git commit -m "docs 收口GIS轻量拓扑关系"
 - Spec coverage: 覆盖 `gis_topology_edge` 表、拓扑边 CRUD、状态修改、只读拓扑查询、后台维护页面、字典菜单、目标测试、文档台账和复盘。
 - Scope guard: 计划不修改 `gisControl/home`、`api/gis/map`，不实现地图高亮、地图跳转、复杂拓扑图编辑器或移动端页面。
 - Placeholder scan: 本计划不包含占位标记、不明确需求、缺少具体路径或“照搬某任务”的空步骤。
-- Type consistency: 后端使用 `edgeId/sourceType/sourceId/targetType/targetId/edgeType/status`；前端模型和 API 使用同名字段；权限码统一为 `gis:topology-edge:*` 和 `gis:topology:query`。
+- Type consistency: 后端使用 `edgeId/sourceType/sourceId/targetType/targetId/edgeType/status`；前端模型和 API 使用同名字段；权限码统一为 `gis:topologyEdge:*` 和 `gis:topology:query`。

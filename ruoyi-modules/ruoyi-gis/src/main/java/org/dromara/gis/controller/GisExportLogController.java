@@ -34,7 +34,7 @@ public class GisExportLogController extends BaseController {
      * @param pageQuery 分页参数
      * @return 导出日志分页列表
      */
-    @SaCheckPermission("gis:export-log:list")
+    @SaCheckPermission("gis:exportLog:list")
     @GetMapping("/list")
     public R<PageResult<GisExportLogVo>> list(GisExportLogBo bo, PageQuery pageQuery) {
         return R.ok(exportLogService.queryPageList(bo, pageQuery));
