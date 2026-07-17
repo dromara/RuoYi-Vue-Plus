@@ -146,7 +146,7 @@ public interface IGisLayerService {
      * @param srs        坐标系（可选，默认 EPSG:4548）
      * @return 发布后的图层信息
      */
-    GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType, String workspace, String srs) throws IOException;
+    GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType,String wellType, String workspace, String srs) throws IOException;
 
     Object layerInfo(String id, String type);
 

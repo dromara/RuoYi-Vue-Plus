@@ -34,6 +34,7 @@ import java.io.IOException;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
  * GIS图层发布配置Service业务层处理。
@@ -392,16 +393,16 @@ public class GisLayerServiceImpl implements IGisLayerService {
      * @param layerName 图层名称
      * @param layerCode 图层编码
      * @param dataType  数据类型：pipeline 或 point
+     * @param wellType  WellType 1-篦   2-井
      * @param workspace 工作区
      * @param srs       坐标系
      * @return 发布后的图层信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType, String workspace, String srs) throws IOException {
+    public GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType,String wellType, String workspace, String srs) throws IOException {
         // 1. 校验文件
         validateImportFile(file);
-
         // 2. 根据数据类型解析 Excel 并发布
         if ("point".equalsIgnoreCase(dataType)) {
             // 解析管点数据
@@ -413,6 +414,17 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 throw new ServiceException("Excel 文件中没有有效的管点数据");
             }
             List<PipelineNodeExcelBo> points = result.getList();
+            if (StringUtils.isEmpty(wellType)){
+                throw new ServiceException("wellType不能为空");
+            }
+
+            if ("1".equals(wellType)){
+                points = points.stream().filter(point -> point.getAnnex().contains("篦")).collect(Collectors.toList());
+            }
+            if ("2".equals(wellType)){
+                points = points.stream().filter(point -> ! point.getAnnex().contains("篦")).collect(Collectors.toList());
+            }
+
             log.info("从 Excel 导入管点数据: fileName={}, count={}", file.getOriginalFilename(), points.size());
 
             // 构建发布请求并发布

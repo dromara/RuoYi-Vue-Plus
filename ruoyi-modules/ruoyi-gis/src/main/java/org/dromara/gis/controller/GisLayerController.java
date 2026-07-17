@@ -166,6 +166,7 @@ public class GisLayerController extends BaseController {
      * @param layerName  图层名称（GeoServer 发布名称）
      * @param layerCode  图层编码（数据库唯一标识）
      * @param dataType   数据类型：pipeline（管线，默认）或 point（管点）
+     * @param wellType  WellType 1-篦   2-井
      * @param workspace  工作区名称（可选，默认 nandaGIS）
      * @param srs        坐标系（可选，默认 EPSG:4548）
      * @return 发布后的图层信息
@@ -179,9 +180,10 @@ public class GisLayerController extends BaseController {
         @NotBlank(message = "图层名称不能为空") @RequestParam("layerName") String layerName,
         @NotBlank(message = "图层编码不能为空") @RequestParam("layerCode") String layerCode,
         @RequestParam(value = "dataType", required = false, defaultValue = "pipeline") String dataType,
+        @RequestParam(value = "wellType", required = false)String wellType,
         @RequestParam(value = "workspace", required = false) String workspace,
         @RequestParam(value = "srs", required = false) String srs) throws IOException {
-        return R.ok(layerService.importAndPublishGisData(file, layerName, layerCode, dataType, workspace, srs));
+        return R.ok(layerService.importAndPublishGisData(file, layerName, layerCode, dataType, wellType,workspace, srs));
     }
 
 
