@@ -37,7 +37,7 @@ public class GisDeviceMetricConfigController extends BaseController {
     /**
      * 查询设备指标配置列表。
      */
-    @SaCheckPermission("gis:device-metric-config:list")
+    @SaCheckPermission("gis:deviceMetricConfig:list")
     @GetMapping("/list")
     public R<PageResult<GisDeviceMetricConfigVo>> list(GisDeviceMetricConfigBo bo, PageQuery pageQuery) {
         return R.ok(deviceMetricConfigService.queryPageList(bo, pageQuery));
@@ -48,7 +48,7 @@ public class GisDeviceMetricConfigController extends BaseController {
      *
      * @param metricConfigId 指标配置ID
      */
-    @SaCheckPermission("gis:device-metric-config:query")
+    @SaCheckPermission("gis:deviceMetricConfig:query")
     @GetMapping("/{metricConfigId}")
     public R<GisDeviceMetricConfigVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long metricConfigId) {
         return R.ok(deviceMetricConfigService.queryById(metricConfigId));
@@ -57,7 +57,7 @@ public class GisDeviceMetricConfigController extends BaseController {
     /**
      * 新增设备指标配置。
      */
-    @SaCheckPermission("gis:device-metric-config:add")
+    @SaCheckPermission("gis:deviceMetricConfig:add")
     @Log(title = "设备指标配置", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
@@ -68,7 +68,7 @@ public class GisDeviceMetricConfigController extends BaseController {
     /**
      * 修改设备指标配置。
      */
-    @SaCheckPermission("gis:device-metric-config:edit")
+    @SaCheckPermission("gis:deviceMetricConfig:edit")
     @Log(title = "设备指标配置", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping()
@@ -81,7 +81,7 @@ public class GisDeviceMetricConfigController extends BaseController {
      *
      * @param metricConfigIds 指标配置ID数组
      */
-    @SaCheckPermission("gis:device-metric-config:remove")
+    @SaCheckPermission("gis:deviceMetricConfig:remove")
     @Log(title = "设备指标配置", businessType = BusinessType.DELETE)
     @DeleteMapping("/{metricConfigIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] metricConfigIds) {

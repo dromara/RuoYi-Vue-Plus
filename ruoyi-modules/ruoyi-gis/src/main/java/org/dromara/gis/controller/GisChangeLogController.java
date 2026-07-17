@@ -36,7 +36,7 @@ public class GisChangeLogController extends BaseController {
      * @param pageQuery 分页参数
      * @return 业务变更日志分页列表
      */
-    @SaCheckPermission("gis:change-log:list")
+    @SaCheckPermission("gis:changeLog:list")
     @GetMapping("/list")
     public R<PageResult<GisChangeLogVo>> list(GisChangeLogBo bo, PageQuery pageQuery) {
         return R.ok(changeLogService.queryPageList(bo, pageQuery));
@@ -48,7 +48,7 @@ public class GisChangeLogController extends BaseController {
      * @param changeLogId 变更日志ID
      * @return 业务变更日志
      */
-    @SaCheckPermission("gis:change-log:query")
+    @SaCheckPermission("gis:changeLog:query")
     @GetMapping("/{changeLogId}")
     public R<GisChangeLogVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long changeLogId) {
         return R.ok(changeLogService.queryById(changeLogId));

@@ -212,11 +212,11 @@
 
 ## 2026-07-15 新增控制器权限必须同步补 SQL 按钮权限
 
-**现象**：GIS 三期监测数据控制器新增 `/gis/monitor-data/simulate` 接口并声明 `@SaCheckPermission("gis:monitor-data:simulate")`，但 `script/sql/gis.sql` 只初始化了 latest、history、write 三个监测数据按钮权限，SQL 契约测试补充断言后失败。
+**现象**：GIS 三期监测数据控制器新增 `/gis/monitor-data/simulate` 接口并声明 `@SaCheckPermission("gis:monitorData:simulate")`，但 `script/sql/gis.sql` 只初始化了 latest、history、write 三个监测数据按钮权限，SQL 契约测试补充断言后失败。
 
 **根因**：Task 1 先落菜单和字典时还没有真实控制器实现，后续 Task 3 增加模拟写入接口后没有同步回查初始化 SQL 和存量升级 SQL，导致接口权限与菜单按钮权限漂移。
 
-**解决方案**：控制器新增或调整 `@SaCheckPermission` 后，需要同步检查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器契约测试。监测数据本轮已补充 `gis:monitor-data:simulate` 按钮，并在增量 SQL 中补齐 latest、history、write、simulate 四个监测数据按钮权限。
+**解决方案**：控制器新增或调整 `@SaCheckPermission` 后，需要同步检查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器契约测试。监测数据本轮已补充 `gis:monitorData:simulate` 按钮，并在增量 SQL 中补齐 latest、history、write、simulate 四个监测数据按钮权限。
 
 **相关文件**：`GisMonitorDataController.java`、`GisPhase3ControllerPolicyTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
 
@@ -309,3 +309,33 @@
 **解决方案**：跨模块能力必须先在 `ruoyi-api` 暴露窄接口和 DTO，再由 `ruoyi-system` 实现。GIS 主代码只允许引用 `org.dromara.system.api` 与 `org.dromara.system.api.domain`，并通过策略测试禁止 `org.dromara.system.service` 和 `org.dromara.system.domain` 回流。
 
 **相关文件**：`ruoyi-api/src/main/java/org/dromara/system/api/*`、`ruoyi-modules/ruoyi-system/src/main/java/org/dromara/system/service/impl/*`、`ruoyi-modules/ruoyi-gis/pom.xml`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisModuleBoundaryPolicyTest.java`
+
+## 2026-07-17 预警记录列表必须按目标对象过滤
+
+**现象**：排口地图弹窗按 `targetType=OUTFALL`、`targetId=排口ID` 查询预警记录时，如果后端查询 wrapper 不使用这两个字段，可能返回同企业或全局范围的其他预警，弹窗“排口预警记录”与当前排口不一致。
+
+**根因**：`GisWarningRecordServiceImpl` 的查询构造只覆盖了预警状态、企业、设备等常用列表条件，没有同步纳入三期预警模型中的目标对象字段，导致前端传参存在但服务层未过滤。
+
+**解决方案**：在预警记录查询 wrapper 中加入 `targetType`、`targetId` 条件，并补充服务测试覆盖同一企业下不同目标对象的隔离查询。后续新增目标对象维度查询时，前后端参数和 Service wrapper 必须一起验证。
+
+**相关文件**：`GisWarningRecordServiceImpl.java`、`GisWarningServiceImplTest.java`、`map-popup-detail-drawer.vue`
+
+## 2026-07-17 轻量测试新增实体时需要初始化 MyBatis-Plus 表信息
+
+**现象**：排口弹窗聚合服务测试新增监测最新、监测历史、预警记录和设备绑定 wrapper 断言后，轻量单测可能因 Lambda 列缓存或表信息未初始化而失败，错误看起来像业务查询构造失败。
+
+**根因**：该类测试没有启动完整 MyBatis 上下文，新增参与 wrapper 的实体类不会自动进入 MyBatis-Plus `TableInfoHelper` 缓存；读取 lambda wrapper SQL 或参数时会触发列缓存解析。
+
+**解决方案**：在测试初始化中显式调用 `GisTestMyBatisPlusUtils.initTableInfo(...)` 注册新增实体，并通过测试覆盖排口聚合接口所需的最新读数、历史排放、超标次数和预警统计。后续轻量服务测试只要新增 wrapper 实体，就同步初始化表信息。
+
+**相关文件**：`GisMapServiceImplTest.java`、`GisMonitorDataLatest.java`、`GisMonitorDataHistory.java`、`GisWarningRecord.java`、`GisDeviceBind.java`
+
+## 2026-07-17 地图弹窗详情缺字段不能默认新增同对象接口
+
+**现象**：排口地图弹窗增强时新增了 `/gis/map/outfall-dashboard/{outfallId}` 聚合接口，前端打开排口详情时需要先拿 `/gis/map/feature-detail` 再请求 dashboard。用户确认口径为“不新增接口，缺什么字段就在原接口上加”，专用接口需要撤销。
+
+**根因**：把“排口弹窗需要更多展示字段”误判为“需要新的排口聚合详情接口”，导致同一个排口详情存在两个读取入口。前端首开时多一次请求也扩大了时序问题，和地图弹窗统一详情入口的设计不一致。
+
+**解决方案**：删除 dashboard Controller/Service/VO 和前端 API 封装，将 `latestReadings`、`currentRealtimeFlow`、`onlineStatus`、`warningStatus`、`historicalDischargeTotal`、`exceedCount`、`warningCount`、`openWarningCount` 等字段补到 `/gis/map/feature-detail` 的 `OUTFALL` summary。后续地图弹窗单对象详情缺展示字段时，优先扩展对应 `bizType` 的 summary/detail；只有跨对象大屏聚合或独立权限缓存需求才设计新接口。
+
+**相关文件**：`GisMapServiceImpl.java`、`GisMapController.java`、`IGisMapService.java`、`map-popup-detail-drawer.vue`、`src/api/gis/map-popup-simulator/index.ts`

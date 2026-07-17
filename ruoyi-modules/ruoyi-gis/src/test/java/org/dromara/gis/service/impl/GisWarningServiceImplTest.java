@@ -1,9 +1,14 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisNotificationLog;
 import org.dromara.gis.domain.GisWarningProcessRecord;
 import org.dromara.gis.domain.GisWarningRecord;
+import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
@@ -20,6 +25,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -69,6 +75,7 @@ class GisWarningServiceImplTest {
      */
     @BeforeEach
     void resetMock() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisWarningRecord.class);
         reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper, monitorDeviceMapper);
     }
 
@@ -157,6 +164,25 @@ class GisWarningServiceImplTest {
         assertThatThrownBy(() -> warningRecordService.accept(100L))
             .isInstanceOf(ServiceException.class)
             .hasMessage("预警状态不允许执行该操作");
+    }
+
+    /**
+     * 预警记录查询支持按业务对象过滤。
+     */
+    @Test
+    void warningRecordQueryFiltersByTargetTypeAndTargetId() {
+        GisWarningRecordBo bo = new GisWarningRecordBo();
+        bo.setTargetType("OUTFALL");
+        bo.setTargetId(1001L);
+        when(recordMapper.selectVoPage(any(), any())).thenReturn(new Page<>());
+
+        warningRecordService.queryPageList(bo, new PageQuery());
+
+        ArgumentCaptor<LambdaQueryWrapper<GisWarningRecord>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(recordMapper).selectVoPage(any(), captor.capture());
+        LambdaQueryWrapper<GisWarningRecord> wrapper = captor.getValue();
+        assertThat(wrapper.getSqlSegment()).contains("target_type", "target_id");
+        assertThat(wrapper.getParamNameValuePairs()).containsValue("OUTFALL").containsValue(1001L);
     }
 
     private GisWarningRuleVo warningRule(String conditionType, Double thresholdValue, Double thresholdMin,

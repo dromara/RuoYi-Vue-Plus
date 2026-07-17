@@ -37,7 +37,7 @@ public class GisDeviceStatusController extends BaseController {
      * @param pageQuery 分页参数
      * @return 设备状态日志分页列表
      */
-    @SaCheckPermission("gis:device-status:query")
+    @SaCheckPermission("gis:deviceStatus:query")
     @GetMapping("/log/list")
     public R<PageResult<GisDeviceStatusLogVo>> list(GisDeviceStatusLogBo bo, PageQuery pageQuery) {
         return R.ok(statusLogService.queryPageList(bo, pageQuery));
@@ -49,7 +49,7 @@ public class GisDeviceStatusController extends BaseController {
      * @param deviceId 设备ID
      * @return 是否刷新成功
      */
-    @SaCheckPermission("gis:device-status:refresh")
+    @SaCheckPermission("gis:deviceStatus:refresh")
     @Log(title = "设备状态", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/{deviceId}/refresh")
@@ -64,7 +64,7 @@ public class GisDeviceStatusController extends BaseController {
      * @param bo 状态日志业务对象
      * @return 是否标记成功
      */
-    @SaCheckPermission("gis:device-status:manual")
+    @SaCheckPermission("gis:deviceStatus:manual")
     @Log(title = "设备状态", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping("/{deviceId}/manual")

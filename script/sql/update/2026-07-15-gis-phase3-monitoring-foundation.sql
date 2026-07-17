@@ -359,159 +359,159 @@ where menu_id in (
     select menu_id
     from sys_menu
     where perms in (
-        'gis:device-access-config:list',
-        'gis:device-access-config:query',
-        'gis:device-access-config:add',
-        'gis:device-access-config:edit',
-        'gis:device-access-config:remove',
-        'gis:device-access-config:test',
-        'gis:device-metric-config:list',
-        'gis:device-metric-config:query',
-        'gis:device-metric-config:add',
-        'gis:device-metric-config:edit',
-        'gis:device-metric-config:remove',
-        'gis:device-collect-task:list',
-        'gis:device-collect-task:query',
-        'gis:device-collect-task:add',
-        'gis:device-collect-task:edit',
-        'gis:device-collect-task:remove',
-        'gis:device-collect-task:run',
-        'gis:monitor-data:latest',
-        'gis:monitor-data:history',
-        'gis:monitor-data:write',
-        'gis:monitor-data:simulate',
-        'gis:device-status:query',
-        'gis:device-status:refresh',
-        'gis:device-status:manual',
-        'gis:warning-rule:list',
-        'gis:warning-rule:query',
-        'gis:warning-rule:add',
-        'gis:warning-rule:edit',
-        'gis:warning-rule:status',
-        'gis:warning-rule:remove',
-        'gis:warning-record:list',
-        'gis:warning-record:query',
-        'gis:warning-record:process',
-        'gis:video-channel:list',
-        'gis:video-channel:add',
-        'gis:video-channel:edit',
-        'gis:video-channel:remove',
-        'gis:video-channel:query',
-        'gis:video-channel:ptz',
-        'gis:control-command:list',
-        'gis:control-command:add',
-        'gis:control-command:edit',
-        'gis:control-command:remove',
-        'gis:control-command:query',
-        'gis:control-command:send',
-        'gis:control-command:auth',
-        'gis:control-command:cancel',
+        'gis:deviceAccessConfig:list',
+        'gis:deviceAccessConfig:query',
+        'gis:deviceAccessConfig:add',
+        'gis:deviceAccessConfig:edit',
+        'gis:deviceAccessConfig:remove',
+        'gis:deviceAccessConfig:test',
+        'gis:deviceMetricConfig:list',
+        'gis:deviceMetricConfig:query',
+        'gis:deviceMetricConfig:add',
+        'gis:deviceMetricConfig:edit',
+        'gis:deviceMetricConfig:remove',
+        'gis:deviceCollectTask:list',
+        'gis:deviceCollectTask:query',
+        'gis:deviceCollectTask:add',
+        'gis:deviceCollectTask:edit',
+        'gis:deviceCollectTask:remove',
+        'gis:deviceCollectTask:run',
+        'gis:monitorData:latest',
+        'gis:monitorData:history',
+        'gis:monitorData:write',
+        'gis:monitorData:simulate',
+        'gis:deviceStatus:query',
+        'gis:deviceStatus:refresh',
+        'gis:deviceStatus:manual',
+        'gis:warningRule:list',
+        'gis:warningRule:query',
+        'gis:warningRule:add',
+        'gis:warningRule:edit',
+        'gis:warningRule:status',
+        'gis:warningRule:remove',
+        'gis:warningRecord:list',
+        'gis:warningRecord:query',
+        'gis:warningRecord:process',
+        'gis:videoChannel:list',
+        'gis:videoChannel:add',
+        'gis:videoChannel:edit',
+        'gis:videoChannel:remove',
+        'gis:videoChannel:query',
+        'gis:videoChannel:ptz',
+        'gis:controlCommand:list',
+        'gis:controlCommand:add',
+        'gis:controlCommand:edit',
+        'gis:controlCommand:remove',
+        'gis:controlCommand:query',
+        'gis:controlCommand:send',
+        'gis:controlCommand:auth',
+        'gis:controlCommand:cancel',
         'gis:dashboard:query'
     )
 );
 
 delete from sys_menu
 where perms in (
-    'gis:device-access-config:list',
-    'gis:device-access-config:query',
-    'gis:device-access-config:add',
-    'gis:device-access-config:edit',
-    'gis:device-access-config:remove',
-    'gis:device-access-config:test',
-    'gis:device-metric-config:list',
-    'gis:device-metric-config:query',
-    'gis:device-metric-config:add',
-    'gis:device-metric-config:edit',
-    'gis:device-metric-config:remove',
-    'gis:device-collect-task:list',
-    'gis:device-collect-task:query',
-    'gis:device-collect-task:add',
-    'gis:device-collect-task:edit',
-    'gis:device-collect-task:remove',
-    'gis:device-collect-task:run',
-    'gis:monitor-data:latest',
-    'gis:monitor-data:history',
-    'gis:monitor-data:write',
-    'gis:monitor-data:simulate',
-    'gis:device-status:query',
-    'gis:device-status:refresh',
-    'gis:device-status:manual',
-    'gis:warning-rule:list',
-    'gis:warning-rule:query',
-    'gis:warning-rule:add',
-    'gis:warning-rule:edit',
-    'gis:warning-rule:status',
-    'gis:warning-rule:remove',
-    'gis:warning-record:list',
-    'gis:warning-record:query',
-    'gis:warning-record:process',
-    'gis:video-channel:list',
-    'gis:video-channel:add',
-    'gis:video-channel:edit',
-    'gis:video-channel:remove',
-    'gis:video-channel:query',
-    'gis:video-channel:ptz',
-    'gis:control-command:list',
-    'gis:control-command:add',
-    'gis:control-command:edit',
-    'gis:control-command:remove',
-    'gis:control-command:query',
-    'gis:control-command:send',
-    'gis:control-command:auth',
-    'gis:control-command:cancel',
+    'gis:deviceAccessConfig:list',
+    'gis:deviceAccessConfig:query',
+    'gis:deviceAccessConfig:add',
+    'gis:deviceAccessConfig:edit',
+    'gis:deviceAccessConfig:remove',
+    'gis:deviceAccessConfig:test',
+    'gis:deviceMetricConfig:list',
+    'gis:deviceMetricConfig:query',
+    'gis:deviceMetricConfig:add',
+    'gis:deviceMetricConfig:edit',
+    'gis:deviceMetricConfig:remove',
+    'gis:deviceCollectTask:list',
+    'gis:deviceCollectTask:query',
+    'gis:deviceCollectTask:add',
+    'gis:deviceCollectTask:edit',
+    'gis:deviceCollectTask:remove',
+    'gis:deviceCollectTask:run',
+    'gis:monitorData:latest',
+    'gis:monitorData:history',
+    'gis:monitorData:write',
+    'gis:monitorData:simulate',
+    'gis:deviceStatus:query',
+    'gis:deviceStatus:refresh',
+    'gis:deviceStatus:manual',
+    'gis:warningRule:list',
+    'gis:warningRule:query',
+    'gis:warningRule:add',
+    'gis:warningRule:edit',
+    'gis:warningRule:status',
+    'gis:warningRule:remove',
+    'gis:warningRecord:list',
+    'gis:warningRecord:query',
+    'gis:warningRecord:process',
+    'gis:videoChannel:list',
+    'gis:videoChannel:add',
+    'gis:videoChannel:edit',
+    'gis:videoChannel:remove',
+    'gis:videoChannel:query',
+    'gis:videoChannel:ptz',
+    'gis:controlCommand:list',
+    'gis:controlCommand:add',
+    'gis:controlCommand:edit',
+    'gis:controlCommand:remove',
+    'gis:controlCommand:query',
+    'gis:controlCommand:send',
+    'gis:controlCommand:auth',
+    'gis:controlCommand:cancel',
     'gis:dashboard:query'
 );
 
-insert into sys_menu values(1762500000000000330, '设备接入配置', 1762500000000000300, 3, 'device-access-config', 'gisControl/device-access-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-access-config:list', 'link', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入配置菜单');
-insert into sys_menu values(1762500000000000340, '设备指标配置', 1762500000000000300, 4, 'device-metric-config', 'gisControl/device-metric-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-metric-config:list', 'profile', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备指标配置菜单');
-insert into sys_menu values(1762500000000000350, '设备采集任务', 1762500000000000300, 5, 'device-collect-task', 'gisControl/device-collect-task/index', '', 'N', 'Y', 'C', '0', '0', 'gis:device-collect-task:list', 'clock-circle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集任务菜单');
-insert into sys_menu values(1762500000000000360, '监测数据', 1762500000000000300, 6, 'monitor-data', 'gisControl/monitor-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:monitor-data:latest', 'dashboard', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据菜单');
-insert into sys_menu values(1762500000000000331, '设备接入配置查询', 1762500000000000330, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000332, '设备接入配置新增', 1762500000000000330, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000333, '设备接入配置修改', 1762500000000000330, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000334, '设备接入配置删除', 1762500000000000330, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000335, '设备接入配置测试', 1762500000000000330, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-access-config:test', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000341, '设备指标配置查询', 1762500000000000340, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000342, '设备指标配置新增', 1762500000000000340, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000343, '设备指标配置修改', 1762500000000000340, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000344, '设备指标配置删除', 1762500000000000340, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-metric-config:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000351, '设备采集任务查询', 1762500000000000350, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000352, '设备采集任务新增', 1762500000000000350, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000353, '设备采集任务修改', 1762500000000000350, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000354, '设备采集任务删除', 1762500000000000350, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000355, '设备采集任务执行', 1762500000000000350, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-collect-task:run', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000361, '最新监测数据', 1762500000000000360, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:latest', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000362, '历史监测数据', 1762500000000000360, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:history', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000363, '写入监测数据', 1762500000000000360, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:write', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000364, '模拟监测数据', 1762500000000000360, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitor-data:simulate', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000371, '设备状态日志查询', 1762500000000000310, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-status:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000372, '设备状态刷新', 1762500000000000310, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-status:refresh', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000373, '设备状态人工标记', 1762500000000000310, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:device-status:manual', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000330, '设备接入配置', 1762500000000000300, 3, 'device-access-config', 'gisControl/device-access-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceAccessConfig:list', 'link', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入配置菜单');
+insert into sys_menu values(1762500000000000340, '设备指标配置', 1762500000000000300, 4, 'device-metric-config', 'gisControl/device-metric-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceMetricConfig:list', 'profile', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备指标配置菜单');
+insert into sys_menu values(1762500000000000350, '设备采集任务', 1762500000000000300, 5, 'device-collect-task', 'gisControl/device-collect-task/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceCollectTask:list', 'clock-circle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集任务菜单');
+insert into sys_menu values(1762500000000000360, '监测数据', 1762500000000000300, 6, 'monitor-data', 'gisControl/monitor-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:monitorData:latest', 'dashboard', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据菜单');
+insert into sys_menu values(1762500000000000331, '设备接入配置查询', 1762500000000000330, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000332, '设备接入配置新增', 1762500000000000330, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000333, '设备接入配置修改', 1762500000000000330, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000334, '设备接入配置删除', 1762500000000000330, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000335, '设备接入配置测试', 1762500000000000330, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:test', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000341, '设备指标配置查询', 1762500000000000340, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000342, '设备指标配置新增', 1762500000000000340, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000343, '设备指标配置修改', 1762500000000000340, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000344, '设备指标配置删除', 1762500000000000340, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000351, '设备采集任务查询', 1762500000000000350, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceCollectTask:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000352, '设备采集任务新增', 1762500000000000350, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceCollectTask:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000353, '设备采集任务修改', 1762500000000000350, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceCollectTask:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000354, '设备采集任务删除', 1762500000000000350, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceCollectTask:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000355, '设备采集任务执行', 1762500000000000350, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceCollectTask:run', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000361, '最新监测数据', 1762500000000000360, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitorData:latest', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000362, '历史监测数据', 1762500000000000360, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitorData:history', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000363, '写入监测数据', 1762500000000000360, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitorData:write', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000364, '模拟监测数据', 1762500000000000360, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:monitorData:simulate', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000371, '设备状态日志查询', 1762500000000000310, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceStatus:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000372, '设备状态刷新', 1762500000000000310, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceStatus:refresh', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000373, '设备状态人工标记', 1762500000000000310, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceStatus:manual', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000500, '监测预警', 2065264435655626754, 6, 'monitor-warning', null, '', 'N', 'Y', 'M', '0', '0', '', 'eos-icons:monitoring', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测预警目录');
-insert into sys_menu values(1762500000000000510, '预警规则', 1762500000000000500, 1, 'warning-rule', 'gisControl/warning-rule/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warning-rule:list', 'setting', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警规则菜单');
-insert into sys_menu values(1762500000000000520, '预警记录', 1762500000000000500, 2, 'warning-record', 'gisControl/warning-record/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warning-record:list', 'bell', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警记录菜单');
-insert into sys_menu values(1762500000000000530, '视频通道', 1762500000000000500, 3, 'video-channel', 'gisControl/video-channel/index', '', 'N', 'Y', 'C', '0', '0', 'gis:video-channel:list', 'video-camera', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频通道菜单');
-insert into sys_menu values(1762500000000000540, '远程控制指令', 1762500000000000500, 4, 'control-command', 'gisControl/control-command/index', '', 'N', 'Y', 'C', '0', '0', 'gis:control-command:list', 'control', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制指令菜单');
+insert into sys_menu values(1762500000000000510, '预警规则', 1762500000000000500, 1, 'warning-rule', 'gisControl/warning-rule/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warningRule:list', 'setting', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警规则菜单');
+insert into sys_menu values(1762500000000000520, '预警记录', 1762500000000000500, 2, 'warning-record', 'gisControl/warning-record/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warningRecord:list', 'bell', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警记录菜单');
+insert into sys_menu values(1762500000000000530, '视频通道', 1762500000000000500, 3, 'video-channel', 'gisControl/video-channel/index', '', 'N', 'Y', 'C', '0', '0', 'gis:videoChannel:list', 'video-camera', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频通道菜单');
+insert into sys_menu values(1762500000000000540, '远程控制指令', 1762500000000000500, 4, 'control-command', 'gisControl/control-command/index', '', 'N', 'Y', 'C', '0', '0', 'gis:controlCommand:list', 'control', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制指令菜单');
 insert into sys_menu values(1762500000000000550, '监测看板', 1762500000000000500, 5, 'dashboard', 'gisControl/dashboard/index', '', 'N', 'Y', 'C', '0', '0', 'gis:dashboard:query', 'chart-line', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测看板菜单');
-insert into sys_menu values(1762500000000000511, '预警规则查询', 1762500000000000510, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000512, '预警规则新增', 1762500000000000510, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000513, '预警规则修改', 1762500000000000510, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000514, '预警规则状态', 1762500000000000510, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000515, '预警规则删除', 1762500000000000510, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-rule:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000521, '预警记录查询', 1762500000000000520, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-record:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000522, '预警记录处置', 1762500000000000520, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warning-record:process', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000531, '视频通道查询', 1762500000000000530, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000532, '视频通道新增', 1762500000000000530, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000533, '视频通道修改', 1762500000000000530, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000534, '视频通道删除', 1762500000000000530, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000536, '视频云台控制', 1762500000000000530, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:video-channel:ptz', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000541, '远程控制指令查询', 1762500000000000540, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000542, '远程控制指令新增', 1762500000000000540, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000543, '远程控制指令修改', 1762500000000000540, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000544, '远程控制指令删除', 1762500000000000540, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000546, '远程控制指令发送', 1762500000000000540, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:send', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000547, '远程控制指令认证', 1762500000000000540, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:auth', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000548, '远程控制指令撤销', 1762500000000000540, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:control-command:cancel', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000511, '预警规则查询', 1762500000000000510, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRule:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000512, '预警规则新增', 1762500000000000510, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRule:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000513, '预警规则修改', 1762500000000000510, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRule:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000514, '预警规则状态', 1762500000000000510, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRule:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000515, '预警规则删除', 1762500000000000510, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRule:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000521, '预警记录查询', 1762500000000000520, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRecord:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000522, '预警记录处置', 1762500000000000520, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRecord:process', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000531, '视频通道查询', 1762500000000000530, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000532, '视频通道新增', 1762500000000000530, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000533, '视频通道修改', 1762500000000000530, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000534, '视频通道删除', 1762500000000000530, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000536, '视频云台控制', 1762500000000000530, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:ptz', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000541, '远程控制指令查询', 1762500000000000540, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:controlCommand:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000542, '远程控制指令新增', 1762500000000000540, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:controlCommand:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000543, '远程控制指令修改', 1762500000000000540, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:controlCommand:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000544, '远程控制指令删除', 1762500000000000540, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:controlCommand:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000546, '远程控制指令发送', 1762500000000000540, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:controlCommand:send', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000547, '远程控制指令认证', 1762500000000000540, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:controlCommand:auth', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000548, '远程控制指令撤销', 1762500000000000540, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:controlCommand:cancel', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000551, '监测看板查询', 1762500000000000550, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:dashboard:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 -- ----------------------------

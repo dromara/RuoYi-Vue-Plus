@@ -37,7 +37,7 @@ public class GisDeviceCollectTaskController extends BaseController {
     /**
      * 查询设备采集任务列表。
      */
-    @SaCheckPermission("gis:device-collect-task:list")
+    @SaCheckPermission("gis:deviceCollectTask:list")
     @GetMapping("/list")
     public R<PageResult<GisDeviceCollectTaskVo>> list(GisDeviceCollectTaskBo bo, PageQuery pageQuery) {
         return R.ok(deviceCollectTaskService.queryPageList(bo, pageQuery));
@@ -48,7 +48,7 @@ public class GisDeviceCollectTaskController extends BaseController {
      *
      * @param taskId 任务ID
      */
-    @SaCheckPermission("gis:device-collect-task:query")
+    @SaCheckPermission("gis:deviceCollectTask:query")
     @GetMapping("/{taskId}")
     public R<GisDeviceCollectTaskVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long taskId) {
         return R.ok(deviceCollectTaskService.queryById(taskId));
@@ -57,7 +57,7 @@ public class GisDeviceCollectTaskController extends BaseController {
     /**
      * 新增设备采集任务。
      */
-    @SaCheckPermission("gis:device-collect-task:add")
+    @SaCheckPermission("gis:deviceCollectTask:add")
     @Log(title = "设备采集任务", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
@@ -68,7 +68,7 @@ public class GisDeviceCollectTaskController extends BaseController {
     /**
      * 修改设备采集任务。
      */
-    @SaCheckPermission("gis:device-collect-task:edit")
+    @SaCheckPermission("gis:deviceCollectTask:edit")
     @Log(title = "设备采集任务", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping()
@@ -81,7 +81,7 @@ public class GisDeviceCollectTaskController extends BaseController {
      *
      * @param taskIds 任务ID数组
      */
-    @SaCheckPermission("gis:device-collect-task:remove")
+    @SaCheckPermission("gis:deviceCollectTask:remove")
     @Log(title = "设备采集任务", businessType = BusinessType.DELETE)
     @DeleteMapping("/{taskIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] taskIds) {
@@ -93,7 +93,7 @@ public class GisDeviceCollectTaskController extends BaseController {
      *
      * @param taskId 任务ID
      */
-    @SaCheckPermission("gis:device-collect-task:run")
+    @SaCheckPermission("gis:deviceCollectTask:run")
     @Log(title = "设备采集任务", businessType = BusinessType.OTHER)
     @PostMapping("/{taskId}/run")
     public R<Boolean> run(@PathVariable Long taskId) {

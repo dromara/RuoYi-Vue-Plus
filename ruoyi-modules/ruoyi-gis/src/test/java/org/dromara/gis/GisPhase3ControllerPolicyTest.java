@@ -52,19 +52,19 @@ class GisPhase3ControllerPolicyTest {
     @Test
     void configurationControllersExposeExpectedRoutesAndPermissions() throws Exception {
         assertController(GisDeviceAccessConfigController.class, GisDeviceAccessConfigBo.class,
-            "/gis/device-access-config", "gis:device-access-config:list");
+            "/gis/device-access-config", "gis:deviceAccessConfig:list");
         assertController(GisDeviceMetricConfigController.class, GisDeviceMetricConfigBo.class,
-            "/gis/device-metric-config", "gis:device-metric-config:list");
+            "/gis/device-metric-config", "gis:deviceMetricConfig:list");
         assertController(GisDeviceCollectTaskController.class, GisDeviceCollectTaskBo.class,
-            "/gis/device-collect-task", "gis:device-collect-task:list");
+            "/gis/device-collect-task", "gis:deviceCollectTask:list");
 
         Method test = GisDeviceAccessConfigController.class.getDeclaredMethod("test", Long.class);
         assertThat(test.getAnnotation(PostMapping.class).value()).containsExactly("/{configId}/test");
-        assertThat(test.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-access-config:test");
+        assertThat(test.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceAccessConfig:test");
 
         Method run = GisDeviceCollectTaskController.class.getDeclaredMethod("run", Long.class);
         assertThat(run.getAnnotation(PostMapping.class).value()).containsExactly("/{taskId}/run");
-        assertThat(run.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-collect-task:run");
+        assertThat(run.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceCollectTask:run");
     }
 
     /**
@@ -77,18 +77,18 @@ class GisPhase3ControllerPolicyTest {
         assertThat(GisMonitorDataController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/gis/monitor-data");
 
         Method latest = GisMonitorDataController.class.getDeclaredMethod("latest", GisMonitorDataLatestBo.class, PageQuery.class);
-        assertThat(latest.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:latest");
+        assertThat(latest.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:latest");
 
         Method history = GisMonitorDataController.class.getDeclaredMethod("history", GisMonitorDataHistoryBo.class, PageQuery.class);
-        assertThat(history.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:history");
+        assertThat(history.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:history");
 
         Method manual = GisMonitorDataController.class.getDeclaredMethod("manual", GisMonitorDataWriteBo.class);
         assertThat(manual.getAnnotation(PostMapping.class).value()).containsExactly("/manual");
-        assertThat(manual.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:write");
+        assertThat(manual.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:write");
 
         Method simulate = GisMonitorDataController.class.getDeclaredMethod("simulate", GisMonitorDataWriteBo.class);
         assertThat(simulate.getAnnotation(PostMapping.class).value()).containsExactly("/simulate");
-        assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitor-data:simulate");
+        assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:simulate");
     }
 
     /**
@@ -101,15 +101,15 @@ class GisPhase3ControllerPolicyTest {
         assertThat(GisDeviceStatusController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/gis/device-status");
 
         Method list = GisDeviceStatusController.class.getDeclaredMethod("list", GisDeviceStatusLogBo.class, PageQuery.class);
-        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-status:query");
+        assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceStatus:query");
 
         Method refresh = GisDeviceStatusController.class.getDeclaredMethod("refresh", Long.class);
         assertThat(refresh.getAnnotation(PostMapping.class).value()).containsExactly("/{deviceId}/refresh");
-        assertThat(refresh.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-status:refresh");
+        assertThat(refresh.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceStatus:refresh");
 
         Method manual = GisDeviceStatusController.class.getDeclaredMethod("manual", Long.class, GisDeviceStatusLogBo.class);
         assertThat(manual.getAnnotation(PutMapping.class).value()).containsExactly("/{deviceId}/manual");
-        assertThat(manual.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:device-status:manual");
+        assertThat(manual.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceStatus:manual");
     }
 
     /**
@@ -120,25 +120,25 @@ class GisPhase3ControllerPolicyTest {
     @Test
     void warningControllersExposeExpectedRoutesAndPermissions() throws Exception {
         assertController(GisWarningRuleController.class, GisWarningRuleBo.class,
-            "/gis/warning-rule", "gis:warning-rule:list");
+            "/gis/warning-rule", "gis:warningRule:list");
         assertController(GisWarningRecordController.class, GisWarningRecordBo.class,
-            "/gis/warning-record", "gis:warning-record:list");
+            "/gis/warning-record", "gis:warningRecord:list");
 
         Method accept = GisWarningRecordController.class.getDeclaredMethod("accept", Long.class);
         assertThat(accept.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/accept");
-        assertThat(accept.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+        assertThat(accept.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warningRecord:process");
 
         Method process = GisWarningRecordController.class.getDeclaredMethod("process", Long.class, GisWarningRecordBo.class);
         assertThat(process.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/process");
-        assertThat(process.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+        assertThat(process.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warningRecord:process");
 
         Method close = GisWarningRecordController.class.getDeclaredMethod("close", Long.class, GisWarningRecordBo.class);
         assertThat(close.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/close");
-        assertThat(close.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+        assertThat(close.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warningRecord:process");
 
         Method falsePositive = GisWarningRecordController.class.getDeclaredMethod("falsePositive", Long.class, GisWarningRecordBo.class);
         assertThat(falsePositive.getAnnotation(PostMapping.class).value()).containsExactly("/{warningId}/false-positive");
-        assertThat(falsePositive.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warning-record:process");
+        assertThat(falsePositive.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:warningRecord:process");
     }
 
     /**
@@ -149,9 +149,9 @@ class GisPhase3ControllerPolicyTest {
     @Test
     void videoControlControllersExposeExpectedRoutesAndPermissions() throws Exception {
         assertController(GisVideoChannelController.class, GisVideoChannelBo.class,
-            "/gis/video-channel", "gis:video-channel:list");
+            "/gis/video-channel", "gis:videoChannel:list");
         assertController(GisControlCommandController.class, GisControlCommandBo.class,
-            "/gis/control-command", "gis:control-command:list");
+            "/gis/control-command", "gis:controlCommand:list");
 
         Method playUrl = GisVideoChannelController.class.getDeclaredMethod("playUrl", Long.class);
         assertThat(playUrl.getAnnotation(GetMapping.class).value()).containsExactly("/{channelId}/play-url");

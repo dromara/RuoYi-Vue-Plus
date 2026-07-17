@@ -107,7 +107,7 @@ expect(read('views/gisControl/_shared/options.ts')).toContain('gisDeviceAccessMo
 expect(read('api/gis/device-access-config/index.ts')).toContain("root = '/gis/device-access-config'");
 expect(read('api/gis/monitor-data/index.ts')).toContain("manual = '/gis/monitor-data/manual'");
 expect(read('api/gis/dashboard/index.ts')).toContain("summary = '/gis/dashboard/summary'");
-expect(read('views/gisControl/device-access-config/index.vue')).toContain("v-access:code=\"['gis:device-access-config:add']\"");
+expect(read('views/gisControl/device-access-config/index.vue')).toContain("v-access:code=\"['gis:deviceAccessConfig:add']\"");
 expect(read('views/gisControl/dashboard/index.vue')).not.toContain('largeScreen');
 expect(read('views/gisControl/dashboard/index.vue')).not.toContain('components/map');
 ```

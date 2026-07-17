@@ -1,9 +1,12 @@
 package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import org.dromara.common.translation.annotation.Translation;
+import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.controller.GisMarkerController;
 import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.bo.GisMarkerBo;
+import org.dromara.gis.domain.vo.GisMarkerProcessRecordVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMarkerProcessStatusEnum;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,6 +86,15 @@ class GisMarkerPolicyTest {
         assertThat(GisMarker.class.getDeclaredField("markerTime").getType()).isEqualTo(LocalDateTime.class);
         assertThat(GisMarkerBo.class.getDeclaredField("markerId").getType()).isEqualTo(Long.class);
         assertThat(GisMarkerVo.class.getDeclaredField("markerId").getType()).isEqualTo(Long.class);
+    }
+
+    @Test
+    void markerProcessRecordVoTranslatesProcessUserName() throws Exception {
+        Field field = GisMarkerProcessRecordVo.class.getDeclaredField("processUserName");
+        assertThat(field.getType()).isEqualTo(String.class);
+        Translation translation = field.getAnnotation(Translation.class);
+        assertThat(translation.type()).isEqualTo(TransConstant.USER_ID_TO_NAME);
+        assertThat(translation.mapper()).isEqualTo("processUserId");
     }
 
     @Test

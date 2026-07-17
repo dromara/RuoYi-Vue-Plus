@@ -35,21 +35,21 @@ public class GisControlCommandController extends BaseController {
     private final IGisControlCommandService controlCommandService;
 
     /** 查询远程控制指令列表。 */
-    @SaCheckPermission("gis:control-command:list")
+    @SaCheckPermission("gis:controlCommand:list")
     @GetMapping("/list")
     public R<PageResult<GisControlCommandVo>> list(GisControlCommandBo bo, PageQuery pageQuery) {
         return R.ok(controlCommandService.queryPageList(bo, pageQuery));
     }
 
     /** 查询远程控制指令详情。 */
-    @SaCheckPermission("gis:control-command:query")
+    @SaCheckPermission("gis:controlCommand:query")
     @GetMapping("/{commandId}")
     public R<GisControlCommandVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long commandId) {
         return R.ok(controlCommandService.queryById(commandId));
     }
 
     /** 新增远程控制指令。 */
-    @SaCheckPermission("gis:control-command:add")
+    @SaCheckPermission("gis:controlCommand:add")
     @Log(title = "远程控制指令", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping
@@ -58,7 +58,7 @@ public class GisControlCommandController extends BaseController {
     }
 
     /** 修改远程控制指令。 */
-    @SaCheckPermission("gis:control-command:edit")
+    @SaCheckPermission("gis:controlCommand:edit")
     @Log(title = "远程控制指令", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping
@@ -67,7 +67,7 @@ public class GisControlCommandController extends BaseController {
     }
 
     /** 删除远程控制指令。 */
-    @SaCheckPermission("gis:control-command:remove")
+    @SaCheckPermission("gis:controlCommand:remove")
     @Log(title = "远程控制指令", businessType = BusinessType.DELETE)
     @DeleteMapping("/{commandIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] commandIds) {
@@ -75,14 +75,14 @@ public class GisControlCommandController extends BaseController {
     }
 
     /** 远程控制前置校验。 */
-    @SaCheckPermission("gis:control-command:send")
+    @SaCheckPermission("gis:controlCommand:send")
     @PostMapping("/precheck")
     public R<Boolean> precheck(@RequestBody GisControlCommandBo bo) {
         return R.ok(controlCommandService.precheck(bo));
     }
 
     /** 二次认证预留入口。 */
-    @SaCheckPermission("gis:control-command:auth")
+    @SaCheckPermission("gis:controlCommand:auth")
     @Log(title = "远程控制指令认证", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/auth")
@@ -91,7 +91,7 @@ public class GisControlCommandController extends BaseController {
     }
 
     /** 发送远程控制指令。 */
-    @SaCheckPermission("gis:control-command:send")
+    @SaCheckPermission("gis:controlCommand:send")
     @Log(title = "远程控制指令发送", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping("/send")
@@ -100,7 +100,7 @@ public class GisControlCommandController extends BaseController {
     }
 
     /** 撤销远程控制指令。 */
-    @SaCheckPermission("gis:control-command:cancel")
+    @SaCheckPermission("gis:controlCommand:cancel")
     @Log(title = "远程控制指令撤销", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PostMapping("/{commandId}/cancel")

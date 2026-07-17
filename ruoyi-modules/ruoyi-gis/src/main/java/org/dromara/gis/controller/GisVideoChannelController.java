@@ -35,21 +35,21 @@ public class GisVideoChannelController extends BaseController {
     private final IGisVideoChannelService videoChannelService;
 
     /** 查询视频通道列表。 */
-    @SaCheckPermission("gis:video-channel:list")
+    @SaCheckPermission("gis:videoChannel:list")
     @GetMapping("/list")
     public R<PageResult<GisVideoChannelVo>> list(GisVideoChannelBo bo, PageQuery pageQuery) {
         return R.ok(videoChannelService.queryPageList(bo, pageQuery));
     }
 
     /** 查询视频通道详情。 */
-    @SaCheckPermission("gis:video-channel:query")
+    @SaCheckPermission("gis:videoChannel:query")
     @GetMapping("/{channelId}")
     public R<GisVideoChannelVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long channelId) {
         return R.ok(videoChannelService.queryById(channelId));
     }
 
     /** 新增视频通道。 */
-    @SaCheckPermission("gis:video-channel:add")
+    @SaCheckPermission("gis:videoChannel:add")
     @Log(title = "视频通道", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping
@@ -58,7 +58,7 @@ public class GisVideoChannelController extends BaseController {
     }
 
     /** 修改视频通道。 */
-    @SaCheckPermission("gis:video-channel:edit")
+    @SaCheckPermission("gis:videoChannel:edit")
     @Log(title = "视频通道", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping
@@ -67,7 +67,7 @@ public class GisVideoChannelController extends BaseController {
     }
 
     /** 删除视频通道。 */
-    @SaCheckPermission("gis:video-channel:remove")
+    @SaCheckPermission("gis:videoChannel:remove")
     @Log(title = "视频通道", businessType = BusinessType.DELETE)
     @DeleteMapping("/{channelIds}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] channelIds) {
@@ -75,21 +75,21 @@ public class GisVideoChannelController extends BaseController {
     }
 
     /** 获取播放地址。 */
-    @SaCheckPermission("gis:video-channel:query")
+    @SaCheckPermission("gis:videoChannel:query")
     @GetMapping("/{channelId}/play-url")
     public R<String> playUrl(@PathVariable Long channelId) {
         return R.ok(videoChannelService.getPlayUrl(channelId));
     }
 
     /** 获取录像回放地址。 */
-    @SaCheckPermission("gis:video-channel:query")
+    @SaCheckPermission("gis:videoChannel:query")
     @GetMapping("/{channelId}/record-url")
     public R<String> recordUrl(@PathVariable Long channelId) {
         return R.ok(videoChannelService.getRecordUrl(channelId));
     }
 
     /** 记录云台控制请求。 */
-    @SaCheckPermission("gis:video-channel:ptz")
+    @SaCheckPermission("gis:videoChannel:ptz")
     @Log(title = "视频通道云台控制", businessType = BusinessType.OTHER)
     @RepeatSubmit
     @PostMapping("/{channelId}/ptz")

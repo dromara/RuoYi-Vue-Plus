@@ -3,6 +3,8 @@ package org.dromara.gis.domain.vo;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.translation.annotation.Translation;
+import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.domain.GisMarkerProcessRecord;
 
 import java.io.Serial;
@@ -38,6 +40,12 @@ public class GisMarkerProcessRecordVo implements Serializable {
      */
     @ExcelProperty(value = "处理人ID")
     private Long processUserId;
+
+    /**
+     * 处理人姓名。
+     */
+    @Translation(type = TransConstant.USER_ID_TO_NAME, mapper = "processUserId")
+    private String processUserName;
 
     /**
      * 处理时间。

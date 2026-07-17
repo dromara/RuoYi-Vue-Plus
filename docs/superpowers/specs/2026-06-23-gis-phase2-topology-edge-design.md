@@ -109,13 +109,13 @@ Controller：`GisTopologyEdgeController`
 
 权限码：
 
-- `gis:topology-edge:list`
-- `gis:topology-edge:query`
-- `gis:topology-edge:add`
-- `gis:topology-edge:edit`
-- `gis:topology-edge:status`
-- `gis:topology-edge:remove`
-- `gis:topology-edge:export`
+- `gis:topologyEdge:list`
+- `gis:topologyEdge:query`
+- `gis:topologyEdge:add`
+- `gis:topologyEdge:edit`
+- `gis:topologyEdge:status`
+- `gis:topologyEdge:remove`
+- `gis:topologyEdge:export`
 
 接口：
 
