@@ -44,6 +44,7 @@
 | 设计 | [管网周边设施双端点查询设计](../specs/2026-07-15-gis-map-nearby-pipeline-endpoints-design.md) | 二期后台补充：管网没有中心点，周边设施改用起点和终点节点坐标查询 |
 | 设计 | [排水户地图弹窗详情调整设计](../specs/2026-07-16-enterprise-map-popup-detail-design.md) | 二期后台补充：排水户弹窗按企业信息、排口、应急池、监测汇总、预警记录、附件和企业操作按钮展示 |
 | 设计 | [排水户地图弹窗后端摘要补强设计](../specs/2026-07-16-enterprise-map-popup-backend-summary-design.md) | 二期后台补充：采用方案 A 复用地图详情和关联设施接口，只补充排水户弹窗所需 `summary` 字段 |
+| 设计 | [标注地图弹窗详情增强设计](../specs/2026-07-17-map-popup-marker-detail-enhancement-design.md) | 二期后台补充：标注弹窗现场图片、处理记录时间轴、周边设施卡片和专属操作按钮增强 |
 | 计划 | [地图检索与定位实施计划](../plans/2026-06-18-gis-phase2-map-search-location.md) | 二期第 2 步实施拆解：后端检索、接口策略、前端 API、搜索面板、最终验收 |
 | 计划 | [地图要素详情接口实施计划](../plans/2026-06-21-gis-phase2-map-feature-detail.md) | 二期第 3 步实施拆解：后端详情 BO/VO、统一接口、服务分派、验证复盘 |
 | 计划 | [地图收藏定位接口实施计划](../plans/2026-06-21-gis-phase2-map-favorite.md) | 二期第 4 步实施拆解：后端收藏表、收藏接口、用户隔离、验证复盘 |
@@ -68,6 +69,7 @@
 | 计划 | [管网周边设施双端点查询实施计划](../plans/2026-07-15-gis-map-nearby-pipeline-endpoints.md) | 二期后台补充实施拆解：后端周边查询管网端点锚点、目标测试和文档收口 |
 | 计划 | [排水户地图弹窗详情调整实施计划](../plans/2026-07-16-enterprise-map-popup-detail.md) | 二期后台补充实施拆解：排水户信息区、基础信息、排口/应急池、监测汇总、预警筛选、附件和操作按钮 |
 | 计划 | [排水户地图弹窗后端摘要补强实施计划](../plans/2026-07-16-enterprise-map-popup-backend-summary.md) | 二期后台补充实施拆解：企业详情数量摘要、关联排口/应急池摘要、实时流量和在线状态推导 |
+| 计划 | [标注地图弹窗详情增强实施计划](../plans/2026-07-17-map-popup-marker-detail-enhancement.md) | 二期后台补充实施拆解：标注现场图片、处理记录、周边设施、操作按钮、后端字段和验证收口 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -207,6 +209,7 @@
 | 2026-07-17 | 前后端 | 排口地图弹窗详情增强回归 | 后端 JDK25 聚焦测试、前端地图弹窗模拟聚焦测试、前端路径过滤类型诊断、前后端 `git diff --check` / [GIS-CHANGE-0077](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 后端 3 个测试类、56 个测试通过；前端 4 个测试文件、28 个测试通过；排口详情接入真实聚合、监测、预警、附件和业务操作接口；全量前端 typecheck 仍受既有非 GIS 基线阻塞 |
 | 2026-07-17 | 前后端 | 排口地图弹窗接口口径收口回归 | 后端 JDK25 聚焦测试、主代码编译、前端地图弹窗模拟聚焦测试、前端路径过滤类型诊断、ESLint、Stylelint、前后端 `git diff --check` / [GIS-CHANGE-0078](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 已删除 `/gis/map/outfall-dashboard/{outfallId}` 专用接口和前端 API；排口聚合字段改由 `/gis/map/feature-detail` 的 `OUTFALL` summary 返回。后端 `GisMapServiceImplTest,GisWarningServiceImplTest,GisMapPolicyTest` 3 个测试类、55 个测试通过，`ruoyi-gis` 编译通过；前端地图弹窗模拟 4 个测试文件、28 个测试通过；全量 `vue-tsc` 仍 exit 2，但本次相关路径过滤无输出 |
 | 2026-07-17 | 后端 | 地图检索 wrapper 条件下推回归 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMapServiceImplTest,GisMapSearchPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`、`git diff --check` / [GIS-CHANGE-0079](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 仅优化 `/gis/map/search`，关键词、状态、企业、河道、设备健康和标注处理状态进入 wrapper；`GisMapServiceImplTest,GisMapSearchPolicyTest` 共 53 个测试通过，diff 空白检查无输出 |
+| 2026-07-17 | 前后端 | 标注地图弹窗详情增强回归 | 后端 JDK25 聚焦测试、前端地图弹窗模拟聚焦测试、路径 ESLint、前后端 `git diff --check` / [GIS-CHANGE-0080](../GIS-DESIGN-CHANGES.md) | ✅ 通过 | 标注现场图片按 `MARKER + markerCode + MARKER_IMAGE` 倒序预览，处理记录改为弹窗新增和 `Timeline`，关联信息改为周边设施卡片，标注 footer 增加编辑、删除、收藏、刷新和地图定位；后端 `GisMarkerPolicyTest,GisMapNearbyPolicyTest,GisMapServiceImplTest` 3 个测试类、59 个通过，前端 3 个测试文件、18 个通过，路径 ESLint 和 diff 空白检查无输出 |
 
 ## 新前端迁移补充记录
 

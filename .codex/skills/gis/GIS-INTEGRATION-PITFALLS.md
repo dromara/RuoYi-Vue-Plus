@@ -849,3 +849,13 @@
 **解决方案**：保留行为测试，但让 mock mapper 返回数据库过滤后的候选结果；新增 wrapper 捕获测试，通过 `ArgumentCaptor<LambdaQueryWrapper<...>>` 和 `getSqlSegment()` 明确断言关键词、状态、企业、河道、设备健康和标注处理状态进入 SQL 条件。轻量 wrapper 测试前需要初始化对应实体表信息缓存。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisTestMyBatisPlusUtils.java`
+
+## 2026-07-17 标注地图弹窗关联设施实际是周边要素
+
+**现象**：标注详情弹窗中“关联设施”容易按企业、排口、管网等业务详情的直接关联页签实现，继续读取 `/gis/map/relations` 并展示直接关系；但标注点本身是用户现场点位，产品期望展示标注周边的管网、排口、节点等设施。
+
+**根因**：后台地图弹窗多个业务类型共用 `markerRelations/relations` 类似页签命名，容易把“关联设施”理解成统一直接关系模型。标注点没有稳定的业务直接关联字段，真实语义更接近“周边设施”，并且管网作为线要素不能简单使用中心点。
+
+**解决方案**：标注弹窗 `markerRelations` 分支单独消费 `/gis/map/nearby`，前端以周边设施卡片展示类型、编号、状态、距离和坐标；后端 nearby 增加 `PIPELINE` 候选，管网距离按起点/终点节点到标注点的最近距离计算，不做线段投影。直接关系接口仍留给其他业务类型。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/marker-detail-drawer.test.ts`

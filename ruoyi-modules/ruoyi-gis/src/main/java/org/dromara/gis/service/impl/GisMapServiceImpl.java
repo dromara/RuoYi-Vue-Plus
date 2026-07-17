@@ -347,7 +347,7 @@ public class GisMapServiceImpl implements IGisMapService {
             .filter(item -> item.getLocated() != null && item.getLocated())
             .filter(item -> includeDisabled || GisCommonStatusEnum.ENABLED.getCode().equals(item.getStatus()))
             .filter(item -> !sameFeature(source, item))
-            .map(item -> toNearbyItem(item, nearestDistanceMeters(anchors, item.getLongitude(), item.getLatitude())))
+            .map(item -> toNearbyItem(item, nearbyCandidateDistanceMeters(item, anchors)))
             .filter(item -> item.getDistanceMeters() <= radiusMeters)
             .sorted(Comparator.comparing(GisMapNearbyItemVo::getDistanceMeters)
                 .thenComparing(GisMapNearbyItemVo::getBizType)
@@ -466,8 +466,44 @@ public class GisMapServiceImpl implements IGisMapService {
                     .eq(!includeDisabled, GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
                     .map(this::monitorDeviceSearchItem)
                     .toList();
-            case RIVER, PIPELINE, MARKER -> List.of();
+            case PIPELINE -> nearbyPipelineCandidates(includeDisabled);
+            case RIVER, MARKER -> List.of();
         };
+    }
+
+    /**
+     * 查询周边管网候选要素。
+     */
+    private List<GisMapSearchItemVo> nearbyPipelineCandidates(boolean includeDisabled) {
+        return safeList(pipelineMapper.selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
+            .eq(!includeDisabled, GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
+            .peek(this::enrichPipelineEndpoints)
+            .map(this::nearbyPipelineSearchItem)
+            .filter(Objects::nonNull)
+            .toList();
+    }
+
+    /**
+     * 将管网转换为可参与周边距离计算的摘要。
+     */
+    private GisMapSearchItemVo nearbyPipelineSearchItem(GisPipelineVo pipeline) {
+        List<NearbyAnchor> anchors = pipelineNearbyAnchors(pipeline).stream()
+            .filter(this::isValidNearbyAnchor)
+            .toList();
+        if (anchors.isEmpty()) {
+            return null;
+        }
+        GisMapSearchItemVo item = pipelineSearchItem(pipeline);
+        item.setLongitude(anchors.getFirst().longitude());
+        item.setLatitude(anchors.getFirst().latitude());
+        item.setLocated(true);
+        Map<String, Object> summary = new LinkedHashMap<>(item.getSummary());
+        summary.put("startLongitude", pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLongitude());
+        summary.put("startLatitude", pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLatitude());
+        summary.put("endLongitude", pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLongitude());
+        summary.put("endLatitude", pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLatitude());
+        item.setSummary(summary);
+        return item;
     }
 
     /**
@@ -479,6 +515,7 @@ public class GisMapServiceImpl implements IGisMapService {
             GisMapBizTypeEnum.OUTFALL,
             GisMapBizTypeEnum.EMERGENCY_POOL,
             GisMapBizTypeEnum.HYDRAULIC_FACILITY,
+            GisMapBizTypeEnum.PIPELINE,
             GisMapBizTypeEnum.PIPELINE_NODE,
             GisMapBizTypeEnum.MONITOR_DEVICE
         );
@@ -621,6 +658,57 @@ public class GisMapServiceImpl implements IGisMapService {
             .mapToDouble(anchor -> distanceMeters(anchor.longitude(), anchor.latitude(), longitude, latitude))
             .min()
             .orElse(Double.MAX_VALUE);
+    }
+
+    /**
+     * 计算候选设施到周边查询锚点的最近距离。
+     */
+    private double nearbyCandidateDistanceMeters(GisMapSearchItemVo item, List<NearbyAnchor> anchors) {
+        if (!GisMapBizTypeEnum.PIPELINE.getCode().equals(item.getBizType())) {
+            return nearestDistanceMeters(anchors, item.getLongitude(), item.getLatitude());
+        }
+        List<NearbyAnchor> pipelineAnchors = pipelineCandidateAnchors(item).stream()
+            .filter(this::isValidNearbyAnchor)
+            .toList();
+        if (pipelineAnchors.isEmpty()) {
+            return nearestDistanceMeters(anchors, item.getLongitude(), item.getLatitude());
+        }
+        return pipelineAnchors.stream()
+            .mapToDouble(candidate -> nearestDistanceMeters(anchors, candidate.longitude(), candidate.latitude()))
+            .min()
+            .orElse(Double.MAX_VALUE);
+    }
+
+    /**
+     * 从管网候选摘要中读取起终点距离锚点。
+     */
+    private List<NearbyAnchor> pipelineCandidateAnchors(GisMapSearchItemVo item) {
+        Map<String, Object> summary = item.getSummary();
+        if (summary == null || summary.isEmpty()) {
+            return List.of();
+        }
+        return List.of(
+            new NearbyAnchor(summaryDouble(summary, "startLongitude"), summaryDouble(summary, "startLatitude")),
+            new NearbyAnchor(summaryDouble(summary, "endLongitude"), summaryDouble(summary, "endLatitude"))
+        );
+    }
+
+    /**
+     * 读取摘要中的数字字段。
+     */
+    private Double summaryDouble(Map<String, Object> summary, String key) {
+        Object value = summary.get(key);
+        if (value instanceof Number number) {
+            return number.doubleValue();
+        }
+        if (value instanceof String text && StringUtils.isNotBlank(text)) {
+            try {
+                return Double.valueOf(text);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     /**

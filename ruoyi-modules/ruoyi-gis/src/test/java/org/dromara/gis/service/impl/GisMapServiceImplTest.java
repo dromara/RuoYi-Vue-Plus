@@ -1178,6 +1178,41 @@ class GisMapServiceImplTest {
     }
 
     @Test
+    void queryNearbyReturnsPipelinesByEndpointDistanceWhenRequested() {
+        GisPipelineNodeVo farStart = node(101L, "PN-101", "远起点");
+        farStart.setLongitude(118.900000D);
+        farStart.setLatitude(32.100000D);
+        GisPipelineNodeVo nearEnd = node(102L, "PN-102", "近终点");
+        nearEnd.setLongitude(118.796877D);
+        nearEnd.setLatitude(32.060255D);
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(10L);
+        pipeline.setPipelineCode("PL-010");
+        pipeline.setPipelineName("周边管网");
+        pipeline.setStartNodeId("PN-101");
+        pipeline.setEndNodeId("PN-102");
+        pipeline.setStatus("0");
+        when(pipelineMapper.selectVoList(any())).thenReturn(List.of(pipeline));
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-101")).thenReturn(farStart);
+        when(pipelineNodeMapper.selectVoByNodeCode("PN-102")).thenReturn(nearEnd);
+
+        GisMapNearbyBo bo = new GisMapNearbyBo();
+        bo.setLongitude(118.796900D);
+        bo.setLatitude(32.060260D);
+        bo.setRadiusMeters(100);
+        bo.setBizTypes(List.of("PIPELINE"));
+
+        GisMapNearbyResultVo result = service.queryNearby(bo);
+
+        assertThat(result.getGroups()).hasSize(1);
+        assertThat(result.getGroups().getFirst().getBizType()).isEqualTo("PIPELINE");
+        assertThat(result.getGroups().getFirst().getItems())
+            .extracting(GisMapNearbyItemVo::getCode)
+            .containsExactly("PL-010");
+        assertThat(result.getGroups().getFirst().getItems().getFirst().getDistanceMeters()).isLessThan(10D);
+    }
+
+    @Test
     void queryNearbyFiltersDisabledCandidatesByDefault() {
         GisOutfallVo disabled = outfall(11L, "OF-011", "禁用排口");
         disabled.setStatus("1");

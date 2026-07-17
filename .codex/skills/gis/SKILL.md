@@ -130,6 +130,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-16：GIS 模块边界治理完成，`ruoyi-gis` 移除对 `ruoyi-system` 的 Maven 依赖；表单锁、OSS、部门能力统一通过 `ruoyi-api` service 契约调用，并新增策略测试禁止 GIS 主代码直接引用 system 内部 service/domain 包。
 - 2026-07-17：排口地图模拟详情弹窗增强完成并按用户口径收口；撤销新增 `/gis/map/outfall-dashboard/{outfallId}` 专用接口，将排口聚合字段补到 `/gis/map/feature-detail` 的 `OUTFALL` summary，前端排口详情分支从原详情接口读取统计字段，监测最新/历史、预警、现场图片和排口编辑/删除/导出操作继续复用既有接口。
 - 2026-07-17：地图检索接口 `/gis/map/search` 条件下推优化完成；关键词、状态、企业、河道、设备健康和标注处理状态改为进入 MyBatis-Plus wrapper，监测设备企业过滤先查启用绑定得到设备 ID 后再 `IN` 查询，标注可见范围仍保留内存权限判断；后端目标测试 2 个测试类 53 个测试通过，`git diff --check` 无输出。
+- 2026-07-17：标注地图模拟详情弹窗增强完成；现场图片复用通用附件 `MARKER + markerCode + MARKER_IMAGE` 倒序预览，处理记录改为弹窗新增和 `Timeline` 时间轴，关联信息改为周边设施卡片，后端 `/gis/map/nearby` 增加 `PIPELINE` 候选并按起终点节点最近距离计算，处理记录 VO 补 `processUserName` 翻译字段。后端 3 个目标测试类 59 个通过，前端地图弹窗模拟 3 个测试文件 18 个通过，路径 ESLint 和前后端 `git diff --check` 通过。
 
 ## 已知问题
 
@@ -144,6 +145,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-17：GIS 轻量服务测试新增监测最新、监测历史、预警记录、设备绑定等 wrapper 参与实体时，需要同步 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化表信息，不能把 lambda cache 问题误判为业务查询失败。
 - 2026-07-17：地图弹窗单对象详情缺展示字段时，应优先扩展 `/gis/map/feature-detail` 对应 `bizType` 的 summary/detail；不要默认新增同对象聚合详情接口，否则会造成接口职责重复和前端首开时序问题。
 - 2026-07-17：`/gis/map/search` wrapper 下推后，服务单测中的 mock mapper 不会执行 SQL 条件；行为测试应让 mapper 返回已按 wrapper 过滤后的候选，另用 `ArgumentCaptor<LambdaQueryWrapper<...>>` 断言条件下推，避免把 mock 边界误判成业务回归。
+- 2026-07-17：标注地图弹窗的“关联设施”不是直接关系页签，而是围绕标注点展示周边要素；前端应消费 `/gis/map/nearby` 并按卡片展示，后端 nearby 的管网候选按端点最近距离处理，不能把标注页签退回普通 `/gis/map/relations` 直接关联。
 - GIS 通用附件的同一种 `bizType` 必须固定使用同一种业务标识策略；当前九类对象统一保存业务编码。存量标注附件升级前必须确认关联标注存在且 `marker_code` 非空，升级脚本会使用 `SIGNAL SQLSTATE '45000'` 主动终止异常迁移，不能绕过检查直接把标注主键转成字符串。
 - GIS 通用附件业务表不得持久化 OSS 访问 URL；附件原文件 URL 和缩略图 URL 只能通过 `ossId/thumbnailOssId` 的 `OSS_ID_TO_URL` 翻译派生，或前端调用 `/resource/oss/listByIds` 查询。前端附件列表不得恢复 MIME 类型列，操作列保持右侧固定。
 - GIS 地图详情的 `detail.bizId` 可能是数字业务主键，不能直接传给通用附件接口；地图弹窗必须通过 `config.codeField` 从业务详情记录读取业务编码，缺失时只允许回退地图摘要 `detail.code`，编码为空则停止附件请求。
