@@ -93,7 +93,7 @@ class GisMarkerPolicyTest {
         Field field = GisMarkerProcessRecordVo.class.getDeclaredField("processUserName");
         assertThat(field.getType()).isEqualTo(String.class);
         Translation translation = field.getAnnotation(Translation.class);
-        assertThat(translation.type()).isEqualTo(TransConstant.USER_ID_TO_NAME);
+        assertThat(translation.type()).isEqualTo(TransConstant.USER_ID_TO_NICKNAME);
         assertThat(translation.mapper()).isEqualTo("processUserId");
     }
 
