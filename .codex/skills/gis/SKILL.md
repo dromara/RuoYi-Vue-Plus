@@ -128,7 +128,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-16：修复 GIS 管网运维记录删除和现场图片反写口径；新增 `DELETE /gis/pipeline/operation-record/{recordIds}` 逻辑删除接口与菜单权限，系统 OSS 增加 ext 批量合并更新能力，新增运维记录后反写现场图片 OSS `refId=recordId` 并写入 `gis_attachment(OPERATION_RECORD/SITE_IMAGE)`；前端现场图片上传阶段不再传 `refId`，后端 3 个目标测试类 17 个测试通过，前端 2 个聚焦测试文件 11 个测试通过。
 - 2026-07-16：收口 GIS OSS ext 的 `bizType/source` 字段为枚举；后端公共枚举归属调整到 `common-core` 的 `OssExtBizTypeEnum/OssExtSourceEnum`，通用附件上传和运维记录图片反写均改用公共枚举，前端运维图片上传使用 TS enum，后端 4 个目标测试类 30 个测试通过，前端 1 个聚焦测试文件 9 个测试通过。
 - 2026-07-16：GIS 模块边界治理完成，`ruoyi-gis` 移除对 `ruoyi-system` 的 Maven 依赖；表单锁、OSS、部门能力统一通过 `ruoyi-api` service 契约调用，并新增策略测试禁止 GIS 主代码直接引用 system 内部 service/domain 包。
-- 2026-07-17：排口地图模拟详情弹窗增强完成；后端新增 `/gis/map/outfall-dashboard/{outfallId}` 聚合接口并修复预警目标对象过滤，前端排口详情分支接入聚合、监测最新/历史、预警、现场图片和排口编辑/删除/导出操作。
+- 2026-07-17：排口地图模拟详情弹窗增强完成并按用户口径收口；撤销新增 `/gis/map/outfall-dashboard/{outfallId}` 专用接口，将排口聚合字段补到 `/gis/map/feature-detail` 的 `OUTFALL` summary，前端排口详情分支从原详情接口读取统计字段，监测最新/历史、预警、现场图片和排口编辑/删除/导出操作继续复用既有接口。
 
 ## 已知问题
 
@@ -141,6 +141,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-16：GIS 后端如需复用 system 能力，必须先补 `ruoyi-api` 窄接口和 DTO，再由 `ruoyi-system` 实现；不得在 `ruoyi-gis` 中新增 `org.dromara.system.service`、`org.dromara.system.domain` 或 `ruoyi-system` Maven 依赖。
 - 2026-07-17：预警记录按目标对象查询时，前端传 `targetType/targetId` 只是契约一半，后端 `GisWarningRecordServiceImpl` wrapper 必须显式过滤这两个字段；否则排口弹窗会混入其他目标对象预警。
 - 2026-07-17：GIS 轻量服务测试新增监测最新、监测历史、预警记录、设备绑定等 wrapper 参与实体时，需要同步 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化表信息，不能把 lambda cache 问题误判为业务查询失败。
+- 2026-07-17：地图弹窗单对象详情缺展示字段时，应优先扩展 `/gis/map/feature-detail` 对应 `bizType` 的 summary/detail；不要默认新增同对象聚合详情接口，否则会造成接口职责重复和前端首开时序问题。
 - GIS 通用附件的同一种 `bizType` 必须固定使用同一种业务标识策略；当前九类对象统一保存业务编码。存量标注附件升级前必须确认关联标注存在且 `marker_code` 非空，升级脚本会使用 `SIGNAL SQLSTATE '45000'` 主动终止异常迁移，不能绕过检查直接把标注主键转成字符串。
 - GIS 通用附件业务表不得持久化 OSS 访问 URL；附件原文件 URL 和缩略图 URL 只能通过 `ossId/thumbnailOssId` 的 `OSS_ID_TO_URL` 翻译派生，或前端调用 `/resource/oss/listByIds` 查询。前端附件列表不得恢复 MIME 类型列，操作列保持右侧固定。
 - GIS 地图详情的 `detail.bizId` 可能是数字业务主键，不能直接传给通用附件接口；地图弹窗必须通过 `config.codeField` 从业务详情记录读取业务编码，缺失时只允许回退地图摘要 `detail.code`，编码为空则停止附件请求。

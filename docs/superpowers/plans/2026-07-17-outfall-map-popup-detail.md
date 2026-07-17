@@ -4,7 +4,7 @@
 
 **Goal:** 完成地图模拟弹窗中排口详情的前后端增强，展示核心信息、基础信息、实时监测、关联信息、拓扑、历史数据、预警记录、现场图片和操作按钮。
 
-**Architecture:** 后端新增排口弹窗聚合接口，并修正预警列表过滤；前端保留统一地图弹窗抽屉，在 `OUTFALL` 分支渲染专属内容。已有真实接口继续复用，缺少明确后端能力的拍照和远程控制只做入口提示。
+**Architecture:** 2026-07-17 按 [GIS-CHANGE-0078](../GIS-DESIGN-CHANGES.md) 修正为后端扩展 `/gis/map/feature-detail` 的 `OUTFALL` 分支 summary，不新增排口专用聚合接口；前端保留统一地图弹窗抽屉，在 `OUTFALL` 分支渲染专属内容。已有真实接口继续复用，缺少明确后端能力的拍照和远程控制只做入口提示。
 
 **Tech Stack:** RuoYi-Plus、Spring Boot、MyBatis-Plus、JDK25、Vue 3、Vite、antdv-next、Vitest。
 
@@ -18,10 +18,9 @@
 
 ---
 
-### Task 1: 后端排口聚合接口与预警过滤
+### Task 1: 后端排口详情聚合字段与预警过滤
 
 **Files:**
-- Create: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapOutfallDashboardVo.java`
 - Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMapController.java`
 - Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisMapService.java`
 - Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`
@@ -31,10 +30,10 @@
 - Test: `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMapPolicyTest.java`
 
 **Steps:**
-- [ ] 新增失败测试：排口聚合接口应返回最新监测、历史排放总量、超标次数和预警状态。
+- [ ] 新增失败测试：`/gis/map/feature-detail` 的 `OUTFALL` summary 应返回最新监测、历史排放总量、超标次数和预警状态。
 - [ ] 新增失败测试：预警列表查询应包含 `target_type`、`target_id` 条件。
-- [ ] 新增失败测试：`GisMapController` 暴露 `/gis/map/outfall-dashboard/{outfallId}` 且权限为 `gis:map:query`。
-- [ ] 实现 `GisMapOutfallDashboardVo`、Service 接口、Controller 方法和 Service 聚合逻辑。
+- [ ] 删除 `outfall-dashboard` Controller/Service/VO/API 封装，避免同对象详情双入口。
+- [ ] 实现 `GisMapServiceImpl.outfallDetail` 的 summary 聚合逻辑。
 - [ ] 修正 `GisWarningRecordServiceImpl` 查询包装器。
 - [ ] 运行 JDK25 后端目标测试。
 
@@ -51,7 +50,7 @@
 
 **Steps:**
 - [ ] 新增失败测试：排口配置包含指定核心字段、基础字段和页签。
-- [ ] 新增失败测试：抽屉调用排口聚合接口，实时监测/历史/预警按真实接口查询，超标数据高亮。
+- [ ] 新增失败测试：抽屉从 `feature-detail.summary` 读取排口聚合字段，实时监测/历史/预警按真实接口查询，超标数据高亮。
 - [ ] 新增失败测试：父页面接入排口编辑、删除和导出。
 - [ ] 修正详情按编码查询 API，不再传空 `bizId`。
 - [ ] 实现排口专属状态、加载函数、卡片字段、页签渲染和操作按钮。

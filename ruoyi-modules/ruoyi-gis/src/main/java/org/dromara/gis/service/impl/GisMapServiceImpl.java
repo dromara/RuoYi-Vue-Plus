@@ -43,7 +43,6 @@ import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapNearbyGroupVo;
 import org.dromara.gis.domain.vo.GisMapNearbyItemVo;
 import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
-import org.dromara.gis.domain.vo.GisMapOutfallDashboardVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchGroupVo;
@@ -305,61 +304,6 @@ public class GisMapServiceImpl implements IGisMapService {
             case MONITOR_DEVICE -> monitorDeviceDetail(bizId);
             case MARKER -> markerDetail(bizId);
         };
-    }
-
-    /**
-     * 查询排口地图弹窗聚合详情。
-     *
-     * @param outfallId 排口ID
-     * @return 排口地图弹窗聚合详情
-     */
-    @Override
-    public GisMapOutfallDashboardVo queryOutfallDashboard(Long outfallId) {
-        if (outfallId == null) {
-            throw new ServiceException("排口ID不能为空");
-        }
-        GisMapFeatureDetailVo detail = outfallDetail(outfallId);
-        GisOutfallVo outfall = (GisOutfallVo) detail.getDetail();
-        List<GisMonitorDataLatestVo> latestReadings = safeList(monitorDataLatestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
-            .eq(GisMonitorDataLatest::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
-            .eq(GisMonitorDataLatest::getTargetId, outfallId)
-            .orderByAsc(GisMonitorDataLatest::getMetricCode)
-            .orderByDesc(GisMonitorDataLatest::getCollectTime)
-            .orderByDesc(GisMonitorDataLatest::getLatestId)));
-        List<GisMonitorDataHistoryVo> histories = safeList(monitorDataHistoryMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
-            .eq(GisMonitorDataHistory::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
-            .eq(GisMonitorDataHistory::getTargetId, outfallId)));
-        List<GisWarningRecordVo> warnings = safeList(warningRecordMapper.selectVoList(Wrappers.lambdaQuery(GisWarningRecord.class)
-            .eq(GisWarningRecord::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
-            .eq(GisWarningRecord::getTargetId, outfallId)
-            .orderByDesc(GisWarningRecord::getTriggerTime)
-            .orderByDesc(GisWarningRecord::getWarningId)));
-        long openWarningCount = warnings.stream()
-            .filter(warning -> openWarningStatuses().contains(warning.getWarningStatus()))
-            .count();
-
-        GisMapOutfallDashboardVo dashboard = new GisMapOutfallDashboardVo();
-        dashboard.setDetail(detail);
-        dashboard.setOutfall(outfall);
-        dashboard.setLatestReadings(latestReadings);
-        dashboard.setCurrentRealtimeFlow(latestReadings.stream()
-            .filter(reading -> "FLOW".equals(reading.getMetricCode()))
-            .map(GisMonitorDataLatestVo::getMetricValue)
-            .filter(StringUtils::isNotBlank)
-            .findFirst()
-            .orElse(null));
-        dashboard.setOnlineStatus(onlineStatus(GisMapBizTypeEnum.OUTFALL, outfallId));
-        dashboard.setWarningStatus(openWarningCount > 0 ? "WARNING" : "NORMAL");
-        dashboard.setHistoricalDischargeTotal(histories.stream()
-            .filter(history -> "FLOW".equals(history.getMetricCode()))
-            .mapToDouble(history -> parseMetricDouble(history.getMetricValue()))
-            .sum());
-        dashboard.setExceedCount(histories.stream()
-            .filter(history -> GisMonitorDataStatusEnum.EXCEEDED.getCode().equals(history.getDataStatus()))
-            .count());
-        dashboard.setWarningCount((long) warnings.size());
-        dashboard.setOpenWarningCount(openWarningCount);
-        return dashboard;
     }
 
     /**
@@ -1124,10 +1068,15 @@ public class GisMapServiceImpl implements IGisMapService {
         GisOutfallVo outfall = outfallMapper.selectVoById(bizId);
         ensureFeatureExists(outfall);
         enrichOutfallRelations(outfall);
+        GisMapFeatureVo feature = GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode());
+        Map<String, Object> summary = outfallDetailSummary(outfall);
+        if (feature != null) {
+            feature.setSummary(summary);
+        }
         return toFeatureDetail(
             GisMapBizTypeEnum.OUTFALL,
             bizId,
-            GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
+            feature,
             outfall.getOutfallName(),
             outfall.getOutfallCode(),
             outfall.getStatus(),
@@ -1135,8 +1084,64 @@ public class GisMapServiceImpl implements IGisMapService {
             outfall.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("outfallName", outfall.getOutfallName(), "outfallCode", outfall.getOutfallCode()),
+            summary,
             outfall
+        );
+    }
+
+    /**
+     * 构造排口详情摘要。
+     */
+    private Map<String, Object> outfallDetailSummary(GisOutfallVo outfall) {
+        Long outfallId = outfall.getOutfallId();
+        List<GisMonitorDataLatestVo> latestReadings = safeList(monitorDataLatestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
+            .eq(GisMonitorDataLatest::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+            .eq(GisMonitorDataLatest::getTargetId, outfallId)
+            .orderByAsc(GisMonitorDataLatest::getMetricCode)
+            .orderByDesc(GisMonitorDataLatest::getCollectTime)
+            .orderByDesc(GisMonitorDataLatest::getLatestId)));
+        List<GisMonitorDataHistoryVo> histories = safeList(monitorDataHistoryMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
+            .eq(GisMonitorDataHistory::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+            .eq(GisMonitorDataHistory::getTargetId, outfallId)));
+        List<GisWarningRecordVo> warnings = safeList(warningRecordMapper.selectVoList(Wrappers.lambdaQuery(GisWarningRecord.class)
+            .eq(GisWarningRecord::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+            .eq(GisWarningRecord::getTargetId, outfallId)
+            .orderByDesc(GisWarningRecord::getTriggerTime)
+            .orderByDesc(GisWarningRecord::getWarningId)));
+        long openWarningCount = warnings.stream()
+            .filter(warning -> openWarningStatuses().contains(warning.getWarningStatus()))
+            .count();
+        String currentRealtimeFlow = latestReadings.stream()
+            .filter(reading -> "FLOW".equals(reading.getMetricCode()))
+            .map(GisMonitorDataLatestVo::getMetricValue)
+            .filter(StringUtils::isNotBlank)
+            .findFirst()
+            .orElse(null);
+        String onlineStatus = onlineStatus(GisMapBizTypeEnum.OUTFALL, outfallId);
+
+        return searchSummary(
+            "outfallName", outfall.getOutfallName(),
+            "outfallCode", outfall.getOutfallCode(),
+            "outfallType", outfall.getOutfallType(),
+            "riverName", outfall.getRiverName(),
+            "enterpriseName", outfall.getEnterpriseName(),
+            "deptName", outfall.getDeptName(),
+            "dischargeType", outfall.getDischargeType(),
+            "dischargeDestination", outfall.getDischargeDestination(),
+            "designDischarge", outfall.getDesignDischarge(),
+            "latestReadings", latestReadings,
+            "currentRealtimeFlow", currentRealtimeFlow,
+            "onlineStatus", onlineStatus,
+            "warningStatus", openWarningCount > 0 ? "WARNING" : "NORMAL",
+            "historicalDischargeTotal", histories.stream()
+                .filter(history -> "FLOW".equals(history.getMetricCode()))
+                .mapToDouble(history -> parseMetricDouble(history.getMetricValue()))
+                .sum(),
+            "exceedCount", histories.stream()
+                .filter(history -> GisMonitorDataStatusEnum.EXCEEDED.getCode().equals(history.getDataStatus()))
+                .count(),
+            "warningCount", (long) warnings.size(),
+            "openWarningCount", openWarningCount
         );
     }
 

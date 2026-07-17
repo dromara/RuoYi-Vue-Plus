@@ -29,7 +29,6 @@ import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
-import org.dromara.gis.domain.vo.GisMapOutfallDashboardVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
@@ -573,7 +572,7 @@ class GisMapServiceImplTest {
     }
 
     @Test
-    void queryOutfallDashboardAggregatesRealtimeHistoryAndWarningStatus() {
+    void queryFeatureDetailAggregatesOutfallRealtimeHistoryAndWarningStatus() {
         GisOutfallVo outfall = outfall(1L, "OF-001", "一号排口");
         outfall.setEnterpriseId(10L);
         outfall.setRiverId(20L);
@@ -599,18 +598,20 @@ class GisMapServiceImplTest {
             warningRecord(302L, "CLOSED")
         ));
 
-        GisMapOutfallDashboardVo dashboard = service.queryOutfallDashboard(1L);
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("OUTFALL", 1L));
+        Map<String, Object> summary = detail.getSummary();
 
-        assertThat(dashboard.getDetail().getBizType()).isEqualTo("OUTFALL");
-        assertThat(dashboard.getOutfall().getEnterpriseName()).isEqualTo("南大企业");
-        assertThat(dashboard.getLatestReadings()).extracting("metricCode")
+        assertThat(detail.getBizType()).isEqualTo("OUTFALL");
+        assertThat(((GisOutfallVo) detail.getDetail()).getEnterpriseName()).isEqualTo("南大企业");
+        assertThat((List<?>) summary.get("latestReadings")).extracting("metricCode")
             .containsExactly("FLOW", "COD");
-        assertThat(dashboard.getCurrentRealtimeFlow()).isEqualTo("88.6");
-        assertThat(dashboard.getHistoricalDischargeTotal()).isEqualTo(30.5D);
-        assertThat(dashboard.getExceedCount()).isEqualTo(2L);
-        assertThat(dashboard.getWarningCount()).isEqualTo(2L);
-        assertThat(dashboard.getOpenWarningCount()).isEqualTo(1L);
-        assertThat(dashboard.getWarningStatus()).isEqualTo("WARNING");
+        assertThat(summary)
+            .containsEntry("currentRealtimeFlow", "88.6")
+            .containsEntry("historicalDischargeTotal", 30.5D)
+            .containsEntry("exceedCount", 2L)
+            .containsEntry("warningCount", 2L)
+            .containsEntry("openWarningCount", 1L)
+            .containsEntry("warningStatus", "WARNING");
     }
 
     @Test

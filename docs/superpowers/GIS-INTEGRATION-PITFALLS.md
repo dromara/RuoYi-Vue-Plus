@@ -329,3 +329,13 @@
 **解决方案**：在测试初始化中显式调用 `GisTestMyBatisPlusUtils.initTableInfo(...)` 注册新增实体，并通过测试覆盖排口聚合接口所需的最新读数、历史排放、超标次数和预警统计。后续轻量服务测试只要新增 wrapper 实体，就同步初始化表信息。
 
 **相关文件**：`GisMapServiceImplTest.java`、`GisMonitorDataLatest.java`、`GisMonitorDataHistory.java`、`GisWarningRecord.java`、`GisDeviceBind.java`
+
+## 2026-07-17 地图弹窗详情缺字段不能默认新增同对象接口
+
+**现象**：排口地图弹窗增强时新增了 `/gis/map/outfall-dashboard/{outfallId}` 聚合接口，前端打开排口详情时需要先拿 `/gis/map/feature-detail` 再请求 dashboard。用户确认口径为“不新增接口，缺什么字段就在原接口上加”，专用接口需要撤销。
+
+**根因**：把“排口弹窗需要更多展示字段”误判为“需要新的排口聚合详情接口”，导致同一个排口详情存在两个读取入口。前端首开时多一次请求也扩大了时序问题，和地图弹窗统一详情入口的设计不一致。
+
+**解决方案**：删除 dashboard Controller/Service/VO 和前端 API 封装，将 `latestReadings`、`currentRealtimeFlow`、`onlineStatus`、`warningStatus`、`historicalDischargeTotal`、`exceedCount`、`warningCount`、`openWarningCount` 等字段补到 `/gis/map/feature-detail` 的 `OUTFALL` summary。后续地图弹窗单对象详情缺展示字段时，优先扩展对应 `bizType` 的 summary/detail；只有跨对象大屏聚合或独立权限缓存需求才设计新接口。
+
+**相关文件**：`GisMapServiceImpl.java`、`GisMapController.java`、`IGisMapService.java`、`map-popup-detail-drawer.vue`、`src/api/gis/map-popup-simulator/index.ts`
