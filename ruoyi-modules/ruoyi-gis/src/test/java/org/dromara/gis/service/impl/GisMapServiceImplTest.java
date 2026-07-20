@@ -39,6 +39,7 @@ import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
 import org.dromara.gis.domain.vo.GisMapRelationGroupVo;
 import org.dromara.gis.domain.vo.GisMapRelationResultVo;
 import org.dromara.gis.domain.vo.GisMapSearchResultVo;
+import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
@@ -958,7 +959,7 @@ class GisMapServiceImplTest {
         assertThat(result.getLongitude()).isEqualTo(118.796877D);
         assertThat(result.getLatitude()).isEqualTo(32.060255D);
         assertThat(result.getLocated()).isTrue();
-        assertThat(result.getEnterpriseName()).isEqualTo("测试企业");
+        assertThat(itemDetail(result, GisEnterpriseVo.class).getEnterpriseName()).isEqualTo("测试企业");
     }
 
     @Test
@@ -1032,22 +1033,25 @@ class GisMapServiceImplTest {
         assertThat(outfalls.getRelationName()).isEqualTo("排口");
         assertThat(outfalls.getTotal()).isEqualTo(2L);
         assertThat(outfalls.getItems().getFirst().getFeatureId()).isEqualTo("OUTFALL:11");
-        assertThat(outfalls.getItems().getFirst().getOutfallCode()).isEqualTo("OF-011");
-        assertThat(outfalls.getItems().getFirst().getOutfallType()).isEqualTo("RAIN");
-        assertThat(outfalls.getItems().getFirst().getDischargeDestination()).isEqualTo("秦淮河");
-        assertThat(outfalls.getItems().getFirst().getDesignDischarge()).isEqualTo(120.5D);
-        assertThat(outfalls.getItems().getFirst().getCurrentRealtimeFlow()).isEqualTo("88.6");
-        assertThat(outfalls.getItems().getFirst().getOnlineStatus()).isEqualTo("ONLINE");
-        assertThat(outfalls.getItems().get(1).getOutfallCode()).isEqualTo("OF-013");
-        assertThat(outfalls.getItems().get(1).getCurrentRealtimeFlow()).isEqualTo("45.2");
-        assertThat(outfalls.getItems().get(1).getOnlineStatus()).isEqualTo("OFFLINE");
+        GisOutfallVo firstOutfallDetail = itemDetail(outfalls.getItems().getFirst(), GisOutfallVo.class);
+        assertThat(firstOutfallDetail.getOutfallCode()).isEqualTo("OF-011");
+        assertThat(firstOutfallDetail.getOutfallType()).isEqualTo("RAIN");
+        assertThat(firstOutfallDetail.getDischargeDestination()).isEqualTo("秦淮河");
+        assertThat(firstOutfallDetail.getDesignDischarge()).isEqualTo(120.5D);
+        assertThat(firstOutfallDetail.getCurrentRealtimeFlow()).isEqualTo("88.6");
+        assertThat(firstOutfallDetail.getOnlineStatus()).isEqualTo("ONLINE");
+        GisOutfallVo secondOutfallDetail = itemDetail(outfalls.getItems().get(1), GisOutfallVo.class);
+        assertThat(secondOutfallDetail.getOutfallCode()).isEqualTo("OF-013");
+        assertThat(secondOutfallDetail.getCurrentRealtimeFlow()).isEqualTo("45.2");
+        assertThat(secondOutfallDetail.getOnlineStatus()).isEqualTo("OFFLINE");
         GisMapRelationGroupVo pools = relationGroup(result, "EMERGENCY_POOL");
         assertThat(pools.getItems().getFirst().getName()).isEqualTo("企业应急池");
-        assertThat(pools.getItems().getFirst().getPoolCode()).isEqualTo("POOL-012");
-        assertThat(pools.getItems().getFirst().getAddress()).isEqualTo("厂区东侧");
-        assertThat(pools.getItems().getFirst().getTotalCapacity()).isEqualTo(500D);
-        assertThat(pools.getItems().getFirst().getAvailableCapacity()).isEqualTo(320D);
-        assertThat(pools.getItems().getFirst().getAvailableStatus()).isEqualTo("AVAILABLE");
+        GisEmergencyPoolVo poolDetail = itemDetail(pools.getItems().getFirst(), GisEmergencyPoolVo.class);
+        assertThat(poolDetail.getPoolCode()).isEqualTo("POOL-012");
+        assertThat(poolDetail.getAddress()).isEqualTo("厂区东侧");
+        assertThat(poolDetail.getTotalCapacity()).isEqualTo(500D);
+        assertThat(poolDetail.getAvailableCapacity()).isEqualTo(320D);
+        assertThat(poolDetail.getAvailableStatus()).isEqualTo("AVAILABLE");
         GisMapRelationGroupVo devices = relationGroup(result, "MONITOR_DEVICE");
         assertThat(devices.getItems().getFirst().getFeatureId()).isEqualTo("MONITOR_DEVICE:20");
         verify(monitorDataLatestMapper, times(1)).selectVoList(any());
@@ -1102,9 +1106,10 @@ class GisMapServiceImplTest {
         assertThat(nodes.getTotal()).isEqualTo(1L);
         assertThat(nodes.getItems().getFirst().getFeatureId()).isEqualTo("PIPELINE_NODE:51");
         assertThat(nodes.getItems().getFirst().getLocated()).isFalse();
-        assertThat(nodes.getItems().getFirst().getPipelineNodeName()).isEqualTo("检查井");
-        assertThat(nodes.getItems().getFirst().getNodeCode()).isEqualTo("NODE-051");
-        assertThat(nodes.getItems().getFirst().getNodeType()).isEqualTo("INSPECTION_WELL");
+        GisPipelineNodeVo nodeDetail = itemDetail(nodes.getItems().getFirst(), GisPipelineNodeVo.class);
+        assertThat(nodeDetail.getPipelineNodeName()).isEqualTo("检查井");
+        assertThat(nodeDetail.getNodeCode()).isEqualTo("NODE-051");
+        assertThat(nodeDetail.getNodeType()).isEqualTo("INSPECTION_WELL");
     }
 
     @Test
@@ -1404,6 +1409,11 @@ class GisMapServiceImplTest {
             .filter(group -> relationType.equals(group.getRelationType()))
             .findFirst()
             .orElseThrow();
+    }
+
+    private <T> T itemDetail(GisMapSearchItemVo item, Class<T> detailType) {
+        assertThat(item.getDetail()).isInstanceOf(detailType);
+        return detailType.cast(item.getDetail());
     }
 
     private GisEnterpriseVo enterprise(Long enterpriseId, String code, String name) {

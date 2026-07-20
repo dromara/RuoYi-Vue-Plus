@@ -63,19 +63,25 @@ class GisMapSummaryContractTest {
 
         assertThat(searchItemVo)
             .doesNotContain("Map<String, Object>")
-            .doesNotContain("summary");
+            .doesNotContain("summary")
+            .doesNotContain("private String enterpriseName")
+            .doesNotContain("private Long outfallCount")
+            .doesNotContain("private String pipelineNodeName")
+            .doesNotContain("private Integer inletCount")
+            .contains("private Object detail");
         assertThat(favoriteVo)
             .doesNotContain("Map<String, Object>")
             .doesNotContain("summary")
             .contains("extends GisMapSearchItemVo");
         assertThat(service).contains(
+            "item.setDetail("
+        ).doesNotContain(
+            "searchSummary(",
+            "setSummary(",
             "item.setEnterpriseName(",
             "item.setOutfallCount(",
             "item.setPipelineNodeName(",
             "item.setInletCount("
-        ).doesNotContain(
-            "searchSummary(",
-            "setSummary("
         );
     }
 

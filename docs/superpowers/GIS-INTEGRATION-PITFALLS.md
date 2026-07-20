@@ -356,6 +356,6 @@
 
 **根因**：地图弹窗的接口收口只先处理了详情壳对象，未同步收口复用 `GisMapSearchItemVo` 的搜索、关联、周边结果项；原 Service 通过 `searchSummary(...)` 构造 Map 后写入 VO，使展示字段无法形成显式接口契约。
 
-**解决方案**：从 `GisMapSearchItemVo` 移除 `summary`，把企业、排口、应急池、河道、水利设施、管网、节点、设备、标注以及管网周边起终点坐标等展示字段平铺到 VO 顶层；`GisMapFavoriteVo` 继承同一地图项字段。`GisMapServiceImpl` 改为按业务 VO 类型直接调用 setter，周边管网距离计算读取顶层 `startLongitude/startLatitude/endLongitude/endLatitude`。前端地图弹窗类型删除 `summary?: Record<string, unknown>`，格式化和卡片字段只读顶层字段。
+**解决方案**：从 `GisMapSearchItemVo` 移除 `summary`，地图项只保留定位和检索元信息，新增 `detail` 对象承载企业、排口、应急池、河道、水利设施、管网、节点、设备、标注等业务 VO；`GisMapFavoriteVo` 继承同一地图项结构。`GisMapServiceImpl` 改为按业务 VO 类型直接 `item.setDetail(业务VO)`，周边管网距离计算从 `detail` 中的 `GisPipelineVo.startNode/endNode` 读取坐标。前端地图弹窗类型删除 `summary?: Record<string, unknown>` 和顶层业务字段，关联卡片和节点格式化统一读取 `record.detail`。
 
 **相关文件**：`GisMapSearchItemVo.java`、`GisMapFavoriteVo.java`、`GisMapServiceImpl.java`、`GisMapFeatureDetailPolicyTest.java`、`GisMapServiceImplTest.java`、`nanda-gis-web/src/api/gis/map-popup-simulator/model.d.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-formatters.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`

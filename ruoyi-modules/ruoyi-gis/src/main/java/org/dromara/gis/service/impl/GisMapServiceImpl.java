@@ -498,10 +498,6 @@ public class GisMapServiceImpl implements IGisMapService {
         item.setLongitude(anchors.getFirst().longitude());
         item.setLatitude(anchors.getFirst().latitude());
         item.setLocated(true);
-        item.setStartLongitude(pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLongitude());
-        item.setStartLatitude(pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLatitude());
-        item.setEndLongitude(pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLongitude());
-        item.setEndLatitude(pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLatitude());
         return item;
     }
 
@@ -682,9 +678,14 @@ public class GisMapServiceImpl implements IGisMapService {
      * 从管网候选摘要中读取起终点距离锚点。
      */
     private List<NearbyAnchor> pipelineCandidateAnchors(GisMapSearchItemVo item) {
+        if (!(item.getDetail() instanceof GisPipelineVo pipeline)) {
+            return List.of();
+        }
         return List.of(
-            new NearbyAnchor(item.getStartLongitude(), item.getStartLatitude()),
-            new NearbyAnchor(item.getEndLongitude(), item.getEndLatitude())
+            new NearbyAnchor(pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLongitude(),
+                pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLatitude()),
+            new NearbyAnchor(pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLongitude(),
+                pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLatitude())
         );
     }
 
@@ -1979,48 +1980,9 @@ public class GisMapServiceImpl implements IGisMapService {
         return item;
     }
 
-    /**
-     * 将详情业务VO字段平铺到地图摘要项。
-     */
     private void applyDetailSourceFields(GisMapSearchItemVo item, GisMapFeatureDetailVo detail) {
-        if (detail == null || detail.getDetail() == null) {
-            return;
-        }
-        Object source = detail.getDetail();
-        if (source instanceof GisEnterpriseVo enterprise) {
-            applyEnterpriseFields(item, enterprise);
-            return;
-        }
-        if (source instanceof GisOutfallVo outfall) {
-            applyOutfallFields(item, outfall);
-            return;
-        }
-        if (source instanceof GisEmergencyPoolVo pool) {
-            applyEmergencyPoolFields(item, pool);
-            return;
-        }
-        if (source instanceof GisRiverVo river) {
-            applyRiverFields(item, river);
-            return;
-        }
-        if (source instanceof GisHydraulicFacilityVo facility) {
-            applyHydraulicFacilityFields(item, facility);
-            return;
-        }
-        if (source instanceof GisPipelineVo pipeline) {
-            applyPipelineFields(item, pipeline);
-            return;
-        }
-        if (source instanceof GisPipelineNodeVo node) {
-            applyPipelineNodeFields(item, node);
-            return;
-        }
-        if (source instanceof GisMonitorDeviceVo device) {
-            applyMonitorDeviceFields(item, device);
-            return;
-        }
-        if (source instanceof GisMarkerVo marker) {
-            applyMarkerFields(item, marker);
+        if (detail != null) {
+            item.setDetail(detail.getDetail());
         }
     }
 
@@ -2530,98 +2492,22 @@ public class GisMapServiceImpl implements IGisMapService {
                 .orElse(null));
     }
 
-    /**
-     * 复制地图摘要项的业务展示字段。
-     */
     private void applySearchItemDetailFields(GisMapSearchItemVo target, GisMapSearchItemVo source) {
-        target.setDeptId(source.getDeptId());
-        target.setDeptName(source.getDeptName());
-        target.setIndustry(source.getIndustry());
-        target.setEnterpriseName(source.getEnterpriseName());
-        target.setEnterpriseCode(source.getEnterpriseCode());
-        target.setOutfallCount(source.getOutfallCount());
-        target.setEmergencyPoolCount(source.getEmergencyPoolCount());
-        target.setOutfallName(source.getOutfallName());
-        target.setOutfallCode(source.getOutfallCode());
-        target.setOutfallType(source.getOutfallType());
-        target.setRiverName(source.getRiverName());
-        target.setDischargeType(source.getDischargeType());
-        target.setDischargeDestination(source.getDischargeDestination());
-        target.setDesignDischarge(source.getDesignDischarge());
-        target.setLatestReadings(source.getLatestReadings());
-        target.setCurrentRealtimeFlow(source.getCurrentRealtimeFlow());
-        target.setOnlineStatus(source.getOnlineStatus());
-        target.setWarningStatus(source.getWarningStatus());
-        target.setHistoricalDischargeTotal(source.getHistoricalDischargeTotal());
-        target.setExceedCount(source.getExceedCount());
-        target.setWarningCount(source.getWarningCount());
-        target.setOpenWarningCount(source.getOpenWarningCount());
-        target.setPoolName(source.getPoolName());
-        target.setPoolCode(source.getPoolCode());
-        target.setAddress(source.getAddress());
-        target.setTotalCapacity(source.getTotalCapacity());
-        target.setAvailableCapacity(source.getAvailableCapacity());
-        target.setAvailableStatus(source.getAvailableStatus());
-        target.setRiverCode(source.getRiverCode());
-        target.setFacilityName(source.getFacilityName());
-        target.setFacilityCode(source.getFacilityCode());
-        target.setPipelineName(source.getPipelineName());
-        target.setPipelineCode(source.getPipelineCode());
-        target.setStartLongitude(source.getStartLongitude());
-        target.setStartLatitude(source.getStartLatitude());
-        target.setEndLongitude(source.getEndLongitude());
-        target.setEndLatitude(source.getEndLatitude());
-        target.setPipelineNodeName(source.getPipelineNodeName());
-        target.setNodeCode(source.getNodeCode());
-        target.setNodeType(source.getNodeType());
-        target.setWellDepth(source.getWellDepth());
-        target.setPipeDiameter(source.getPipeDiameter());
-        target.setInletCount(source.getInletCount());
-        target.setOutletCount(source.getOutletCount());
-        target.setNodeInletPipelines(source.getNodeInletPipelines());
-        target.setNodeOutletPipelines(source.getNodeOutletPipelines());
-        target.setDeviceName(source.getDeviceName());
-        target.setDeviceCode(source.getDeviceCode());
-        target.setMarkerType(source.getMarkerType());
-        target.setProcessStatus(source.getProcessStatus());
-        target.setVisibilityScope(source.getVisibilityScope());
-        target.setDescription(source.getDescription());
+        target.setDetail(source.getDetail());
     }
 
     /**
      * 应用企业展示字段。
      */
     private void applyEnterpriseFields(GisMapSearchItemVo item, GisEnterpriseVo enterprise) {
-        item.setDeptId(enterprise.getDeptId());
-        item.setDeptName(enterprise.getDeptName());
-        item.setIndustry(enterprise.getIndustry());
-        item.setEnterpriseName(enterprise.getEnterpriseName());
-        item.setEnterpriseCode(enterprise.getEnterpriseCode());
-        item.setOutfallCount(enterprise.getOutfallCount());
-        item.setEmergencyPoolCount(enterprise.getEmergencyPoolCount());
+        item.setDetail(enterprise);
     }
 
     /**
      * 应用排口详情展示字段。
      */
     private void applyOutfallFields(GisMapSearchItemVo item, GisOutfallVo outfall) {
-        item.setDeptName(outfall.getDeptName());
-        item.setEnterpriseName(outfall.getEnterpriseName());
-        item.setRiverName(outfall.getRiverName());
-        item.setOutfallName(outfall.getOutfallName());
-        item.setOutfallCode(outfall.getOutfallCode());
-        item.setOutfallType(outfall.getOutfallType());
-        item.setDischargeType(outfall.getDischargeType());
-        item.setDischargeDestination(outfall.getDischargeDestination());
-        item.setDesignDischarge(outfall.getDesignDischarge());
-        item.setLatestReadings(outfall.getLatestReadings());
-        item.setCurrentRealtimeFlow(outfall.getCurrentRealtimeFlow());
-        item.setOnlineStatus(outfall.getOnlineStatus());
-        item.setWarningStatus(outfall.getWarningStatus());
-        item.setHistoricalDischargeTotal(outfall.getHistoricalDischargeTotal());
-        item.setExceedCount(outfall.getExceedCount());
-        item.setWarningCount(outfall.getWarningCount());
-        item.setOpenWarningCount(outfall.getOpenWarningCount());
+        item.setDetail(outfall);
     }
 
     /**
@@ -2633,88 +2519,61 @@ public class GisMapServiceImpl implements IGisMapService {
             return;
         }
         if (context == null) {
-            item.setCurrentRealtimeFlow(currentRealtimeFlow(outfall.getOutfallId()));
-            item.setOnlineStatus(onlineStatus(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId()));
+            outfall.setCurrentRealtimeFlow(currentRealtimeFlow(outfall.getOutfallId()));
+            outfall.setOnlineStatus(onlineStatus(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId()));
             return;
         }
-        item.setCurrentRealtimeFlow(context.flowByOutfallId().get(outfall.getOutfallId()));
-        item.setOnlineStatus(context.onlineStatusByOutfallId().get(outfall.getOutfallId()));
+        outfall.setCurrentRealtimeFlow(context.flowByOutfallId().get(outfall.getOutfallId()));
+        outfall.setOnlineStatus(context.onlineStatusByOutfallId().get(outfall.getOutfallId()));
     }
 
     /**
      * 应用应急池展示字段。
      */
     private void applyEmergencyPoolFields(GisMapSearchItemVo item, GisEmergencyPoolVo pool) {
-        item.setDeptId(pool.getDeptId());
-        item.setDeptName(pool.getDeptName());
-        item.setEnterpriseName(pool.getEnterpriseName());
-        item.setPoolName(pool.getPoolName());
-        item.setPoolCode(pool.getPoolCode());
-        item.setAddress(pool.getAddress());
-        item.setTotalCapacity(pool.getTotalCapacity());
-        item.setAvailableCapacity(pool.getAvailableCapacity());
-        item.setAvailableStatus(pool.getAvailableStatus());
+        item.setDetail(pool);
     }
 
     /**
      * 应用河道展示字段。
      */
     private void applyRiverFields(GisMapSearchItemVo item, GisRiverVo river) {
-        item.setRiverName(river.getRiverName());
-        item.setRiverCode(river.getRiverCode());
+        item.setDetail(river);
     }
 
     /**
      * 应用水利设施展示字段。
      */
     private void applyHydraulicFacilityFields(GisMapSearchItemVo item, GisHydraulicFacilityVo facility) {
-        item.setFacilityName(facility.getFacilityName());
-        item.setFacilityCode(facility.getFacilityCode());
+        item.setDetail(facility);
     }
 
     /**
      * 应用管网展示字段。
      */
     private void applyPipelineFields(GisMapSearchItemVo item, GisPipelineVo pipeline) {
-        item.setPipelineName(pipeline.getPipelineName());
-        item.setPipelineCode(pipeline.getPipelineCode());
+        item.setDetail(pipeline);
     }
 
     /**
      * 应用排水节点展示字段。
      */
     private void applyPipelineNodeFields(GisMapSearchItemVo item, GisPipelineNodeVo node) {
-        item.setDeptId(node.getDeptId());
-        item.setDeptName(node.getDeptName());
-        item.setPipelineNodeName(node.getPipelineNodeName());
-        item.setNodeCode(node.getNodeCode());
-        item.setNodeType(node.getNodeType());
-        item.setWellDepth(node.getWellDepth());
-        item.setPipeDiameter(node.getPipeDiameter());
-        item.setInletCount(node.getInletCount());
-        item.setOutletCount(node.getOutletCount());
-        item.setNodeInletPipelines(node.getNodeInletPipelines());
-        item.setNodeOutletPipelines(node.getNodeOutletPipelines());
+        item.setDetail(node);
     }
 
     /**
      * 应用监测设备展示字段。
      */
     private void applyMonitorDeviceFields(GisMapSearchItemVo item, GisMonitorDeviceVo device) {
-        item.setDeviceName(device.getDeviceName());
-        item.setDeviceCode(device.getDeviceCode());
+        item.setDetail(device);
     }
 
     /**
      * 应用标注点展示字段。
      */
     private void applyMarkerFields(GisMapSearchItemVo item, GisMarkerVo marker) {
-        item.setDeptId(marker.getDeptId());
-        item.setDeptName(marker.getDeptName());
-        item.setMarkerType(marker.getMarkerType());
-        item.setProcessStatus(marker.getProcessStatus());
-        item.setVisibilityScope(marker.getVisibilityScope());
-        item.setDescription(marker.getDescription());
+        item.setDetail(marker);
     }
 
     /**

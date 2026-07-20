@@ -47,7 +47,9 @@ class GisMapFeatureDetailPolicyTest {
         assertThat(GisMapSearchItemVo.class.getDeclaredFields())
             .extracting("name")
             .doesNotContain("summary")
-            .contains("enterpriseName", "outfallCount", "pipelineNodeName", "inletCount", "nodeInletPipelines");
+            .doesNotContain("enterpriseName", "outfallCount", "pipelineNodeName", "inletCount", "nodeInletPipelines")
+            .contains("detail");
+        assertThat(GisMapSearchItemVo.class.getDeclaredField("detail").getType()).isEqualTo(Object.class);
         assertThat(GisMapFavoriteVo.class.getDeclaredFields())
             .extracting("name")
             .doesNotContain("summary")
