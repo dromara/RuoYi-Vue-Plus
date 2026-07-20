@@ -48,6 +48,8 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
 
     private final BusinessCodeService businessCodeService;
 
+    private final GisRelationResponseAssembler relationResponseAssembler;
+
     /**
      * 创建GIS用户标注点服务。
      *
@@ -55,15 +57,18 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      * @param enterpriseMapper     企业Mapper
      * @param processRecordService 标注处理记录服务
      * @param businessCodeService  业务编码服务
+     * @param relationResponseAssembler 关联响应补全组件
      */
     public GisMarkerServiceImpl(GisMarkerMapper markerMapper,
                                 GisEnterpriseMapper enterpriseMapper,
                                 @Lazy IGisMarkerProcessRecordService processRecordService,
-                                BusinessCodeService businessCodeService) {
+                                BusinessCodeService businessCodeService,
+                                GisRelationResponseAssembler relationResponseAssembler) {
         this.markerMapper = markerMapper;
         this.enterpriseMapper = enterpriseMapper;
         this.processRecordService = processRecordService;
         this.businessCodeService = businessCodeService;
+        this.relationResponseAssembler = relationResponseAssembler;
     }
 
     /**
@@ -75,7 +80,11 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
     @Override
     public GisMarkerVo queryById(Long markerId) {
         GisMarkerVo marker = markerMapper.selectVoById(markerId);
-        return canAccessMarker(marker) ? marker : null;
+        if (!canAccessMarker(marker)) {
+            return null;
+        }
+        relationResponseAssembler.enrichMarkers(List.of(marker));
+        return marker;
     }
 
     /**
@@ -88,6 +97,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
     @Override
     public PageResult<GisMarkerVo> queryPageList(GisMarkerBo bo, PageQuery pageQuery) {
         Page<GisMarkerVo> result = markerMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        relationResponseAssembler.enrichMarkers(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -99,7 +109,9 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      */
     @Override
     public List<GisMarkerVo> queryList(GisMarkerBo bo) {
-        return markerMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisMarkerVo> records = markerMapper.selectVoList(buildQueryWrapper(bo));
+        relationResponseAssembler.enrichMarkers(records);
+        return records;
     }
 
     /**

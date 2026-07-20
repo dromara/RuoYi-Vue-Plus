@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,11 +54,14 @@ class GisMarkerServiceImplTest {
     private BusinessCodeService businessCodeService;
 
     @jakarta.annotation.Resource
+    private GisRelationResponseAssembler relationResponseAssembler;
+
+    @jakarta.annotation.Resource
     private GisMarkerServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(markerMapper, enterpriseMapper, processRecordService, businessCodeService);
+        reset(markerMapper, enterpriseMapper, processRecordService, businessCodeService, relationResponseAssembler);
     }
 
     @Test
@@ -185,6 +189,17 @@ class GisMarkerServiceImplTest {
         assertThat(result).isNull();
     }
 
+    @Test
+    void queryByIdEnrichesEnterpriseDisplayName() {
+        GisMarkerVo marker = accessibleMarker(1L);
+        when(markerMapper.selectVoById(1L)).thenReturn(marker);
+
+        GisMarkerVo result = service.queryById(1L);
+
+        assertThat(result).isSameAs(marker);
+        verify(relationResponseAssembler).enrichMarkers(List.of(marker));
+    }
+
     private GisMarkerVo accessibleMarker(Long markerId) {
         GisMarkerVo marker = new GisMarkerVo();
         marker.setMarkerId(markerId);
@@ -238,11 +253,17 @@ class GisMarkerServiceImplTest {
         }
 
         @Bean
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
+        }
+
+        @Bean
         GisMarkerServiceImpl gisMarkerService(GisMarkerMapper markerMapper,
                                               GisEnterpriseMapper enterpriseMapper,
                                               IGisMarkerProcessRecordService processRecordService,
-                                              BusinessCodeService businessCodeService) {
-            return new GisMarkerServiceImpl(markerMapper, enterpriseMapper, processRecordService, businessCodeService);
+                                              BusinessCodeService businessCodeService,
+                                              GisRelationResponseAssembler relationResponseAssembler) {
+            return new GisMarkerServiceImpl(markerMapper, enterpriseMapper, processRecordService, businessCodeService, relationResponseAssembler);
         }
 
         @Bean

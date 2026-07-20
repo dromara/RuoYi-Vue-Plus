@@ -4,6 +4,7 @@ import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
+import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -106,6 +107,21 @@ class GisRelationResponseAssemblerTest {
         assertThat(pool.getEnterprise()).isNull();
         assertThat(pool.getEnterpriseName()).isNull();
         verify(enterpriseMapper, never()).selectVoByIds(anyCollection());
+    }
+
+    @Test
+    void enrichMarkersLoadsEnterpriseByBatchIds() {
+        GisMarkerVo marker = new GisMarkerVo();
+        marker.setEnterpriseId(1L);
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(1L);
+        enterprise.setEnterpriseName("南京测试企业");
+        when(enterpriseMapper.selectVoByIds(List.of(1L))).thenReturn(List.of(enterprise));
+
+        assembler.enrichMarkers(List.of(marker));
+
+        assertThat(marker.getEnterprise()).isSameAs(enterprise);
+        assertThat(marker.getEnterpriseName()).isEqualTo("南京测试企业");
     }
 
     @Test
