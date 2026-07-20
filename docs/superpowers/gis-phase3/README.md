@@ -22,6 +22,7 @@
 | 计划 | [三期实时监测与预警底座实施计划](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | 将三期全量底座拆成 SQL/枚举、配置 CRUD、监测写入、设备状态、预警闭环、视频控制、看板汇总和文档复盘 |
 | 前端设计 | [三期前端后台管理设计](../specs/2026-07-15-gis-phase3-frontend-admin-design.md) | 用户确认方案 A：只实现后台管理页和 API 接入，不建设大屏，不修改真实一张图 |
 | 前端计划 | [三期前端后台管理实施计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) | 按字典/API、配置类页面、监测数据、预警处置、后台看板和文档验收拆分 |
+| 真实设备接入设计 | [SCJ-RTU01 HTTP 设备接入设计](../specs/2026-07-20-gis-scj-rtu01-http-adapter-design.md) | 基于真实设备文档新增 `/data/upload` HTTP 适配器，复用统一监测写入服务 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -32,6 +33,7 @@
 | 前端 | ✅ 已完成 | 已完成三期后台管理页、三期 API、字典接入和后台式监测看板；不建设大屏，不修改真实 GIS 一张图 | 全量 typecheck 仍受非 GIS/workflow 既有基线阻塞，三期验收使用聚焦测试、聚焦 ESLint、三期路径 typecheck 过滤和静态边界扫描 |
 | 联调 | ⚠️ 待确认 | 设备到场前通过手工/模拟数据入口验证业务逻辑 | 真实协议、采集频率、认证方式和设备字段映射需设备到场后确认 |
 | 验收 | ✅ 通过 | JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译和静态检查通过 | 本轮验收不包含真实设备、真实视频平台、通知渠道或控制网关联调 |
+| 真实设备接入 | 🔄 进行中 | SCJ-RTU01 设备文档已确认，采用固定 `/data/upload` HTTP 适配器接入统一监测写入服务 | 需要现场在设备档案中维护 `ST` 对应的设备编号，并维护指标 `source_field` 映射 |
 
 ## 任务台账
 
@@ -48,12 +50,15 @@
 | 监测汇总 | 看板后端接口 | 设备统计、预警统计、预警趋势、设备状态、排水排行、实时动态和地图态势接口 | [计划 Task 7](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `5d14e2da5` | `GisDashboardServiceImplTest,GisPhase3ControllerPolicyTest` 相关目标测试通过 | ✅ 已完成 |
 | 前端后台 | 方案 A 设计与计划 | 明确三期前端只做后台管理闭环，不建设大屏，不修改真实一张图 | [前端设计](../specs/2026-07-15-gis-phase3-frontend-admin-design.md) / [前端计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) / [GIS-CHANGE-0067](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 文档自检通过 | ✅ 已完成 |
 | 前端后台 | 字典、API 和页面 | 新增三期字典、API 模块、共享 CRUD 后台页、8 个业务管理页和后台式监测看板 | [前端计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) | 本轮待提交 | `pnpm exec vitest run --dom src/views/gisControl/phase3/__tests__/phase3-contract.test.ts` 5 个测试通过；三期相关路径 ESLint 通过；三期路径 typecheck 过滤无诊断；前端 `git diff --check` 通过；旧 adapter/地图/大屏边界扫描无输出 | ✅ 已完成 |
+| 真实设备接入 | SCJ-RTU01 HTTP 适配器设计 | 读取真实 POST JSON 文档，确认 `/data/upload`、ACK、设备编号和指标字段映射口径 | [设计](../specs/2026-07-20-gis-scj-rtu01-http-adapter-design.md) / [GIS-CHANGE-0082](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 文档自检通过 | ✅ 已完成 |
+| 真实设备接入 | SCJ-RTU01 HTTP 适配器实现 | 新增固定设备上传入口、协议解析、指标映射和统一监测写入调用 | 待计划 | 本轮待提交 | 待验证 | ❌ 未开始 |
 
 ## 待确认事项
 
 | 编号 | 事项 | 影响 | 负责人 | 当前处理建议 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | GIS-P3-Q001 | 真实设备到场时间、设备类型和协议清单 | 影响协议适配器、字段映射和采集频率 | 产品/现场 | 当前先按手工/模拟入口实现业务逻辑，设备到场后补协议适配 | ⚠️ 待确认 |
+| GIS-P3-Q005 | SCJ-RTU01 设备 HTTP JSON 接入 | 影响 `/data/upload` 协议适配、字段映射和 ACK 口径 | 产品/现场/开发 | 已确认按固定 URL 接入，`ST` 对应设备编号，指标字段通过 `source_field` 映射；未知设备和部分指标失败仍尽量 ACK | 🔄 处理中 |
 | GIS-P3-Q002 | 第三方视频平台类型、播放地址获取方式和鉴权方式 | 影响视频播放、录像回放和云台控制真实接入 | 产品/现场 | 当前只维护视频通道和流地址配置，不调用真实平台 | ⚠️ 待确认 |
 | GIS-P3-Q003 | 短信、邮件、企业微信、钉钉等通知渠道配置 | 影响通知日志是否能真实发送 | 产品/运维 | 当前先记录通知日志，第三方发送后续单独接入 | ⚠️ 待确认 |
 | GIS-P3-Q004 | 远程控制对象和网关能力 | 影响二次认证、参数校验、指令下发和回执处理 | 产品/现场 | 当前只记录控制指令，不真实下发 | ⚠️ 待确认 |
