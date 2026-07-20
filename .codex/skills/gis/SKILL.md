@@ -132,6 +132,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-17：地图检索接口 `/gis/map/search` 条件下推优化完成；关键词、状态、企业、河道、设备健康和标注处理状态改为进入 MyBatis-Plus wrapper，监测设备企业过滤先查启用绑定得到设备 ID 后再 `IN` 查询，标注可见范围仍保留内存权限判断；后端目标测试 2 个测试类 53 个测试通过，`git diff --check` 无输出。
 - 2026-07-17：标注地图模拟详情弹窗增强完成；现场图片复用通用附件 `MARKER + markerCode + MARKER_IMAGE` 倒序预览，处理记录改为弹窗新增和 `Timeline` 时间轴，关联信息改为周边设施卡片，后端 `/gis/map/nearby` 增加 `PIPELINE` 候选并按起终点节点最近距离计算，处理记录 VO 补 `processUserName` 翻译字段。后端 3 个目标测试类 59 个通过，前端地图弹窗模拟 3 个测试文件 18 个通过，路径 ESLint 和前后端 `git diff --check` 通过。
 - 2026-07-20：修复地图模拟弹窗排水节点接入/接出管数量为空问题；后端 `/gis/map/feature-detail` 在 `PIPELINE_NODE` 详情 VO 中按节点编码返回 `inletCount/outletCount/nodeInletPipelines/nodeOutletPipelines`，企业、排口和节点详情派生字段均由业务方法通过 VO setter 显式写入，并从详情 VO 中移除 `summary`；前端移除节点专用 relations 与管网详情反查推导，当前详情展示统一消费 `detail` 字段。
+- 2026-07-20：地图弹窗检索项 summary 收口完成；`GisMapSearchItemVo` 移除 `summary` 并平铺企业、排口、应急池、河道、水利设施、管网、节点、设备、标注和管网周边起终点坐标字段，`GisMapFavoriteVo` 继承同一地图项字段；搜索、关联、周边和收藏转换改为直接 setter 写入 VO，前端地图弹窗模拟模型与展示不再声明或读取 `record.summary`。
 
 ## 已知问题
 

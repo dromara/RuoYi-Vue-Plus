@@ -36,13 +36,9 @@ class GisMapSummaryContractTest {
         String assembler = Files.readString(root.resolve(
             "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/GisMapFeatureAssembler.java"
         ));
-        String service = Files.readString(root.resolve(
-            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java"
-        ));
 
         FORBIDDEN_CHINESE_KEYS.forEach(key -> {
             assertThat(assembler).doesNotContain("\"" + key + "\"");
-            assertThat(service).doesNotContain("\"" + key + "\"");
         });
         assertThat(assembler).contains(
             "\"enterpriseName\"", "\"outfallName\"", "\"poolName\"",
@@ -50,12 +46,36 @@ class GisMapSummaryContractTest {
             "\"pipelineNodeName\"", "\"nodeType\"", "\"deviceName\"",
             "\"markerName\""
         );
+    }
+
+    @Test
+    void mapSearchItemsDoNotExposeSummary() throws Exception {
+        Path root = repositoryRoot();
+        String searchItemVo = Files.readString(root.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapSearchItemVo.java"
+        ));
+        String favoriteVo = Files.readString(root.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapFavoriteVo.java"
+        ));
+        String service = Files.readString(root.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java"
+        ));
+
+        assertThat(searchItemVo)
+            .doesNotContain("Map<String, Object>")
+            .doesNotContain("summary");
+        assertThat(favoriteVo)
+            .doesNotContain("Map<String, Object>")
+            .doesNotContain("summary")
+            .contains("extends GisMapSearchItemVo");
         assertThat(service).contains(
-            "searchSummary(\"enterpriseName\"",
-            "searchSummary(\"pipelineNodeName\"",
-            "\"enterpriseCode\"", "\"nodeCode\"", "\"deviceCode\"",
-            "\"wellDepth\", node.getWellDepth()",
-            "\"pipeDiameter\", node.getPipeDiameter()"
+            "item.setEnterpriseName(",
+            "item.setOutfallCount(",
+            "item.setPipelineNodeName(",
+            "item.setInletCount("
+        ).doesNotContain(
+            "searchSummary(",
+            "setSummary("
         );
     }
 

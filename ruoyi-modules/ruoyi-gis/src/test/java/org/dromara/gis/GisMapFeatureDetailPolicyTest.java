@@ -4,6 +4,8 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import org.dromara.gis.controller.GisMapController;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
+import org.dromara.gis.domain.vo.GisMapFavoriteVo;
+import org.dromara.gis.domain.vo.GisMapSearchItemVo;
 import org.dromara.gis.service.IGisMapService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,15 @@ class GisMapFeatureDetailPolicyTest {
         assertThat(GisMapFeatureDetailVo.class.getDeclaredFields())
             .extracting("name")
             .doesNotContain("summary");
+        assertThat(GisMapSearchItemVo.class.getDeclaredFields())
+            .extracting("name")
+            .doesNotContain("summary")
+            .contains("enterpriseName", "outfallCount", "pipelineNodeName", "inletCount", "nodeInletPipelines");
+        assertThat(GisMapFavoriteVo.class.getDeclaredFields())
+            .extracting("name")
+            .doesNotContain("summary")
+            .contains("favoriteId", "favoriteName");
+        assertThat(GisMapFavoriteVo.class.getSuperclass()).isEqualTo(GisMapSearchItemVo.class);
     }
 
     @Test

@@ -349,3 +349,13 @@
 **解决方案**：在后端 `PIPELINE_NODE` 的 `/gis/map/feature-detail` 中按节点编码查询启用管网：`end_node_id == 当前节点编码` 作为接入管，`start_node_id == 当前节点编码` 作为接出管；通过 `GisPipelineNodeVo` 的 setter 显式写入 `inletCount/outletCount/nodeInletPipelines/nodeOutletPipelines`。企业、排口等详情派生字段同样直接写入对应 detail VO，`/gis/map/feature-detail` 详情 VO 中移除 `summary` 字段，不再使用 Map 与反射合并详情字段。前端地图模拟弹窗移除节点专用的 `/gis/map/relations` 与管网详情反查推导，当前详情基础信息和核心数量统一消费 `detail` VO 字段。
 
 **相关文件**：`GisMapServiceImpl.java`、`GisEnterpriseVo.java`、`GisOutfallVo.java`、`GisPipelineNodeVo.java`、`GisMapServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/*.test.ts`
+
+## 2026-07-20 地图弹窗检索项不能继续暴露 summary 字段
+
+**现象**：`/gis/map/feature-detail` 已移除 `summary` 后，`GisMapSearchItemVo` 仍保留 `Map<String, Object> summary`，导致地图检索、关联设施、周边设施和收藏项仍可能返回嵌套摘要，前端模拟弹窗也保留了 `record.summary` 读取兜底。
+
+**根因**：地图弹窗的接口收口只先处理了详情壳对象，未同步收口复用 `GisMapSearchItemVo` 的搜索、关联、周边结果项；原 Service 通过 `searchSummary(...)` 构造 Map 后写入 VO，使展示字段无法形成显式接口契约。
+
+**解决方案**：从 `GisMapSearchItemVo` 移除 `summary`，把企业、排口、应急池、河道、水利设施、管网、节点、设备、标注以及管网周边起终点坐标等展示字段平铺到 VO 顶层；`GisMapFavoriteVo` 继承同一地图项字段。`GisMapServiceImpl` 改为按业务 VO 类型直接调用 setter，周边管网距离计算读取顶层 `startLongitude/startLatitude/endLongitude/endLatitude`。前端地图弹窗类型删除 `summary?: Record<string, unknown>`，格式化和卡片字段只读顶层字段。
+
+**相关文件**：`GisMapSearchItemVo.java`、`GisMapFavoriteVo.java`、`GisMapServiceImpl.java`、`GisMapFeatureDetailPolicyTest.java`、`GisMapServiceImplTest.java`、`nanda-gis-web/src/api/gis/map-popup-simulator/model.d.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-formatters.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`
