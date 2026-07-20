@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisPipelineNode;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * 排水节点业务对象 gis_pipeline_node。
@@ -99,6 +100,12 @@ public class GisPipelineNodeBo implements Serializable {
      */
     @ExcelProperty(value = "地面高程")
     private Double groundElevation;
+
+    /**
+     * 建设时间。
+     */
+    @ExcelProperty(value = "建设时间")
+    private LocalDate constructionDate;
 
     /**
      * 接入管数量。
