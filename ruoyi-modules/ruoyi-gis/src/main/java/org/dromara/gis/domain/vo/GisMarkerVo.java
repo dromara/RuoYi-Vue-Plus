@@ -122,6 +122,12 @@ public class GisMarkerVo extends LayerBaseVO implements Serializable {
     private Long createUserId;
 
     /**
+     * 创建人名称。
+     */
+    @Translation(type = TransConstant.USER_ID_TO_NICKNAME, mapper = "createUserId")
+    private String createUserName;
+
+    /**
      * 标注时间。
      */
     @ExcelProperty(value = "标注时间")

@@ -98,6 +98,15 @@ class GisMarkerPolicyTest {
     }
 
     @Test
+    void markerVoTranslatesCreateUserName() throws Exception {
+        Field field = GisMarkerVo.class.getDeclaredField("createUserName");
+        assertThat(field.getType()).isEqualTo(String.class);
+        Translation translation = field.getAnnotation(Translation.class);
+        assertThat(translation.type()).isEqualTo(TransConstant.USER_ID_TO_NICKNAME);
+        assertThat(translation.mapper()).isEqualTo("createUserId");
+    }
+
+    @Test
     void markerEnumsExposeRequiredCodes() {
         assertThat(GisMarkerTypeEnum.PROBLEM.getCode()).isEqualTo("PROBLEM");
         assertThat(GisMarkerProcessStatusEnum.PENDING.getCode()).isEqualTo("PENDING");
