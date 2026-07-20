@@ -71,7 +71,7 @@
   - `List<GisDeviceMetricConfigVo> selectEnabledByDeviceType(String deviceType)`
   - Controller policy assertion for `GisScjRtu01DataUploadController.upload(String rawContent)`
 
-- [ ] **Step 1: Write the failing controller policy test**
+- [x] **Step 1: Write the failing controller policy test**
 
 Add imports to `GisPhase3ControllerPolicyTest`:
 
@@ -100,7 +100,7 @@ Add this test method:
     }
 ```
 
-- [ ] **Step 2: Run the policy test and verify it fails**
+- [x] **Step 2: Run the policy test and verify it fails**
 
 Run:
 
@@ -113,7 +113,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: FAIL because `GisScjRtu01DataUploadController` does not exist.
 
-- [ ] **Step 3: Add mapper helper methods**
+- [x] **Step 3: Add mapper helper methods**
 
 In `GisMonitorDeviceMapper`, add this default method after `existsByDeviceCode`:
 
@@ -154,7 +154,7 @@ Add this default method after `selectEnabledByDeviceTypeAndMetricCode`:
     }
 ```
 
-- [ ] **Step 4: Run compile and verify mapper changes**
+- [x] **Step 4: Run compile and verify mapper changes**
 
 Run:
 
@@ -182,7 +182,7 @@ Expected: SUCCESS for main code compilation.
 - Produces:
   - `Map<String, Object> handleUpload(String rawContent)`
 
-- [ ] **Step 1: Write the failing service test**
+- [x] **Step 1: Write the failing service test**
 
 Create `GisScjRtu01UploadServiceImplTest` with these test cases:
 
@@ -406,7 +406,7 @@ class GisScjRtu01UploadServiceImplTest {
 }
 ```
 
-- [ ] **Step 2: Run the service test and verify it fails**
+- [x] **Step 2: Run the service test and verify it fails**
 
 Run:
 
@@ -419,7 +419,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
 
 Expected: FAIL because `IGisScjRtu01UploadService` and `GisScjRtu01UploadServiceImpl` do not exist.
 
-- [ ] **Step 3: Create the service interface**
+- [x] **Step 3: Create the service interface**
 
 Create `IGisScjRtu01UploadService.java`:
 
@@ -445,7 +445,7 @@ public interface IGisScjRtu01UploadService {
 }
 ```
 
-- [ ] **Step 4: Create the service implementation**
+- [x] **Step 4: Create the service implementation**
 
 Create `GisScjRtu01UploadServiceImpl.java`:
 
@@ -706,7 +706,7 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
 }
 ```
 
-- [ ] **Step 5: Run the service test and verify it passes**
+- [x] **Step 5: Run the service test and verify it passes**
 
 Run:
 
@@ -732,7 +732,7 @@ Expected: PASS, 5 tests.
   - `POST /data/upload`
   - `Map<String, Object> upload(String rawContent)`
 
-- [ ] **Step 1: Create the controller**
+- [x] **Step 1: Create the controller**
 
 Create `GisScjRtu01DataUploadController.java`:
 
@@ -775,7 +775,7 @@ public class GisScjRtu01DataUploadController {
 }
 ```
 
-- [ ] **Step 2: Run the controller policy test and verify it passes**
+- [x] **Step 2: Run the controller policy test and verify it passes**
 
 Run:
 
@@ -802,7 +802,7 @@ Expected: PASS, including `scjRtu01UploadControllerExposesFixedPublicRoute`.
 - Produces:
   - Updated GIS change log, phase 3 ledger, pitfalls, and skill memory.
 
-- [ ] **Step 1: Update GIS design change status**
+- [x] **Step 1: Update GIS design change status**
 
 In `docs/superpowers/GIS-DESIGN-CHANGES.md`, change `GIS-CHANGE-0082` status from `🔄 处理中` to `✅ 已处理` and update result text to include:
 
@@ -810,7 +810,7 @@ In `docs/superpowers/GIS-DESIGN-CHANGES.md`, change `GIS-CHANGE-0082` status fro
 已新增 `POST /data/upload` 免登录设备上传入口、SCJ-RTU01 JSON 解析服务、设备编号匹配、指标 `source_field` 映射和统一监测写入调用；未知设备、无指标配置和部分指标失败均返回协议 ACK，并记录原始解析失败或部分成功原因。
 ```
 
-- [ ] **Step 2: Update phase 3 ledger**
+- [x] **Step 2: Update phase 3 ledger**
 
 In `docs/superpowers/gis-phase3/README.md`:
 
@@ -819,7 +819,7 @@ In `docs/superpowers/gis-phase3/README.md`:
 - Fill verification record with the target test command from Step 4.
 - Change `GIS-P3-Q005` status to `✅ 已确认`.
 
-- [ ] **Step 3: Append integration pitfall**
+- [x] **Step 3: Append integration pitfall**
 
 Append this entry to `docs/superpowers/GIS-INTEGRATION-PITFALLS.md`:
 
@@ -835,7 +835,7 @@ Append this entry to `docs/superpowers/GIS-INTEGRATION-PITFALLS.md`:
 **相关文件**：`GisScjRtu01DataUploadController.java`、`GisScjRtu01UploadServiceImpl.java`、`GisDeviceRawDataMapper.java`
 ```
 
-- [ ] **Step 4: Update GIS skill memory**
+- [x] **Step 4: Update GIS skill memory**
 
 In `.codex/skills/gis/SKILL.md`:
 
@@ -851,21 +851,25 @@ In `.codex/skills/gis/SKILL.md`:
 - SCJ-RTU01 设备上传响应必须是普通 JSON ACK，不能返回系统 `R<T>` 包装；未知设备、无指标配置或部分指标失败不应阻断 ACK，否则设备会触发重发。现场配置必须保证 `gis_monitor_device.device_code = ST`，并维护 `gis_device_metric_config.source_field`。
 ```
 
-- [ ] **Step 5: Run full target tests**
+- [x] **Step 5: Run full target tests**
 
 Run:
 
 ```bash
 JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
 PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH \
-mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false \
+mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests install
+
+JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
+PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH \
+mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false \
 -Dtest=GisScjRtu01UploadServiceImplTest,GisPhase3ControllerPolicyTest,GisMonitorDataWriteServiceImplTest \
--Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test
+-Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
 Expected: PASS. The output should report all selected tests passing.
 
-- [ ] **Step 6: Run main compile**
+- [x] **Step 6: Run main compile**
 
 Run:
 
@@ -877,7 +881,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
 
 Expected: SUCCESS for `ruoyi-gis` and required reactor modules.
 
-- [ ] **Step 7: Run static checks**
+- [x] **Step 7: Run static checks**
 
 Run:
 
@@ -888,7 +892,7 @@ rg -n "临时|假数据" ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis d
 
 Expected: `git diff --check` has no output. The marker scan has no production-code temporary markers introduced by this work.
 
-- [ ] **Step 8: Review final diff**
+- [x] **Step 8: Review final diff**
 
 Run:
 
@@ -901,7 +905,7 @@ git diff -- ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/Gis
 
 Expected: Diff only contains SCJ-RTU01 adapter, mapper helpers, target tests, and required GIS documentation updates.
 
-- [ ] **Step 9: Commit implementation**
+- [x] **Step 9: Commit implementation**
 
 Stage only SCJ-RTU01 related files and commit:
 

@@ -6,6 +6,8 @@ import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisDeviceMetricConfig;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 
+import java.util.List;
+
 /**
  * GIS设备指标配置Mapper接口。
  *
@@ -41,5 +43,19 @@ public interface GisDeviceMetricConfigMapper extends BaseMapperPlus<GisDeviceMet
             .eq(GisDeviceMetricConfig::getDeviceType, deviceType)
             .eq(GisDeviceMetricConfig::getMetricCode, metricCode)
             .eq(GisDeviceMetricConfig::getStatus, "0"));
+    }
+
+    /**
+     * 查询指定设备类型下启用的指标配置。
+     *
+     * @param deviceType 设备类型
+     * @return 指标配置列表
+     */
+    default List<GisDeviceMetricConfigVo> selectEnabledByDeviceType(String deviceType) {
+        return selectVoList(Wrappers.lambdaQuery(GisDeviceMetricConfig.class)
+            .eq(GisDeviceMetricConfig::getDeviceType, deviceType)
+            .eq(GisDeviceMetricConfig::getStatus, "0")
+            .orderByAsc(GisDeviceMetricConfig::getDisplayOrder)
+            .orderByAsc(GisDeviceMetricConfig::getMetricConfigId));
     }
 }

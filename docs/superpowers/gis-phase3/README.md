@@ -33,7 +33,7 @@
 | 前端 | ✅ 已完成 | 已完成三期后台管理页、三期 API、字典接入和后台式监测看板；不建设大屏，不修改真实 GIS 一张图 | 全量 typecheck 仍受非 GIS/workflow 既有基线阻塞，三期验收使用聚焦测试、聚焦 ESLint、三期路径 typecheck 过滤和静态边界扫描 |
 | 联调 | ⚠️ 待确认 | 设备到场前通过手工/模拟数据入口验证业务逻辑 | 真实协议、采集频率、认证方式和设备字段映射需设备到场后确认 |
 | 验收 | ✅ 通过 | JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译和静态检查通过 | 本轮验收不包含真实设备、真实视频平台、通知渠道或控制网关联调 |
-| 真实设备接入 | 🔄 进行中 | SCJ-RTU01 设备文档已确认，采用固定 `/data/upload` HTTP 适配器接入统一监测写入服务 | 需要现场在设备档案中维护 `ST` 对应的设备编号，并维护指标 `source_field` 映射 |
+| 真实设备接入 | ✅ 已完成 | SCJ-RTU01 设备文档已确认，已新增固定 `/data/upload` HTTP 适配器并接入统一监测写入服务 | 需要现场在设备档案中维护 `ST` 对应的设备编号，并维护指标 `source_field` 映射 |
 
 ## 任务台账
 
@@ -51,14 +51,14 @@
 | 前端后台 | 方案 A 设计与计划 | 明确三期前端只做后台管理闭环，不建设大屏，不修改真实一张图 | [前端设计](../specs/2026-07-15-gis-phase3-frontend-admin-design.md) / [前端计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) / [GIS-CHANGE-0067](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 文档自检通过 | ✅ 已完成 |
 | 前端后台 | 字典、API 和页面 | 新增三期字典、API 模块、共享 CRUD 后台页、8 个业务管理页和后台式监测看板 | [前端计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) | 本轮待提交 | `pnpm exec vitest run --dom src/views/gisControl/phase3/__tests__/phase3-contract.test.ts` 5 个测试通过；三期相关路径 ESLint 通过；三期路径 typecheck 过滤无诊断；前端 `git diff --check` 通过；旧 adapter/地图/大屏边界扫描无输出 | ✅ 已完成 |
 | 真实设备接入 | SCJ-RTU01 HTTP 适配器设计 | 读取真实 POST JSON 文档，确认 `/data/upload`、ACK、设备编号和指标字段映射口径 | [设计](../specs/2026-07-20-gis-scj-rtu01-http-adapter-design.md) / [GIS-CHANGE-0082](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 文档自检通过 | ✅ 已完成 |
-| 真实设备接入 | SCJ-RTU01 HTTP 适配器实现 | 新增固定设备上传入口、协议解析、指标映射和统一监测写入调用 | 待计划 | 本轮待提交 | 待验证 | ❌ 未开始 |
+| 真实设备接入 | SCJ-RTU01 HTTP 适配器实现 | 新增固定设备上传入口、协议解析、指标映射和统一监测写入调用 | [计划](../plans/2026-07-20-gis-scj-rtu01-http-adapter.md) / [GIS-CHANGE-0082](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisScjRtu01UploadServiceImplTest,GisPhase3ControllerPolicyTest,GisMonitorDataWriteServiceImplTest` 17 个测试通过；`ruoyi-gis` 主代码编译通过；`git diff --check` 通过 | ✅ 已完成 |
 
 ## 待确认事项
 
 | 编号 | 事项 | 影响 | 负责人 | 当前处理建议 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | GIS-P3-Q001 | 真实设备到场时间、设备类型和协议清单 | 影响协议适配器、字段映射和采集频率 | 产品/现场 | 当前先按手工/模拟入口实现业务逻辑，设备到场后补协议适配 | ⚠️ 待确认 |
-| GIS-P3-Q005 | SCJ-RTU01 设备 HTTP JSON 接入 | 影响 `/data/upload` 协议适配、字段映射和 ACK 口径 | 产品/现场/开发 | 已确认按固定 URL 接入，`ST` 对应设备编号，指标字段通过 `source_field` 映射；未知设备和部分指标失败仍尽量 ACK | 🔄 处理中 |
+| GIS-P3-Q005 | SCJ-RTU01 设备 HTTP JSON 接入 | 影响 `/data/upload` 协议适配、字段映射和 ACK 口径 | 产品/现场/开发 | 已确认并实现固定 URL 接入，`ST` 对应设备编号，指标字段通过 `source_field` 映射；未知设备、无指标配置和部分指标失败仍尽量 ACK，并记录原始数据便于联调排查 | ✅ 已确认 |
 | GIS-P3-Q002 | 第三方视频平台类型、播放地址获取方式和鉴权方式 | 影响视频播放、录像回放和云台控制真实接入 | 产品/现场 | 当前只维护视频通道和流地址配置，不调用真实平台 | ⚠️ 待确认 |
 | GIS-P3-Q003 | 短信、邮件、企业微信、钉钉等通知渠道配置 | 影响通知日志是否能真实发送 | 产品/运维 | 当前先记录通知日志，第三方发送后续单独接入 | ⚠️ 待确认 |
 | GIS-P3-Q004 | 远程控制对象和网关能力 | 影响二次认证、参数校验、指令下发和回执处理 | 产品/现场 | 当前只记录控制指令，不真实下发 | ⚠️ 待确认 |
@@ -83,6 +83,8 @@
 | 2026-07-15 | 三期前端聚焦 ESLint | `pnpm exec eslint src/views/gisControl/device-access-config src/views/gisControl/device-metric-config src/views/gisControl/device-collect-task src/views/gisControl/monitor-data src/views/gisControl/warning-rule src/views/gisControl/warning-record src/views/gisControl/video-channel src/views/gisControl/control-command src/views/gisControl/dashboard src/views/gisControl/phase3 src/api/gis/device-access-config src/api/gis/device-metric-config src/api/gis/device-collect-task src/api/gis/monitor-data src/api/gis/device-status src/api/gis/warning-rule src/api/gis/warning-record src/api/gis/video-channel src/api/gis/control-command src/api/gis/dashboard` | ✅ 通过 | 三期新增 API 和页面路径无 ESLint 输出 |
 | 2026-07-15 | 三期前端类型过滤 | `pnpm exec vue-tsc --noEmit --skipLibCheck --pretty false --ignoreDeprecations 6.0` 后过滤三期路径 | ✅ 通过 | 三期相关路径无诊断；全量仍失败于 workflow 等既有非 GIS 基线 |
 | 2026-07-15 | 三期前端边界扫描 | `rg -n "useVbenForm|useVbenVxeGrid|@/adapter/form|@/adapter/vxe-table|gisControl/home|components/map|mars3d|Cesium" <三期路径>` | ✅ 通过 | 生产路径无输出，确认未回退旧 adapter，未触碰真实地图/大屏边界 |
+| 2026-07-20 | SCJ-RTU01 HTTP 设备接入 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisScjRtu01UploadServiceImplTest,GisPhase3ControllerPolicyTest,GisMonitorDataWriteServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 3 个测试类、17 个测试通过，覆盖 `/data/upload` 契约、ACK、设备编号匹配、`source_field` 指标映射、异常容忍和统一写入回归 |
+| 2026-07-20 | SCJ-RTU01 主代码编译与静态检查 | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`、`git diff --check`、临时标记扫描 | ✅ 通过 | 17 个 reactor 模块编译通过；`git diff --check` 无输出；临时标记扫描未命中本次 SCJ 生产代码 |
 
 ## 后续维护模板
 

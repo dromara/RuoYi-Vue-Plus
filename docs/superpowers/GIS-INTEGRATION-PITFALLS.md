@@ -359,3 +359,13 @@
 **解决方案**：从 `GisMapSearchItemVo` 移除 `summary`，地图项只保留定位和检索元信息，新增 `detail` 对象承载企业、排口、应急池、河道、水利设施、管网、节点、设备、标注等业务 VO；`GisMapFavoriteVo` 继承同一地图项结构。`GisMapServiceImpl` 改为按业务 VO 类型直接 `item.setDetail(业务VO)`，周边管网距离计算从 `detail` 中的 `GisPipelineVo.startNode/endNode` 读取坐标。前端地图弹窗类型删除 `summary?: Record<string, unknown>` 和顶层业务字段，关联卡片和节点格式化统一读取 `record.detail`。
 
 **相关文件**：`GisMapSearchItemVo.java`、`GisMapFavoriteVo.java`、`GisMapServiceImpl.java`、`GisMapFeatureDetailPolicyTest.java`、`GisMapServiceImplTest.java`、`nanda-gis-web/src/api/gis/map-popup-simulator/model.d.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-formatters.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`
+
+## 2026-07-20 SCJ-RTU01设备上传不能用业务异常阻断ACK
+
+**现象**：SCJ-RTU01 真实设备按固定 `POST /data/upload` 上报 JSON 后，如果服务端因为未知设备、无指标配置、单个指标重复或超范围等业务问题直接返回错误，设备会按协议认为响应异常并重发，导致现场重复请求持续堆积。
+
+**根因**：设备协议 ACK 和 GIS 业务入库结果属于不同边界。设备只需要收到包含 `ST`、`TM`、`MARK`、`SERIAL` 的协议响应确认链路可达，而设备编号维护、`source_field` 指标映射、监测数据合法性和预警计算属于服务端业务处理，不能用业务异常影响设备传输确认。
+
+**解决方案**：`/data/upload` 控制器返回普通 JSON ACK，不使用 `R<T>` 包装；`MARK` 固定返回 `1`，`ST/SERIAL` 尽量沿用请求值，`TM` 使用服务端时间。解析服务通过 `ST` 匹配 `gis_monitor_device.device_code`，按设备类型读取启用指标配置并用 `source_field` 匹配上报字段，逐项调用 `IGisMonitorDataWriteService.write(...)`；未知设备、无指标配置、非法 JSON 和部分指标写入失败只记录 `gis_device_raw_data` 的失败或部分成功状态，不阻断 ACK。
+
+**相关文件**：`GisScjRtu01DataUploadController.java`、`GisScjRtu01UploadServiceImpl.java`、`GisMonitorDeviceMapper.java`、`GisDeviceMetricConfigMapper.java`、`GisScjRtu01UploadServiceImplTest.java`

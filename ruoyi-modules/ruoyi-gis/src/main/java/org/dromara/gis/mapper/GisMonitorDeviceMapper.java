@@ -48,6 +48,17 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
     }
 
     /**
+     * 按设备编号查询监测设备。
+     *
+     * @param deviceCode 设备编号
+     * @return 监测设备
+     */
+    default GisMonitorDeviceVo selectByDeviceCode(String deviceCode) {
+        return selectVoOne(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .eq(GisMonitorDevice::getDeviceCode, deviceCode));
+    }
+
+    /**
      * 采集时间不早于当前记录时更新设备最新采集时间。
      *
      * @param deviceId 设备ID

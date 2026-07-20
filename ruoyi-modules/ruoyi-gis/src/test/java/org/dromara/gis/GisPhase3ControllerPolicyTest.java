@@ -1,6 +1,7 @@
 package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaIgnore;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
@@ -8,6 +9,7 @@ import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisControlCommandController;
 import org.dromara.gis.controller.GisDashboardController;
+import org.dromara.gis.controller.GisScjRtu01DataUploadController;
 import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
 import org.dromara.gis.controller.GisWarningRuleController;
@@ -32,6 +34,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 import java.lang.reflect.Method;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -89,6 +92,21 @@ class GisPhase3ControllerPolicyTest {
         Method simulate = GisMonitorDataController.class.getDeclaredMethod("simulate", GisMonitorDataWriteBo.class);
         assertThat(simulate.getAnnotation(PostMapping.class).value()).containsExactly("/simulate");
         assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:simulate");
+    }
+
+    /**
+     * SCJ-RTU01设备上传控制器暴露固定免登录路由。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void scjRtu01UploadControllerExposesFixedPublicRoute() throws Exception {
+        assertThat(GisScjRtu01DataUploadController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/data");
+
+        Method upload = GisScjRtu01DataUploadController.class.getDeclaredMethod("upload", String.class);
+        assertThat(upload.getAnnotation(PostMapping.class).value()).containsExactly("/upload");
+        assertThat(upload.getAnnotation(SaIgnore.class)).isNotNull();
+        assertThat(upload.getReturnType()).isEqualTo(Map.class);
     }
 
     /**

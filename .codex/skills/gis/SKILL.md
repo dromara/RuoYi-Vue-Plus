@@ -133,6 +133,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-17：标注地图模拟详情弹窗增强完成；现场图片复用通用附件 `MARKER + markerCode + MARKER_IMAGE` 倒序预览，处理记录改为弹窗新增和 `Timeline` 时间轴，关联信息改为周边设施卡片，后端 `/gis/map/nearby` 增加 `PIPELINE` 候选并按起终点节点最近距离计算，处理记录 VO 补 `processUserName` 翻译字段。后端 3 个目标测试类 59 个通过，前端地图弹窗模拟 3 个测试文件 18 个通过，路径 ESLint 和前后端 `git diff --check` 通过。
 - 2026-07-20：修复地图模拟弹窗排水节点接入/接出管数量为空问题；后端 `/gis/map/feature-detail` 在 `PIPELINE_NODE` 详情 VO 中按节点编码返回 `inletCount/outletCount/nodeInletPipelines/nodeOutletPipelines`，企业、排口和节点详情派生字段均由业务方法通过 VO setter 显式写入，并从详情 VO 中移除 `summary`；前端移除节点专用 relations 与管网详情反查推导，当前详情展示统一消费 `detail` 字段。
 - 2026-07-20：地图弹窗检索项 summary 收口完成；`GisMapSearchItemVo` 移除 `summary`，地图项只保留定位和检索元信息，新增 `detail` 对象承载企业、排口、应急池、河道、水利设施、管网、节点、设备、标注等业务 VO，`GisMapFavoriteVo` 继承同一地图项结构；搜索、关联、周边和收藏转换改为直接 `item.setDetail(业务VO)`，周边管网距离计算从 `detail` 中的 `GisPipelineVo.startNode/endNode` 读取坐标，前端地图弹窗模拟模型与展示不再声明或读取 `record.summary` 和顶层业务字段。
+- 2026-07-20：SCJ-RTU01 真实设备 HTTP JSON 接入完成；新增免登录固定 `POST /data/upload` 控制器、协议解析服务、`ST` 到 `gis_monitor_device.device_code` 设备匹配、`gis_device_metric_config.source_field` 指标映射，并逐项调用 `IGisMonitorDataWriteService.write(...)` 进入三期统一监测写入链路。ACK 返回普通 JSON，包含 `ST/TM/MARK/SERIAL` 且 `MARK=1`；未知设备、无指标配置、非法 JSON 和部分指标失败记录原始数据但不阻断设备 ACK。JDK 25 聚焦测试 3 个测试类、17 个测试通过，`ruoyi-gis` 主代码编译和 `git diff --check` 通过。
 
 ## 已知问题
 
@@ -164,7 +165,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 后端控制器新增或调整 `@SaCheckPermission` 后，必须同步回查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器/SQL 契约测试；三期监测数据曾在新增 `gis:monitor-data:simulate` 时漏补 SQL 按钮权限。
 - GIS 三期后续新增或调整字典时，必须同时同步 `script/sql/gis.sql` 和对应 update SQL 的 `sys_dict_type/sys_dict_data` 删除与初始化清单，并让 `GisPhase3SqlPolicyTest` 覆盖完整字典类型，不只抽样检查代表字典。
 - GIS 三期监测数据 latest 只能表示同设备同指标的最新正常采集值；乱序旧数据只能保留 raw/history，不能回退 latest 或设备 `lastCollectTime`。历史/最新监测数据 Mapper 必须继承 `GisDeptDataPermissionMapper` 并覆盖更新入口数据权限，列表查询需保留所属企业和采集时间范围过滤。
-- GIS 三期后端底座收口后的真实设备接入仍是后续工作；HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
+- GIS 三期 SCJ-RTU01 真实 HTTP 设备接入已落地到 `/data/upload`；后续新增 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
+- SCJ-RTU01 或类似主动上报设备的协议 ACK 不能被业务写入异常阻断；除认证失败或明确安全风险外，未知设备、无指标配置、单指标失败等应记录 `gis_device_raw_data` 失败/部分成功状态，并尽量返回设备要求的 `ST/TM/MARK/SERIAL` 普通 JSON ACK。
 - GIS 三期全文件 `decimal(` 静态扫描会命中既有 `gis_layer_config.opacity` 字段，该字段不属于三期新增表；三期表级不使用 `decimal` 的约束由 `GisPhase3SqlPolicyTest` 按 13 张三期表块校验，除非单独做历史 SQL 类型治理，不要为三期收口修改该既有字段。
 - GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在提交占位、进行中等滞后状态。
 - GIS 阶段 README 中“实现提交”列也会影响下一步任务判断；即使状态已经是“已完成”，如果实现提交仍写提交占位，也需要回查前后端实际 commit 并修正，避免后续误判为未交付任务。
