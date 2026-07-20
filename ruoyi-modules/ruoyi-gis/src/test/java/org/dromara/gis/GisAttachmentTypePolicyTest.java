@@ -20,19 +20,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GisAttachmentTypePolicyTest {
 
     @Test
-    void declaresNodeImageAttachmentTypeAcrossEnumBoAndSql() throws Exception {
-        assertThat(GisAttachmentTypeEnum.NODE_IMAGE.getCode()).isEqualTo("NODE_IMAGE");
-        assertThat(GisAttachmentTypeEnum.isValid("NODE_IMAGE")).isTrue();
+    void doesNotDeclareNodeImageAttachmentTypeAcrossEnumBoAndSql() throws Exception {
+        assertThat(GisAttachmentTypeEnum.isValid("NODE_IMAGE")).isFalse();
 
         String boSource = Files.readString(repositoryRoot()
             .resolve("ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisAttachmentBo.java"));
-        assertThat(boSource).contains("NODE_IMAGE=节点图片");
+        assertThat(boSource).doesNotContain("NODE_IMAGE=节点图片");
 
         String initSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
         String updateSql = Files.readString(repositoryRoot()
             .resolve("script/sql/update/2026-07-20-gis-node-image-attachment-type.sql"));
-        assertThat(initSql).contains("'节点图片', 'NODE_IMAGE', 'gis_attachment_type'");
-        assertThat(updateSql).contains("'节点图片', 'NODE_IMAGE', 'gis_attachment_type'");
+        assertThat(initSql).doesNotContain("'节点图片', 'NODE_IMAGE', 'gis_attachment_type'");
+        assertThat(updateSql).doesNotContain("'节点图片', 'NODE_IMAGE', 'gis_attachment_type'");
     }
 
     @Test

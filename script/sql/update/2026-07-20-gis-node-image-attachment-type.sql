@@ -1,5 +1,5 @@
 -- ----------------------------
--- GIS 节点详情与图片附件类型
+-- GIS 节点详情与附件类型回退
 -- 适用数据库：MySQL 8
 -- ----------------------------
 
@@ -25,5 +25,3 @@ deallocate prepare stmt;
 delete from sys_dict_data
 where dict_type = 'gis_attachment_type'
   and dict_value = 'NODE_IMAGE';
-
-insert into sys_dict_data values(1762520000000000239, 6, '节点图片', 'NODE_IMAGE', 'gis_attachment_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网节点现场图片');

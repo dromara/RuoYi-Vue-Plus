@@ -40,11 +40,6 @@ public enum GisAttachmentTypeEnum {
     SITE_IMAGE("SITE_IMAGE", "现场图片"),
 
     /**
-     * 节点图片。
-     */
-    NODE_IMAGE("NODE_IMAGE", "节点图片"),
-
-    /**
      * 内部资料。
      */
     INTERNAL_MATERIAL("INTERNAL_MATERIAL", "内部资料"),
