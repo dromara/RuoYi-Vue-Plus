@@ -10,6 +10,7 @@ import org.dromara.gis.domain.GisOutfall;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.util.List;
 
 /**
  * 排口信息视图对象 gis_outfall。
@@ -179,4 +180,52 @@ public class GisOutfallVo extends LayerBaseVO implements Serializable {
      */
     @ExcelProperty(value = "备注")
     private String remark;
+
+    /**
+     * 最新监测读数。
+     */
+    @ExcelIgnore
+    private List<GisMonitorDataLatestVo> latestReadings;
+
+    /**
+     * 当前实时流量。
+     */
+    @ExcelIgnore
+    private String currentRealtimeFlow;
+
+    /**
+     * 在线状态。
+     */
+    @ExcelIgnore
+    private String onlineStatus;
+
+    /**
+     * 预警状态。
+     */
+    @ExcelIgnore
+    private String warningStatus;
+
+    /**
+     * 历史排放总量。
+     */
+    @ExcelIgnore
+    private Double historicalDischargeTotal;
+
+    /**
+     * 超标次数。
+     */
+    @ExcelIgnore
+    private Long exceedCount;
+
+    /**
+     * 预警数量。
+     */
+    @ExcelIgnore
+    private Long warningCount;
+
+    /**
+     * 未关闭预警数量。
+     */
+    @ExcelIgnore
+    private Long openWarningCount;
 }

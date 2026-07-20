@@ -336,6 +336,16 @@
 
 **根因**：把“排口弹窗需要更多展示字段”误判为“需要新的排口聚合详情接口”，导致同一个排口详情存在两个读取入口。前端首开时多一次请求也扩大了时序问题，和地图弹窗统一详情入口的设计不一致。
 
-**解决方案**：删除 dashboard Controller/Service/VO 和前端 API 封装，将 `latestReadings`、`currentRealtimeFlow`、`onlineStatus`、`warningStatus`、`historicalDischargeTotal`、`exceedCount`、`warningCount`、`openWarningCount` 等字段补到 `/gis/map/feature-detail` 的 `OUTFALL` summary。后续地图弹窗单对象详情缺展示字段时，优先扩展对应 `bizType` 的 summary/detail；只有跨对象大屏聚合或独立权限缓存需求才设计新接口。
+**解决方案**：删除 dashboard Controller/Service/VO 和前端 API 封装，将 `latestReadings`、`currentRealtimeFlow`、`onlineStatus`、`warningStatus`、`historicalDischargeTotal`、`exceedCount`、`warningCount`、`openWarningCount` 等字段补到 `/gis/map/feature-detail` 的 `OUTFALL` 详情 VO。后续地图弹窗单对象详情缺展示字段时，优先扩展对应 `bizType` 的 detail VO；只有跨对象大屏聚合或独立权限缓存需求才设计新接口。
 
 **相关文件**：`GisMapServiceImpl.java`、`GisMapController.java`、`IGisMapService.java`、`map-popup-detail-drawer.vue`、`src/api/gis/map-popup-simulator/index.ts`
+
+## 2026-07-20 地图弹窗节点接入接出管信息必须由详情接口返回
+
+**现象**：地图模拟弹窗打开排水节点详情时，基础信息里的“接入管信息”“接出管信息”能展示关联管网，但核心信息区的“接入管数量”“接出管数量”显示为空。
+
+**根因**：节点核心数量字段读取 `/gis/map/feature-detail` 返回的业务详情 VO，而基础信息中的接入/接出管列表曾由前端调用 `/gis/map/relations` 后再查询每条管网详情，并通过 `startNodeId/endNodeId` 实时分类推导。前端推导绕过了详情接口契约，且派生字段只放 `summary` 会让弹窗详情字段来源分裂。
+
+**解决方案**：在后端 `PIPELINE_NODE` 的 `/gis/map/feature-detail` 中按节点编码查询启用管网：`end_node_id == 当前节点编码` 作为接入管，`start_node_id == 当前节点编码` 作为接出管；通过 `GisPipelineNodeVo` 的 setter 显式写入 `inletCount/outletCount/nodeInletPipelines/nodeOutletPipelines`。企业、排口等详情派生字段同样直接写入对应 detail VO，`/gis/map/feature-detail` 详情 VO 中移除 `summary` 字段，不再使用 Map 与反射合并详情字段。前端地图模拟弹窗移除节点专用的 `/gis/map/relations` 与管网详情反查推导，当前详情基础信息和核心数量统一消费 `detail` VO 字段。
+
+**相关文件**：`GisMapServiceImpl.java`、`GisEnterpriseVo.java`、`GisOutfallVo.java`、`GisPipelineNodeVo.java`、`GisMapServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/*.test.ts`

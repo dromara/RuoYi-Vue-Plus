@@ -583,9 +583,8 @@ class GisMapServiceImplTest {
         assertThat(detail.getLongitude()).isEqualTo(118.796877D);
         assertThat(detail.getLatitude()).isEqualTo(32.060255D);
         assertThat(detail.getLocated()).isTrue();
-        assertThat(detail.getSummary())
-            .containsEntry("outfallCount", 2L)
-            .containsEntry("emergencyPoolCount", 1L);
+        assertThat(enterprise.getOutfallCount()).isEqualTo(2L);
+        assertThat(enterprise.getEmergencyPoolCount()).isEqualTo(1L);
         assertThat(detail.getDetail()).isSameAs(enterprise);
         verify(enterpriseMapper, never()).selectVoList(any());
         verify(outfallMapper, never()).countByEnterpriseId(1L);
@@ -673,19 +672,18 @@ class GisMapServiceImplTest {
         ));
 
         GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("OUTFALL", 1L));
-        Map<String, Object> summary = detail.getSummary();
+        GisOutfallVo detailOutfall = (GisOutfallVo) detail.getDetail();
 
         assertThat(detail.getBizType()).isEqualTo("OUTFALL");
-        assertThat(((GisOutfallVo) detail.getDetail()).getEnterpriseName()).isEqualTo("南大企业");
-        assertThat((List<?>) summary.get("latestReadings")).extracting("metricCode")
+        assertThat(detailOutfall.getEnterpriseName()).isEqualTo("南大企业");
+        assertThat(detailOutfall.getLatestReadings()).extracting("metricCode")
             .containsExactly("FLOW", "COD");
-        assertThat(summary)
-            .containsEntry("currentRealtimeFlow", "88.6")
-            .containsEntry("historicalDischargeTotal", 30.5D)
-            .containsEntry("exceedCount", 2L)
-            .containsEntry("warningCount", 2L)
-            .containsEntry("openWarningCount", 1L)
-            .containsEntry("warningStatus", "WARNING");
+        assertThat(detailOutfall.getCurrentRealtimeFlow()).isEqualTo("88.6");
+        assertThat(detailOutfall.getHistoricalDischargeTotal()).isEqualTo(30.5D);
+        assertThat(detailOutfall.getExceedCount()).isEqualTo(2L);
+        assertThat(detailOutfall.getWarningCount()).isEqualTo(2L);
+        assertThat(detailOutfall.getOpenWarningCount()).isEqualTo(1L);
+        assertThat(detailOutfall.getWarningStatus()).isEqualTo("WARNING");
     }
 
     @Test
@@ -698,6 +696,82 @@ class GisMapServiceImplTest {
         GisPipelineNodeVo detailNode = (GisPipelineNodeVo) detail.getDetail();
         assertThat(detailNode.getNodeCode()).isEqualTo("NODE-001");
         verify(pipelineMapper, never()).selectVoById(10L);
+    }
+
+    @Test
+    void queryFeatureDetailReturnsPipelineNodeEndpointPipelineSummary() {
+        GisPipelineNodeVo node = node(1L, "NODE-001", "一号检查井");
+        GisPipelineVo inletA = pipeline(10L, "PIPE-IN-A", "接入管A", "NODE-000", "NODE-001");
+        GisPipelineVo inletB = pipeline(11L, "PIPE-IN-B", "接入管B", "NODE-002", "NODE-001");
+        GisPipelineVo outlet = pipeline(20L, "PIPE-OUT", "接出管", "NODE-001", "NODE-003");
+        when(pipelineNodeMapper.selectVoById(1L)).thenReturn(node);
+        when(pipelineMapper.selectByEndNodeCode("NODE-001")).thenReturn(List.of(inletA, inletB));
+        when(pipelineMapper.selectByStartNodeCode("NODE-001")).thenReturn(List.of(outlet));
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("PIPELINE_NODE", 1L));
+
+        GisPipelineNodeVo detailNode = (GisPipelineNodeVo) detail.getDetail();
+        assertThat(detailNode.getInletCount()).isEqualTo(2);
+        assertThat(detailNode.getOutletCount()).isEqualTo(1);
+        assertThat(detailNode.getNodeInletPipelines())
+            .isEqualTo(List.of("接入管A（PIPE-IN-A）", "接入管B（PIPE-IN-B）"));
+        assertThat(detailNode.getNodeOutletPipelines())
+            .isEqualTo(List.of("接出管（PIPE-OUT）"));
+    }
+
+    @Test
+    void queryFeatureDetailSetsDerivedFieldsIntoDetailVo() {
+        GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "南大企业");
+        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
+        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall(11L, "OUT-001", "一号排口")));
+        when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(
+            pool(21L, "POOL-001", "一号应急池"),
+            pool(22L, "POOL-002", "二号应急池")
+        ));
+
+        GisMapFeatureDetailVo enterpriseDetail = service.queryFeatureDetail(featureDetailBo("ENTERPRISE", 1L));
+
+        GisEnterpriseVo detailEnterprise = (GisEnterpriseVo) enterpriseDetail.getDetail();
+        assertThat(detailEnterprise.getOutfallCount()).isEqualTo(1L);
+        assertThat(detailEnterprise.getEmergencyPoolCount()).isEqualTo(2L);
+
+        GisOutfallVo outfall = outfall(31L, "OUT-002", "二号排口");
+        when(outfallMapper.selectVoById(31L)).thenReturn(outfall);
+        GisMonitorDataLatestVo flow = latestMonitor(101L, 31L, "FLOW", "88.6", LocalDateTime.of(2026, 7, 17, 9, 0));
+        when(monitorDataLatestMapper.selectVoList(any())).thenReturn(List.of(flow));
+        when(monitorDataHistoryMapper.selectVoList(any())).thenReturn(List.of(
+            historyMonitor(201L, 31L, "FLOW", "10.5", "NORMAL"),
+            historyMonitor(202L, 31L, "FLOW", "20.0", "EXCEEDED")
+        ));
+        when(warningRecordMapper.selectVoList(any())).thenReturn(List.of(warningRecord(301L, "PENDING")));
+
+        GisMapFeatureDetailVo outfallDetail = service.queryFeatureDetail(featureDetailBo("OUTFALL", 31L));
+
+        GisOutfallVo detailOutfall = (GisOutfallVo) outfallDetail.getDetail();
+        assertThat(detailOutfall.getLatestReadings()).containsExactly(flow);
+        assertThat(detailOutfall.getCurrentRealtimeFlow()).isEqualTo("88.6");
+        assertThat(detailOutfall.getHistoricalDischargeTotal()).isEqualTo(30.5D);
+        assertThat(detailOutfall.getExceedCount()).isEqualTo(1L);
+        assertThat(detailOutfall.getWarningCount()).isEqualTo(1L);
+        assertThat(detailOutfall.getOpenWarningCount()).isEqualTo(1L);
+        assertThat(detailOutfall.getWarningStatus()).isEqualTo("WARNING");
+    }
+
+    @Test
+    void queryFeatureDetailKeepsLocatedFeatureAndDetailVoFieldsTogether() {
+        GisEmergencyPoolVo pool = pool(41L, "POOL-041", "综合应急池");
+        pool.setEnterpriseName("南大企业");
+        pool.setTotalCapacity(3000D);
+        when(emergencyPoolMapper.selectVoById(41L)).thenReturn(pool);
+
+        GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("EMERGENCY_POOL", 41L));
+
+        assertThat(detail.getLocated()).isTrue();
+        GisEmergencyPoolVo detailPool = (GisEmergencyPoolVo) detail.getDetail();
+        assertThat(detailPool.getPoolName()).isEqualTo("综合应急池");
+        assertThat(detailPool.getPoolCode()).isEqualTo("POOL-041");
+        assertThat(detailPool.getEnterpriseName()).isEqualTo("南大企业");
+        assertThat(detailPool.getTotalCapacity()).isEqualTo(3000D);
     }
 
     @Test
@@ -1395,6 +1469,17 @@ class GisMapServiceImplTest {
         node.setLatitude(32.08D);
         node.setStatus("0");
         return node;
+    }
+
+    private GisPipelineVo pipeline(Long pipelineId, String code, String name, String startNodeId, String endNodeId) {
+        GisPipelineVo pipeline = new GisPipelineVo();
+        pipeline.setPipelineId(pipelineId);
+        pipeline.setPipelineCode(code);
+        pipeline.setPipelineName(name);
+        pipeline.setStartNodeId(startNodeId);
+        pipeline.setEndNodeId(endNodeId);
+        pipeline.setStatus("0");
+        return pipeline;
     }
 
     private GisMonitorDeviceVo device(Long deviceId, String code, String name) {

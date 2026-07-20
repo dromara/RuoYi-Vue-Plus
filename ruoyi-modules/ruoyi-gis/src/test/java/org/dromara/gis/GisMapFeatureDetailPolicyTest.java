@@ -39,6 +39,9 @@ class GisMapFeatureDetailPolicyTest {
         assertThat(GisMapFeatureDetailVo.class.getDeclaredField("bizTypeName").getType()).isEqualTo(String.class);
         assertThat(GisMapFeatureDetailVo.class.getDeclaredField("located").getType()).isEqualTo(Boolean.class);
         assertThat(GisMapFeatureDetailVo.class.getDeclaredField("detail").getType()).isEqualTo(Object.class);
+        assertThat(GisMapFeatureDetailVo.class.getDeclaredFields())
+            .extracting("name")
+            .doesNotContain("summary");
     }
 
     @Test
