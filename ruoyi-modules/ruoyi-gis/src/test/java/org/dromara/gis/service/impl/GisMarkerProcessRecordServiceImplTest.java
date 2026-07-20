@@ -2,6 +2,7 @@ package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisMarkerProcessRecord;
 import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockedStatic;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
@@ -22,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -60,17 +63,21 @@ class GisMarkerProcessRecordServiceImplTest {
         bo.setProcessUserId(null);
         bo.setProcessTime(null);
 
-        Boolean result = service.insertByBo(bo);
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getUserId).thenReturn(9001L);
 
-        assertThat(result).isTrue();
-        ArgumentCaptor<GisMarkerProcessRecord> captor = ArgumentCaptor.forClass(GisMarkerProcessRecord.class);
-        verify(recordMapper).insert(captor.capture());
-        assertThat(captor.getValue().getMarkerId()).isEqualTo(1L);
-        assertThat(captor.getValue().getBeforeStatus()).isEqualTo("PENDING");
-        assertThat(captor.getValue().getAfterStatus()).isEqualTo("PROCESSING");
-        assertThat(captor.getValue().getProcessUserId()).isEqualTo(0L);
-        assertThat(captor.getValue().getProcessTime()).isNotNull();
-        verify(markerService).updateStatusDirect(1L, "PROCESSING");
+            Boolean result = service.insertByBo(bo);
+
+            assertThat(result).isTrue();
+            ArgumentCaptor<GisMarkerProcessRecord> captor = ArgumentCaptor.forClass(GisMarkerProcessRecord.class);
+            verify(recordMapper).insert(captor.capture());
+            assertThat(captor.getValue().getMarkerId()).isEqualTo(1L);
+            assertThat(captor.getValue().getBeforeStatus()).isEqualTo("PENDING");
+            assertThat(captor.getValue().getAfterStatus()).isEqualTo("PROCESSING");
+            assertThat(captor.getValue().getProcessUserId()).isEqualTo(9001L);
+            assertThat(captor.getValue().getProcessTime()).isNotNull();
+            verify(markerService).updateStatusDirect(1L, "PROCESSING");
+        }
     }
 
     @Test

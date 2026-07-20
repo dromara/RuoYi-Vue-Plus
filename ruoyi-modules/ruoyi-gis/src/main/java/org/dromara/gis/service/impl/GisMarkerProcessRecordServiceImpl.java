@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisMarkerProcessRecord;
 import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
 import org.dromara.gis.domain.vo.GisMarkerProcessRecordVo;
@@ -146,10 +147,20 @@ public class GisMarkerProcessRecordServiceImpl implements IGisMarkerProcessRecor
      */
     private void fillDefaultsBeforeInsert(GisMarkerProcessRecord entity) {
         if (entity.getProcessUserId() == null) {
-            entity.setProcessUserId(0L);
+            entity.setProcessUserId(currentUserId());
         }
         if (entity.getProcessTime() == null) {
             entity.setProcessTime(LocalDateTime.now());
         }
+    }
+
+    /**
+     * 获取当前用户ID，测试或无登录上下文时降级为0。
+     *
+     * @return 当前用户ID
+     */
+    private Long currentUserId() {
+        Long userId = LoginHelper.getUserId();
+        return userId == null ? 0L : userId;
     }
 }
