@@ -489,3 +489,13 @@
 **解决方案**：将 `deviceAccessConfig` 注册为通用关联选择资源，资源级别允许 `deptField/deptSearchField` 为空，并支持 `extraField/extraLabel` 展示协议类型。设备指标配置表单中 `accessConfigId` 改用 `GisRelationSelector`；监测设备选择器通过 `onChange` 接收完整设备对象，使用 `formApi.setFieldValue(..., false)` 无校验写入 `deviceType/deviceBrand/deviceModel`。选择设备后锁定这三个字段，清空设备后恢复可编辑，兼容不绑定单设备的通用指标配置。
 
 **相关文件**：`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`nanda-gis-web/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/src/views/gisControl/device-metric-config/__tests__/device-metric-config-schema.test.ts`、`nanda-gis-web/src/views/gisControl/_shared/__tests__/relation-resources.test.ts`
+
+## 2026-07-21 实时监控接口不应让前端拼后台列表语义
+
+**现象**：实时监控页面需要先选择设备，再展示该设备实时指标和历史趋势；如果直接让前端拼 `/monitor-device/list`、`/monitor-data/latest/list`、`/monitor-data/history/list`，接口调用能工作但业务语义分散。
+
+**根因**：后台列表接口按管理页面设计，缺少“设备维度监控”的稳定入口；历史数据量也不能一次性全量返回给趋势图。
+
+**解决方案**：在既有 Controller 上新增设备监控语义接口，设备分页复用 `queryPageList`，设备最新指标复用 latest 查询能力，设备历史趋势复用 history 分页查询并注入 `beginTime/endTime` 时间范围。权限复用已有权限码，避免新增菜单 SQL。
+
+**相关文件**：`GisMonitorDeviceController.java`、`GisMonitorDataController.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`

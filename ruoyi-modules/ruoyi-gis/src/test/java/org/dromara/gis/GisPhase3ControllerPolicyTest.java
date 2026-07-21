@@ -8,6 +8,7 @@ import org.dromara.gis.controller.GisDeviceMetricConfigController;
 import org.dromara.gis.controller.GisDeviceRawDataController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
+import org.dromara.gis.controller.GisMonitorDeviceController;
 import org.dromara.gis.controller.GisControlCommandController;
 import org.dromara.gis.controller.GisDashboardController;
 import org.dromara.gis.controller.GisHttpDeviceDataUploadController;
@@ -22,6 +23,7 @@ import org.dromara.gis.domain.bo.GisDeviceStatusLogBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.bo.GisVideoChannelBo;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.time.LocalDateTime;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
@@ -101,6 +104,29 @@ class GisPhase3ControllerPolicyTest {
         Method simulate = GisMonitorDataController.class.getDeclaredMethod("simulate", GisMonitorDataWriteBo.class);
         assertThat(simulate.getAnnotation(PostMapping.class).value()).containsExactly("/simulate");
         assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:simulate");
+
+        Method deviceLatest = GisMonitorDataController.class.getDeclaredMethod("deviceLatest", Long.class, String.class);
+        assertThat(deviceLatest.getAnnotation(GetMapping.class).value()).containsExactly("/device/{deviceId}/latest");
+        assertThat(deviceLatest.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:latest");
+
+        Method deviceHistory = GisMonitorDataController.class.getDeclaredMethod(
+            "deviceHistory", Long.class, String.class, LocalDateTime.class, LocalDateTime.class, PageQuery.class);
+        assertThat(deviceHistory.getAnnotation(GetMapping.class).value()).containsExactly("/device/{deviceId}/history");
+        assertThat(deviceHistory.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:history");
+    }
+
+    /**
+     * 监测设备控制器暴露监控分页路由。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void monitorDeviceControllerExposesMonitorListRoute() throws Exception {
+        assertThat(GisMonitorDeviceController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/gis/monitor-device");
+
+        Method monitorList = GisMonitorDeviceController.class.getDeclaredMethod("monitorList", GisMonitorDeviceBo.class, PageQuery.class);
+        assertThat(monitorList.getAnnotation(GetMapping.class).value()).containsExactly("/monitor/list");
+        assertThat(monitorList.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorDevice:list");
     }
 
     /**

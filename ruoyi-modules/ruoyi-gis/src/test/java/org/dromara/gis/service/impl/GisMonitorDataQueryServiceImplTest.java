@@ -113,6 +113,46 @@ class GisMonitorDataQueryServiceImplTest {
     }
 
     /**
+     * 设备最新指标查询按设备和指标过滤。
+     */
+    @Test
+    void queryDeviceLatestFiltersByDeviceAndMetric() {
+        when(latestMapper.selectVoList(any())).thenReturn(List.of());
+
+        latestService.queryDeviceLatest(10L, "PH");
+
+        ArgumentCaptor<LambdaQueryWrapper<GisMonitorDataLatest>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(latestMapper).selectVoList(captor.capture());
+        LambdaQueryWrapper<GisMonitorDataLatest> wrapper = captor.getValue();
+        String sqlSegment = wrapper.getSqlSegment();
+        Map<String, Object> params = wrapper.getParamNameValuePairs();
+
+        assertThat(sqlSegment).contains("device_id", "metric_code", "ORDER BY");
+        assertThat(params).containsValue(10L).containsValue("PH");
+    }
+
+    /**
+     * 设备历史趋势查询按设备、指标和采集时间范围过滤。
+     */
+    @Test
+    void queryDeviceHistoryFiltersByDeviceMetricAndCollectTimeRange() {
+        LocalDateTime beginTime = LocalDateTime.of(2026, 7, 21, 0, 0);
+        LocalDateTime endTime = LocalDateTime.of(2026, 7, 21, 23, 59);
+        when(historyMapper.selectVoPage(any(), any())).thenReturn(new Page<>());
+
+        historyService.queryDeviceHistory(10L, "PH", beginTime, endTime, new PageQuery());
+
+        ArgumentCaptor<LambdaQueryWrapper<GisMonitorDataHistory>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(historyMapper).selectVoPage(any(), captor.capture());
+        LambdaQueryWrapper<GisMonitorDataHistory> wrapper = captor.getValue();
+        String sqlSegment = wrapper.getSqlSegment();
+        Map<String, Object> params = wrapper.getParamNameValuePairs();
+
+        assertThat(sqlSegment).contains("device_id", "metric_code", "collect_time", "ORDER BY");
+        assertThat(params).containsValue(10L).containsValue("PH").containsValue(beginTime).containsValue(endTime);
+    }
+
+    /**
      * 历史数据分页响应补齐设备对象。
      */
     @Test

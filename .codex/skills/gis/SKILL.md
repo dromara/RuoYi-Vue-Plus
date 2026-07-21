@@ -147,6 +147,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：监测数据最新/历史列表关联对象展示调整完成；后端 `GisMonitorDataLatestVo/GisMonitorDataHistoryVo` 增加 `device` 设备对象和 `enterprise` 企业对象，查询时按 `deviceId/enterpriseId` 批量回填 `GisMonitorDeviceVo/GisEnterpriseVo`；前端列表从设备 ID、企业 ID 改为展示 `device.deviceCode`、`device.deviceName` 和 `enterprise.enterpriseName`。后端聚焦测试 4 个通过，前端聚焦测试 2 个通过。
 - 2026-07-21：三期后台关联名称展示和上报记录详情入口完成；设备指标配置 VO 回填 `device/accessConfig`，原始上报记录 VO 回填 `accessConfig`，列表和详情展示设备名称+编码、接入配置名称，不再裸显关键主键。监测数据列表新增操作列，存在 `rawDataId` 时可打开设备上报记录详情，原始内容使用 JSON 预览。后端 2 个目标测试类 7 个通过，前端 3 个聚焦测试文件 9 个通过；本轮触达路径 typecheck 过滤无诊断。
 - 2026-07-21：设备指标配置新增/编辑表单交互调整完成；`accessConfigId` 改为 `GisRelationSelector` 选择接入配置，通用关联资源新增 `deviceAccessConfig` 并兼容无园区筛选资源。选择监测设备后自动从设备档案带出 `deviceType/deviceBrand/deviceModel`，设备已选中时锁定这三个字段，清空设备后恢复可编辑。前端 2 个聚焦测试文件 5 个通过，触达路径 typecheck 过滤无诊断。
+- 2026-07-21：设备监控接口完成；新增 `/gis/monitor-device/monitor/list`、`/gis/monitor-data/device/{deviceId}/latest` 和 `/gis/monitor-data/device/{deviceId}/history`，支持实时监控设备分页、设备维度最新指标和历史趋势分页时间过滤，权限复用已有设备列表和监测数据权限。后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤。
 
 ## 已知问题
 
@@ -228,6 +229,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 监测数据页不是 `Phase3CrudPage`；需要在列表增加上报记录、预警记录等详情入口时，应在本页单独注册独立 modal/drawer，并复用 `buildGisDetailItems` 和 `Descriptions` 详情风格，不要把监测数据页强行塞回共享 CRUD 内核。
 - GIS 前端设备指标配置的 `accessConfigId` 不能再用 `InputNumber` 手输，应通过 `GisRelationSelector` 选择 `deviceAccessConfig`；选择监测设备后通过 selector 的 `change` payload 自动带出 `deviceType/deviceBrand/deviceModel`，联动写值使用 `setFieldValue(..., false)` 避免即时校验噪音。
 - `GisRelationSelector` 资源不一定都有园区字段；新增接入配置等无 `deptField/deptSearchField` 的资源时，选择器应隐藏园区筛选和园区列，并可用 `extraField/extraLabel` 展示协议类型等扩展列。
+- GIS 三期实时监控页面需要设备维度数据时，优先使用 `/gis/monitor-data/device/{deviceId}/latest` 和 `/gis/monitor-data/device/{deviceId}/history`；不要让前端直接拼多个后台列表接口，也不要让历史趋势接口一次性返回无限历史数据。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
 - `/gis/topology/{bizType}/{bizId}` 只读拓扑展示已改为从业务表实时推导，不再读取 `gis_topology_edge`；历史拓扑边 CRUD 和维护页面可暂留，但不能作为管网节点、管网、排口、河道上下游展示的事实来源。后续如需下线拓扑表需单独设计；如需排口到管网/节点精确连接，必须新增明确字段或关系模型，不能用坐标贴近、名称匹配或文本猜测。
 - GIS 拓扑查询返回的业务表推导边可能没有持久化 `edgeId`；前端 Table 必须使用函数型 row key 组合 `edgeId/source/target/direction/index`，不能只依赖 `row.edgeId`，否则虚拟边会出现 key 冲突或空 key。

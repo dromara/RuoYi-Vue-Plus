@@ -1,6 +1,7 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
@@ -19,8 +20,12 @@ import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * GIS监测数据控制器。
@@ -51,6 +56,21 @@ public class GisMonitorDataController extends BaseController {
     }
 
     /**
+     * 查询某台设备最新指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @return 最新指标数据列表
+     */
+    @SaCheckPermission("gis:monitorData:latest")
+    @GetMapping("/device/{deviceId}/latest")
+    public R<List<GisMonitorDataLatestVo>> deviceLatest(
+        @NotNull(message = "设备ID不能为空") @PathVariable Long deviceId,
+        @RequestParam(required = false) String metricCode) {
+        return R.ok(latestService.queryDeviceLatest(deviceId, metricCode));
+    }
+
+    /**
      * 查询历史监测数据列表。
      *
      * @param bo 查询条件
@@ -61,6 +81,27 @@ public class GisMonitorDataController extends BaseController {
     @GetMapping("/history/list")
     public R<PageResult<GisMonitorDataHistoryVo>> history(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
         return R.ok(historyService.queryPageList(bo, pageQuery));
+    }
+
+    /**
+     * 查询某台设备历史指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param beginTime  采集开始时间
+     * @param endTime    采集结束时间
+     * @param pageQuery  分页参数
+     * @return 历史指标数据分页列表
+     */
+    @SaCheckPermission("gis:monitorData:history")
+    @GetMapping("/device/{deviceId}/history")
+    public R<PageResult<GisMonitorDataHistoryVo>> deviceHistory(
+        @NotNull(message = "设备ID不能为空") @PathVariable Long deviceId,
+        @RequestParam(required = false) String metricCode,
+        @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) LocalDateTime beginTime,
+        @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) LocalDateTime endTime,
+        PageQuery pageQuery) {
+        return R.ok(historyService.queryDeviceHistory(deviceId, metricCode, beginTime, endTime, pageQuery));
     }
 
     /**

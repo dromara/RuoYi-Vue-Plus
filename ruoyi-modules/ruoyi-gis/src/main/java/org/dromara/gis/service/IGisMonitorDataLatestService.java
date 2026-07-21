@@ -30,4 +30,13 @@ public interface IGisMonitorDataLatestService {
      * @return 最新监测数据列表
      */
     List<GisMonitorDataLatestVo> queryList(GisMonitorDataLatestBo bo);
+
+    /**
+     * 查询某台设备最新指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @return 最新指标数据列表
+     */
+    List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode);
 }

@@ -62,6 +62,19 @@ public class GisMonitorDeviceController extends BaseController {
     }
 
     /**
+     * 分页查询监控设备列表。
+     *
+     * @param bo        查询条件
+     * @param pageQuery 分页参数
+     * @return 监控设备分页列表
+     */
+    @SaCheckPermission("gis:monitorDevice:list")
+    @GetMapping("/monitor/list")
+    public R<PageResult<GisMonitorDeviceVo>> monitorList(GisMonitorDeviceBo bo, PageQuery pageQuery) {
+        return R.ok(monitorDeviceService.queryPageList(bo, pageQuery));
+    }
+
+    /**
      * 导出监测设备列表。
      *
      * @param bo       查询条件

@@ -18,6 +18,7 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -64,6 +65,35 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         fillDevice(records);
         fillEnterprise(records);
         return records;
+    }
+
+    /**
+     * 分页查询某台设备历史指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param beginTime  采集开始时间
+     * @param endTime    采集结束时间
+     * @param pageQuery  分页参数
+     * @return 历史指标数据分页列表
+     */
+    @Override
+    public PageResult<GisMonitorDataHistoryVo> queryDeviceHistory(
+        Long deviceId,
+        String metricCode,
+        LocalDateTime beginTime,
+        LocalDateTime endTime,
+        PageQuery pageQuery) {
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(deviceId);
+        bo.setMetricCode(metricCode);
+        if (beginTime != null) {
+            bo.getParams().put("beginTime", beginTime);
+        }
+        if (endTime != null) {
+            bo.getParams().put("endTime", endTime);
+        }
+        return queryPageList(bo, pageQuery);
     }
 
     /**

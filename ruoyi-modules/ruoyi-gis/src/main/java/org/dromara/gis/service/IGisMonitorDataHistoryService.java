@@ -5,6 +5,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -30,4 +31,16 @@ public interface IGisMonitorDataHistoryService {
      * @return 历史监测数据列表
      */
     List<GisMonitorDataHistoryVo> queryList(GisMonitorDataHistoryBo bo);
+
+    /**
+     * 分页查询某台设备历史指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param beginTime  采集开始时间
+     * @param endTime    采集结束时间
+     * @param pageQuery  分页参数
+     * @return 历史指标数据分页列表
+     */
+    PageResult<GisMonitorDataHistoryVo> queryDeviceHistory(Long deviceId, String metricCode, LocalDateTime beginTime, LocalDateTime endTime, PageQuery pageQuery);
 }

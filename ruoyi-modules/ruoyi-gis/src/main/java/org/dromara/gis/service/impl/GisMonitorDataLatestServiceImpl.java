@@ -67,6 +67,21 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
     }
 
     /**
+     * 查询某台设备最新指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @return 最新指标数据列表
+     */
+    @Override
+    public List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode) {
+        GisMonitorDataLatestBo bo = new GisMonitorDataLatestBo();
+        bo.setDeviceId(deviceId);
+        bo.setMetricCode(metricCode);
+        return queryList(bo);
+    }
+
+    /**
      * 补齐监测设备对象。
      *
      * @param records 最新监测数据列表
