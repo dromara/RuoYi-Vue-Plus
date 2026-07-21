@@ -3,6 +3,7 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
@@ -38,38 +39,20 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class GisMarkerServiceImpl implements IGisMarkerService {
 
     private final GisMarkerMapper markerMapper;
 
     private final GisEnterpriseMapper enterpriseMapper;
 
+    @Lazy
     private final IGisMarkerProcessRecordService processRecordService;
 
     private final BusinessCodeService businessCodeService;
 
     private final GisRelationResponseAssembler relationResponseAssembler;
 
-    /**
-     * 创建GIS用户标注点服务。
-     *
-     * @param markerMapper         标注点Mapper
-     * @param enterpriseMapper     企业Mapper
-     * @param processRecordService 标注处理记录服务
-     * @param businessCodeService  业务编码服务
-     * @param relationResponseAssembler 关联响应补全组件
-     */
-    public GisMarkerServiceImpl(GisMarkerMapper markerMapper,
-                                GisEnterpriseMapper enterpriseMapper,
-                                @Lazy IGisMarkerProcessRecordService processRecordService,
-                                BusinessCodeService businessCodeService,
-                                GisRelationResponseAssembler relationResponseAssembler) {
-        this.markerMapper = markerMapper;
-        this.enterpriseMapper = enterpriseMapper;
-        this.processRecordService = processRecordService;
-        this.businessCodeService = businessCodeService;
-        this.relationResponseAssembler = relationResponseAssembler;
-    }
 
     /**
      * 查询GIS用户标注点。
