@@ -136,6 +136,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-20：SCJ-RTU01 真实设备 HTTP JSON 接入完成；新增免登录固定 `POST /data/upload` 控制器、协议解析服务、`ST` 到 `gis_monitor_device.device_code` 设备匹配、`gis_device_metric_config.source_field` 指标映射，并逐项调用 `IGisMonitorDataWriteService.write(...)` 进入三期统一监测写入链路。ACK 返回普通 JSON，包含 `ST/TM/MARK/SERIAL` 且 `MARK=1`；未知设备、无指标配置、非法 JSON 和部分指标失败记录原始数据但不阻断设备 ACK。JDK 25 聚焦测试 3 个测试类、17 个测试通过，`ruoyi-gis` 主代码编译和 `git diff --check` 通过。
 - 2026-07-21：GIS 标注处理记录循环依赖已收口；`GisMarkerProcessRecordServiceImpl` 不再注入 `IGisMarkerService`，标注访问校验、处理前状态填充、处理记录保存后的标注状态同步统一迁入 `GisMarkerServiceImpl`，处理记录 Controller 新增/查询入口改走标注服务聚合方法。标注相关 4 个测试类 27 个测试通过，静态扫描确认无旧反向依赖。
 - 2026-07-21：SCJ-RTU01 HTTP 真实联调修正完成；一次上报报文只插入一条 `gis_device_raw_data`，`FLOW`、`PH` 等多指标 history/latest 复用同一个 `raw_data_id`，部分失败时更新同一条 raw 为 `PARTIAL_SUCCESS`。设备免登录 `@SaIgnore` 链路写 latest 改用无登录用户数据权限的 Mapper 专用更新入口，避免数据权限上下文阻断设备数据入库；本机临时 `18080` 实例联调 ACK 和 MySQL 落库验证通过，JDK 25 目标测试 3 个测试类、18 个测试通过。
+- 2026-07-21：HTTP 多品牌设备接入兼容完成；`/data/upload` 保持唯一入口，Controller 改依赖 `IGisHttpDeviceUploadService` 门面，内部通过 `IGisHttpDeviceUploadAdapter` 分发。SCJ-RTU01 作为高优先级专用 adapter，新增通用 HTTP JSON adapter 按 `ST/deviceCode/device_code/MN/stationCode` 匹配设备并通过 `source_field` 映射指标，所有数据继续进入统一监测写入服务；JDK 25 目标测试 5 个测试类、21 个测试通过。
 
 ## 已知问题
 
@@ -170,6 +171,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 三期 SCJ-RTU01 真实 HTTP 设备接入已落地到 `/data/upload`；后续新增 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
 - SCJ-RTU01 或类似主动上报设备的协议 ACK 不能被业务写入异常阻断；除认证失败或明确安全风险外，未知设备、无指标配置、单指标失败等应记录 `gis_device_raw_data` 失败/部分成功状态，并尽量返回设备要求的 `ST/TM/MARK/SERIAL` 普通 JSON ACK。
 - SCJ-RTU01 或类似 HTTP 主动上报设备一份报文包含多个指标时，应先保存一条 `gis_device_raw_data`，再让各指标 history/latest 共用同一个 `raw_data_id`；不要按指标重复插入 raw。设备 `@SaIgnore` 上报链路没有登录用户上下文，latest 已有记录更新不能走带部门数据权限的普通 `updateById`，应使用明确按主键更新的无登录权限专用入口。
+- HTTP 主动上报设备继续统一走 `/data/upload`；后续新增品牌优先新增 `IGisHttpDeviceUploadAdapter` 实现并配置优先级，不新增品牌专用公网 Controller。通用 JSON adapter 只适合字段扁平、设备编号和指标值能通过候选字段与 `source_field` 直接映射的设备，嵌套 JSON、签名认证、批量数组或特殊 ACK 需要新增专用 adapter。
 - GIS 三期全文件 `decimal(` 静态扫描会命中既有 `gis_layer_config.opacity` 字段，该字段不属于三期新增表；三期表级不使用 `decimal` 的约束由 `GisPhase3SqlPolicyTest` 按 13 张三期表块校验，除非单独做历史 SQL 类型治理，不要为三期收口修改该既有字段。
 - GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在提交占位、进行中等滞后状态。
 - GIS 阶段 README 中“实现提交”列也会影响下一步任务判断；即使状态已经是“已完成”，如果实现提交仍写提交占位，也需要回查前后端实际 commit 并修正，避免后续误判为未交付任务。

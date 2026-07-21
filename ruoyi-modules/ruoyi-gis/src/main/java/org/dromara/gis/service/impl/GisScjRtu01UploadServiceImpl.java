@@ -16,6 +16,9 @@ import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.IGisScjRtu01UploadService;
+import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
+import org.dromara.gis.service.http.IGisHttpDeviceUploadAdapter;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
@@ -38,9 +41,10 @@ import java.util.stream.Collectors;
  * @author Liu Hao
  */
 @Slf4j
+@Order(10)
 @RequiredArgsConstructor
 @Service
-public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
+public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, IGisHttpDeviceUploadAdapter {
 
     private static final DateTimeFormatter DEVICE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -60,6 +64,35 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
     @Override
     public Map<String, Object> handleUpload(String rawContent) {
         Dict payload = parsePayload(rawContent);
+        return handle(new GisHttpDeviceUploadContext(rawContent, payload, LocalDateTime.now()));
+    }
+
+    /**
+     * 判断是否支持SCJ-RTU01上传内容。
+     *
+     * @param context 上传上下文
+     * @return true表示支持
+     */
+    @Override
+    public boolean supports(GisHttpDeviceUploadContext context) {
+        if (context == null || context.payload() == null) {
+            return false;
+        }
+        return StringUtils.isNotBlank(context.valueAsText("ST"))
+            && StringUtils.isNotBlank(context.valueAsText("SERIAL"))
+            && (StringUtils.isNotBlank(context.valueAsText("FUN")) || StringUtils.isNotBlank(context.valueAsText("TYPE")));
+    }
+
+    /**
+     * 处理SCJ-RTU01上传内容。
+     *
+     * @param context 上传上下文
+     * @return 设备协议响应
+     */
+    @Override
+    public Map<String, Object> handle(GisHttpDeviceUploadContext context) {
+        Dict payload = context.payload();
+        String rawContent = context.rawContent();
         Map<String, Object> ack = buildAck(payload);
         if (payload == null) {
             saveFailedRaw(null, rawContent, "JSON解析失败");

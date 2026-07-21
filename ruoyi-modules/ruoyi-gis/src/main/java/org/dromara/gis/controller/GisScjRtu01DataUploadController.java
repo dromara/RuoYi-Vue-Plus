@@ -2,7 +2,7 @@ package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaIgnore;
 import lombok.RequiredArgsConstructor;
-import org.dromara.gis.service.IGisScjRtu01UploadService;
+import org.dromara.gis.service.IGisHttpDeviceUploadService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,7 +20,7 @@ import java.util.Map;
 @RequestMapping("/data")
 public class GisScjRtu01DataUploadController {
 
-    private final IGisScjRtu01UploadService uploadService;
+    private final IGisHttpDeviceUploadService uploadService;
 
     /**
      * 接收SCJ-RTU01设备上传数据。

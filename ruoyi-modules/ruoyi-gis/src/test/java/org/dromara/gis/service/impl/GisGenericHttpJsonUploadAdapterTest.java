@@ -1,0 +1,147 @@
+package org.dromara.gis.service.impl;
+
+import cn.hutool.core.lang.Dict;
+import org.dromara.gis.domain.GisDeviceRawData;
+import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
+import org.dromara.gis.mapper.GisDeviceRawDataMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * 通用HTTP JSON设备上传适配器测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+class GisGenericHttpJsonUploadAdapterTest {
+
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+    private GisDeviceMetricConfigMapper metricConfigMapper;
+    private GisDeviceRawDataMapper rawDataMapper;
+    private IGisMonitorDataWriteService monitorDataWriteService;
+    private GisGenericHttpJsonUploadAdapter adapter;
+
+    /**
+     * 初始化测试对象。
+     */
+    @BeforeEach
+    void setUp() {
+        monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
+        metricConfigMapper = mock(GisDeviceMetricConfigMapper.class);
+        rawDataMapper = mock(GisDeviceRawDataMapper.class);
+        monitorDataWriteService = mock(IGisMonitorDataWriteService.class);
+        adapter = new GisGenericHttpJsonUploadAdapter(
+            monitorDeviceMapper,
+            metricConfigMapper,
+            rawDataMapper,
+            monitorDataWriteService
+        );
+        doAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(200L);
+            return 1;
+        }).when(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>any());
+    }
+
+    /**
+     * 通用JSON按设备编号和sourceField写入多个指标。
+     */
+    @Test
+    void handleWritesGenericJsonMetricsBySourceField() {
+        GisHttpDeviceUploadContext context = context(Dict.create()
+            .set("DEVICECODE", "GEN-001")
+            .set("COLLECTTIME", "2026-07-21 12:10:00")
+            .set("FLOW", 1.23)
+            .set("PH", 7.2)
+            .set("SERIAL", 9));
+        when(monitorDeviceMapper.selectByDeviceCode("GEN-001")).thenReturn(device());
+        when(metricConfigMapper.selectEnabledByDeviceType("WATER_QUALITY"))
+            .thenReturn(List.of(metric("FLOW", "流量", "flow", "m3/s"), metric("PH", "pH", "ph", null)));
+        when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+
+        assertThat(adapter.supports(context)).isTrue();
+        Map<String, Object> ack = adapter.handle(context);
+
+        assertThat(ack).containsEntry("ST", "GEN-001").containsEntry("MARK", 1).containsEntry("SERIAL", 9);
+        ArgumentCaptor<GisMonitorDataWriteBo> captor = ArgumentCaptor.forClass(GisMonitorDataWriteBo.class);
+        verify(monitorDataWriteService, org.mockito.Mockito.times(2)).write(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricCode).containsExactly("FLOW", "PH");
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricValue).containsExactly("1.23", "7.2");
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getRawDataId).containsOnly(200L);
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getCollectTime)
+            .containsOnly(LocalDateTime.parse("2026-07-21T12:10:00"));
+        verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
+            "HTTP".equals(raw.getProtocolType())
+                && "SUCCESS".equals(raw.getParseStatus())
+                && raw.getReceiveTime().equals(LocalDateTime.parse("2026-07-21T12:10:00"))
+        ));
+    }
+
+    /**
+     * 构造HTTP上传上下文。
+     *
+     * @param payload 上传字段
+     * @return HTTP上传上下文
+     */
+    private GisHttpDeviceUploadContext context(Dict payload) {
+        return new GisHttpDeviceUploadContext(
+            "{\"deviceCode\":\"GEN-001\",\"flow\":1.23,\"ph\":7.2}",
+            payload,
+            LocalDateTime.parse("2026-07-21T12:00:00")
+        );
+    }
+
+    /**
+     * 构造监测设备。
+     *
+     * @return 监测设备
+     */
+    private GisMonitorDeviceVo device() {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceCode("GEN-001");
+        device.setDeviceType("WATER_QUALITY");
+        device.setProtocolType("HTTP");
+        device.setStatus("0");
+        return device;
+    }
+
+    /**
+     * 构造指标配置。
+     *
+     * @param code 指标编码
+     * @param name 指标名称
+     * @param sourceField 来源字段
+     * @param unit 单位
+     * @return 指标配置
+     */
+    private GisDeviceMetricConfigVo metric(String code, String name, String sourceField, String unit) {
+        GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
+        metric.setMetricCode(code);
+        metric.setMetricName(name);
+        metric.setSourceField(sourceField);
+        metric.setUnit(unit);
+        return metric;
+    }
+}

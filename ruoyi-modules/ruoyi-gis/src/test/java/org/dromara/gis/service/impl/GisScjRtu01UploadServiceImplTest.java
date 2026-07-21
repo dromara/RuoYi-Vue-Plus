@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import cn.hutool.core.lang.Dict;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.domain.GisDeviceRawData;
@@ -11,6 +12,7 @@ import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -177,6 +180,24 @@ class GisScjRtu01UploadServiceImplTest {
     }
 
     /**
+     * 仅SCJ协议特征报文由SCJ适配器处理。
+     */
+    @Test
+    void supportsOnlyScjProtocolPayload() {
+        GisHttpDeviceUploadContext scj = context(Dict.create()
+            .set("ST", "1234567890")
+            .set("SERIAL", 1)
+            .set("FUN", "33H")
+            .set("TYPE", "48H"));
+        GisHttpDeviceUploadContext generic = context(Dict.create()
+            .set("DEVICECODE", "GEN-001")
+            .set("SERIAL", 9));
+
+        assertThat(service.supports(scj)).isTrue();
+        assertThat(service.supports(generic)).isFalse();
+    }
+
+    /**
      * 构造监测设备。
      *
      * @return 监测设备
@@ -207,6 +228,16 @@ class GisScjRtu01UploadServiceImplTest {
         metric.setSourceField(sourceField);
         metric.setUnit(unit);
         return metric;
+    }
+
+    /**
+     * 构造HTTP上传上下文。
+     *
+     * @param payload 上传字段
+     * @return HTTP上传上下文
+     */
+    private GisHttpDeviceUploadContext context(Dict payload) {
+        return new GisHttpDeviceUploadContext(RAW, payload, LocalDateTime.parse("2026-07-21T12:00:00"));
     }
 
     /**

@@ -379,3 +379,13 @@
 **解决方案**：`GisMonitorDataWriteBo` 新增 `rawDataId`，统一写入服务在传入已有 `rawDataId` 时只复用该原始数据主键，不再重复插入 raw；`GisScjRtu01UploadServiceImpl` 改为一次报文先插入一条 raw，多指标写入 history/latest 时共用同一个 `raw_data_id`，部分指标失败时把同一条 raw 更新为 `PARTIAL_SUCCESS`。`GisMonitorDataLatestMapper` 增加按主键更新且不应用登录用户数据权限的专用入口，设备上报写 latest 统一改用该入口。
 
 **相关文件**：`GisMonitorDataWriteBo.java`、`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataLatestMapper.java`、`GisScjRtu01UploadServiceImpl.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisScjRtu01UploadServiceImplTest.java`
+
+## 2026-07-21 HTTP设备接入不能按品牌扩散公网接口
+
+**现象**：SCJ-RTU01 已占用固定 `POST /data/upload` 后，后续如果每接入一个 HTTP 品牌就新增一个公网接口，会导致 Nginx 转发规则、控制器权限豁免、ACK 规则和原始数据落库逻辑重复，且同一协议设备的接口冲突会越来越难治理。
+
+**根因**：入口层和品牌协议解析层职责没有拆开。SCJ 首版服务同时承担 HTTP 入口、JSON 解析、协议识别、设备匹配、指标映射和 ACK 生成，导致“新增品牌”容易被误判成“新增接口”。
+
+**解决方案**：保留单一 `/data/upload`，Controller 只依赖 `IGisHttpDeviceUploadService` 门面；门面解析 JSON 后按 `IGisHttpDeviceUploadAdapter` 分发。SCJ-RTU01 作为高优先级专用 adapter，通用 HTTP JSON adapter 作为兜底，按 `ST/deviceCode/device_code/MN/stationCode` 等字段识别设备，并继续通过 `gis_device_metric_config.source_field` 写入 `IGisMonitorDataWriteService`。新增复杂品牌时只新增 adapter，不新增公网入口，不绕过 raw/history/latest/预警链路。
+
+**相关文件**：`GisScjRtu01DataUploadController.java`、`IGisHttpDeviceUploadService.java`、`GisHttpDeviceUploadServiceImpl.java`、`IGisHttpDeviceUploadAdapter.java`、`GisHttpDeviceUploadContext.java`、`GisScjRtu01UploadServiceImpl.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisHttpDeviceUploadServiceImplTest.java`、`GisGenericHttpJsonUploadAdapterTest.java`

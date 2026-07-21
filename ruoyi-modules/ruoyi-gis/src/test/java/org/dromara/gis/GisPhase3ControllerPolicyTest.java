@@ -25,6 +25,7 @@ import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.bo.GisVideoChannelBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.bo.GisWarningRuleBo;
+import org.dromara.gis.service.IGisHttpDeviceUploadService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Map;
 
@@ -107,6 +109,9 @@ class GisPhase3ControllerPolicyTest {
         assertThat(upload.getAnnotation(PostMapping.class).value()).containsExactly("/upload");
         assertThat(upload.getAnnotation(SaIgnore.class)).isNotNull();
         assertThat(upload.getReturnType()).isEqualTo(Map.class);
+        assertThat(GisScjRtu01DataUploadController.class.getDeclaredFields())
+            .extracting(Field::getType)
+            .contains(IGisHttpDeviceUploadService.class);
     }
 
     /**
