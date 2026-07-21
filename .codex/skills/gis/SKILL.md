@@ -145,6 +145,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：GIS 三期多品牌 HTTP JSON 真实库联调完成；真实开发库写入 `品牌A-模拟设备/GIS-SIM-A-001`、`品牌B-模拟设备/GIS-SIM-B-001`、`品牌C-模拟设备/GIS-SIM-C-001`，三台设备报文顶层设备编码和采集时间统一为 `ST/TT`，每台设备 17 条 `HTTP_GENERIC_JSON` 指标配置。A 使用扁平字段，B/C 使用嵌套点路径字段，经真实 `POST /data/upload` 后三台设备各落 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS`。
 - 2026-07-21：监测设备新增/修改表单内绑定能力完成；“安装位置”收口为当前启用设备绑定，后端 BO 接收可选 `bindTargetType/bindTargetId`，不传不影响已有绑定，成对传入时同步当前启用绑定，查询响应返回当前绑定供前端回显。前端监测设备表单改为目标类型 + 绑定对象选择器且不必填，列表和详情展示绑定对象名称；原 `installLocation/install_location` 已从前后端模型和 SQL 移除。后端 3 个目标测试类 14 个测试通过，前端聚焦测试 3 个通过。
 - 2026-07-21：监测数据最新/历史列表关联对象展示调整完成；后端 `GisMonitorDataLatestVo/GisMonitorDataHistoryVo` 增加 `device` 设备对象和 `enterprise` 企业对象，查询时按 `deviceId/enterpriseId` 批量回填 `GisMonitorDeviceVo/GisEnterpriseVo`；前端列表从设备 ID、企业 ID 改为展示 `device.deviceCode`、`device.deviceName` 和 `enterprise.enterpriseName`。后端聚焦测试 4 个通过，前端聚焦测试 2 个通过。
+- 2026-07-21：三期后台关联名称展示和上报记录详情入口完成；设备指标配置 VO 回填 `device/accessConfig`，原始上报记录 VO 回填 `accessConfig`，列表和详情展示设备名称+编码、接入配置名称，不再裸显关键主键。监测数据列表新增操作列，存在 `rawDataId` 时可打开设备上报记录详情，原始内容使用 JSON 预览。后端 2 个目标测试类 7 个通过，前端 3 个聚焦测试文件 9 个通过；本轮触达路径 typecheck 过滤无诊断。
+- 2026-07-21：设备指标配置新增/编辑表单交互调整完成；`accessConfigId` 改为 `GisRelationSelector` 选择接入配置，通用关联资源新增 `deviceAccessConfig` 并兼容无园区筛选资源。选择监测设备后自动从设备档案带出 `deviceType/deviceBrand/deviceModel`，设备已选中时锁定这三个字段，清空设备后恢复可编辑。前端 2 个聚焦测试文件 5 个通过，触达路径 typecheck 过滤无诊断。
 
 ## 已知问题
 
@@ -223,6 +225,9 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 关联字段展示和导出不要再直接展示 ID；前端列表/详情应通过嵌套关联对象名称渲染并保留 ID 回退，后端 VO 导出字段使用名称字段，BO 导入字段继续使用 ID，避免导入模板被名称字段误改。
 - GIS 后端批量补齐关联对象时必须先过滤空关联 ID；如果历史数据允许关联字段为空，不能把 `null` 透传给 Mapper 或再用空 ID 调用映射 `get`，否则列表/分页查询可能在补齐 VO 时抛 NPE。
 - GIS VO 中仅用于接口响应的嵌套对象字段必须显式 `@ExcelIgnore`；不要只依赖“不写 `@ExcelProperty`”，否则 Excel 导出可能扫描对象字段并因缺少 Converter 报错。
+- 监测数据页不是 `Phase3CrudPage`；需要在列表增加上报记录、预警记录等详情入口时，应在本页单独注册独立 modal/drawer，并复用 `buildGisDetailItems` 和 `Descriptions` 详情风格，不要把监测数据页强行塞回共享 CRUD 内核。
+- GIS 前端设备指标配置的 `accessConfigId` 不能再用 `InputNumber` 手输，应通过 `GisRelationSelector` 选择 `deviceAccessConfig`；选择监测设备后通过 selector 的 `change` payload 自动带出 `deviceType/deviceBrand/deviceModel`，联动写值使用 `setFieldValue(..., false)` 避免即时校验噪音。
+- `GisRelationSelector` 资源不一定都有园区字段；新增接入配置等无 `deptField/deptSearchField` 的资源时，选择器应隐藏园区筛选和园区列，并可用 `extraField/extraLabel` 展示协议类型等扩展列。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
 - `/gis/topology/{bizType}/{bizId}` 只读拓扑展示已改为从业务表实时推导，不再读取 `gis_topology_edge`；历史拓扑边 CRUD 和维护页面可暂留，但不能作为管网节点、管网、排口、河道上下游展示的事实来源。后续如需下线拓扑表需单独设计；如需排口到管网/节点精确连接，必须新增明确字段或关系模型，不能用坐标贴近、名称匹配或文本猜测。
 - GIS 拓扑查询返回的业务表推导边可能没有持久化 `edgeId`；前端 Table 必须使用函数型 row key 组合 `edgeId/source/target/direction/index`，不能只依赖 `row.edgeId`，否则虚拟边会出现 key 冲突或空 key。

@@ -9,8 +9,10 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.bo.GisDeviceRawDataBo;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceRawDataVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisDeviceRawDataService;
@@ -33,6 +35,7 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
 
     private final GisDeviceRawDataMapper rawDataMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisDeviceAccessConfigMapper accessConfigMapper;
 
     /**
      * 查询设备原始数据详情。
@@ -43,7 +46,7 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
     @Override
     public GisDeviceRawDataVo queryById(Long rawDataId) {
         GisDeviceRawDataVo record = rawDataMapper.selectVoById(rawDataId);
-        fillDevice(record == null ? List.of() : List.of(record));
+        fillRelations(record == null ? List.of() : List.of(record));
         return record;
     }
 
@@ -57,7 +60,7 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
     @Override
     public PageResult<GisDeviceRawDataVo> queryPageList(GisDeviceRawDataBo bo, PageQuery pageQuery) {
         Page<GisDeviceRawDataVo> result = rawDataMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
-        fillDevice(result.getRecords());
+        fillRelations(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -70,7 +73,7 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
     @Override
     public List<GisDeviceRawDataVo> queryList(GisDeviceRawDataBo bo) {
         List<GisDeviceRawDataVo> records = rawDataMapper.selectVoList(buildQueryWrapper(bo));
-        fillDevice(records);
+        fillRelations(records);
         return records;
     }
 
@@ -99,14 +102,24 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
     }
 
     /**
+     * 补齐关联响应对象。
+     *
+     * @param records 原始数据列表
+     */
+    private void fillRelations(List<GisDeviceRawDataVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        fillDevice(records);
+        fillAccessConfig(records);
+    }
+
+    /**
      * 补齐监测设备对象。
      *
      * @param records 原始数据列表
      */
     private void fillDevice(List<GisDeviceRawDataVo> records) {
-        if (records == null || records.isEmpty()) {
-            return;
-        }
         List<Long> deviceIds = records.stream()
             .map(GisDeviceRawDataVo::getDeviceId)
             .filter(Objects::nonNull)
@@ -122,5 +135,28 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
         Map<Long, GisMonitorDeviceVo> deviceMap = devices.stream()
             .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (left, right) -> left));
         records.forEach(item -> item.setDevice(deviceMap.get(item.getDeviceId())));
+    }
+
+    /**
+     * 补齐接入配置对象。
+     *
+     * @param records 原始数据列表
+     */
+    private void fillAccessConfig(List<GisDeviceRawDataVo> records) {
+        List<Long> accessConfigIds = records.stream()
+            .map(GisDeviceRawDataVo::getAccessConfigId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (accessConfigIds.isEmpty()) {
+            return;
+        }
+        List<GisDeviceAccessConfigVo> accessConfigs = accessConfigMapper.selectVoByIds(accessConfigIds);
+        if (accessConfigs == null || accessConfigs.isEmpty()) {
+            return;
+        }
+        Map<Long, GisDeviceAccessConfigVo> accessConfigMap = accessConfigs.stream()
+            .collect(Collectors.toMap(GisDeviceAccessConfigVo::getConfigId, Function.identity(), (left, right) -> left));
+        records.forEach(item -> item.setAccessConfig(accessConfigMap.get(item.getAccessConfigId())));
     }
 }

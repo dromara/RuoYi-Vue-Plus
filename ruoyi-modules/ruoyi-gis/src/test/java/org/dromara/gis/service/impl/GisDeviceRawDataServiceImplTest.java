@@ -6,8 +6,10 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.bo.GisDeviceRawDataBo;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceRawDataVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +38,7 @@ class GisDeviceRawDataServiceImplTest {
 
     private GisDeviceRawDataMapper rawDataMapper;
     private GisMonitorDeviceMapper monitorDeviceMapper;
+    private GisDeviceAccessConfigMapper accessConfigMapper;
     private GisDeviceRawDataServiceImpl service;
 
     /**
@@ -46,7 +49,8 @@ class GisDeviceRawDataServiceImplTest {
         GisTestMyBatisPlusUtils.initTableInfo(GisDeviceRawData.class);
         rawDataMapper = mock(GisDeviceRawDataMapper.class);
         monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
-        service = new GisDeviceRawDataServiceImpl(rawDataMapper, monitorDeviceMapper);
+        accessConfigMapper = mock(GisDeviceAccessConfigMapper.class);
+        service = new GisDeviceRawDataServiceImpl(rawDataMapper, monitorDeviceMapper, accessConfigMapper);
     }
 
     /**
@@ -83,7 +87,7 @@ class GisDeviceRawDataServiceImplTest {
      */
     @Test
     void rawDataPageFillsDeviceObjectWhenDeviceIdExists() {
-        GisDeviceRawDataVo identified = raw(1L, 11L);
+        GisDeviceRawDataVo identified = raw(1L, 11L, 21L);
         GisDeviceRawDataVo unidentified = raw(2L, null);
         Page<GisDeviceRawDataVo> page = new Page<>();
         page.setRecords(List.of(identified, unidentified));
@@ -107,6 +111,24 @@ class GisDeviceRawDataServiceImplTest {
     }
 
     /**
+     * 原始数据详情响应补齐接入配置对象，用于列表和详情展示配置名称。
+     */
+    @Test
+    void rawDataDetailFillsAccessConfigObjectWhenAccessConfigIdExists() {
+        GisDeviceRawDataVo raw = raw(1L, 11L, 21L);
+        when(rawDataMapper.selectVoById(1L)).thenReturn(raw);
+        GisDeviceAccessConfigVo accessConfig = new GisDeviceAccessConfigVo();
+        accessConfig.setConfigId(21L);
+        accessConfig.setConfigName("通用HTTP JSON");
+        when(accessConfigMapper.selectVoByIds(List.of(21L))).thenReturn(List.of(accessConfig));
+
+        GisDeviceRawDataVo result = service.queryById(1L);
+
+        assertThat(result.getAccessConfig()).isSameAs(accessConfig);
+        assertThat(result.getAccessConfig().getConfigName()).isEqualTo("通用HTTP JSON");
+    }
+
+    /**
      * 构造原始数据响应对象。
      *
      * @param rawDataId 原始数据ID
@@ -114,9 +136,22 @@ class GisDeviceRawDataServiceImplTest {
      * @return 原始数据响应对象
      */
     private GisDeviceRawDataVo raw(Long rawDataId, Long deviceId) {
+        return raw(rawDataId, deviceId, null);
+    }
+
+    /**
+     * 构造原始数据响应对象。
+     *
+     * @param rawDataId 原始数据ID
+     * @param deviceId 设备ID
+     * @param accessConfigId 接入配置ID
+     * @return 原始数据响应对象
+     */
+    private GisDeviceRawDataVo raw(Long rawDataId, Long deviceId, Long accessConfigId) {
         GisDeviceRawDataVo raw = new GisDeviceRawDataVo();
         raw.setRawDataId(rawDataId);
         raw.setDeviceId(deviceId);
+        raw.setAccessConfigId(accessConfigId);
         raw.setProtocolType("HTTP");
         raw.setParseStatus("FAILED");
         return raw;

@@ -469,3 +469,23 @@
 **解决方案**：通用 HTTP JSON adapter 收口为只识别 `ST` 设备编码和 `TT` 采集时间，并补充单测约束 `SN/NO/DEVICECODE/COLLECTTIME` 不再作为通用协议字段。真实开发库中写入 `品牌A-模拟设备/GIS-SIM-A-001`、`品牌B-模拟设备/GIS-SIM-B-001`、`品牌C-模拟设备/GIS-SIM-C-001`，每台设备各维护 17 条 `HTTP_GENERIC_JSON` 指标配置。通过真实 `POST /data/upload` 上报 A 扁平字段、B 嵌套字段、C 嵌套短字段，三份报文顶层均使用 `ST/TT`，最终数据库复核三台设备各 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS` 且 17 个系统标准 `metric_code` 完整。
 
 **相关文件**：`GisGenericHttpJsonUploadAdapter.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`gis_monitor_device`、`gis_device_metric_config`、`gis_device_raw_data`、`gis_monitor_data_history`、`gis_monitor_data_latest`
+
+## 2026-07-21 后台展示关联名称不能只改前端列字段
+
+**现象**：设备指标配置、设备上报记录和监测数据列表如果直接把 `deviceId/accessConfigId/rawDataId` 改成更友好的列名，页面仍然只能展示主键；监测数据页还不是 `Phase3CrudPage`，不能直接复用共享详情弹窗配置。
+
+**根因**：接口响应中缺少指标配置的 `device/accessConfig` 对象和上报记录的 `accessConfig` 对象，前端没有稳定的名称数据源；同时 GIS VO 嵌套对象如果不加 `@ExcelIgnore`，后续导出可能被 Excel 扫描为对象字段并缺少 converter。
+
+**解决方案**：后端在 `GisDeviceMetricConfigServiceImpl`、`GisDeviceRawDataServiceImpl` 查询分页、列表和详情时批量回填关联对象，先过滤空 ID 再调用 `selectVoByIds`。VO 嵌套响应对象统一标注 `@ExcelIgnore`。前端指标配置用单列组合设备名称和设备编码，接入配置展示 `accessConfig.configName` 并保留 ID 回退；监测数据页单独注册 `RawDataDetailModal`，点击操作列后按 `rawDataId` 调 `/gis/device-raw-data/{id}`，详情原始内容继续使用 JSON 预览。
+
+**相关文件**：`GisDeviceMetricConfigVo.java`、`GisDeviceMetricConfigServiceImpl.java`、`GisDeviceRawDataVo.java`、`GisDeviceRawDataServiceImpl.java`、`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`nanda-gis-web/src/views/gisControl/device-raw-data/index.vue`、`nanda-gis-web/src/views/gisControl/monitor-data/index.vue`
+
+## 2026-07-21 指标配置表单关联字段不能手输主键
+
+**现象**：设备指标配置新增和编辑时，`accessConfigId` 如果继续用数字输入框，操作人员需要先去接入配置页面查主键；选择监测设备后如果不自动带出设备类型、品牌和型号，仍可能录入与设备档案不一致的指标作用域。
+
+**根因**：`GisRelationSelector` 早期资源默认都有所属园区字段和园区筛选，接入配置这类无园区字段的资源无法直接注册；设备选择器只负责回填 `deviceId`，没有利用 `change` 事件中的完整设备行对象同步其他表单字段。
+
+**解决方案**：将 `deviceAccessConfig` 注册为通用关联选择资源，资源级别允许 `deptField/deptSearchField` 为空，并支持 `extraField/extraLabel` 展示协议类型。设备指标配置表单中 `accessConfigId` 改用 `GisRelationSelector`；监测设备选择器通过 `onChange` 接收完整设备对象，使用 `formApi.setFieldValue(..., false)` 无校验写入 `deviceType/deviceBrand/deviceModel`。选择设备后锁定这三个字段，清空设备后恢复可编辑，兼容不绑定单设备的通用指标配置。
+
+**相关文件**：`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`nanda-gis-web/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/src/views/gisControl/device-metric-config/__tests__/device-metric-config-schema.test.ts`、`nanda-gis-web/src/views/gisControl/_shared/__tests__/relation-resources.test.ts`
