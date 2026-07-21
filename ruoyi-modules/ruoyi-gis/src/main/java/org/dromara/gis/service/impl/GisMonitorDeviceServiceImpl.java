@@ -9,10 +9,14 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisDeviceStatusLog;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
+import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.enums.GisDeviceBindStatusEnum;
+import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.enums.GisDeviceProtocolTypeEnum;
 import org.dromara.gis.enums.GisDeviceTypeEnum;
@@ -29,6 +33,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 监测设备Service业务层处理。
@@ -44,6 +52,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     private final BusinessCodeService businessCodeService;
     private final GisDeviceStatusLogMapper statusLogMapper;
     private final GisDeviceCollectTaskMapper collectTaskMapper;
+    private final GisRelationResponseAssembler relationResponseAssembler;
 
     /**
      * 查询监测设备。
@@ -53,7 +62,9 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      */
     @Override
     public GisMonitorDeviceVo queryById(Long deviceId) {
-        return monitorDeviceMapper.selectVoById(deviceId);
+        GisMonitorDeviceVo vo = monitorDeviceMapper.selectVoById(deviceId);
+        enrichCurrentBinds(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -66,6 +77,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     public PageResult<GisMonitorDeviceVo> queryPageList(GisMonitorDeviceBo bo, PageQuery pageQuery) {
         Page<GisMonitorDeviceVo> result = monitorDeviceMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        enrichCurrentBinds(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -77,7 +89,9 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      */
     @Override
     public List<GisMonitorDeviceVo> queryList(GisMonitorDeviceBo bo) {
-        return monitorDeviceMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisMonitorDeviceVo> records = monitorDeviceMapper.selectVoList(buildQueryWrapper(bo));
+        enrichCurrentBinds(records);
+        return records;
     }
 
     /**
@@ -105,7 +119,9 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      * @return 是否新增成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean insertByBo(GisMonitorDeviceBo bo) {
+        validOptionalBind(bo);
         GisMonitorDevice add = MapstructUtils.convert(bo, GisMonitorDevice.class);
         if (add != null) {
             add.setDeviceCode(GisBusinessCodeSupport.generateWhenBlank(add.getDeviceCode(), businessCodeService,
@@ -115,6 +131,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         boolean flag = monitorDeviceMapper.insert(add) > 0;
         if (flag) {
             bo.setDeviceId(add.getDeviceId());
+            syncOptionalDeviceBind(add.getDeviceId(), bo);
         }
         return flag;
     }
@@ -126,10 +143,123 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      * @return 是否修改成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean updateByBo(GisMonitorDeviceBo bo) {
+        validOptionalBind(bo);
         GisMonitorDevice update = MapstructUtils.convert(bo, GisMonitorDevice.class);
         validEntityBeforeSave(update);
-        return monitorDeviceMapper.updateById(update) > 0;
+        boolean flag = monitorDeviceMapper.updateById(update) > 0;
+        if (flag) {
+            syncOptionalDeviceBind(update.getDeviceId(), bo);
+        }
+        return flag;
+    }
+
+    /**
+     * 补全监测设备当前启用绑定信息。
+     *
+     * @param records 监测设备响应列表
+     */
+    private void enrichCurrentBinds(List<GisMonitorDeviceVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> deviceIds = records.stream()
+            .map(GisMonitorDeviceVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .toList();
+        if (deviceIds.isEmpty()) {
+            return;
+        }
+        List<GisDeviceBindVo> binds = deviceBindMapper.selectVoList(Wrappers.lambdaQuery(GisDeviceBind.class)
+            .in(GisDeviceBind::getDeviceId, deviceIds)
+            .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode())
+            .orderByDesc(GisDeviceBind::getBindTime)
+            .orderByDesc(GisDeviceBind::getBindId));
+        relationResponseAssembler.enrichDeviceBinds(binds);
+        Map<Long, GisDeviceBindVo> bindMap = binds.stream()
+            .filter(item -> item.getDeviceId() != null)
+            .collect(Collectors.toMap(GisDeviceBindVo::getDeviceId, Function.identity(), (first, ignored) -> first));
+        records.forEach(item -> fillCurrentBind(item, bindMap.get(item.getDeviceId())));
+    }
+
+    /**
+     * 填充单个监测设备当前启用绑定信息。
+     *
+     * @param device 监测设备响应
+     * @param bind   当前启用绑定
+     */
+    private void fillCurrentBind(GisMonitorDeviceVo device, GisDeviceBindVo bind) {
+        if (device == null || bind == null) {
+            return;
+        }
+        device.setCurrentBindId(bind.getBindId());
+        device.setBindTargetType(bind.getTargetType());
+        device.setBindTargetId(bind.getTargetId());
+        device.setBindTargetName(bind.getTargetName());
+    }
+
+    /**
+     * 校验可选绑定字段。
+     *
+     * @param bo 监测设备业务对象
+     */
+    private void validOptionalBind(GisMonitorDeviceBo bo) {
+        if (bo == null) {
+            return;
+        }
+        boolean hasTargetType = StringUtils.isNotBlank(bo.getBindTargetType());
+        boolean hasTargetId = bo.getBindTargetId() != null;
+        if (!hasTargetType && !hasTargetId) {
+            return;
+        }
+        if (!hasTargetType || !hasTargetId) {
+            throw new ServiceException("绑定对象类型和绑定对象ID必须同时填写");
+        }
+        if (!GisDeviceBindTargetTypeEnum.isValid(bo.getBindTargetType())) {
+            throw new ServiceException("绑定对象类型不合法");
+        }
+    }
+
+    /**
+     * 根据设备新增/修改请求同步当前启用绑定。
+     *
+     * @param deviceId 设备ID
+     * @param bo       监测设备业务对象
+     */
+    private void syncOptionalDeviceBind(Long deviceId, GisMonitorDeviceBo bo) {
+        if (StringUtils.isBlank(bo.getBindTargetType()) && bo.getBindTargetId() == null) {
+            return;
+        }
+        List<GisDeviceBindVo> enabledBinds = deviceBindMapper.selectEnabledByDeviceId(deviceId);
+        boolean alreadyBound = enabledBinds.stream().anyMatch(item ->
+            bo.getBindTargetType().equals(item.getTargetType()) && bo.getBindTargetId().equals(item.getTargetId()));
+        if (alreadyBound) {
+            return;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        enabledBinds.forEach(item -> unbindDeviceBind(item, now));
+        GisDeviceBind bind = new GisDeviceBind();
+        bind.setDeviceId(deviceId);
+        bind.setTargetType(bo.getBindTargetType());
+        bind.setTargetId(bo.getBindTargetId());
+        bind.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
+        bind.setBindTime(now);
+        deviceBindMapper.insert(bind);
+    }
+
+    /**
+     * 将启用绑定置为解除状态。
+     *
+     * @param bind       当前启用绑定
+     * @param unbindTime 解绑时间
+     */
+    private void unbindDeviceBind(GisDeviceBindVo bind, LocalDateTime unbindTime) {
+        GisDeviceBind update = new GisDeviceBind();
+        update.setBindId(bind.getBindId());
+        update.setBindStatus(GisDeviceBindStatusEnum.UNBOUND.getCode());
+        update.setUnbindTime(unbindTime);
+        deviceBindMapper.updateById(update);
     }
 
     /**

@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
@@ -80,10 +81,28 @@ public class GisMonitorDeviceVo implements Serializable {
     private String protocolType;
 
     /**
-     * 安装位置。
+     * 当前启用绑定ID。
      */
-    @ExcelProperty(value = "安装位置")
-    private String installLocation;
+    @ExcelIgnore
+    private Long currentBindId;
+
+    /**
+     * 当前绑定对象类型。
+     */
+    @ExcelIgnore
+    private String bindTargetType;
+
+    /**
+     * 当前绑定对象ID。
+     */
+    @ExcelIgnore
+    private Long bindTargetId;
+
+    /**
+     * 当前绑定对象名称。
+     */
+    @ExcelProperty(value = "当前绑定对象")
+    private String bindTargetName;
 
     /**
      * 经度。

@@ -171,6 +171,7 @@ class GisDeviceStatusServiceImplTest {
          * @param businessCodeService 业务编号服务
          * @param statusLogMapper 状态日志Mapper
          * @param collectTaskMapper 采集任务Mapper
+         * @param relationResponseAssembler 响应关联对象补全组件
          * @return 监测设备服务
          */
         @Bean
@@ -179,15 +180,27 @@ class GisDeviceStatusServiceImplTest {
             org.dromara.gis.mapper.GisDeviceBindMapper deviceBindMapper,
             BusinessCodeService businessCodeService,
             GisDeviceStatusLogMapper statusLogMapper,
-            GisDeviceCollectTaskMapper collectTaskMapper
+            GisDeviceCollectTaskMapper collectTaskMapper,
+            GisRelationResponseAssembler relationResponseAssembler
         ) {
             return new GisMonitorDeviceServiceImpl(
                 monitorDeviceMapper,
                 deviceBindMapper,
                 businessCodeService,
                 statusLogMapper,
-                collectTaskMapper
+                collectTaskMapper,
+                relationResponseAssembler
             );
+        }
+
+        /**
+         * 响应关联对象补全组件。
+         *
+         * @return 响应关联对象补全组件
+         */
+        @Bean
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
         }
     }
 }

@@ -310,7 +310,6 @@
 - `device_model`：设备型号
 - `protocol_type`：协议类型，HTTP、MQTT、Modbus、WebSocket、GB28181、其他
 - `region_id`：所属区域/园区 ID
-- `install_location`：安装位置
 - `longitude`：经度
 - `latitude`：纬度
 - `install_date`：安装时间

@@ -409,3 +409,13 @@
 **解决方案**：删除 `IGisScjRtu01UploadService`、`GisScjRtu01UploadServiceImpl` 和对应测试，固定入口控制器改名为通用 HTTP 设备上传控制器。SCJ 报文由 `GisGenericHttpJsonUploadAdapter` 通过 `ST` 识别设备、`TT` 解析采集时间，并按指标配置 `source_field=Q/PH/...` 写入统一监测数据。SQL 只保留 `HTTP_GENERIC_JSON` 接入配置，增量 SQL 按旧配置 ID 清理历史 SCJ 专用配置。
 
 **相关文件**：`GisHttpDeviceDataUploadController.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`GisPhase3ControllerPolicyTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
+
+## 2026-07-21 监测设备安装位置应映射当前启用绑定
+
+**现象**：监测设备新增/编辑表单中的“安装位置”原来是普通文本输入，但实际业务语义是设备绑定到企业、排口、河道、管网节点等业务点位。用户希望在新增和修改设备时顺手绑定，但该绑定不必填，可后续再维护。
+
+**根因**：`gis_monitor_device.install_location` 和 `gis_device_bind` 当前启用绑定同时表达位置相关信息，前端把安装位置作为独立文本字段会让数据来源分裂；如果只改前端而不移除后端字段、SQL 和地图弹窗字段映射，接口仍会继续暴露旧概念。
+
+**解决方案**：监测设备 BO 新增可选 `bindTargetType/bindTargetId`，保存时两者都不传则不处理绑定，两者同时传入才维护该设备当前启用绑定，只传一项抛业务异常；修改时传入不同目标会把旧启用绑定置为解除并插入新启用绑定。设备查询响应补当前启用绑定字段供编辑回显和列表展示，前端新增/编辑将“安装位置”改为目标类型 + `GisDeviceBindTargetSelector`，字段不必填；原 `installLocation/install_location` 已从 Entity、BO、VO、前端模型、列表/详情、地图弹窗字段映射和全量 SQL 移除。轻量单测中新增 `GisDeviceBind` 的 LambdaQueryWrapper 时，需要用 `GisTestMyBatisPlusUtils.initTableInfo(GisDeviceBind.class)` 初始化表信息。
+
+**相关文件**：`GisMonitorDeviceBo.java`、`GisMonitorDeviceVo.java`、`GisMonitorDeviceServiceImpl.java`、`GisMonitorDeviceServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/monitor-device/data.tsx`、`nanda-gis-web/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue`、`nanda-gis-web/src/api/gis/monitor-device/model.d.ts`

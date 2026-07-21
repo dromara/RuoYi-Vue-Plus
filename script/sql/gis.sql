@@ -287,7 +287,6 @@ create table gis_monitor_device
     device_brand      varchar(64)  null comment '设备品牌',
     device_model      varchar(64)  null comment '设备型号',
     protocol_type     varchar(32)  null comment '协议类型',
-    install_location  varchar(255) null comment '安装位置',
     longitude         double       null comment '经度',
     latitude          double       null comment '纬度',
     install_date      date         null comment '安装日期',

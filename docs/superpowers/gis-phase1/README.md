@@ -64,6 +64,7 @@
 | 设备与绑定 | SQL、枚举和分层代码 | 新增 `gis_monitor_device`、`gis_device_bind`，补齐设备相关枚举和标准分层 | [计划 Task 2](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-2sql枚举和分层代码) | `b1c19e03f` | 编译和枚举策略测试 | ✅ 已完成 |
 | 设备与绑定 | 业务规则与删除保护 | 设备唯一性、坐标、枚举校验，绑定重复校验，解除绑定，删除保护 | [计划 Task 3](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-3业务规则与删除保护) | `b1c19e03f` | `GisMonitorDeviceServiceImplTest`、`GisDeviceBindServiceImplTest` | ✅ 已完成 |
 | 设备与绑定 | 第 3 步交付复盘 | 目标测试、主模块编译、diff 和 SQL 类型检查、GIS 复盘更新 | [计划 Task 4](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-4验证与复盘) | `b1c19e03f` | 目标测试、主模块编译 | ✅ 已完成 |
+| 设备与绑定 | 监测设备表单内绑定 | 新增/修改监测设备时可选填写 `bindTargetType/bindTargetId` 维护当前启用绑定；不传不影响已有绑定，只传一项报错；设备查询响应返回当前启用绑定用于编辑回显 | [GIS-CHANGE-0089](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisMonitorDeviceServiceImplTest,GisDeviceStatusServiceImplTest` 共 13 个测试通过；`mvn -pl ruoyi-modules/ruoyi-gis -DskipTests compile` 通过；`git diff --check` 通过 | ✅ 已完成 |
 | 导入导出 | 9 类要素导出接口 | 9 个 Controller 增加 `POST /export` | [计划 Task 1](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-1补齐-9-类要素导出接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
 | 导入导出 | 9 类模板下载接口 | 9 个 Controller 增加 `GET /template`，BO 补 Excel 表头 | [计划 Task 2](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-2补齐-9-类要素模板下载接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
 | 导入导出 | 9 类导入接口 | 9 个 Controller 增加 `POST /import`，统一调用导入服务 | [计划 Task 3](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-3补齐-9-类要素导入接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
@@ -113,6 +114,7 @@
 | 页面 | 管网端点编码查询与节点删除保护 | 管网查询栏支持按起点节点编码或终点节点编码过滤；节点删除前校验是否被管网起终点引用，避免删掉仍在使用的端点节点 | [GIS-CHANGE-0057](../GIS-DESIGN-CHANGES.md) | 后端 `4e779950b`；前端仓库 `82fb18da6` | 前端管网 schema 目标测试通过；后端目标测试受 Maven 依赖解析限制阻塞 | ✅ 已完成 |
 | 后端 | 业务编码流水和断号补偿 | 业务编码预览展示下一流水号但不推进；正式取号按规则步长推进并优先消费断号池；GIS 9 类带编码业务删除成功后回收编码用于断号补偿 | [GIS-CHANGE-0044](../GIS-DESIGN-CHANGES.md) | 后端本轮待提交 | 系统编码规则 13 个测试通过；GIS 9 个服务测试类 64 个测试通过 | ✅ 已完成 |
 | 页面 | 监测设备页面 | 监测设备列表、搜索、详情、新增、编辑、状态、删除、模板、导入、导出、查看绑定 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) | `c173a4d0` | 权限码静态核对、构建通过 | ✅ 已完成 |
+| 页面 | 监测设备安装位置绑定化 | 监测设备新增/编辑弹窗将“安装位置”改为非必填的目标类型和绑定对象选择器；列表和详情展示当前启用绑定对象名称，原安装位置字段已从前后端模型和 SQL 移除 | [GIS-CHANGE-0089](../GIS-DESIGN-CHANGES.md) | 前端仓库本轮待提交；后端本轮待提交 | `pnpm exec vitest run --dom src/views/gisControl/monitor-device/__tests__/monitor-device-schema.test.ts` 3 个测试通过；`pnpm typecheck` 全量仍受既有非本次基线影响，`monitor-device` 路径过滤无诊断；前端 `git diff --check` 通过 | ✅ 已完成 |
 | 页面 | 设备绑定页面 | 设备绑定列表、搜索、新增绑定、状态列 `ApiSwitch` 修改绑定状态、按设备/业务点位查看绑定；独立解除绑定入口已撤销 | [计划 Task 6](../plans/2026-06-17-gis-phase1-frontend.md#task-6-监测设备和设备绑定页面) / [GIS-CHANGE-0022](../GIS-DESIGN-CHANGES.md) | 前端仓库 `78812111c`；后端 `fdd4e3405` | 设备绑定状态切换单测、后端主代码编译、diff 检查 | ✅ 已完成 |
 | 日志 | 日志 API 和类型 | 导入日志、导出日志、变更日志 API 和类型；只封装后端已提供的列表/详情 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | `/gis/import-log`、`/gis/export-log`、`/gis/change-log` 静态核对 | ✅ 已完成 |
 | 日志 | 导入日志页面 | 导入日志列表、筛选和详情展示 | [计划 Task 7](../plans/2026-06-17-gis-phase1-frontend.md#task-7-日志-api-和页面) | `6e5a3963` | 前端构建通过 | ✅ 已完成 |
