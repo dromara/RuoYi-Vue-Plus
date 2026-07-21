@@ -89,6 +89,11 @@ class GisPhase3SqlPolicyTest {
         "gis_control_execute_status"
     );
 
+    private static final List<String> PHASE3_HTTP_ACCESS_CONFIG_CODES = List.of(
+        "SCJ_RTU01_HTTP",
+        "HTTP_GENERIC_JSON"
+    );
+
     /**
      * 校验三期业务表结构、中文注释和唯一键。
      *
@@ -193,6 +198,22 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验HTTP设备上报接入配置完整同步到全量SQL和更新SQL。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void phase3SqlScriptsDefineHttpUploadAccessConfigs() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"));
+
+        for (String configCode : PHASE3_HTTP_ACCESS_CONFIG_CODES) {
+            assertAccessConfigInitialized(gisSql, configCode);
+            assertAccessConfigInitialized(updateSql, configCode);
+        }
+    }
+
+    /**
      * 查找仓库根目录。
      *
      * @return 仓库根目录
@@ -250,5 +271,16 @@ class GisPhase3SqlPolicyTest {
     private void assertDictionaryInitialized(String sql, String dictType) {
         assertThat(sql).containsPattern("insert into sys_dict_type values\\([^;]*'" + dictType + "'");
         assertThat(sql).containsPattern("insert into sys_dict_data values\\([^;]*'" + dictType + "'");
+    }
+
+    /**
+     * 校验接入配置存在初始化语句并指向统一HTTP上报入口。
+     *
+     * @param sql SQL文本
+     * @param configCode 配置编号
+     */
+    private void assertAccessConfigInitialized(String sql, String configCode) {
+        assertThat(sql).containsPattern("insert into gis_device_access_config values\\([^;]*'" + configCode + "'");
+        assertThat(sql).containsPattern("insert into gis_device_access_config values\\([^;]*'" + configCode + "'[^;]*'DIRECT'[^;]*'HTTP'[^;]*'/data/upload'");
     }
 }

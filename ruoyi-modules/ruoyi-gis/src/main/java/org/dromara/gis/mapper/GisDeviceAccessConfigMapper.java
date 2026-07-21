@@ -2,6 +2,7 @@ package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.ibatis.annotations.Mapper;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisDeviceAccessConfig;
 import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
@@ -25,5 +26,23 @@ public interface GisDeviceAccessConfigMapper extends BaseMapperPlus<GisDeviceAcc
         return exists(Wrappers.lambdaQuery(GisDeviceAccessConfig.class)
             .eq(GisDeviceAccessConfig::getConfigCode, configCode)
             .ne(excludeId != null, GisDeviceAccessConfig::getConfigId, excludeId));
+    }
+
+    /**
+     * 按配置编号查询启用的接入配置。
+     *
+     * @param configCode 配置编号
+     * @return 接入配置
+     */
+    default GisDeviceAccessConfigVo selectEnabledByConfigCode(String configCode) {
+        if (StringUtils.isBlank(configCode)) {
+            return null;
+        }
+        return selectVoOne(Wrappers.lambdaQuery(GisDeviceAccessConfig.class)
+            .eq(GisDeviceAccessConfig::getConfigCode, configCode)
+            .eq(GisDeviceAccessConfig::getProtocolType, "HTTP")
+            .eq(GisDeviceAccessConfig::getEnabled, "0")
+            .eq(GisDeviceAccessConfig::getStatus, "0")
+            .last("limit 1"));
     }
 }

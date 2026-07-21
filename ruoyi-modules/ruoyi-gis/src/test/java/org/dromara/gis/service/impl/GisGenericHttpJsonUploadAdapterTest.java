@@ -40,6 +40,7 @@ class GisGenericHttpJsonUploadAdapterTest {
     private GisDeviceMetricConfigMapper metricConfigMapper;
     private GisDeviceRawDataMapper rawDataMapper;
     private IGisMonitorDataWriteService monitorDataWriteService;
+    private GisHttpDeviceAccessConfigResolver accessConfigResolver;
     private GisGenericHttpJsonUploadAdapter adapter;
 
     /**
@@ -51,11 +52,13 @@ class GisGenericHttpJsonUploadAdapterTest {
         metricConfigMapper = mock(GisDeviceMetricConfigMapper.class);
         rawDataMapper = mock(GisDeviceRawDataMapper.class);
         monitorDataWriteService = mock(IGisMonitorDataWriteService.class);
+        accessConfigResolver = mock(GisHttpDeviceAccessConfigResolver.class);
         adapter = new GisGenericHttpJsonUploadAdapter(
             monitorDeviceMapper,
             metricConfigMapper,
             rawDataMapper,
-            monitorDataWriteService
+            monitorDataWriteService,
+            accessConfigResolver
         );
         doAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
@@ -79,6 +82,7 @@ class GisGenericHttpJsonUploadAdapterTest {
         when(metricConfigMapper.selectEnabledByDeviceType("WATER_QUALITY"))
             .thenReturn(List.of(metric("FLOW", "流量", "flow", "m3/s"), metric("PH", "pH", "ph", null)));
         when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+        when(accessConfigResolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
 
         assertThat(adapter.supports(context)).isTrue();
         Map<String, Object> ack = adapter.handle(context);
@@ -94,6 +98,7 @@ class GisGenericHttpJsonUploadAdapterTest {
         verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
             "HTTP".equals(raw.getProtocolType())
                 && "SUCCESS".equals(raw.getParseStatus())
+                && Long.valueOf(300L).equals(raw.getAccessConfigId())
                 && raw.getReceiveTime().equals(LocalDateTime.parse("2026-07-21T12:10:00"))
         ));
     }

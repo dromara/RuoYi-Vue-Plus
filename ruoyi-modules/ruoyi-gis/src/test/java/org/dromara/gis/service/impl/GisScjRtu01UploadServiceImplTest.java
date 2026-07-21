@@ -61,6 +61,9 @@ class GisScjRtu01UploadServiceImplTest {
     private IGisMonitorDataWriteService monitorDataWriteService;
 
     @jakarta.annotation.Resource
+    private GisHttpDeviceAccessConfigResolver accessConfigResolver;
+
+    @jakarta.annotation.Resource
     private GisScjRtu01UploadServiceImpl service;
 
     /**
@@ -68,7 +71,7 @@ class GisScjRtu01UploadServiceImplTest {
      */
     @BeforeEach
     void resetMock() {
-        reset(monitorDeviceMapper, metricConfigMapper, rawDataMapper, monitorDataWriteService);
+        reset(monitorDeviceMapper, metricConfigMapper, rawDataMapper, monitorDataWriteService, accessConfigResolver);
         doAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
             raw.setRawDataId(100L);
@@ -85,6 +88,7 @@ class GisScjRtu01UploadServiceImplTest {
         when(metricConfigMapper.selectEnabledByDeviceType("FLOW"))
             .thenReturn(List.of(metric("FLOW", "总瞬时流量", "Q", "m3/s"), metric("PH", "pH", "PH", null)));
         when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+        when(accessConfigResolver.resolveId("SCJ_RTU01_HTTP")).thenReturn(301L);
 
         Map<String, Object> ack = service.handleUpload(RAW);
 
@@ -100,6 +104,7 @@ class GisScjRtu01UploadServiceImplTest {
         verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
             "HTTP".equals(raw.getProtocolType())
                 && "SUCCESS".equals(raw.getParseStatus())
+                && Long.valueOf(301L).equals(raw.getAccessConfigId())
                 && raw.getRawContent().contains("\"ST\":\"1234567890\"")
         ));
     }
@@ -287,12 +292,23 @@ class GisScjRtu01UploadServiceImplTest {
         }
 
         /**
+         * HTTP设备接入配置解析器。
+         *
+         * @return HTTP设备接入配置解析器
+         */
+        @Bean
+        GisHttpDeviceAccessConfigResolver accessConfigResolver() {
+            return mock(GisHttpDeviceAccessConfigResolver.class);
+        }
+
+        /**
          * SCJ-RTU01设备上传服务。
          *
          * @param monitorDeviceMapper 监测设备Mapper
          * @param metricConfigMapper 指标配置Mapper
          * @param rawDataMapper 原始数据Mapper
          * @param monitorDataWriteService 监测数据统一写入服务
+         * @param accessConfigResolver HTTP设备接入配置解析器
          * @return SCJ-RTU01设备上传服务
          */
         @Bean
@@ -300,13 +316,15 @@ class GisScjRtu01UploadServiceImplTest {
             GisMonitorDeviceMapper monitorDeviceMapper,
             GisDeviceMetricConfigMapper metricConfigMapper,
             GisDeviceRawDataMapper rawDataMapper,
-            IGisMonitorDataWriteService monitorDataWriteService
+            IGisMonitorDataWriteService monitorDataWriteService,
+            GisHttpDeviceAccessConfigResolver accessConfigResolver
         ) {
             return new GisScjRtu01UploadServiceImpl(
                 monitorDeviceMapper,
                 metricConfigMapper,
                 rawDataMapper,
-                monitorDataWriteService
+                monitorDataWriteService,
+                accessConfigResolver
             );
         }
 

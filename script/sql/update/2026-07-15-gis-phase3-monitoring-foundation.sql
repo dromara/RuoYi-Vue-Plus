@@ -33,6 +33,11 @@ create table if not exists gis_device_access_config
     key idx_gis_device_access_config_enabled (enabled)
 ) comment = 'GIS设备接入配置表';
 
+delete from gis_device_access_config where config_code in ('SCJ_RTU01_HTTP', 'HTTP_GENERIC_JSON');
+
+insert into gis_device_access_config values(1762530000000000601, 'SCJ_RTU01_HTTP', 'SCJ-RTU01 HTTP主动上报', 'DIRECT', 'HTTP', '/data/upload', 'NONE', null, null, 10, 0, null, null, '0', '0', 'SCJ-RTU01通过统一HTTP入口主动上报，Nginx可按路径转发到该入口。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_device_access_config values(1762530000000000602, 'HTTP_GENERIC_JSON', '通用HTTP JSON主动上报', 'DIRECT', 'HTTP', '/data/upload', 'NONE', null, null, 10, 0, null, null, '0', '0', '字段扁平的HTTP JSON设备可通过通用适配器写入监测数据。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
+
 create table if not exists gis_device_metric_config
 (
     metric_config_id bigint       not null comment '指标配置ID',

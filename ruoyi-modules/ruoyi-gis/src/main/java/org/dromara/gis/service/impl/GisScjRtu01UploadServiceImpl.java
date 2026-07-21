@@ -54,6 +54,7 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisDeviceRawDataMapper rawDataMapper;
     private final IGisMonitorDataWriteService monitorDataWriteService;
+    private final GisHttpDeviceAccessConfigResolver accessConfigResolver;
 
     /**
      * 处理设备上传原始JSON并返回设备协议响应。
@@ -108,7 +109,7 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
             saveFailedRaw(null, rawContent, "设备不存在：" + stationCode);
             return ack;
         }
-        writeConfiguredMetrics(device, payload, rawContent);
+        writeConfiguredMetrics(device, payload, rawContent, resolveAccessConfigId());
         return ack;
     }
 
@@ -155,8 +156,9 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
      * @param device 监测设备
      * @param payload 设备上传字段
      * @param rawContent 原始JSON内容
+     * @param accessConfigId 接入配置ID
      */
-    private void writeConfiguredMetrics(GisMonitorDeviceVo device, Dict payload, String rawContent) {
+    private void writeConfiguredMetrics(GisMonitorDeviceVo device, Dict payload, String rawContent, Long accessConfigId) {
         List<GisDeviceMetricConfigVo> metrics = Optional.ofNullable(
             metricConfigMapper.selectEnabledByDeviceType(device.getDeviceType())
         ).orElse(List.of());
@@ -176,10 +178,10 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
             })
             .toList();
         if (writableMetrics.isEmpty()) {
-            saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", null);
+            saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", null, accessConfigId);
             return;
         }
-        GisDeviceRawData raw = saveRaw(device, rawContent, GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime);
+        GisDeviceRawData raw = saveRaw(device, rawContent, GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime, accessConfigId);
         List<String> failures = new ArrayList<>();
         for (Map.Entry<String, GisDeviceMetricConfigVo> entry : writableMetrics) {
             Object value = payload.get(entry.getKey());
@@ -269,7 +271,7 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
      * @param errorMessage 错误信息
      */
     private void saveFailedRaw(GisMonitorDeviceVo device, String rawContent, String errorMessage) {
-        saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), errorMessage, null);
+        saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), errorMessage, null, resolveAccessConfigId());
     }
 
     /**
@@ -280,6 +282,7 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
      * @param parseStatus 解析状态
      * @param errorMessage 错误信息
      * @param receiveTime 接收时间
+     * @param accessConfigId 接入配置ID
      * @return 原始数据
      */
     private GisDeviceRawData saveRaw(
@@ -287,10 +290,12 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
         String rawContent,
         String parseStatus,
         String errorMessage,
-        LocalDateTime receiveTime
+        LocalDateTime receiveTime,
+        Long accessConfigId
     ) {
         GisDeviceRawData raw = new GisDeviceRawData();
         raw.setDeviceId(Optional.ofNullable(device).map(GisMonitorDeviceVo::getDeviceId).orElse(null));
+        raw.setAccessConfigId(accessConfigId);
         raw.setProtocolType("HTTP");
         raw.setRawContent(rawContent);
         raw.setReceiveTime(receiveTime == null ? LocalDateTime.now() : receiveTime);
@@ -308,5 +313,14 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService, 
      */
     private String valueAsText(Object value) {
         return Objects.toString(value, null);
+    }
+
+    /**
+     * 解析SCJ-RTU01接入配置ID。
+     *
+     * @return 接入配置ID
+     */
+    private Long resolveAccessConfigId() {
+        return accessConfigResolver.resolveId("SCJ_RTU01_HTTP");
     }
 }

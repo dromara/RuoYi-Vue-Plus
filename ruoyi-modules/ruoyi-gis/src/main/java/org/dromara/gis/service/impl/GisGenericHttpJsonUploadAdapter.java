@@ -50,6 +50,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisDeviceRawDataMapper rawDataMapper;
     private final IGisMonitorDataWriteService monitorDataWriteService;
+    private final GisHttpDeviceAccessConfigResolver accessConfigResolver;
 
     /**
      * 判断是否支持通用HTTP JSON上传内容。
@@ -73,16 +74,16 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
         Map<String, Object> ack = buildAck(context);
         String deviceCode = resolveDeviceCode(context);
         if (StringUtils.isBlank(deviceCode)) {
-            saveRaw(null, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备编号不能为空", context.receivedAt());
+            saveRaw(null, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备编号不能为空", context.receivedAt(), resolveAccessConfigId());
             return ack;
         }
         GisMonitorDeviceVo device = monitorDeviceMapper.selectByDeviceCode(deviceCode);
         if (device == null) {
-            saveRaw(null, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备不存在：" + deviceCode, context.receivedAt());
+            saveRaw(null, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备不存在：" + deviceCode, context.receivedAt(), resolveAccessConfigId());
             return ack;
         }
         if (!"HTTP".equalsIgnoreCase(device.getProtocolType())) {
-            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备协议不是HTTP：" + deviceCode, context.receivedAt());
+            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备协议不是HTTP：" + deviceCode, context.receivedAt(), resolveAccessConfigId());
             return ack;
         }
         writeConfiguredMetrics(device, context);
@@ -112,10 +113,10 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
             .filter(entry -> StringUtils.isNotBlank(context.valueAsText(entry.getKey())))
             .toList();
         if (writableMetrics.isEmpty()) {
-            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", context.receivedAt());
+            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", context.receivedAt(), resolveAccessConfigId());
             return;
         }
-        GisDeviceRawData raw = saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime);
+        GisDeviceRawData raw = saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime, resolveAccessConfigId());
         List<String> failures = new ArrayList<>();
         for (Map.Entry<String, GisDeviceMetricConfigVo> entry : writableMetrics) {
             try {
@@ -174,6 +175,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      * @param parseStatus 解析状态
      * @param errorMessage 错误信息
      * @param receiveTime 接收时间
+     * @param accessConfigId 接入配置ID
      * @return 原始数据
      */
     private GisDeviceRawData saveRaw(
@@ -181,10 +183,12 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
         String rawContent,
         String parseStatus,
         String errorMessage,
-        LocalDateTime receiveTime
+        LocalDateTime receiveTime,
+        Long accessConfigId
     ) {
         GisDeviceRawData raw = new GisDeviceRawData();
         raw.setDeviceId(Optional.ofNullable(device).map(GisMonitorDeviceVo::getDeviceId).orElse(null));
+        raw.setAccessConfigId(accessConfigId);
         raw.setProtocolType("HTTP");
         raw.setRawContent(rawContent);
         raw.setReceiveTime(receiveTime);
@@ -192,6 +196,15 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
         raw.setErrorMessage(StringUtils.substring(errorMessage, 0, 2000));
         rawDataMapper.insert(raw);
         return raw;
+    }
+
+    /**
+     * 解析通用HTTP JSON接入配置ID。
+     *
+     * @return 接入配置ID
+     */
+    private Long resolveAccessConfigId() {
+        return accessConfigResolver.resolveId("HTTP_GENERIC_JSON");
     }
 
     /**

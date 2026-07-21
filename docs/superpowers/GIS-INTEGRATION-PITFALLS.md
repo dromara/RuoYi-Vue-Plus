@@ -389,3 +389,13 @@
 **解决方案**：保留单一 `/data/upload`，Controller 只依赖 `IGisHttpDeviceUploadService` 门面；门面解析 JSON 后按 `IGisHttpDeviceUploadAdapter` 分发。SCJ-RTU01 作为高优先级专用 adapter，通用 HTTP JSON adapter 作为兜底，按 `ST/deviceCode/device_code/MN/stationCode` 等字段识别设备，并继续通过 `gis_device_metric_config.source_field` 写入 `IGisMonitorDataWriteService`。新增复杂品牌时只新增 adapter，不新增公网入口，不绕过 raw/history/latest/预警链路。
 
 **相关文件**：`GisScjRtu01DataUploadController.java`、`IGisHttpDeviceUploadService.java`、`GisHttpDeviceUploadServiceImpl.java`、`IGisHttpDeviceUploadAdapter.java`、`GisHttpDeviceUploadContext.java`、`GisScjRtu01UploadServiceImpl.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisHttpDeviceUploadServiceImplTest.java`、`GisGenericHttpJsonUploadAdapterTest.java`
+
+## 2026-07-21 HTTP原始上报数据必须关联接入配置
+
+**现象**：HTTP 多品牌入口统一到 `/data/upload` 后，`gis_device_raw_data` 虽然能记录设备、协议、原始报文和解析状态，但无法直接追溯本次上报命中了哪一条 `gis_device_access_config`。后续排查同协议多品牌、同品牌多配置或配置停用问题时，只靠 raw 内容和 deviceId 不够稳定。
+
+**根因**：设备接入配置首版只服务于后台配置管理和采集任务，HTTP 主动上报 adapter 没有读取 `gis_device_access_config`，也没有把配置 ID 写入 raw。这样配置表、协议适配器和原始数据审计形成了断层。
+
+**解决方案**：新增 HTTP 接入配置解析器，按固定 `config_code + protocol_type=HTTP + enabled=0 + status=0` 解析配置 ID。SCJ-RTU01 adapter 使用 `SCJ_RTU01_HTTP`，通用 JSON adapter 使用 `HTTP_GENERIC_JSON`，保存 raw 时写入 `accessConfigId`。全量 SQL 和三期增量 SQL 初始化这两条配置，并由 `GisPhase3SqlPolicyTest` 校验两份脚本都包含配置编号、`DIRECT/HTTP` 和统一 `/data/upload` 入口。
+
+**相关文件**：`GisHttpDeviceAccessConfigResolver.java`、`GisDeviceAccessConfigMapper.java`、`GisScjRtu01UploadServiceImpl.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
