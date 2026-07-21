@@ -128,9 +128,25 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-16：修复 GIS 管网运维记录删除和现场图片反写口径；新增 `DELETE /gis/pipeline/operation-record/{recordIds}` 逻辑删除接口与菜单权限，系统 OSS 增加 ext 批量合并更新能力，新增运维记录后反写现场图片 OSS `refId=recordId` 并写入 `gis_attachment(OPERATION_RECORD/SITE_IMAGE)`；前端现场图片上传阶段不再传 `refId`，后端 3 个目标测试类 17 个测试通过，前端 2 个聚焦测试文件 11 个测试通过。
 - 2026-07-16：收口 GIS OSS ext 的 `bizType/source` 字段为枚举；后端公共枚举归属调整到 `common-core` 的 `OssExtBizTypeEnum/OssExtSourceEnum`，通用附件上传和运维记录图片反写均改用公共枚举，前端运维图片上传使用 TS enum，后端 4 个目标测试类 30 个测试通过，前端 1 个聚焦测试文件 9 个测试通过。
 - 2026-07-16：GIS 模块边界治理完成，`ruoyi-gis` 移除对 `ruoyi-system` 的 Maven 依赖；表单锁、OSS、部门能力统一通过 `ruoyi-api` service 契约调用，并新增策略测试禁止 GIS 主代码直接引用 system 内部 service/domain 包。
-- 2026-07-17：排口地图模拟详情弹窗增强完成并按用户口径收口；撤销新增 `/gis/map/outfall-dashboard/{outfallId}` 专用接口，将排口聚合字段补到 `/gis/map/feature-detail` 的 `OUTFALL` summary，前端排口详情分支从原详情接口读取统计字段，监测最新/历史、预警、现场图片和排口编辑/删除/导出操作继续复用既有接口。
+- 2026-07-17：排口地图模拟详情弹窗增强完成并按用户口径收口；撤销新增 `/gis/map/outfall-dashboard/{outfallId}` 专用接口，将排口聚合字段补到 `/gis/map/feature-detail` 的 `OUTFALL` 详情 VO，前端排口详情分支从原详情接口读取统计字段，监测最新/历史、预警、现场图片和排口编辑/删除/导出操作继续复用既有接口。
 - 2026-07-17：地图检索接口 `/gis/map/search` 条件下推优化完成；关键词、状态、企业、河道、设备健康和标注处理状态改为进入 MyBatis-Plus wrapper，监测设备企业过滤先查启用绑定得到设备 ID 后再 `IN` 查询，标注可见范围仍保留内存权限判断；后端目标测试 2 个测试类 53 个测试通过，`git diff --check` 无输出。
 - 2026-07-17：标注地图模拟详情弹窗增强完成；现场图片复用通用附件 `MARKER + markerCode + MARKER_IMAGE` 倒序预览，处理记录改为弹窗新增和 `Timeline` 时间轴，关联信息改为周边设施卡片，后端 `/gis/map/nearby` 增加 `PIPELINE` 候选并按起终点节点最近距离计算，处理记录 VO 补 `processUserName` 翻译字段。后端 3 个目标测试类 59 个通过，前端地图弹窗模拟 3 个测试文件 18 个通过，路径 ESLint 和前后端 `git diff --check` 通过。
+- 2026-07-20：修复地图模拟弹窗排水节点接入/接出管数量为空问题；后端 `/gis/map/feature-detail` 在 `PIPELINE_NODE` 详情 VO 中按节点编码返回 `inletCount/outletCount/nodeInletPipelines/nodeOutletPipelines`，企业、排口和节点详情派生字段均由业务方法通过 VO setter 显式写入，并从详情 VO 中移除 `summary`；前端移除节点专用 relations 与管网详情反查推导，当前详情展示统一消费 `detail` 字段。
+- 2026-07-20：地图弹窗检索项 summary 收口完成；`GisMapSearchItemVo` 移除 `summary`，地图项只保留定位和检索元信息，新增 `detail` 对象承载企业、排口、应急池、河道、水利设施、管网、节点、设备、标注等业务 VO，`GisMapFavoriteVo` 继承同一地图项结构；搜索、关联、周边和收藏转换改为直接 `item.setDetail(业务VO)`，周边管网距离计算从 `detail` 中的 `GisPipelineVo.startNode/endNode` 读取坐标，前端地图弹窗模拟模型与展示不再声明或读取 `record.summary` 和顶层业务字段。
+- 2026-07-20：SCJ-RTU01 真实设备 HTTP JSON 接入完成；新增免登录固定 `POST /data/upload` 控制器、协议解析服务、`ST` 到 `gis_monitor_device.device_code` 设备匹配、`gis_device_metric_config.source_field` 指标映射，并逐项调用 `IGisMonitorDataWriteService.write(...)` 进入三期统一监测写入链路。ACK 返回普通 JSON，包含 `ST/TM/MARK/SERIAL` 且 `MARK=1`；未知设备、无指标配置、非法 JSON 和部分指标失败记录原始数据但不阻断设备 ACK。JDK 25 聚焦测试 3 个测试类、17 个测试通过，`ruoyi-gis` 主代码编译和 `git diff --check` 通过。
+- 2026-07-21：GIS 标注处理记录循环依赖已收口；`GisMarkerProcessRecordServiceImpl` 不再注入 `IGisMarkerService`，标注访问校验、处理前状态填充、处理记录保存后的标注状态同步统一迁入 `GisMarkerServiceImpl`，处理记录 Controller 新增/查询入口改走标注服务聚合方法。标注相关 4 个测试类 27 个测试通过，静态扫描确认无旧反向依赖。
+- 2026-07-21：SCJ-RTU01 HTTP 真实联调修正完成；一次上报报文只插入一条 `gis_device_raw_data`，`FLOW`、`PH` 等多指标 history/latest 复用同一个 `raw_data_id`，部分失败时更新同一条 raw 为 `PARTIAL_SUCCESS`。设备免登录 `@SaIgnore` 链路写 latest 改用无登录用户数据权限的 Mapper 专用更新入口，避免数据权限上下文阻断设备数据入库；本机临时 `18080` 实例联调 ACK 和 MySQL 落库验证通过，JDK 25 目标测试 3 个测试类、18 个测试通过。
+- 2026-07-21：HTTP 多品牌设备接入兼容完成；`/data/upload` 保持唯一入口，Controller 改依赖 `IGisHttpDeviceUploadService` 门面，内部通过 `IGisHttpDeviceUploadAdapter` 分发。经设备文档口径修正，通用 HTTP JSON adapter 只按顶层 `ST` 匹配设备、顶层 `TT` 解析采集时间，并通过 `source_field` 映射指标，所有数据继续进入统一监测写入服务；JDK 25 目标测试 5 个测试类、21 个测试通过。
+- 2026-07-21：HTTP 设备上报已关联设备接入配置；新增 `GisHttpDeviceAccessConfigResolver`，SCJ-RTU01 adapter 使用 `SCJ_RTU01_HTTP`，通用 JSON adapter 使用 `HTTP_GENERIC_JSON`，保存 `gis_device_raw_data` 时写入启用配置的 `access_config_id`。全量 SQL 和三期增量 SQL 初始化两条配置，SQL 契约测试覆盖配置编号和统一 `/data/upload` 入口；JDK 25 目标测试 6 个测试类、27 个测试通过。
+- 2026-07-21：SCJ-RTU01 不再保留专用 HTTP adapter；固定 `/data/upload` 入口改名为通用 HTTP 设备上传控制器，删除 `IGisScjRtu01UploadService` 与 `GisScjRtu01UploadServiceImpl`，SCJ 大写字段报文直接由 `GisGenericHttpJsonUploadAdapter` 按 `ST/TT/Q/PH` 和指标 `source_field` 映射处理。SQL 只保留 `HTTP_GENERIC_JSON` 接入配置，三期增量 SQL 按旧 SCJ 配置 ID 清理历史专用配置；JDK 25 目标测试 5 个测试类、22 个测试通过。
+- 2026-07-21：GIS 三期设备上报异常记录增强完成；`GisHttpDeviceUploadServiceImpl` 对 JSON 解析失败、空内容、无 adapter 支持和 adapter 运行异常写入 `gis_device_raw_data` 失败记录且不阻断 ACK，新增只读 `/gis/device-raw-data` 后端接口和 `nanda-gis-web` 设备上报记录页面。
+- 2026-07-21：GIS 三期多品牌指标作用域映射完成；`gis_device_metric_config` 增加可选 `device_id/access_config_id/device_brand/device_model` 作用域，`GisGenericHttpJsonUploadAdapter` 按设备专属、接入配置、品牌、型号和设备类型默认选择最具体 `source_field` 映射，并把命中的 `metric_config_id` 传入统一写入服务；前端设备指标配置页面已暴露作用域字段。
+- 2026-07-21：GIS 三期 HTTP 指标来源字段路径映射完成；`source_field` 保持为设备原始字段或 JSON 点路径，`metric_code` 保持为系统统一标准指标编码，`GisHttpDeviceUploadContext` 支持大小写兼容的扁平字段和点路径读取，例如 `DATA.A -> VT`；门面服务模拟测试已覆盖 A 设备扁平 `VT`、B 设备嵌套 `data.a` 和水质仪 `ST=0032006009` 的 `Q/PH` 上报，前端设备指标配置页文案调整为“来源字段/路径”。
+- 2026-07-21：GIS 三期多品牌 HTTP JSON 真实库联调完成；真实开发库写入 `品牌A-模拟设备/GIS-SIM-A-001`、`品牌B-模拟设备/GIS-SIM-B-001`、`品牌C-模拟设备/GIS-SIM-C-001`，三台设备报文顶层设备编码和采集时间统一为 `ST/TT`，每台设备 17 条 `HTTP_GENERIC_JSON` 指标配置。A 使用扁平字段，B/C 使用嵌套点路径字段，经真实 `POST /data/upload` 后三台设备各落 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS`。
+- 2026-07-21：监测设备新增/修改表单内绑定能力完成；“安装位置”收口为当前启用设备绑定，后端 BO 接收可选 `bindTargetType/bindTargetId`，不传不影响已有绑定，成对传入时同步当前启用绑定，查询响应返回当前绑定供前端回显。前端监测设备表单改为目标类型 + 绑定对象选择器且不必填，列表和详情展示绑定对象名称；原 `installLocation/install_location` 已从前后端模型和 SQL 移除。后端 3 个目标测试类 14 个测试通过，前端聚焦测试 3 个通过。
+- 2026-07-21：监测数据最新/历史列表关联对象展示调整完成；后端 `GisMonitorDataLatestVo/GisMonitorDataHistoryVo` 增加 `device` 设备对象和 `enterprise` 企业对象，查询时按 `deviceId/enterpriseId` 批量回填 `GisMonitorDeviceVo/GisEnterpriseVo`；前端列表从设备 ID、企业 ID 改为展示 `device.deviceCode`、`device.deviceName` 和 `enterprise.enterpriseName`。后端聚焦测试 4 个通过，前端聚焦测试 2 个通过。
+- 2026-07-21：三期后台关联名称展示和上报记录详情入口完成；设备指标配置 VO 回填 `device/accessConfig`，原始上报记录 VO 回填 `accessConfig`，列表和详情展示设备名称+编码、接入配置名称，不再裸显关键主键。监测数据列表新增操作列，存在 `rawDataId` 时可打开设备上报记录详情，原始内容使用 JSON 预览。后端 2 个目标测试类 7 个通过，前端 3 个聚焦测试文件 9 个通过；本轮触达路径 typecheck 过滤无诊断。
+- 2026-07-21：设备指标配置新增/编辑表单交互调整完成；`accessConfigId` 改为 `GisRelationSelector` 选择接入配置，通用关联资源新增 `deviceAccessConfig` 并兼容无园区筛选资源。选择监测设备后自动从设备档案带出 `deviceType/deviceBrand/deviceModel`，设备已选中时锁定这三个字段，清空设备后恢复可编辑。前端 2 个聚焦测试文件 5 个通过，触达路径 typecheck 过滤无诊断。
 
 ## 已知问题
 
@@ -143,7 +159,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-16：GIS 后端如需复用 system 能力，必须先补 `ruoyi-api` 窄接口和 DTO，再由 `ruoyi-system` 实现；不得在 `ruoyi-gis` 中新增 `org.dromara.system.service`、`org.dromara.system.domain` 或 `ruoyi-system` Maven 依赖。
 - 2026-07-17：预警记录按目标对象查询时，前端传 `targetType/targetId` 只是契约一半，后端 `GisWarningRecordServiceImpl` wrapper 必须显式过滤这两个字段；否则排口弹窗会混入其他目标对象预警。
 - 2026-07-17：GIS 轻量服务测试新增监测最新、监测历史、预警记录、设备绑定等 wrapper 参与实体时，需要同步 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化表信息，不能把 lambda cache 问题误判为业务查询失败。
-- 2026-07-17：地图弹窗单对象详情缺展示字段时，应优先扩展 `/gis/map/feature-detail` 对应 `bizType` 的 summary/detail；不要默认新增同对象聚合详情接口，否则会造成接口职责重复和前端首开时序问题。
+- 2026-07-17：地图弹窗单对象详情缺展示字段时，应优先扩展 `/gis/map/feature-detail` 对应 `bizType` 的 detail VO；不要默认新增同对象聚合详情接口，否则会造成接口职责重复和前端首开时序问题。
+- 2026-07-20：地图弹窗排水节点的接入/接出管数量和列表必须由 `/gis/map/feature-detail` 返回到 `detail` VO；接入管定义为 `gis_pipeline.end_node_id == 当前节点编码`，接出管定义为 `gis_pipeline.start_node_id == 当前节点编码`。地图详情派生字段应通过业务 VO setter 显式写入，不再通过 `Map<String, Object>` 和反射合并；前端不得为了弹窗基础字段再从 `/gis/map/relations` 和管网详情反查推导。
 - 2026-07-17：`/gis/map/search` wrapper 下推后，服务单测中的 mock mapper 不会执行 SQL 条件；行为测试应让 mapper 返回已按 wrapper 过滤后的候选，另用 `ArgumentCaptor<LambdaQueryWrapper<...>>` 断言条件下推，避免把 mock 边界误判成业务回归。
 - 2026-07-17：标注地图弹窗的“关联设施”不是直接关系页签，而是围绕标注点展示周边要素；前端应消费 `/gis/map/nearby` 并按卡片展示，后端 nearby 的管网候选按端点最近距离处理，不能把标注页签退回普通 `/gis/map/relations` 直接关联。
 - GIS 通用附件的同一种 `bizType` 必须固定使用同一种业务标识策略；当前九类对象统一保存业务编码。存量标注附件升级前必须确认关联标注存在且 `marker_code` 非空，升级脚本会使用 `SIGNAL SQLSTATE '45000'` 主动终止异常迁移，不能绕过检查直接把标注主键转成字符串。
@@ -161,7 +178,16 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 后端控制器新增或调整 `@SaCheckPermission` 后，必须同步回查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器/SQL 契约测试；三期监测数据曾在新增 `gis:monitor-data:simulate` 时漏补 SQL 按钮权限。
 - GIS 三期后续新增或调整字典时，必须同时同步 `script/sql/gis.sql` 和对应 update SQL 的 `sys_dict_type/sys_dict_data` 删除与初始化清单，并让 `GisPhase3SqlPolicyTest` 覆盖完整字典类型，不只抽样检查代表字典。
 - GIS 三期监测数据 latest 只能表示同设备同指标的最新正常采集值；乱序旧数据只能保留 raw/history，不能回退 latest 或设备 `lastCollectTime`。历史/最新监测数据 Mapper 必须继承 `GisDeptDataPermissionMapper` 并覆盖更新入口数据权限，列表查询需保留所属企业和采集时间范围过滤。
-- GIS 三期后端底座收口后的真实设备接入仍是后续工作；HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
+- GIS 三期 SCJ-RTU01 真实 HTTP 设备接入已落地到 `/data/upload`；后续新增 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
+- SCJ-RTU01 或类似主动上报设备的协议 ACK 不能被业务写入异常阻断；除认证失败或明确安全风险外，未知设备、无指标配置、单指标失败等应记录 `gis_device_raw_data` 失败/部分成功状态，并尽量返回设备要求的 `ST/TM/MARK/SERIAL` 普通 JSON ACK。
+- SCJ-RTU01 或类似 HTTP 主动上报设备一份报文包含多个指标时，应先保存一条 `gis_device_raw_data`，再让各指标 history/latest 共用同一个 `raw_data_id`；不要按指标重复插入 raw。设备 `@SaIgnore` 上报链路没有登录用户上下文，latest 已有记录更新不能走带部门数据权限的普通 `updateById`，应使用明确按主键更新的无登录权限专用入口。
+- HTTP 主动上报设备继续统一走 `/data/upload`；字段扁平、设备编号和指标值能通过候选字段与 `source_field` 直接映射的设备统一走 `GisGenericHttpJsonUploadAdapter`，SCJ-RTU01 也属于该口径。只有嵌套 JSON、签名认证、批量数组或特殊 ACK 等通用 adapter 无法表达的协议差异，才新增专用 `IGisHttpDeviceUploadAdapter`，且不新增品牌专用公网 Controller。
+- HTTP adapter 保存 `gis_device_raw_data` 时必须关联 `gis_device_access_config.config_id`；当前通用 HTTP JSON 统一使用 `HTTP_GENERIC_JSON`。新增专用 adapter 时才约定新的稳定 `config_code`，在全量 `script/sql/gis.sql` 和对应增量 SQL 中初始化配置，并补 `GisPhase3SqlPolicyTest` 契约，避免 raw 审计和后台接入配置断开。
+- HTTP 上传门面层的早期异常也必须落 `gis_device_raw_data`，不能只打日志；包括 JSON 解析失败、空内容、无 adapter 支持和 adapter 未预期异常。此类失败通常无法识别 `device_id`，但仍应写 `protocol_type=HTTP`、`access_config_id=HTTP_GENERIC_JSON`、`parse_status=FAILED` 和具体 `error_message`，且 raw 落库失败不能影响设备 ACK。
+- HTTP JSON 指标映射不能再只按 `deviceType + sourceField` 理解；不同品牌/型号或单设备字段冲突时，应在设备指标配置中维护 `deviceId/accessConfigId/deviceBrand/deviceModel` 作用域。adapter 选择映射后必须把 `metricConfigId` 传给 `IGisMonitorDataWriteService`，避免统一写入服务在同一 `deviceType + metricCode` 存在多条作用域配置时查错配置。
+- HTTP JSON 指标映射必须区分 `sourceField` 和 `metricCode`：`sourceField` 是设备原始字段或 JSON 点路径，`metricCode` 是系统统一指标编码。字段扁平或对象嵌套时优先继续走 `GisGenericHttpJsonUploadAdapter`；只有数组型指标、签名认证、批量结构或特殊 ACK 等通用路径无法表达时，才设计新的 adapter 或表达式语法。
+- 通用 HTTP JSON adapter 的设备编号字段固定为顶层 `ST`，采集时间字段固定为顶层 `TT`；新增品牌设备如果只是指标字段或嵌套结构不同，应优先维护 `source_field` 或点路径映射，不要扩展设备编码/时间候选字段，也不要新增品牌专用 Controller。真实联调统计 raw/history/latest 时不要在同一 SQL 中直接联三张一对多表计数，需用独立子查询或 `COUNT(DISTINCT ...)`，避免笛卡尔放大。
+- 监测设备新增/修改里的 `bindTargetType/bindTargetId` 是可选“顺手绑定”字段：两个都不传表示不处理绑定，不等于解绑；两个都传才同步当前启用绑定，只传一个必须报错。前端清空这两个字段不能当作解除绑定，解绑/停用仍走设备绑定状态接口。
 - GIS 三期全文件 `decimal(` 静态扫描会命中既有 `gis_layer_config.opacity` 字段，该字段不属于三期新增表；三期表级不使用 `decimal` 的约束由 `GisPhase3SqlPolicyTest` 按 13 张三期表块校验，除非单独做历史 SQL 类型治理，不要为三期收口修改该既有字段。
 - GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在提交占位、进行中等滞后状态。
 - GIS 阶段 README 中“实现提交”列也会影响下一步任务判断；即使状态已经是“已完成”，如果实现提交仍写提交占位，也需要回查前后端实际 commit 并修正，避免后续误判为未交付任务。
@@ -193,12 +219,15 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 后端关联对象响应补全只在顶层查询响应调用 `GisRelationResponseAssembler`；嵌套 VO 不递归补全内部关联，避免设备绑定 `target` 等动态对象把响应体无限展开。`MEASURE_POINT` 一期无对应 VO 时保持 `target=null`。
 - GIS 地图周边设施查询当前只基于业务表点坐标计算球面距离，不引入 PostGIS、空间索引或线要素距离计算；河道、管网等线要素不作为周边结果。管网作为源要素且未传显式中心点时，使用关联起点和终点节点坐标作为两个查询锚点，候选点距离取最近端点距离；其他无点坐标线要素仍按缺少中心点处理。
 - GIS 地图周边设施查询若同时传 `bizType + bizId` 和 `longitude/latitude`，应保持显式中心点优先；不要回退成只要有源要素就固定使用源要素坐标，否则河道、管网等线要素详情页会再次误报中心点为空。
-- GIS 标注处理记录服务调用标注状态更新时，应走 `IGisMarkerService.updateStatusDirect` 避免递归写记录；标注服务反向依赖处理记录服务时需要显式构造器并对处理记录依赖使用 `@Lazy`，避免 Spring 循环依赖。
+- GIS 标注处理记录服务不得再注入 `IGisMarkerService`。处理记录新增、标注访问校验、`beforeStatus` 填充和标注状态同步属于 `GisMarkerServiceImpl` 聚合业务；`GisMarkerProcessRecordServiceImpl` 只做处理记录持久化，避免用 `@Lazy` 掩盖双向构造器依赖。
 - GIS 标注可见范围当前不新增企业授权模型：`PRIVATE` 按创建人，`ENTERPRISE` 按当前用户部门对应的 `gis_enterprise.dept_id` 企业集合，`PARK` 仍依赖部门数据权限外层边界，`PUBLIC` 对登录用户开放。后续若出现一人多企业、跨企业授权或移动端独立角色，需要单独设计授权模型，不要在当前 wrapper 中临时堆条件。
 - GIS 轻量服务测试如果生产实现调用 `MapstructUtils.convert(Entity, Vo.class)`，`GisTestConverterFactory` 需要显式注册对应的 Entity 到 VO 生成 mapper；只注册 BO 到 Entity 会导致 Spring 测试上下文内转换器找不到映射。
 - GIS 关联字段展示和导出不要再直接展示 ID；前端列表/详情应通过嵌套关联对象名称渲染并保留 ID 回退，后端 VO 导出字段使用名称字段，BO 导入字段继续使用 ID，避免导入模板被名称字段误改。
 - GIS 后端批量补齐关联对象时必须先过滤空关联 ID；如果历史数据允许关联字段为空，不能把 `null` 透传给 Mapper 或再用空 ID 调用映射 `get`，否则列表/分页查询可能在补齐 VO 时抛 NPE。
 - GIS VO 中仅用于接口响应的嵌套对象字段必须显式 `@ExcelIgnore`；不要只依赖“不写 `@ExcelProperty`”，否则 Excel 导出可能扫描对象字段并因缺少 Converter 报错。
+- 监测数据页不是 `Phase3CrudPage`；需要在列表增加上报记录、预警记录等详情入口时，应在本页单独注册独立 modal/drawer，并复用 `buildGisDetailItems` 和 `Descriptions` 详情风格，不要把监测数据页强行塞回共享 CRUD 内核。
+- GIS 前端设备指标配置的 `accessConfigId` 不能再用 `InputNumber` 手输，应通过 `GisRelationSelector` 选择 `deviceAccessConfig`；选择监测设备后通过 selector 的 `change` payload 自动带出 `deviceType/deviceBrand/deviceModel`，联动写值使用 `setFieldValue(..., false)` 避免即时校验噪音。
+- `GisRelationSelector` 资源不一定都有园区字段；新增接入配置等无 `deptField/deptSearchField` 的资源时，选择器应隐藏园区筛选和园区列，并可用 `extraField/extraLabel` 展示协议类型等扩展列。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
 - `/gis/topology/{bizType}/{bizId}` 只读拓扑展示已改为从业务表实时推导，不再读取 `gis_topology_edge`；历史拓扑边 CRUD 和维护页面可暂留，但不能作为管网节点、管网、排口、河道上下游展示的事实来源。后续如需下线拓扑表需单独设计；如需排口到管网/节点精确连接，必须新增明确字段或关系模型，不能用坐标贴近、名称匹配或文本猜测。
 - GIS 拓扑查询返回的业务表推导边可能没有持久化 `edgeId`；前端 Table 必须使用函数型 row key 组合 `edgeId/source/target/direction/index`，不能只依赖 `row.edgeId`，否则虚拟边会出现 key 冲突或空 key。

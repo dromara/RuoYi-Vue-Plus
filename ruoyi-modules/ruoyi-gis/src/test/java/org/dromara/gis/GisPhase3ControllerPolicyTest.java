@@ -1,19 +1,23 @@
 package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaIgnore;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
+import org.dromara.gis.controller.GisDeviceRawDataController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisControlCommandController;
 import org.dromara.gis.controller.GisDashboardController;
+import org.dromara.gis.controller.GisHttpDeviceDataUploadController;
 import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
 import org.dromara.gis.controller.GisWarningRuleController;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
+import org.dromara.gis.domain.bo.GisDeviceRawDataBo;
 import org.dromara.gis.domain.bo.GisDeviceStatusLogBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
@@ -23,6 +27,7 @@ import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.bo.GisVideoChannelBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.bo.GisWarningRuleBo;
+import org.dromara.gis.service.IGisHttpDeviceUploadService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -31,7 +36,9 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -57,6 +64,11 @@ class GisPhase3ControllerPolicyTest {
             "/gis/device-metric-config", "gis:deviceMetricConfig:list");
         assertController(GisDeviceCollectTaskController.class, GisDeviceCollectTaskBo.class,
             "/gis/device-collect-task", "gis:deviceCollectTask:list");
+        assertController(GisDeviceRawDataController.class, GisDeviceRawDataBo.class,
+            "/gis/device-raw-data", "gis:deviceRawData:list");
+
+        Method rawInfo = GisDeviceRawDataController.class.getDeclaredMethod("getInfo", Long.class);
+        assertThat(rawInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceRawData:query");
 
         Method test = GisDeviceAccessConfigController.class.getDeclaredMethod("test", Long.class);
         assertThat(test.getAnnotation(PostMapping.class).value()).containsExactly("/{configId}/test");
@@ -89,6 +101,24 @@ class GisPhase3ControllerPolicyTest {
         Method simulate = GisMonitorDataController.class.getDeclaredMethod("simulate", GisMonitorDataWriteBo.class);
         assertThat(simulate.getAnnotation(PostMapping.class).value()).containsExactly("/simulate");
         assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:simulate");
+    }
+
+    /**
+     * HTTP设备上传控制器暴露固定免登录路由。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void httpDeviceUploadControllerExposesFixedPublicRoute() throws Exception {
+        assertThat(GisHttpDeviceDataUploadController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/data");
+
+        Method upload = GisHttpDeviceDataUploadController.class.getDeclaredMethod("upload", String.class);
+        assertThat(upload.getAnnotation(PostMapping.class).value()).containsExactly("/upload");
+        assertThat(upload.getAnnotation(SaIgnore.class)).isNotNull();
+        assertThat(upload.getReturnType()).isEqualTo(Map.class);
+        assertThat(GisHttpDeviceDataUploadController.class.getDeclaredFields())
+            .extracting(Field::getType)
+            .contains(IGisHttpDeviceUploadService.class);
     }
 
     /**

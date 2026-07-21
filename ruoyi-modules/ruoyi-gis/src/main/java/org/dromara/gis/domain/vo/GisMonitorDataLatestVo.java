@@ -24,10 +24,14 @@ public class GisMonitorDataLatestVo implements Serializable {
     private Long latestId;
     /** 设备ID。 */
     private Long deviceId;
+    /** 监测设备对象。 */
+    private GisMonitorDeviceVo device;
     /** 所属园区ID。 */
     private Long deptId;
     /** 所属企业ID。 */
     private Long enterpriseId;
+    /** 所属企业对象。 */
+    private GisEnterpriseVo enterprise;
     /** 绑定对象类型。 */
     private String targetType;
     /** 绑定对象ID。 */

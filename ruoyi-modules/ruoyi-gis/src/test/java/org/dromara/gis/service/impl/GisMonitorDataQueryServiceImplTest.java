@@ -8,14 +8,22 @@ import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,6 +43,8 @@ class GisMonitorDataQueryServiceImplTest {
 
     private GisMonitorDataHistoryMapper historyMapper;
     private GisMonitorDataLatestMapper latestMapper;
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+    private GisEnterpriseMapper enterpriseMapper;
     private GisMonitorDataHistoryServiceImpl historyService;
     private GisMonitorDataLatestServiceImpl latestService;
 
@@ -47,9 +57,11 @@ class GisMonitorDataQueryServiceImplTest {
         GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataLatest.class);
         historyMapper = mock(GisMonitorDataHistoryMapper.class);
         latestMapper = mock(GisMonitorDataLatestMapper.class);
-        historyService = new GisMonitorDataHistoryServiceImpl(historyMapper);
-        latestService = new GisMonitorDataLatestServiceImpl(latestMapper);
-        reset(historyMapper, latestMapper);
+        monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
+        enterpriseMapper = mock(GisEnterpriseMapper.class);
+        historyService = new GisMonitorDataHistoryServiceImpl(historyMapper, monitorDeviceMapper, enterpriseMapper);
+        latestService = new GisMonitorDataLatestServiceImpl(latestMapper, monitorDeviceMapper, enterpriseMapper);
+        reset(historyMapper, latestMapper, monitorDeviceMapper, enterpriseMapper);
     }
 
     /**
@@ -98,5 +110,91 @@ class GisMonitorDataQueryServiceImplTest {
         Map<String, Object> params = wrapper.getParamNameValuePairs();
         assertThat(sqlSegment).contains("enterprise_id", "collect_time");
         assertThat(params).containsValue(200L).containsValue(beginTime).containsValue(endTime);
+    }
+
+    /**
+     * 历史数据分页响应补齐设备对象。
+     */
+    @Test
+    void historyPageFillsDeviceObject() {
+        GisMonitorDataHistoryVo record = new GisMonitorDataHistoryVo();
+        record.setDeviceId(11L);
+        record.setEnterpriseId(21L);
+        Page<GisMonitorDataHistoryVo> page = new Page<>();
+        page.setRecords(List.of(record));
+        page.setTotal(1);
+        when(historyMapper.selectVoPage(any(), any())).thenReturn(page);
+        GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
+        GisEnterpriseVo enterprise = enterprise(21L, "一号企业");
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        when(enterpriseMapper.selectVoByIds(List.of(21L))).thenReturn(List.of(enterprise));
+
+        Collection<GisMonitorDataHistoryVo> rows = historyService.queryPageList(new GisMonitorDataHistoryBo(), new PageQuery()).getRows();
+
+        assertThat(rows).singleElement().satisfies(item -> {
+            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-011");
+            assertThat(item.getDevice().getDeviceName()).isEqualTo("一号监测设备");
+            assertThat(item.getEnterprise()).isSameAs(enterprise);
+            assertThat(item.getEnterprise().getEnterpriseName()).isEqualTo("一号企业");
+        });
+    }
+
+    /**
+     * 最新数据分页响应补齐设备对象。
+     */
+    @Test
+    void latestPageFillsDeviceObject() {
+        GisMonitorDataLatestVo record = new GisMonitorDataLatestVo();
+        record.setDeviceId(12L);
+        record.setEnterpriseId(22L);
+        Page<GisMonitorDataLatestVo> page = new Page<>();
+        page.setRecords(List.of(record));
+        page.setTotal(1);
+        when(latestMapper.selectVoPage(any(), any())).thenReturn(page);
+        GisMonitorDeviceVo device = device(12L, "DEV-012", "二号监测设备");
+        GisEnterpriseVo enterprise = enterprise(22L, "二号企业");
+        when(monitorDeviceMapper.selectVoByIds(List.of(12L))).thenReturn(List.of(device));
+        when(enterpriseMapper.selectVoByIds(List.of(22L))).thenReturn(List.of(enterprise));
+
+        Collection<GisMonitorDataLatestVo> rows = latestService.queryPageList(new GisMonitorDataLatestBo(), new PageQuery()).getRows();
+
+        assertThat(rows).singleElement().satisfies(item -> {
+            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-012");
+            assertThat(item.getDevice().getDeviceName()).isEqualTo("二号监测设备");
+            assertThat(item.getEnterprise()).isSameAs(enterprise);
+            assertThat(item.getEnterprise().getEnterpriseName()).isEqualTo("二号企业");
+        });
+    }
+
+    /**
+     * 构造设备响应对象。
+     *
+     * @param deviceId 设备ID
+     * @param deviceCode 设备编码
+     * @param deviceName 设备名称
+     * @return 设备响应对象
+     */
+    private GisMonitorDeviceVo device(Long deviceId, String deviceCode, String deviceName) {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(deviceId);
+        device.setDeviceCode(deviceCode);
+        device.setDeviceName(deviceName);
+        return device;
+    }
+
+    /**
+     * 构造企业响应对象。
+     *
+     * @param enterpriseId 企业ID
+     * @param enterpriseName 企业名称
+     * @return 企业响应对象
+     */
+    private GisEnterpriseVo enterprise(Long enterpriseId, String enterpriseName) {
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(enterpriseId);
+        enterprise.setEnterpriseName(enterpriseName);
+        return enterprise;
     }
 }

@@ -30,6 +30,18 @@ public class GisDeviceMetricConfigBo implements Serializable {
     /** 设备类型。 */
     private String deviceType;
 
+    /** 设备ID。 */
+    private Long deviceId;
+
+    /** 接入配置ID。 */
+    private Long accessConfigId;
+
+    /** 设备品牌。 */
+    private String deviceBrand;
+
+    /** 设备型号。 */
+    private String deviceModel;
+
     /** 指标编码。 */
     @NotBlank(message = "指标编码不能为空", groups = {AddGroup.class, EditGroup.class})
     private String metricCode;

@@ -9,13 +9,20 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * GIS最新监测数据Service业务层处理。
@@ -27,6 +34,8 @@ import java.util.Map;
 public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestService {
 
     private final GisMonitorDataLatestMapper latestMapper;
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisEnterpriseMapper enterpriseMapper;
 
     /**
      * 分页查询最新监测数据。
@@ -38,6 +47,8 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
     @Override
     public PageResult<GisMonitorDataLatestVo> queryPageList(GisMonitorDataLatestBo bo, PageQuery pageQuery) {
         Page<GisMonitorDataLatestVo> result = latestMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        fillDevice(result.getRecords());
+        fillEnterprise(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -49,7 +60,62 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
      */
     @Override
     public List<GisMonitorDataLatestVo> queryList(GisMonitorDataLatestBo bo) {
-        return latestMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisMonitorDataLatestVo> records = latestMapper.selectVoList(buildQueryWrapper(bo));
+        fillDevice(records);
+        fillEnterprise(records);
+        return records;
+    }
+
+    /**
+     * 补齐监测设备对象。
+     *
+     * @param records 最新监测数据列表
+     */
+    private void fillDevice(List<GisMonitorDataLatestVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> deviceIds = records.stream()
+            .map(GisMonitorDataLatestVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (deviceIds.isEmpty()) {
+            return;
+        }
+        List<GisMonitorDeviceVo> devices = monitorDeviceMapper.selectVoByIds(deviceIds);
+        if (devices == null || devices.isEmpty()) {
+            return;
+        }
+        Map<Long, GisMonitorDeviceVo> deviceMap = devices.stream()
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (left, right) -> left));
+        records.forEach(item -> item.setDevice(deviceMap.get(item.getDeviceId())));
+    }
+
+    /**
+     * 补齐所属企业对象。
+     *
+     * @param records 最新监测数据列表
+     */
+    private void fillEnterprise(List<GisMonitorDataLatestVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> enterpriseIds = records.stream()
+            .map(GisMonitorDataLatestVo::getEnterpriseId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (enterpriseIds.isEmpty()) {
+            return;
+        }
+        List<GisEnterpriseVo> enterprises = enterpriseMapper.selectVoByIds(enterpriseIds);
+        if (enterprises == null || enterprises.isEmpty()) {
+            return;
+        }
+        Map<Long, GisEnterpriseVo> enterpriseMap = enterprises.stream()
+            .collect(Collectors.toMap(GisEnterpriseVo::getEnterpriseId, Function.identity(), (left, right) -> left));
+        records.forEach(item -> item.setEnterprise(enterpriseMap.get(item.getEnterpriseId())));
     }
 
     /**

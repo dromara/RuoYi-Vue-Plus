@@ -41,4 +41,15 @@ public interface GisMonitorDataLatestMapper extends GisDeptDataPermissionMapper<
             .eq(GisMonitorDataLatest::getDeviceId, deviceId)
             .eq(GisMonitorDataLatest::getMetricCode, metricCode));
     }
+
+    /**
+     * 按主键更新最新监测数据，不应用登录用户数据权限。
+     *
+     * @param entity 最新监测数据
+     * @return 更新行数
+     */
+    default int updateLatestByIdWithoutDataPermission(GisMonitorDataLatest entity) {
+        return update(entity, Wrappers.lambdaUpdate(GisMonitorDataLatest.class)
+            .eq(GisMonitorDataLatest::getLatestId, entity.getLatestId()));
+    }
 }

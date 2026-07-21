@@ -3,6 +3,7 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
@@ -13,6 +14,8 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.bo.GisMarkerBo;
+import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
+import org.dromara.gis.domain.vo.GisMarkerProcessRecordVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
@@ -24,8 +27,8 @@ import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.service.IGisMarkerProcessRecordService;
 import org.dromara.gis.service.IGisMarkerService;
 import org.dromara.system.api.BusinessCodeService;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -38,6 +41,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class GisMarkerServiceImpl implements IGisMarkerService {
 
     private final GisMarkerMapper markerMapper;
@@ -48,23 +52,8 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
 
     private final BusinessCodeService businessCodeService;
 
-    /**
-     * 创建GIS用户标注点服务。
-     *
-     * @param markerMapper         标注点Mapper
-     * @param enterpriseMapper     企业Mapper
-     * @param processRecordService 标注处理记录服务
-     * @param businessCodeService  业务编码服务
-     */
-    public GisMarkerServiceImpl(GisMarkerMapper markerMapper,
-                                GisEnterpriseMapper enterpriseMapper,
-                                @Lazy IGisMarkerProcessRecordService processRecordService,
-                                BusinessCodeService businessCodeService) {
-        this.markerMapper = markerMapper;
-        this.enterpriseMapper = enterpriseMapper;
-        this.processRecordService = processRecordService;
-        this.businessCodeService = businessCodeService;
-    }
+    private final GisRelationResponseAssembler relationResponseAssembler;
+
 
     /**
      * 查询GIS用户标注点。
@@ -75,7 +64,11 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
     @Override
     public GisMarkerVo queryById(Long markerId) {
         GisMarkerVo marker = markerMapper.selectVoById(markerId);
-        return canAccessMarker(marker) ? marker : null;
+        if (!canAccessMarker(marker)) {
+            return null;
+        }
+        relationResponseAssembler.enrichMarkers(List.of(marker));
+        return marker;
     }
 
     /**
@@ -88,6 +81,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
     @Override
     public PageResult<GisMarkerVo> queryPageList(GisMarkerBo bo, PageQuery pageQuery) {
         Page<GisMarkerVo> result = markerMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        relationResponseAssembler.enrichMarkers(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -99,7 +93,9 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      */
     @Override
     public List<GisMarkerVo> queryList(GisMarkerBo bo) {
-        return markerMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisMarkerVo> records = markerMapper.selectVoList(buildQueryWrapper(bo));
+        relationResponseAssembler.enrichMarkers(records);
+        return records;
     }
 
     /**
@@ -168,12 +164,56 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
      * @return 是否修改成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean updateStatus(Long markerId, String processStatus) {
         if (markerId == null) {
             throw new ServiceException("标注点ID不能为空");
         }
         validProcessStatus(processStatus);
-        return processRecordService.insertStatusChangeRecord(markerId, processStatus);
+        GisMarkerProcessRecordBo bo = new GisMarkerProcessRecordBo();
+        bo.setMarkerId(markerId);
+        bo.setAfterStatus(processStatus);
+        bo.setProcessContent("更新标注处理状态");
+        bo.setProcessResult("状态更新为" + GisMarkerProcessStatusEnum.getInfoByCode(processStatus));
+        return insertProcessRecord(bo);
+    }
+
+    /**
+     * 查询标注点处理记录列表。
+     *
+     * @param markerId 标注点ID
+     * @return 标注点处理记录列表
+     */
+    @Override
+    public List<GisMarkerProcessRecordVo> queryProcessRecords(Long markerId) {
+        ensureMarkerAccessible(markerId);
+        return processRecordService.queryListByMarkerId(markerId);
+    }
+
+    /**
+     * 新增标注点处理记录并同步标注处理状态。
+     *
+     * @param bo 标注处理记录
+     * @return 是否新增成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean insertProcessRecord(GisMarkerProcessRecordBo bo) {
+        if (bo == null) {
+            throw new ServiceException("处理记录不能为空");
+        }
+        validProcessStatus(bo.getAfterStatus());
+        GisMarkerVo marker = ensureMarkerAccessible(bo.getMarkerId());
+        bo.setBeforeStatus(marker.getProcessStatus());
+        Boolean saved = processRecordService.insertByBo(bo);
+        if (!Boolean.TRUE.equals(saved)) {
+            throw new ServiceException("处理记录保存失败");
+        }
+        Boolean updated = updateStatusDirect(bo.getMarkerId(), bo.getAfterStatus());
+        if (!Boolean.TRUE.equals(updated)) {
+            throw new ServiceException("标注处理状态更新失败");
+        }
+        return true;
     }
 
     /**
@@ -360,7 +400,7 @@ public class GisMarkerServiceImpl implements IGisMarkerService {
             return true;
         }
         Long userId = currentUserId();
-        if (userId != null && userId.equals(marker.getCreateUserId())) {
+        if (userId.equals(marker.getCreateUserId())) {
             return true;
         }
         if (GisMarkerVisibilityScopeEnum.PARK.getCode().equals(scope) && currentDeptId() != null) {

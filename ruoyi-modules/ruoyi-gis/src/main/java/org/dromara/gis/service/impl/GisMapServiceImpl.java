@@ -92,6 +92,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.*;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -148,9 +149,9 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
-     * 排口关联摘要批量查询上下文。
+     * 排口关联展示字段批量查询上下文。
      */
-    private record OutfallRelationSummaryContext(
+    private record OutfallRelationFieldContext(
         Map<Long, String> flowByOutfallId,
         Map<Long, String> onlineStatusByOutfallId
     ) {
@@ -497,12 +498,6 @@ public class GisMapServiceImpl implements IGisMapService {
         item.setLongitude(anchors.getFirst().longitude());
         item.setLatitude(anchors.getFirst().latitude());
         item.setLocated(true);
-        Map<String, Object> summary = new LinkedHashMap<>(item.getSummary());
-        summary.put("startLongitude", pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLongitude());
-        summary.put("startLatitude", pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLatitude());
-        summary.put("endLongitude", pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLongitude());
-        summary.put("endLatitude", pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLatitude());
-        item.setSummary(summary);
         return item;
     }
 
@@ -610,7 +605,7 @@ public class GisMapServiceImpl implements IGisMapService {
         item.setGeometryType(source.getGeometryType());
         item.setGeometry(source.getGeometry());
         item.setLocated(source.getLocated());
-        item.setSummary(source.getSummary());
+        applySearchItemDetailFields(item, source);
         item.setDistanceMeters(Math.round(distanceMeters * 10D) / 10D);
         return item;
     }
@@ -683,32 +678,15 @@ public class GisMapServiceImpl implements IGisMapService {
      * 从管网候选摘要中读取起终点距离锚点。
      */
     private List<NearbyAnchor> pipelineCandidateAnchors(GisMapSearchItemVo item) {
-        Map<String, Object> summary = item.getSummary();
-        if (summary == null || summary.isEmpty()) {
+        if (!(item.getDetail() instanceof GisPipelineVo pipeline)) {
             return List.of();
         }
         return List.of(
-            new NearbyAnchor(summaryDouble(summary, "startLongitude"), summaryDouble(summary, "startLatitude")),
-            new NearbyAnchor(summaryDouble(summary, "endLongitude"), summaryDouble(summary, "endLatitude"))
+            new NearbyAnchor(pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLongitude(),
+                pipeline.getStartNode() == null ? null : pipeline.getStartNode().getLatitude()),
+            new NearbyAnchor(pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLongitude(),
+                pipeline.getEndNode() == null ? null : pipeline.getEndNode().getLatitude())
         );
-    }
-
-    /**
-     * 读取摘要中的数字字段。
-     */
-    private Double summaryDouble(Map<String, Object> summary, String key) {
-        Object value = summary.get(key);
-        if (value instanceof Number number) {
-            return number.doubleValue();
-        }
-        if (value instanceof String text && StringUtils.isNotBlank(text)) {
-            try {
-                return Double.valueOf(text);
-            } catch (NumberFormatException ignored) {
-                return null;
-            }
-        }
-        return null;
     }
 
     /**
@@ -773,9 +751,9 @@ public class GisMapServiceImpl implements IGisMapService {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long enterpriseId = enterprise.getEnterpriseId();
         List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseId(enterpriseId));
-        OutfallRelationSummaryContext outfallSummaryContext = outfallRelationSummaryContext(outfalls);
+        OutfallRelationFieldContext outfallFieldContext = outfallRelationFieldContext(outfalls);
         addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfalls.stream()
-            .map(outfall -> outfallRelationItem(outfall, outfallSummaryContext))
+            .map(outfall -> outfallRelationItem(outfall, outfallFieldContext))
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, safeList(emergencyPoolMapper.selectByEnterpriseId(enterpriseId)).stream()
             .map(this::emergencyPoolSearchItem)
@@ -821,9 +799,9 @@ public class GisMapServiceImpl implements IGisMapService {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long riverId = river.getRiverId();
         List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByRiverId(riverId));
-        OutfallRelationSummaryContext outfallSummaryContext = outfallRelationSummaryContext(outfalls);
+        OutfallRelationFieldContext outfallFieldContext = outfallRelationFieldContext(outfalls);
         addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfalls.stream()
-            .map(outfall -> outfallRelationItem(outfall, outfallSummaryContext))
+            .map(outfall -> outfallRelationItem(outfall, outfallFieldContext))
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.HYDRAULIC_FACILITY, hydraulicFacilityMapper.selectByRiverId(riverId).stream()
             .map(this::hydraulicFacilitySearchItem)
@@ -1077,7 +1055,7 @@ public class GisMapServiceImpl implements IGisMapService {
         favorite.setGeometryType(detail.getGeometryType());
         favorite.setGeometry(detail.getGeometry());
         favorite.setLocated(detail.getLocated());
-        favorite.setSummary(detail.getSummary());
+        applyDetailSourceFields(favorite, detail);
     }
 
     /**
@@ -1114,15 +1092,11 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo enterpriseDetail(Long bizId) {
         GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(bizId);
         ensureFeatureExists(enterprise);
-        GisMapFeatureVo feature = GisMapFeatureAssembler.fromEnterpriseOrNull(enterprise, GisMapBizTypeEnum.ENTERPRISE.getLayerCode());
-        Map<String, Object> summary = enterpriseDetailSummary(enterprise);
-        if (feature != null) {
-            feature.setSummary(summary);
-        }
+        enrichEnterpriseDetail(enterprise);
         return toFeatureDetail(
             GisMapBizTypeEnum.ENTERPRISE,
             bizId,
-            feature,
+            GisMapFeatureAssembler.fromEnterpriseOrNull(enterprise, GisMapBizTypeEnum.ENTERPRISE.getLayerCode()),
             enterprise.getEnterpriseName(),
             enterprise.getEnterpriseCode(),
             enterprise.getStatus(),
@@ -1130,25 +1104,18 @@ public class GisMapServiceImpl implements IGisMapService {
             enterprise.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            summary,
             enterprise
         );
     }
 
     /**
-     * 构造企业详情摘要。
+     * 补齐企业详情派生字段。
      */
-    private Map<String, Object> enterpriseDetailSummary(GisEnterpriseVo enterprise) {
+    private void enrichEnterpriseDetail(GisEnterpriseVo enterprise) {
         List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseId(enterprise.getEnterpriseId()));
         List<GisEmergencyPoolVo> pools = safeList(emergencyPoolMapper.selectByEnterpriseId(enterprise.getEnterpriseId()));
-        return searchSummary(
-            "enterpriseName", enterprise.getEnterpriseName(),
-            "enterpriseCode", enterprise.getEnterpriseCode(),
-            "deptName", enterprise.getDeptName(),
-            "industry", enterprise.getIndustry(),
-            "outfallCount", (long) outfalls.size(),
-            "emergencyPoolCount", (long) pools.size()
-        );
+        enterprise.setOutfallCount((long) outfalls.size());
+        enterprise.setEmergencyPoolCount((long) pools.size());
     }
 
     /**
@@ -1158,15 +1125,11 @@ public class GisMapServiceImpl implements IGisMapService {
         GisOutfallVo outfall = outfallMapper.selectVoById(bizId);
         ensureFeatureExists(outfall);
         enrichOutfallRelations(outfall);
-        GisMapFeatureVo feature = GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode());
-        Map<String, Object> summary = outfallDetailSummary(outfall);
-        if (feature != null) {
-            feature.setSummary(summary);
-        }
+        enrichOutfallDetail(outfall);
         return toFeatureDetail(
             GisMapBizTypeEnum.OUTFALL,
             bizId,
-            feature,
+            GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
             outfall.getOutfallName(),
             outfall.getOutfallCode(),
             outfall.getStatus(),
@@ -1174,15 +1137,14 @@ public class GisMapServiceImpl implements IGisMapService {
             outfall.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            summary,
             outfall
         );
     }
 
     /**
-     * 构造排口详情摘要。
+     * 补齐排口详情派生字段。
      */
-    private Map<String, Object> outfallDetailSummary(GisOutfallVo outfall) {
+    private void enrichOutfallDetail(GisOutfallVo outfall) {
         Long outfallId = outfall.getOutfallId();
         List<GisMonitorDataLatestVo> latestReadings = safeList(monitorDataLatestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
             .eq(GisMonitorDataLatest::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
@@ -1208,31 +1170,19 @@ public class GisMapServiceImpl implements IGisMapService {
             .findFirst()
             .orElse(null);
         String onlineStatus = onlineStatus(GisMapBizTypeEnum.OUTFALL, outfallId);
-
-        return searchSummary(
-            "outfallName", outfall.getOutfallName(),
-            "outfallCode", outfall.getOutfallCode(),
-            "outfallType", outfall.getOutfallType(),
-            "riverName", outfall.getRiverName(),
-            "enterpriseName", outfall.getEnterpriseName(),
-            "deptName", outfall.getDeptName(),
-            "dischargeType", outfall.getDischargeType(),
-            "dischargeDestination", outfall.getDischargeDestination(),
-            "designDischarge", outfall.getDesignDischarge(),
-            "latestReadings", latestReadings,
-            "currentRealtimeFlow", currentRealtimeFlow,
-            "onlineStatus", onlineStatus,
-            "warningStatus", openWarningCount > 0 ? "WARNING" : "NORMAL",
-            "historicalDischargeTotal", histories.stream()
-                .filter(history -> "FLOW".equals(history.getMetricCode()))
-                .mapToDouble(history -> parseMetricDouble(history.getMetricValue()))
-                .sum(),
-            "exceedCount", histories.stream()
-                .filter(history -> GisMonitorDataStatusEnum.EXCEEDED.getCode().equals(history.getDataStatus()))
-                .count(),
-            "warningCount", (long) warnings.size(),
-            "openWarningCount", openWarningCount
-        );
+        outfall.setLatestReadings(latestReadings);
+        outfall.setCurrentRealtimeFlow(currentRealtimeFlow);
+        outfall.setOnlineStatus(onlineStatus);
+        outfall.setWarningStatus(openWarningCount > 0 ? "WARNING" : "NORMAL");
+        outfall.setHistoricalDischargeTotal(histories.stream()
+            .filter(history -> "FLOW".equals(history.getMetricCode()))
+            .mapToDouble(history -> parseMetricDouble(history.getMetricValue()))
+            .sum());
+        outfall.setExceedCount(histories.stream()
+            .filter(history -> GisMonitorDataStatusEnum.EXCEEDED.getCode().equals(history.getDataStatus()))
+            .count());
+        outfall.setWarningCount((long) warnings.size());
+        outfall.setOpenWarningCount(openWarningCount);
     }
 
     /**
@@ -1252,7 +1202,6 @@ public class GisMapServiceImpl implements IGisMapService {
             pool.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("poolName", pool.getPoolName(), "poolCode", pool.getPoolCode()),
             pool
         );
     }
@@ -1274,7 +1223,6 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             river.getCenterlineJson(),
-            searchSummary("riverName", river.getRiverName(), "riverCode", river.getRiverCode()),
             river
         );
     }
@@ -1296,7 +1244,6 @@ public class GisMapServiceImpl implements IGisMapService {
             facility.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("facilityName", facility.getFacilityName(), "facilityCode", facility.getFacilityCode()),
             facility
         );
     }
@@ -1319,7 +1266,6 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             pipeline.getLineJson(),
-            searchSummary("pipelineName", pipeline.getPipelineName(), "pipelineCode", pipeline.getPipelineCode()),
             pipeline
         );
     }
@@ -1330,6 +1276,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private GisMapFeatureDetailVo pipelineNodeDetail(Long bizId) {
         GisPipelineNodeVo node = pipelineNodeMapper.selectVoById(bizId);
         ensureFeatureExists(node);
+        enrichPipelineNodeDetail(node);
         return toFeatureDetail(
             GisMapBizTypeEnum.PIPELINE_NODE,
             bizId,
@@ -1341,7 +1288,6 @@ public class GisMapServiceImpl implements IGisMapService {
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            pipelineNodeSummary(node),
             node
         );
     }
@@ -1363,7 +1309,6 @@ public class GisMapServiceImpl implements IGisMapService {
             device.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("deviceName", device.getDeviceName(), "deviceCode", device.getDeviceCode()),
             device
         );
     }
@@ -1387,7 +1332,6 @@ public class GisMapServiceImpl implements IGisMapService {
             marker.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            markerSummary(marker),
             marker
         );
     }
@@ -1465,7 +1409,6 @@ public class GisMapServiceImpl implements IGisMapService {
         Double latitude,
         String geometryType,
         String geometry,
-        Map<String, Object> summary,
         Object source
     ) {
         GisMapFeatureDetailVo detail = new GisMapFeatureDetailVo();
@@ -1482,7 +1425,6 @@ public class GisMapServiceImpl implements IGisMapService {
         detail.setGeometryType(feature == null ? geometryType : feature.getGeometryType());
         detail.setGeometry(feature == null ? geometry : feature.getGeometry());
         detail.setLocated(feature != null);
-        detail.setSummary(feature == null ? summary : feature.getSummary());
         detail.setDetail(source);
         return detail;
     }
@@ -1746,7 +1688,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("enterpriseName", item.getEnterpriseName(), "enterpriseCode", item.getEnterpriseCode())
+                result -> applyEnterpriseFields(result, item)
             ))
             .toList();
     }
@@ -1777,7 +1719,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("outfallName", item.getOutfallName(), "outfallCode", item.getOutfallCode())
+                result -> applyOutfallFields(result, item)
             ))
             .toList();
     }
@@ -1807,7 +1749,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("poolName", item.getPoolName(), "poolCode", item.getPoolCode())
+                result -> applyEmergencyPoolFields(result, item)
             ))
             .toList();
     }
@@ -1837,7 +1779,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 null,
                 GisMapGeometryTypeEnum.LINE.getCode(),
                 item.getCenterlineJson(),
-                searchSummary("riverName", item.getRiverName(), "riverCode", item.getRiverCode())
+                result -> applyRiverFields(result, item)
             ))
             .toList();
     }
@@ -1867,7 +1809,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("facilityName", item.getFacilityName(), "facilityCode", item.getFacilityCode())
+                result -> applyHydraulicFacilityFields(result, item)
             ))
             .toList();
     }
@@ -1896,7 +1838,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 null,
                 GisMapGeometryTypeEnum.LINE.getCode(),
                 item.getLineJson(),
-                searchSummary("pipelineName", item.getPipelineName(), "pipelineCode", item.getPipelineCode())
+                result -> applyPipelineFields(result, item)
             ))
             .toList();
     }
@@ -1925,7 +1867,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                pipelineNodeSummary(item)
+                result -> applyPipelineNodeFields(result, item)
             ))
             .toList();
     }
@@ -1960,7 +1902,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 item.getLatitude(),
                 GisMapGeometryTypeEnum.POINT.getCode(),
                 null,
-                searchSummary("deviceName", item.getDeviceName(), "deviceCode", item.getDeviceCode())
+                result -> applyMonitorDeviceFields(result, item)
             ))
             .toList();
     }
@@ -2034,8 +1976,14 @@ public class GisMapServiceImpl implements IGisMapService {
         item.setGeometryType(detail.getGeometryType());
         item.setGeometry(detail.getGeometry());
         item.setLocated(detail.getLocated());
-        item.setSummary(detail.getSummary());
+        applyDetailSourceFields(item, detail);
         return item;
+    }
+
+    private void applyDetailSourceFields(GisMapSearchItemVo item, GisMapFeatureDetailVo detail) {
+        if (detail != null) {
+            item.setDetail(detail.getDetail());
+        }
     }
 
     /**
@@ -2054,7 +2002,7 @@ public class GisMapServiceImpl implements IGisMapService {
             enterprise.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("enterpriseName", enterprise.getEnterpriseName(), "enterpriseCode", enterprise.getEnterpriseCode())
+            item -> applyEnterpriseFields(item, enterprise)
         );
     }
 
@@ -2069,13 +2017,13 @@ public class GisMapServiceImpl implements IGisMapService {
      * 将排口转换为关联设施地图摘要。
      */
     private GisMapSearchItemVo outfallRelationItem(GisOutfallVo outfall) {
-        return outfallRelationItem(outfall, outfallRelationSummaryContext(List.of(outfall)));
+        return outfallRelationItem(outfall, outfallRelationFieldContext(List.of(outfall)));
     }
 
     /**
      * 将排口转换为关联设施地图摘要。
      */
-    private GisMapSearchItemVo outfallRelationItem(GisOutfallVo outfall, OutfallRelationSummaryContext context) {
+    private GisMapSearchItemVo outfallRelationItem(GisOutfallVo outfall, OutfallRelationFieldContext context) {
         return outfallSearchItem(outfall, true, context);
     }
 
@@ -2089,14 +2037,9 @@ public class GisMapServiceImpl implements IGisMapService {
     /**
      * 将排口转换为地图摘要。
      */
-    private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall, boolean includeRealtime, OutfallRelationSummaryContext context) {
-        GisMapFeatureVo feature = GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode());
-        Map<String, Object> summary = outfallSummary(outfall, includeRealtime, context);
-        if (feature != null) {
-            feature.setSummary(summary);
-        }
+    private GisMapSearchItemVo outfallSearchItem(GisOutfallVo outfall, boolean includeRealtime, OutfallRelationFieldContext context) {
         return toSearchItem(
-            feature,
+            GisMapFeatureAssembler.fromOutfallOrNull(outfall, GisMapBizTypeEnum.OUTFALL.getLayerCode()),
             GisMapBizTypeEnum.OUTFALL,
             outfall.getOutfallId(),
             GisMapBizTypeEnum.OUTFALL.getLayerCode(),
@@ -2107,40 +2050,7 @@ public class GisMapServiceImpl implements IGisMapService {
             outfall.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            summary
-        );
-    }
-
-    /**
-     * 构造排口地图摘要。
-     */
-    private Map<String, Object> outfallSummary(GisOutfallVo outfall, boolean includeRealtime) {
-        return outfallSummary(outfall, includeRealtime, null);
-    }
-
-    /**
-     * 构造排口地图摘要。
-     */
-    private Map<String, Object> outfallSummary(GisOutfallVo outfall, boolean includeRealtime, OutfallRelationSummaryContext context) {
-        String currentRealtimeFlow = null;
-        String onlineStatus = null;
-        if (includeRealtime) {
-            if (context == null) {
-                currentRealtimeFlow = currentRealtimeFlow(outfall.getOutfallId());
-                onlineStatus = onlineStatus(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId());
-            } else {
-                currentRealtimeFlow = context.flowByOutfallId().get(outfall.getOutfallId());
-                onlineStatus = context.onlineStatusByOutfallId().get(outfall.getOutfallId());
-            }
-        }
-        return searchSummary(
-            "outfallName", outfall.getOutfallName(),
-            "outfallCode", outfall.getOutfallCode(),
-            "outfallType", outfall.getOutfallType(),
-            "dischargeDestination", outfall.getDischargeDestination(),
-            "designDischarge", outfall.getDesignDischarge(),
-            "currentRealtimeFlow", currentRealtimeFlow,
-            "onlineStatus", onlineStatus
+            item -> applyOutfallFields(item, outfall, includeRealtime, context)
         );
     }
 
@@ -2148,13 +2058,8 @@ public class GisMapServiceImpl implements IGisMapService {
      * 将应急池转换为地图摘要。
      */
     private GisMapSearchItemVo emergencyPoolSearchItem(GisEmergencyPoolVo pool) {
-        GisMapFeatureVo feature = GisMapFeatureAssembler.fromEmergencyPoolOrNull(pool, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode());
-        Map<String, Object> summary = emergencyPoolSummary(pool);
-        if (feature != null) {
-            feature.setSummary(summary);
-        }
         return toSearchItem(
-            feature,
+            GisMapFeatureAssembler.fromEmergencyPoolOrNull(pool, GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode()),
             GisMapBizTypeEnum.EMERGENCY_POOL,
             pool.getPoolId(),
             GisMapBizTypeEnum.EMERGENCY_POOL.getLayerCode(),
@@ -2165,21 +2070,7 @@ public class GisMapServiceImpl implements IGisMapService {
             pool.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            summary
-        );
-    }
-
-    /**
-     * 构造应急池地图摘要。
-     */
-    private Map<String, Object> emergencyPoolSummary(GisEmergencyPoolVo pool) {
-        return searchSummary(
-            "poolName", pool.getPoolName(),
-            "poolCode", pool.getPoolCode(),
-            "address", pool.getAddress(),
-            "totalCapacity", pool.getTotalCapacity(),
-            "availableCapacity", pool.getAvailableCapacity(),
-            "availableStatus", pool.getAvailableStatus()
+            item -> applyEmergencyPoolFields(item, pool)
         );
     }
 
@@ -2199,7 +2090,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             river.getCenterlineJson(),
-            searchSummary("riverName", river.getRiverName(), "riverCode", river.getRiverCode())
+            item -> applyRiverFields(item, river)
         );
     }
 
@@ -2219,7 +2110,7 @@ public class GisMapServiceImpl implements IGisMapService {
             facility.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("facilityName", facility.getFacilityName(), "facilityCode", facility.getFacilityCode())
+            item -> applyHydraulicFacilityFields(item, facility)
         );
     }
 
@@ -2239,7 +2130,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
             pipeline.getLineJson(),
-            searchSummary("pipelineName", pipeline.getPipelineName(), "pipelineCode", pipeline.getPipelineCode())
+            item -> applyPipelineFields(item, pipeline)
         );
     }
 
@@ -2259,20 +2150,61 @@ public class GisMapServiceImpl implements IGisMapService {
             node.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            pipelineNodeSummary(node)
+            item -> applyPipelineNodeFields(item, node)
         );
     }
 
     /**
-     * 构造管网节点摘要。
+     * 补齐管网节点详情派生字段。
      */
-    private Map<String, Object> pipelineNodeSummary(GisPipelineNodeVo node) {
-        return searchSummary("pipelineNodeName", node.getPipelineNodeName(),
-            "nodeCode", node.getNodeCode(),
-            "nodeType", node.getNodeType(),
-            "wellDepth", node.getWellDepth(),
-            "pipeDiameter", node.getPipeDiameter()
-        );
+    private void enrichPipelineNodeDetail(GisPipelineNodeVo node) {
+        List<GisPipelineVo> inletPipelines = queryNodePipelines(node.getNodeCode(), true);
+        List<GisPipelineVo> outletPipelines = queryNodePipelines(node.getNodeCode(), false);
+        node.setInletCount(inletPipelines.size());
+        node.setOutletCount(outletPipelines.size());
+        node.setNodeInletPipelines(pipelineDisplayNames(inletPipelines));
+        node.setNodeOutletPipelines(pipelineDisplayNames(outletPipelines));
+    }
+
+    /**
+     * 查询节点接入或接出管网。
+     */
+    private List<GisPipelineVo> queryNodePipelines(String nodeCode, boolean inlet) {
+        if (StringUtils.isBlank(nodeCode)) {
+            return List.of();
+        }
+        List<GisPipelineVo> pipelines = inlet
+            ? pipelineMapper.selectByEndNodeCode(nodeCode)
+            : pipelineMapper.selectByStartNodeCode(nodeCode);
+        return pipelines == null ? List.of() : pipelines;
+    }
+
+    /**
+     * 构造管网展示名称。
+     */
+    private List<String> pipelineDisplayNames(List<GisPipelineVo> pipelines) {
+        return pipelines.stream()
+            .map(this::pipelineDisplayName)
+            .filter(StringUtils::isNotBlank)
+            .toList();
+    }
+
+    /**
+     * 构造单条管网展示名称。
+     */
+    private String pipelineDisplayName(GisPipelineVo pipeline) {
+        if (pipeline == null) {
+            return null;
+        }
+        String pipelineName = pipeline.getPipelineName();
+        String pipelineCode = pipeline.getPipelineCode();
+        if (StringUtils.isNotBlank(pipelineName) && StringUtils.isNotBlank(pipelineCode)) {
+            return pipelineName + "（" + pipelineCode + "）";
+        }
+        if (StringUtils.isNotBlank(pipelineName)) {
+            return pipelineName;
+        }
+        return pipelineCode;
     }
 
     /**
@@ -2291,7 +2223,7 @@ public class GisMapServiceImpl implements IGisMapService {
             device.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            searchSummary("deviceName", device.getDeviceName(), "deviceCode", device.getDeviceCode())
+            item -> applyMonitorDeviceFields(item, device)
         );
     }
 
@@ -2311,21 +2243,7 @@ public class GisMapServiceImpl implements IGisMapService {
             marker.getLatitude(),
             GisMapGeometryTypeEnum.POINT.getCode(),
             null,
-            markerSummary(marker)
-        );
-    }
-
-    /**
-     * 构造用户标注点摘要。
-     */
-    private Map<String, Object> markerSummary(GisMarkerVo marker) {
-        return searchSummary(
-            "markerType", marker.getMarkerType(),
-            "processStatus", marker.getProcessStatus(),
-            "visibilityScope", marker.getVisibilityScope(),
-            "deptId", marker.getDeptId(),
-            "deptName", marker.getDeptName(),
-            "description", marker.getDescription()
+            item -> applyMarkerFields(item, marker)
         );
     }
 
@@ -2475,18 +2393,18 @@ public class GisMapServiceImpl implements IGisMapService {
     }
 
     /**
-     * 构造排口关联摘要批量查询上下文。
+     * 构造排口关联展示字段批量查询上下文。
      */
-    private OutfallRelationSummaryContext outfallRelationSummaryContext(List<GisOutfallVo> outfalls) {
+    private OutfallRelationFieldContext outfallRelationFieldContext(List<GisOutfallVo> outfalls) {
         List<Long> outfallIds = safeList(outfalls).stream()
             .map(GisOutfallVo::getOutfallId)
             .filter(Objects::nonNull)
             .distinct()
             .toList();
         if (outfallIds.isEmpty()) {
-            return new OutfallRelationSummaryContext(Map.of(), Map.of());
+            return new OutfallRelationFieldContext(Map.of(), Map.of());
         }
-        return new OutfallRelationSummaryContext(
+        return new OutfallRelationFieldContext(
             currentRealtimeFlowByOutfallIds(outfallIds),
             onlineStatusByOutfallIds(outfallIds)
         );
@@ -2574,15 +2492,88 @@ public class GisMapServiceImpl implements IGisMapService {
                 .orElse(null));
     }
 
+    private void applySearchItemDetailFields(GisMapSearchItemVo target, GisMapSearchItemVo source) {
+        target.setDetail(source.getDetail());
+    }
+
     /**
-     * 构造检索摘要。
+     * 应用企业展示字段。
      */
-    private Map<String, Object> searchSummary(Object... pairs) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        for (int i = 0; i + 1 < pairs.length; i += 2) {
-            result.put(String.valueOf(pairs[i]), pairs[i + 1]);
+    private void applyEnterpriseFields(GisMapSearchItemVo item, GisEnterpriseVo enterprise) {
+        item.setDetail(enterprise);
+    }
+
+    /**
+     * 应用排口详情展示字段。
+     */
+    private void applyOutfallFields(GisMapSearchItemVo item, GisOutfallVo outfall) {
+        item.setDetail(outfall);
+    }
+
+    /**
+     * 应用排口关联展示字段。
+     */
+    private void applyOutfallFields(GisMapSearchItemVo item, GisOutfallVo outfall, boolean includeRealtime, OutfallRelationFieldContext context) {
+        applyOutfallFields(item, outfall);
+        if (!includeRealtime) {
+            return;
         }
-        return result;
+        if (context == null) {
+            outfall.setCurrentRealtimeFlow(currentRealtimeFlow(outfall.getOutfallId()));
+            outfall.setOnlineStatus(onlineStatus(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId()));
+            return;
+        }
+        outfall.setCurrentRealtimeFlow(context.flowByOutfallId().get(outfall.getOutfallId()));
+        outfall.setOnlineStatus(context.onlineStatusByOutfallId().get(outfall.getOutfallId()));
+    }
+
+    /**
+     * 应用应急池展示字段。
+     */
+    private void applyEmergencyPoolFields(GisMapSearchItemVo item, GisEmergencyPoolVo pool) {
+        item.setDetail(pool);
+    }
+
+    /**
+     * 应用河道展示字段。
+     */
+    private void applyRiverFields(GisMapSearchItemVo item, GisRiverVo river) {
+        item.setDetail(river);
+    }
+
+    /**
+     * 应用水利设施展示字段。
+     */
+    private void applyHydraulicFacilityFields(GisMapSearchItemVo item, GisHydraulicFacilityVo facility) {
+        item.setDetail(facility);
+    }
+
+    /**
+     * 应用管网展示字段。
+     */
+    private void applyPipelineFields(GisMapSearchItemVo item, GisPipelineVo pipeline) {
+        item.setDetail(pipeline);
+    }
+
+    /**
+     * 应用排水节点展示字段。
+     */
+    private void applyPipelineNodeFields(GisMapSearchItemVo item, GisPipelineNodeVo node) {
+        item.setDetail(node);
+    }
+
+    /**
+     * 应用监测设备展示字段。
+     */
+    private void applyMonitorDeviceFields(GisMapSearchItemVo item, GisMonitorDeviceVo device) {
+        item.setDetail(device);
+    }
+
+    /**
+     * 应用标注点展示字段。
+     */
+    private void applyMarkerFields(GisMapSearchItemVo item, GisMarkerVo marker) {
+        item.setDetail(marker);
     }
 
     /**
@@ -2600,7 +2591,7 @@ public class GisMapServiceImpl implements IGisMapService {
         Double latitude,
         String geometryType,
         String geometry,
-        Map<String, Object> summary
+        Consumer<GisMapSearchItemVo> fieldCustomizer
     ) {
         GisMapSearchItemVo item = new GisMapSearchItemVo();
         item.setFeatureId(feature == null ? bizType.getCode() + ":" + bizId : feature.getFeatureId());
@@ -2615,7 +2606,9 @@ public class GisMapServiceImpl implements IGisMapService {
         item.setGeometryType(feature == null ? geometryType : feature.getGeometryType());
         item.setGeometry(feature == null ? geometry : feature.getGeometry());
         item.setLocated(feature != null);
-        item.setSummary(feature == null ? summary : feature.getSummary());
+        if (fieldCustomizer != null) {
+            fieldCustomizer.accept(item);
+        }
         return item;
     }
 

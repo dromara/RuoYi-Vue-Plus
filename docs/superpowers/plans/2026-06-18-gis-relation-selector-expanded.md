@@ -289,7 +289,7 @@ const resources: Record<GisRelationTarget, GisRelationResource> = {
       deviceName: cleanSearchText(search.name),
       status: search.status || undefined,
     }),
-    regionField: 'installLocation',
+    regionField: 'deptName',
     target: 'monitorDevice',
     title: '选择监测设备',
   },

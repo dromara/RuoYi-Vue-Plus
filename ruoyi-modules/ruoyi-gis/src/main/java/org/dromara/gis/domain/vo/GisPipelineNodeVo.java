@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
@@ -9,6 +10,8 @@ import org.dromara.gis.domain.GisPipelineNode;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDate;
+import java.util.List;
 
 /**
  * 排水节点视图对象 gis_pipeline_node。
@@ -102,6 +105,12 @@ public class GisPipelineNodeVo implements Serializable {
     private Double groundElevation;
 
     /**
+     * 建设时间。
+     */
+    @ExcelProperty(value = "建设时间")
+    private LocalDate constructionDate;
+
+    /**
      * 接入管数量。
      */
     @ExcelProperty(value = "接入管数量")
@@ -112,6 +121,18 @@ public class GisPipelineNodeVo implements Serializable {
      */
     @ExcelProperty(value = "接出管数量")
     private Integer outletCount;
+
+    /**
+     * 接入管信息。
+     */
+    @ExcelIgnore
+    private List<String> nodeInletPipelines;
+
+    /**
+     * 接出管信息。
+     */
+    @ExcelIgnore
+    private List<String> nodeOutletPipelines;
 
     /**
      * 运维单位。

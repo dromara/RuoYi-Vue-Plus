@@ -81,10 +81,14 @@ public class GisMonitorDeviceBo implements Serializable {
     private String protocolType;
 
     /**
-     * 安装位置。
+     * 绑定对象类型。
      */
-    @ExcelProperty(value = "安装位置")
-    private String installLocation;
+    private String bindTargetType;
+
+    /**
+     * 绑定对象ID。
+     */
+    private Long bindTargetId;
 
     /**
      * 经度。

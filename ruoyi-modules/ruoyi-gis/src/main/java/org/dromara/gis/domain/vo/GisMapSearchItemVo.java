@@ -2,7 +2,8 @@ package org.dromara.gis.domain.vo;
 
 import lombok.Data;
 
-import java.util.Map;
+import java.io.Serial;
+import java.io.Serializable;
 
 /**
  * GIS地图检索结果项。
@@ -10,7 +11,10 @@ import java.util.Map;
  * @author Liu Hao
  */
 @Data
-public class GisMapSearchItemVo {
+public class GisMapSearchItemVo implements Serializable {
+
+    @Serial
+    private static final long serialVersionUID = 1L;
 
     /**
      * 地图要素ID。
@@ -73,7 +77,7 @@ public class GisMapSearchItemVo {
     private Boolean located;
 
     /**
-     * 摘要信息。
+     * 业务详情对象。
      */
-    private Map<String, Object> summary;
+    private Object detail;
 }

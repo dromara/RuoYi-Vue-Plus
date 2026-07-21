@@ -12,9 +12,13 @@ import org.dromara.gis.domain.bo.GisDeviceCollectTaskBoToGisDeviceCollectTaskMap
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBoToGisDeviceMetricConfigMapper;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBoToGisDeviceMetricConfigMapperImpl;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -25,8 +29,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+
+import java.util.Collection;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
@@ -49,6 +59,9 @@ class GisDeviceConfigServiceImplTest {
     private GisDeviceMetricConfigMapper metricConfigMapper;
 
     @Autowired
+    private GisMonitorDeviceMapper monitorDeviceMapper;
+
+    @Autowired
     private GisDeviceCollectTaskMapper collectTaskMapper;
 
     @Autowired
@@ -65,7 +78,7 @@ class GisDeviceConfigServiceImplTest {
      */
     @BeforeEach
     void resetMock() {
-        reset(accessConfigMapper, metricConfigMapper, collectTaskMapper);
+        reset(accessConfigMapper, metricConfigMapper, monitorDeviceMapper, collectTaskMapper);
     }
 
     /**
@@ -114,11 +127,42 @@ class GisDeviceConfigServiceImplTest {
             .hasMessage("最大合法值不能小于最小合法值");
 
         bo.setMinValue(0D);
-        when(metricConfigMapper.existsByDeviceTypeAndMetricCode("FLOW", "FLOW", null)).thenReturn(true);
+        when(metricConfigMapper.existsByDeviceTypeAndMetricCode("FLOW", "FLOW", null, null, null, null, null)).thenReturn(true);
 
         assertThatThrownBy(() -> metricConfigService.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("同一设备类型下指标编码已存在");
+            .hasMessage("同一指标作用域下指标编码已存在");
+    }
+
+    /**
+     * 指标配置分页响应补齐设备对象和接入配置对象，用于列表展示关联名称。
+     */
+    @Test
+    void metricConfigPageFillsDeviceAndAccessConfigObjects() {
+        GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
+        metric.setMetricConfigId(1L);
+        metric.setDeviceId(11L);
+        metric.setAccessConfigId(21L);
+        Page<GisDeviceMetricConfigVo> page = new Page<>();
+        page.setRecords(List.of(metric));
+        page.setTotal(1);
+        when(metricConfigMapper.selectVoPage(any(), any())).thenReturn(page);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(11L);
+        device.setDeviceCode("DEV-011");
+        device.setDeviceName("一号设备");
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        GisDeviceAccessConfigVo accessConfig = new GisDeviceAccessConfigVo();
+        accessConfig.setConfigId(21L);
+        accessConfig.setConfigName("通用HTTP JSON");
+        when(accessConfigMapper.selectVoByIds(List.of(21L))).thenReturn(List.of(accessConfig));
+
+        Collection<GisDeviceMetricConfigVo> rows = metricConfigService.queryPageList(new GisDeviceMetricConfigBo(), new org.dromara.common.mybatis.core.page.PageQuery()).getRows();
+
+        assertThat(rows).singleElement().satisfies(item -> {
+            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getAccessConfig()).isSameAs(accessConfig);
+        });
     }
 
     /**
@@ -202,7 +246,17 @@ class GisDeviceConfigServiceImplTest {
          */
         @Bean
         GisDeviceMetricConfigServiceImpl metricConfigService(GisDeviceMetricConfigMapper metricConfigMapper) {
-            return new GisDeviceMetricConfigServiceImpl(metricConfigMapper);
+            return new GisDeviceMetricConfigServiceImpl(metricConfigMapper, monitorDeviceMapper(), accessConfigMapper());
+        }
+
+        /**
+         * 监测设备Mapper。
+         *
+         * @return 监测设备Mapper
+         */
+        @Bean
+        GisMonitorDeviceMapper monitorDeviceMapper() {
+            return mock(GisMonitorDeviceMapper.class);
         }
 
         /**

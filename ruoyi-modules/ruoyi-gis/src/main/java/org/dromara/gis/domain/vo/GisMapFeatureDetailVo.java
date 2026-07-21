@@ -4,7 +4,6 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.Map;
 
 /**
  * GIS地图要素详情视图对象。
@@ -81,11 +80,6 @@ public class GisMapFeatureDetailVo implements Serializable {
      * 是否可定位。
      */
     private Boolean located;
-
-    /**
-     * 摘要信息。
-     */
-    private Map<String, Object> summary;
 
     /**
      * 原始业务详情对象。

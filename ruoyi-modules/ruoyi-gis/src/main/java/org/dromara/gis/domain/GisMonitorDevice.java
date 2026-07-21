@@ -66,11 +66,6 @@ public class GisMonitorDevice extends BaseEntity {
     private String protocolType;
 
     /**
-     * 安装位置。
-     */
-    private String installLocation;
-
-    /**
      * 经度。
      */
     private Double longitude;

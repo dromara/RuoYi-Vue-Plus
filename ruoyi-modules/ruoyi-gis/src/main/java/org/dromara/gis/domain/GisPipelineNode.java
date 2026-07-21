@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 import org.dromara.common.mybatis.core.domain.BaseEntity;
 
 import java.io.Serial;
+import java.time.LocalDate;
 
 /**
  * 排水节点对象 gis_pipeline_node。
@@ -84,6 +85,11 @@ public class GisPipelineNode extends BaseEntity {
     private Double groundElevation;
 
     /**
+     * 建设时间。
+     */
+    private LocalDate constructionDate;
+
+    /**
      * 接入管数量。
      */
     private Integer inletCount;
@@ -107,6 +113,7 @@ public class GisPipelineNode extends BaseEntity {
      * 备注。
      */
     private String remark;
+
     /**
      * 区域名称。
      */

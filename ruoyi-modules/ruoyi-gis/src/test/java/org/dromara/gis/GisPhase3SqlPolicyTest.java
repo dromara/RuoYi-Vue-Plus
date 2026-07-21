@@ -6,6 +6,7 @@ import org.dromara.gis.controller.GisDashboardController;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
+import org.dromara.gis.controller.GisDeviceRawDataController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisVideoChannelController;
@@ -55,6 +56,7 @@ class GisPhase3SqlPolicyTest {
 
     private static final List<Class<?>> PHASE3_CONTROLLERS = List.of(
         GisDeviceAccessConfigController.class,
+        GisDeviceRawDataController.class,
         GisDeviceMetricConfigController.class,
         GisDeviceCollectTaskController.class,
         GisMonitorDataController.class,
@@ -89,6 +91,10 @@ class GisPhase3SqlPolicyTest {
         "gis_control_execute_status"
     );
 
+    private static final List<String> PHASE3_HTTP_ACCESS_CONFIG_CODES = List.of(
+        "HTTP_GENERIC_JSON"
+    );
+
     /**
      * 校验三期业务表结构、中文注释和唯一键。
      *
@@ -105,8 +111,9 @@ class GisPhase3SqlPolicyTest {
             assertThat(tableBlock(sql, table)).doesNotContain("decimal(");
         }
         assertThat(sql).contains("unique key uk_gis_monitor_data_latest_device_metric (device_id, metric_code)");
-        assertThat(sql).contains("unique key uk_gis_device_metric_config_type_metric (device_type, metric_code)");
+        assertThat(sql).contains("key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model)");
         assertThat(sql).contains("unique key uk_gis_warning_rule_code (rule_code)");
+        assertMetricScopeColumns(sql);
     }
 
     /**
@@ -119,6 +126,8 @@ class GisPhase3SqlPolicyTest {
         String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 
         assertThat(sql).contains("gis:deviceAccessConfig:list");
+        assertThat(sql).contains("gis:deviceRawData:list");
+        assertThat(sql).contains("gis:deviceRawData:query");
         assertThat(sql).contains("gis:deviceMetricConfig:list");
         assertThat(sql).contains("gis:deviceCollectTask:list");
         assertThat(sql).contains("gis:monitorData:latest");
@@ -193,6 +202,24 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验HTTP设备上报接入配置完整同步到全量SQL和更新SQL。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void phase3SqlScriptsDefineHttpUploadAccessConfigs() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"));
+
+        for (String configCode : PHASE3_HTTP_ACCESS_CONFIG_CODES) {
+            assertAccessConfigInitialized(gisSql, configCode);
+            assertAccessConfigInitialized(updateSql, configCode);
+        }
+        assertThat(gisSql).doesNotContain("SCJ_RTU01_HTTP");
+        assertThat(updateSql).doesNotContain("SCJ_RTU01_HTTP");
+    }
+
+    /**
      * 查找仓库根目录。
      *
      * @return 仓库根目录
@@ -250,5 +277,29 @@ class GisPhase3SqlPolicyTest {
     private void assertDictionaryInitialized(String sql, String dictType) {
         assertThat(sql).containsPattern("insert into sys_dict_type values\\([^;]*'" + dictType + "'");
         assertThat(sql).containsPattern("insert into sys_dict_data values\\([^;]*'" + dictType + "'");
+    }
+
+    /**
+     * 校验接入配置存在初始化语句并指向统一HTTP上报入口。
+     *
+     * @param sql SQL文本
+     * @param configCode 配置编号
+     */
+    private void assertAccessConfigInitialized(String sql, String configCode) {
+        assertThat(sql).containsPattern("insert into gis_device_access_config values\\([^;]*'" + configCode + "'");
+        assertThat(sql).containsPattern("insert into gis_device_access_config values\\([^;]*'" + configCode + "'[^;]*'DIRECT'[^;]*'HTTP'[^;]*'/data/upload'");
+    }
+
+    /**
+     * 校验指标配置支持设备、接入配置和品牌型号作用域。
+     *
+     * @param sql SQL文本
+     */
+    private void assertMetricScopeColumns(String sql) {
+        String block = tableBlock(sql, "gis_device_metric_config");
+        assertThat(block).contains("device_id        bigint       null comment '设备ID'");
+        assertThat(block).contains("access_config_id bigint       null comment '接入配置ID'");
+        assertThat(block).contains("device_brand     varchar(64)  null comment '设备品牌'");
+        assertThat(block).contains("device_model     varchar(64)  null comment '设备型号'");
     }
 }

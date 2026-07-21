@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * GIS监测数据统一写入Service业务层处理。
@@ -56,8 +57,8 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         validWriteBo(bo);
         LocalDateTime collectTime = bo.getCollectTime() == null ? LocalDateTime.now() : bo.getCollectTime();
         GisMonitorDeviceVo device = requireDevice(bo.getDeviceId());
-        GisDeviceMetricConfigVo metric = requireMetric(device.getDeviceType(), bo.getMetricCode());
-        GisDeviceRawData raw = saveRawData(bo, device, collectTime);
+        GisDeviceMetricConfigVo metric = requireMetric(device, bo);
+        GisDeviceRawData raw = resolveRawData(bo, device, collectTime);
         GisMonitorDataHistory history = buildHistory(bo, device, metric, raw.getRawDataId(), collectTime);
         if (historyMapper.existsDuplicate(history.getDeviceId(), history.getMetricCode(), history.getCollectTime(), history.getSourceType())) {
             throw new ServiceException("监测数据重复");
@@ -115,16 +116,41 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
     /**
      * 获取启用的设备指标配置。
      *
-     * @param deviceType 设备类型
-     * @param metricCode 指标编码
+     * @param device 监测设备
+     * @param bo 监测数据写入请求
      * @return 设备指标配置
      */
-    private GisDeviceMetricConfigVo requireMetric(String deviceType, String metricCode) {
-        GisDeviceMetricConfigVo metric = metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode(deviceType, metricCode);
+    private GisDeviceMetricConfigVo requireMetric(GisMonitorDeviceVo device, GisMonitorDataWriteBo bo) {
+        GisDeviceMetricConfigVo metric = bo.getMetricConfigId() == null
+            ? metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode(device.getDeviceType(), bo.getMetricCode())
+            : metricConfigMapper.selectVoById(bo.getMetricConfigId());
         if (metric == null) {
             throw new ServiceException("设备指标配置不存在或未启用");
         }
+        if ("1".equals(metric.getStatus())) {
+            throw new ServiceException("设备指标配置不存在或未启用");
+        }
+        if (!Objects.equals(metric.getDeviceType(), device.getDeviceType()) || !Objects.equals(metric.getMetricCode(), bo.getMetricCode())) {
+            throw new ServiceException("设备指标配置与写入指标不匹配");
+        }
         return metric;
+    }
+
+    /**
+     * 解析原始数据记录。
+     *
+     * @param bo 监测数据写入请求
+     * @param device 监测设备
+     * @param collectTime 采集时间
+     * @return 原始数据
+     */
+    private GisDeviceRawData resolveRawData(GisMonitorDataWriteBo bo, GisMonitorDeviceVo device, LocalDateTime collectTime) {
+        if (bo.getRawDataId() != null) {
+            GisDeviceRawData raw = new GisDeviceRawData();
+            raw.setRawDataId(bo.getRawDataId());
+            return raw;
+        }
+        return saveRawData(bo, device, collectTime);
     }
 
     /**
@@ -218,7 +244,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
             return;
         }
         save.setLatestId(latest.getLatestId());
-        latestMapper.updateById(save);
+        latestMapper.updateLatestByIdWithoutDataPermission(save);
     }
 
     /**
@@ -236,7 +262,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
                 return;
             }
             save.setLatestId(latest.getLatestId());
-            latestMapper.updateById(save);
+            latestMapper.updateLatestByIdWithoutDataPermission(save);
         }
     }
 

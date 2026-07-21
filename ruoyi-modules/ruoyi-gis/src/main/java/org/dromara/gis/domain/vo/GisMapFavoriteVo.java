@@ -2,12 +2,12 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import org.dromara.gis.domain.GisMapFavorite;
 
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.Map;
 
 /**
  * GIS地图收藏视图对象。
@@ -15,8 +15,9 @@ import java.util.Map;
  * @author Liu Hao
  */
 @Data
+@EqualsAndHashCode(callSuper = true)
 @AutoMapper(target = GisMapFavorite.class)
-public class GisMapFavoriteVo implements Serializable {
+public class GisMapFavoriteVo extends GisMapSearchItemVo implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -32,19 +33,9 @@ public class GisMapFavoriteVo implements Serializable {
     private Long userId;
 
     /**
-     * 业务对象类型。
-     */
-    private String bizType;
-
-    /**
      * 业务类型名称。
      */
     private String bizTypeName;
-
-    /**
-     * 业务对象ID。
-     */
-    private Long bizId;
 
     /**
      * 收藏名称。
@@ -61,58 +52,4 @@ public class GisMapFavoriteVo implements Serializable {
      */
     private LocalDateTime createTime;
 
-    /**
-     * 要素ID。
-     */
-    private String featureId;
-
-    /**
-     * 图层编码。
-     */
-    private String layerCode;
-
-    /**
-     * 名称。
-     */
-    private String name;
-
-    /**
-     * 编码。
-     */
-    private String code;
-
-    /**
-     * 状态。
-     */
-    private String status;
-
-    /**
-     * 经度。
-     */
-    private Double longitude;
-
-    /**
-     * 纬度。
-     */
-    private Double latitude;
-
-    /**
-     * 几何类型。
-     */
-    private String geometryType;
-
-    /**
-     * 几何数据。
-     */
-    private String geometry;
-
-    /**
-     * 是否可定位。
-     */
-    private Boolean located;
-
-    /**
-     * 摘要信息。
-     */
-    private Map<String, Object> summary;
 }

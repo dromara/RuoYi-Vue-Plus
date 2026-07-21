@@ -336,6 +336,156 @@
 
 **根因**：把“排口弹窗需要更多展示字段”误判为“需要新的排口聚合详情接口”，导致同一个排口详情存在两个读取入口。前端首开时多一次请求也扩大了时序问题，和地图弹窗统一详情入口的设计不一致。
 
-**解决方案**：删除 dashboard Controller/Service/VO 和前端 API 封装，将 `latestReadings`、`currentRealtimeFlow`、`onlineStatus`、`warningStatus`、`historicalDischargeTotal`、`exceedCount`、`warningCount`、`openWarningCount` 等字段补到 `/gis/map/feature-detail` 的 `OUTFALL` summary。后续地图弹窗单对象详情缺展示字段时，优先扩展对应 `bizType` 的 summary/detail；只有跨对象大屏聚合或独立权限缓存需求才设计新接口。
+**解决方案**：删除 dashboard Controller/Service/VO 和前端 API 封装，将 `latestReadings`、`currentRealtimeFlow`、`onlineStatus`、`warningStatus`、`historicalDischargeTotal`、`exceedCount`、`warningCount`、`openWarningCount` 等字段补到 `/gis/map/feature-detail` 的 `OUTFALL` 详情 VO。后续地图弹窗单对象详情缺展示字段时，优先扩展对应 `bizType` 的 detail VO；只有跨对象大屏聚合或独立权限缓存需求才设计新接口。
 
 **相关文件**：`GisMapServiceImpl.java`、`GisMapController.java`、`IGisMapService.java`、`map-popup-detail-drawer.vue`、`src/api/gis/map-popup-simulator/index.ts`
+
+## 2026-07-20 地图弹窗节点接入接出管信息必须由详情接口返回
+
+**现象**：地图模拟弹窗打开排水节点详情时，基础信息里的“接入管信息”“接出管信息”能展示关联管网，但核心信息区的“接入管数量”“接出管数量”显示为空。
+
+**根因**：节点核心数量字段读取 `/gis/map/feature-detail` 返回的业务详情 VO，而基础信息中的接入/接出管列表曾由前端调用 `/gis/map/relations` 后再查询每条管网详情，并通过 `startNodeId/endNodeId` 实时分类推导。前端推导绕过了详情接口契约，且派生字段只放 `summary` 会让弹窗详情字段来源分裂。
+
+**解决方案**：在后端 `PIPELINE_NODE` 的 `/gis/map/feature-detail` 中按节点编码查询启用管网：`end_node_id == 当前节点编码` 作为接入管，`start_node_id == 当前节点编码` 作为接出管；通过 `GisPipelineNodeVo` 的 setter 显式写入 `inletCount/outletCount/nodeInletPipelines/nodeOutletPipelines`。企业、排口等详情派生字段同样直接写入对应 detail VO，`/gis/map/feature-detail` 详情 VO 中移除 `summary` 字段，不再使用 Map 与反射合并详情字段。前端地图模拟弹窗移除节点专用的 `/gis/map/relations` 与管网详情反查推导，当前详情基础信息和核心数量统一消费 `detail` VO 字段。
+
+**相关文件**：`GisMapServiceImpl.java`、`GisEnterpriseVo.java`、`GisOutfallVo.java`、`GisPipelineNodeVo.java`、`GisMapServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/*.test.ts`
+
+## 2026-07-20 地图弹窗检索项不能继续暴露 summary 字段
+
+**现象**：`/gis/map/feature-detail` 已移除 `summary` 后，`GisMapSearchItemVo` 仍保留 `Map<String, Object> summary`，导致地图检索、关联设施、周边设施和收藏项仍可能返回嵌套摘要，前端模拟弹窗也保留了 `record.summary` 读取兜底。
+
+**根因**：地图弹窗的接口收口只先处理了详情壳对象，未同步收口复用 `GisMapSearchItemVo` 的搜索、关联、周边结果项；原 Service 通过 `searchSummary(...)` 构造 Map 后写入 VO，使展示字段无法形成显式接口契约。
+
+**解决方案**：从 `GisMapSearchItemVo` 移除 `summary`，地图项只保留定位和检索元信息，新增 `detail` 对象承载企业、排口、应急池、河道、水利设施、管网、节点、设备、标注等业务 VO；`GisMapFavoriteVo` 继承同一地图项结构。`GisMapServiceImpl` 改为按业务 VO 类型直接 `item.setDetail(业务VO)`，周边管网距离计算从 `detail` 中的 `GisPipelineVo.startNode/endNode` 读取坐标。前端地图弹窗类型删除 `summary?: Record<string, unknown>` 和顶层业务字段，关联卡片和节点格式化统一读取 `record.detail`。
+
+**相关文件**：`GisMapSearchItemVo.java`、`GisMapFavoriteVo.java`、`GisMapServiceImpl.java`、`GisMapFeatureDetailPolicyTest.java`、`GisMapServiceImplTest.java`、`nanda-gis-web/src/api/gis/map-popup-simulator/model.d.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-formatters.ts`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`
+
+## 2026-07-20 SCJ-RTU01设备上传不能用业务异常阻断ACK
+
+**现象**：SCJ-RTU01 真实设备按固定 `POST /data/upload` 上报 JSON 后，如果服务端因为未知设备、无指标配置、单个指标重复或超范围等业务问题直接返回错误，设备会按协议认为响应异常并重发，导致现场重复请求持续堆积。
+
+**根因**：设备协议 ACK 和 GIS 业务入库结果属于不同边界。设备只需要收到包含 `ST`、`TM`、`MARK`、`SERIAL` 的协议响应确认链路可达，而设备编号维护、`source_field` 指标映射、监测数据合法性和预警计算属于服务端业务处理，不能用业务异常影响设备传输确认。
+
+**解决方案**：`/data/upload` 控制器返回普通 JSON ACK，不使用 `R<T>` 包装；`MARK` 固定返回 `1`，`ST/SERIAL` 尽量沿用请求值，`TM` 使用服务端时间。解析服务通过 `ST` 匹配 `gis_monitor_device.device_code`，按设备类型读取启用指标配置并用 `source_field` 匹配上报字段，逐项调用 `IGisMonitorDataWriteService.write(...)`；未知设备、无指标配置、非法 JSON 和部分指标写入失败只记录 `gis_device_raw_data` 的失败或部分成功状态，不阻断 ACK。
+
+**相关文件**：`GisScjRtu01DataUploadController.java`、`GisScjRtu01UploadServiceImpl.java`、`GisMonitorDeviceMapper.java`、`GisDeviceMetricConfigMapper.java`、`GisScjRtu01UploadServiceImplTest.java`
+
+## 2026-07-21 SCJ-RTU01 HTTP真实联调原始数据粒度和latest更新问题
+
+**现象**：SCJ-RTU01 真实 HTTP 报文一次上报同时包含 `Q`、`PH` 等多个指标时，原实现会按指标分别调用统一写入服务并各自插入一条 `gis_device_raw_data`；真实联调还发现 `/data/upload` 免登录入口没有当前登录上下文，已有 latest 更新时使用带部门数据权限的 `latestMapper.updateById(...)` 可能更新不到记录或触发权限上下文异常。
+
+**根因**：协议适配器和统一写入服务都默认自己负责保存原始数据，缺少“外部已保存 raw 后复用 `raw_data_id`”的入参边界，导致同一份上报报文被拆成多条原始数据。latest Mapper 已接入 `GisDeptDataPermissionMapper`，普通 `updateById` 适合后台登录用户操作，但设备主动上报链路使用 `@SaIgnore`，不能依赖登录用户部门数据权限。
+
+**解决方案**：`GisMonitorDataWriteBo` 新增 `rawDataId`，统一写入服务在传入已有 `rawDataId` 时只复用该原始数据主键，不再重复插入 raw；`GisScjRtu01UploadServiceImpl` 改为一次报文先插入一条 raw，多指标写入 history/latest 时共用同一个 `raw_data_id`，部分指标失败时把同一条 raw 更新为 `PARTIAL_SUCCESS`。`GisMonitorDataLatestMapper` 增加按主键更新且不应用登录用户数据权限的专用入口，设备上报写 latest 统一改用该入口。
+
+**相关文件**：`GisMonitorDataWriteBo.java`、`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataLatestMapper.java`、`GisScjRtu01UploadServiceImpl.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisScjRtu01UploadServiceImplTest.java`
+
+## 2026-07-21 HTTP设备接入不能按品牌扩散公网接口
+
+**现象**：SCJ-RTU01 已占用固定 `POST /data/upload` 后，后续如果每接入一个 HTTP 品牌就新增一个公网接口，会导致 Nginx 转发规则、控制器权限豁免、ACK 规则和原始数据落库逻辑重复，且同一协议设备的接口冲突会越来越难治理。
+
+**根因**：入口层和品牌协议解析层职责没有拆开。SCJ 首版服务同时承担 HTTP 入口、JSON 解析、协议识别、设备匹配、指标映射和 ACK 生成，导致“新增品牌”容易被误判成“新增接口”。
+
+**解决方案**：保留单一 `/data/upload`，Controller 只依赖 `IGisHttpDeviceUploadService` 门面；门面解析 JSON 后按 `IGisHttpDeviceUploadAdapter` 分发。字段扁平或点路径可表达的设备统一走通用 HTTP JSON adapter；经后续设备文档口径修正，通用 adapter 只按顶层 `ST` 识别设备、顶层 `TT` 解析采集时间，并继续通过 `gis_device_metric_config.source_field` 写入 `IGisMonitorDataWriteService`。新增复杂品牌时只新增 adapter，不新增公网入口，不绕过 raw/history/latest/预警链路。
+
+**相关文件**：`GisScjRtu01DataUploadController.java`、`IGisHttpDeviceUploadService.java`、`GisHttpDeviceUploadServiceImpl.java`、`IGisHttpDeviceUploadAdapter.java`、`GisHttpDeviceUploadContext.java`、`GisScjRtu01UploadServiceImpl.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisHttpDeviceUploadServiceImplTest.java`、`GisGenericHttpJsonUploadAdapterTest.java`
+
+## 2026-07-21 HTTP原始上报数据必须关联接入配置
+
+**现象**：HTTP 多品牌入口统一到 `/data/upload` 后，`gis_device_raw_data` 虽然能记录设备、协议、原始报文和解析状态，但无法直接追溯本次上报命中了哪一条 `gis_device_access_config`。后续排查同协议多品牌、同品牌多配置或配置停用问题时，只靠 raw 内容和 deviceId 不够稳定。
+
+**根因**：设备接入配置首版只服务于后台配置管理和采集任务，HTTP 主动上报 adapter 没有读取 `gis_device_access_config`，也没有把配置 ID 写入 raw。这样配置表、协议适配器和原始数据审计形成了断层。
+
+**解决方案**：新增 HTTP 接入配置解析器，按固定 `config_code + protocol_type=HTTP + enabled=0 + status=0` 解析配置 ID。SCJ-RTU01 adapter 使用 `SCJ_RTU01_HTTP`，通用 JSON adapter 使用 `HTTP_GENERIC_JSON`，保存 raw 时写入 `accessConfigId`。全量 SQL 和三期增量 SQL 初始化这两条配置，并由 `GisPhase3SqlPolicyTest` 校验两份脚本都包含配置编号、`DIRECT/HTTP` 和统一 `/data/upload` 入口。
+
+**相关文件**：`GisHttpDeviceAccessConfigResolver.java`、`GisDeviceAccessConfigMapper.java`、`GisScjRtu01UploadServiceImpl.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
+
+## 2026-07-21 字段扁平的HTTP设备不应保留品牌专用adapter
+
+**现象**：SCJ-RTU01 报文字段虽然是大写 `ST/TT/Q/PH`，但结构仍是扁平 JSON，和通用 HTTP JSON adapter 的设备编号候选字段、采集时间候选字段、指标 `source_field` 映射能力完全匹配。继续保留 SCJ 专用 adapter 会让同一种通用格式出现两套处理链路。
+
+**根因**：最初先按真实设备文档快速接入，SCJ 服务承担了协议 ACK、设备匹配、指标映射和 raw 记录。后续多品牌兼容完成后，通用 adapter 已覆盖这些能力，但没有及时撤销 SCJ 专用 adapter 和 `SCJ_RTU01_HTTP` 配置，导致设计上仍有品牌分叉。
+
+**解决方案**：删除 `IGisScjRtu01UploadService`、`GisScjRtu01UploadServiceImpl` 和对应测试，固定入口控制器改名为通用 HTTP 设备上传控制器。SCJ 报文由 `GisGenericHttpJsonUploadAdapter` 通过 `ST` 识别设备、`TT` 解析采集时间，并按指标配置 `source_field=Q/PH/...` 写入统一监测数据。SQL 只保留 `HTTP_GENERIC_JSON` 接入配置，增量 SQL 按旧配置 ID 清理历史 SCJ 专用配置。
+
+**相关文件**：`GisHttpDeviceDataUploadController.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`GisPhase3ControllerPolicyTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
+
+## 2026-07-21 监测设备安装位置应映射当前启用绑定
+
+**现象**：监测设备新增/编辑表单中的“安装位置”原来是普通文本输入，但实际业务语义是设备绑定到企业、排口、河道、管网节点等业务点位。用户希望在新增和修改设备时顺手绑定，但该绑定不必填，可后续再维护。
+
+**根因**：`gis_monitor_device.install_location` 和 `gis_device_bind` 当前启用绑定同时表达位置相关信息，前端把安装位置作为独立文本字段会让数据来源分裂；如果只改前端而不移除后端字段、SQL 和地图弹窗字段映射，接口仍会继续暴露旧概念。
+
+**解决方案**：监测设备 BO 新增可选 `bindTargetType/bindTargetId`，保存时两者都不传则不处理绑定，两者同时传入才维护该设备当前启用绑定，只传一项抛业务异常；修改时传入不同目标会把旧启用绑定置为解除并插入新启用绑定。设备查询响应补当前启用绑定字段供编辑回显和列表展示，前端新增/编辑将“安装位置”改为目标类型 + `GisDeviceBindTargetSelector`，字段不必填；原 `installLocation/install_location` 已从 Entity、BO、VO、前端模型、列表/详情、地图弹窗字段映射和全量 SQL 移除。轻量单测中新增 `GisDeviceBind` 的 LambdaQueryWrapper 时，需要用 `GisTestMyBatisPlusUtils.initTableInfo(GisDeviceBind.class)` 初始化表信息。
+
+**相关文件**：`GisMonitorDeviceBo.java`、`GisMonitorDeviceVo.java`、`GisMonitorDeviceServiceImpl.java`、`GisMonitorDeviceServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/monitor-device/data.tsx`、`nanda-gis-web/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue`、`nanda-gis-web/src/api/gis/monitor-device/model.d.ts`
+
+## 2026-07-21 监测数据列表不应直接展示关联主键
+
+**现象**：监测数据最新/历史列表原来只展示 `deviceId` 和 `enterpriseId`，现场查看数据时无法直接判断来自哪个设备编码、设备名称和企业；如果只在前端改列名，接口仍没有稳定的关联对象展示数据来源。
+
+**根因**：`GisMonitorDataLatestVo` 和 `GisMonitorDataHistoryVo` 首版只保留设备和企业主键，没有像其他 GIS 关联响应一样补齐关联对象。前端列表只能消费主键字段，展示体验和关联对象口径不一致。
+
+**解决方案**：最新/历史监测数据 VO 增加 `device` 设备对象和 `enterprise` 企业对象字段；查询分页和列表时收集当前结果集 `deviceId/enterpriseId`，分别批量调用 `GisMonitorDeviceMapper.selectVoByIds` 与 `GisEnterpriseMapper.selectVoByIds` 回填关联 VO。前端监测数据模型增加 `device?: GisMonitorDeviceVO` 和 `enterprise?: GisEnterpriseVO`，列表展示 `device.deviceCode`、`device.deviceName` 和 `enterprise.enterpriseName`，不再把设备 ID、企业 ID 作为主展示列。
+
+**相关文件**：`GisMonitorDataLatestVo.java`、`GisMonitorDataHistoryVo.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataQueryServiceImplTest.java`、`nanda-gis-web/src/api/gis/monitor-data/model.d.ts`、`nanda-gis-web/src/views/gisControl/monitor-data/index.vue`
+
+## 2026-07-21 HTTP设备上报早期异常不能只打日志
+
+**现象**：设备上报非法 JSON、空内容、无适配器支持或 adapter 未预期异常时，协议 ACK 仍会返回 `MARK=1`，但后台只能从应用日志排查，`gis_device_raw_data` 没有对应失败记录；现场联调时日志滚动后很难追溯具体原始报文和失败原因。
+
+**根因**：早期异常发生在 HTTP 上传门面解析和 adapter 分发阶段，尚未进入通用 adapter 的 `saveRaw(...)` 逻辑。原设计只覆盖了设备不存在、无指标配置、部分指标写入失败等 adapter 内业务异常，没有把门面层失败纳入 raw 审计边界。
+
+**解决方案**：`GisHttpDeviceUploadServiceImpl` 注入 `GisDeviceRawDataMapper` 和 `GisHttpDeviceAccessConfigResolver`，在 JSON 解析失败、payload 为空、无 adapter 支持和 adapter 抛出运行时异常时写入一条 `gis_device_raw_data`，`protocol_type=HTTP`、`access_config_id=HTTP_GENERIC_JSON`、`parse_status=FAILED`、`error_message` 写具体原因；raw 落库自身异常只打 warn，不影响设备 ACK。新增只读 `/gis/device-raw-data` 后台查询接口和前端“设备上报记录”页面，方便按设备、协议、解析状态、错误信息和接收时间追溯。
+
+**相关文件**：`GisHttpDeviceUploadServiceImpl.java`、`GisDeviceRawDataController.java`、`GisDeviceRawDataServiceImpl.java`、`GisDeviceRawDataVo.java`、`GisHttpDeviceUploadServiceImplTest.java`、`GisDeviceRawDataServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/device-raw-data/index.vue`、`script/sql/gis.sql`
+
+## 2026-07-21 HTTP指标映射不能只按设备类型判断
+
+**现象**：A 品牌水质仪可能用 `BAT` 表示电池电量，B 品牌可能用 `POWER` 表示电池电量，甚至 B 品牌的 `BAT` 可能代表其他指标。如果通用 HTTP JSON adapter 只按 `deviceType + sourceField` 映射，同一设备类型下的品牌字段会互相冲突。
+
+**根因**：`gis_device_metric_config` 首版只有 `device_type` 和 `source_field`，且 SQL 使用 `device_type + metric_code` 唯一键，等价于同一设备类型只能有一套指标字段映射。品牌、型号、接入配置和单设备差异都无法表达，统一写入服务再按 `deviceType + metricCode` 校验时也会遇到多条配置歧义。
+
+**解决方案**：指标配置增加可选作用域 `device_id/access_config_id/device_brand/device_model`。通用 HTTP JSON adapter 查询当前设备作用域下的候选配置，同一 `sourceField` 多条命中时按设备专属、接入配置、品牌、型号、默认配置打分选择最具体映射，并把命中的 `metricConfigId` 传给统一写入服务。SQL 去掉旧 `device_type + metric_code` 唯一键，改为作用域索引；同一作用域下重复指标编码由服务层校验。
+
+**相关文件**：`GisDeviceMetricConfig.java`、`GisDeviceMetricConfigMapper.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisMonitorDataWriteBo.java`、`GisMonitorDataWriteServiceImpl.java`、`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`script/sql/gis.sql`
+
+## 2026-07-21 HTTP指标来源字段和系统指标编码必须分层
+
+**现象**：水质仪等设备在系统内已经约定标准指标编码，例如 `VT` 表示电压；但不同设备可能上报 `VT`、`A` 或 `DATA.A`。如果代码把设备原始字段直接当作系统指标编码，历史数据、最新数据、预警规则和看板会出现同一指标多套编码。
+
+**根因**：`sourceField` 是设备协议层字段，可能是扁平字段，也可能是 JSON 路径；`metricCode` 才是系统统一指标编码。早期 `GisHttpDeviceUploadContext.valueAsText` 只按扁平大写字段取值，无法表达嵌套 JSON 结构，也容易让后续适配误以为需要为每种结构新增 adapter。
+
+**解决方案**：保持 `gis_device_metric_config.source_field` 表示设备原始字段或点路径，`metric_code` 表示系统标准指标编码。通用 HTTP JSON 上下文支持大小写兼容的扁平字段和点路径读取，例如 `DATA.A`，adapter 取到值后仍按配置的 `metricCode` 写入统一监测数据服务。数组型或更复杂结构暂不预设表达式，拿到真实报文后再扩展路径语法和测试。
+
+**相关文件**：`GisHttpDeviceUploadContext.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`nanda-gis-web/src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`
+
+## 2026-07-21 多品牌真实库联调不能只测单测mock
+
+**现象**：真实联调需要模拟 3 台品牌设备进入数据库；设备编码字段和采集时间字段经用户修正后统一固定为顶层 `ST/TT`，三台设备分别使用扁平字段、嵌套对象和短字段嵌套对象上报同一组指标。如果只跑 adapter 单测，无法证明设备档案、指标配置、raw、history、latest 和接入配置 ID 在真实库中能形成闭环。
+
+**根因**：前序需求描述曾把 B/C 的设备编码字段理解为 `SN/NO`，但真实协议固定使用 `ST` 表示设备编码、`TT` 表示采集时间；品牌差异只应体现在指标来源字段或 JSON 点路径上。真实数据库中的指标配置必须按设备作用域维护 `source_field -> metric_code`，否则多品牌字段差异不会真正参与落库链路。
+
+**解决方案**：通用 HTTP JSON adapter 收口为只识别 `ST` 设备编码和 `TT` 采集时间，并补充单测约束 `SN/NO/DEVICECODE/COLLECTTIME` 不再作为通用协议字段。真实开发库中写入 `品牌A-模拟设备/GIS-SIM-A-001`、`品牌B-模拟设备/GIS-SIM-B-001`、`品牌C-模拟设备/GIS-SIM-C-001`，每台设备各维护 17 条 `HTTP_GENERIC_JSON` 指标配置。通过真实 `POST /data/upload` 上报 A 扁平字段、B 嵌套字段、C 嵌套短字段，三份报文顶层均使用 `ST/TT`，最终数据库复核三台设备各 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS` 且 17 个系统标准 `metric_code` 完整。
+
+**相关文件**：`GisGenericHttpJsonUploadAdapter.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`gis_monitor_device`、`gis_device_metric_config`、`gis_device_raw_data`、`gis_monitor_data_history`、`gis_monitor_data_latest`
+
+## 2026-07-21 后台展示关联名称不能只改前端列字段
+
+**现象**：设备指标配置、设备上报记录和监测数据列表如果直接把 `deviceId/accessConfigId/rawDataId` 改成更友好的列名，页面仍然只能展示主键；监测数据页还不是 `Phase3CrudPage`，不能直接复用共享详情弹窗配置。
+
+**根因**：接口响应中缺少指标配置的 `device/accessConfig` 对象和上报记录的 `accessConfig` 对象，前端没有稳定的名称数据源；同时 GIS VO 嵌套对象如果不加 `@ExcelIgnore`，后续导出可能被 Excel 扫描为对象字段并缺少 converter。
+
+**解决方案**：后端在 `GisDeviceMetricConfigServiceImpl`、`GisDeviceRawDataServiceImpl` 查询分页、列表和详情时批量回填关联对象，先过滤空 ID 再调用 `selectVoByIds`。VO 嵌套响应对象统一标注 `@ExcelIgnore`。前端指标配置用单列组合设备名称和设备编码，接入配置展示 `accessConfig.configName` 并保留 ID 回退；监测数据页单独注册 `RawDataDetailModal`，点击操作列后按 `rawDataId` 调 `/gis/device-raw-data/{id}`，详情原始内容继续使用 JSON 预览。
+
+**相关文件**：`GisDeviceMetricConfigVo.java`、`GisDeviceMetricConfigServiceImpl.java`、`GisDeviceRawDataVo.java`、`GisDeviceRawDataServiceImpl.java`、`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`nanda-gis-web/src/views/gisControl/device-raw-data/index.vue`、`nanda-gis-web/src/views/gisControl/monitor-data/index.vue`
+
+## 2026-07-21 指标配置表单关联字段不能手输主键
+
+**现象**：设备指标配置新增和编辑时，`accessConfigId` 如果继续用数字输入框，操作人员需要先去接入配置页面查主键；选择监测设备后如果不自动带出设备类型、品牌和型号，仍可能录入与设备档案不一致的指标作用域。
+
+**根因**：`GisRelationSelector` 早期资源默认都有所属园区字段和园区筛选，接入配置这类无园区字段的资源无法直接注册；设备选择器只负责回填 `deviceId`，没有利用 `change` 事件中的完整设备行对象同步其他表单字段。
+
+**解决方案**：将 `deviceAccessConfig` 注册为通用关联选择资源，资源级别允许 `deptField/deptSearchField` 为空，并支持 `extraField/extraLabel` 展示协议类型。设备指标配置表单中 `accessConfigId` 改用 `GisRelationSelector`；监测设备选择器通过 `onChange` 接收完整设备对象，使用 `formApi.setFieldValue(..., false)` 无校验写入 `deviceType/deviceBrand/deviceModel`。选择设备后锁定这三个字段，清空设备后恢复可编辑，兼容不绑定单设备的通用指标配置。
+
+**相关文件**：`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`nanda-gis-web/src/views/gisControl/_shared/relation-resources.ts`、`nanda-gis-web/src/views/gisControl/_shared/relation-selector.vue`、`nanda-gis-web/src/views/gisControl/device-metric-config/__tests__/device-metric-config-schema.test.ts`、`nanda-gis-web/src/views/gisControl/_shared/__tests__/relation-resources.test.ts`

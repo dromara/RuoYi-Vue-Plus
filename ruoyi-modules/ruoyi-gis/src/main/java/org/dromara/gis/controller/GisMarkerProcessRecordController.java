@@ -10,7 +10,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
 import org.dromara.gis.domain.vo.GisMarkerProcessRecordVo;
-import org.dromara.gis.service.IGisMarkerProcessRecordService;
+import org.dromara.gis.service.IGisMarkerService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,7 +32,7 @@ import java.util.List;
 @RequestMapping("/gis/marker")
 public class GisMarkerProcessRecordController extends BaseController {
 
-    private final IGisMarkerProcessRecordService processRecordService;
+    private final IGisMarkerService markerService;
 
     /**
      * 查询标注点处理记录列表。
@@ -43,7 +43,7 @@ public class GisMarkerProcessRecordController extends BaseController {
     @SaCheckPermission("gis:marker:processRecord:list")
     @GetMapping("/{markerId}/process-records")
     public R<List<GisMarkerProcessRecordVo>> list(@NotNull(message = "标注点ID不能为空") @PathVariable Long markerId) {
-        return R.ok(processRecordService.queryListByMarkerId(markerId));
+        return R.ok(markerService.queryProcessRecords(markerId));
     }
 
     /**
@@ -60,6 +60,6 @@ public class GisMarkerProcessRecordController extends BaseController {
     public R<Void> add(@NotNull(message = "标注点ID不能为空") @PathVariable Long markerId,
                        @Validated @RequestBody GisMarkerProcessRecordBo bo) {
         bo.setMarkerId(markerId);
-        return toAjax(processRecordService.insertByBo(bo));
+        return toAjax(markerService.insertProcessRecord(bo));
     }
 }

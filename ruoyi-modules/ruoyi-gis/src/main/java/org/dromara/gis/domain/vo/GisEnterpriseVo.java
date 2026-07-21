@@ -2,6 +2,7 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
@@ -162,6 +163,18 @@ public class GisEnterpriseVo extends LayerBaseVO implements Serializable {
      */
     @ExcelProperty(value = "备注")
     private String remark;
+
+    /**
+     * 排口数量。
+     */
+    @ExcelIgnore
+    private Long outfallCount;
+
+    /**
+     * 应急池数量。
+     */
+    @ExcelIgnore
+    private Long emergencyPoolCount;
 
     /**
      * 创建部门。

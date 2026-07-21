@@ -33,10 +33,19 @@ create table if not exists gis_device_access_config
     key idx_gis_device_access_config_enabled (enabled)
 ) comment = 'GIS设备接入配置表';
 
+delete from gis_device_access_config where config_id = 1762530000000000601;
+delete from gis_device_access_config where config_code = 'HTTP_GENERIC_JSON';
+
+insert into gis_device_access_config values(1762530000000000602, 'HTTP_GENERIC_JSON', '通用HTTP JSON主动上报', 'DIRECT', 'HTTP', '/data/upload', 'NONE', null, null, 10, 0, null, null, '0', '0', '字段扁平的HTTP JSON设备可通过通用适配器写入监测数据。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
+
 create table if not exists gis_device_metric_config
 (
     metric_config_id bigint       not null comment '指标配置ID',
     device_type      varchar(32)  not null comment '设备类型',
+    device_id        bigint       null comment '设备ID',
+    access_config_id bigint       null comment '接入配置ID',
+    device_brand     varchar(64)  null comment '设备品牌',
+    device_model     varchar(64)  null comment '设备型号',
     metric_code      varchar(64)  not null comment '指标编码',
     metric_name      varchar(128) not null comment '指标名称',
     source_field     varchar(128) null comment '来源字段',
@@ -57,9 +66,87 @@ create table if not exists gis_device_metric_config
     update_time      datetime     null comment '更新时间',
     del_flag         char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (metric_config_id),
-    unique key uk_gis_device_metric_config_type_metric (device_type, metric_code),
+    key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model),
     key idx_gis_device_metric_config_status (status)
 ) comment = 'GIS设备指标配置表';
+
+set @gis_metric_config_has_device_id := (
+    select count(1) from information_schema.columns
+    where table_schema = database() and table_name = 'gis_device_metric_config' and column_name = 'device_id'
+);
+set @gis_metric_config_add_device_id := if(
+    @gis_metric_config_has_device_id = 0,
+    'alter table gis_device_metric_config add column device_id bigint null comment ''设备ID'' after device_type',
+    'select 1'
+);
+prepare stmt from @gis_metric_config_add_device_id;
+execute stmt;
+deallocate prepare stmt;
+
+set @gis_metric_config_has_access_config_id := (
+    select count(1) from information_schema.columns
+    where table_schema = database() and table_name = 'gis_device_metric_config' and column_name = 'access_config_id'
+);
+set @gis_metric_config_add_access_config_id := if(
+    @gis_metric_config_has_access_config_id = 0,
+    'alter table gis_device_metric_config add column access_config_id bigint null comment ''接入配置ID'' after device_id',
+    'select 1'
+);
+prepare stmt from @gis_metric_config_add_access_config_id;
+execute stmt;
+deallocate prepare stmt;
+
+set @gis_metric_config_has_device_brand := (
+    select count(1) from information_schema.columns
+    where table_schema = database() and table_name = 'gis_device_metric_config' and column_name = 'device_brand'
+);
+set @gis_metric_config_add_device_brand := if(
+    @gis_metric_config_has_device_brand = 0,
+    'alter table gis_device_metric_config add column device_brand varchar(64) null comment ''设备品牌'' after access_config_id',
+    'select 1'
+);
+prepare stmt from @gis_metric_config_add_device_brand;
+execute stmt;
+deallocate prepare stmt;
+
+set @gis_metric_config_has_device_model := (
+    select count(1) from information_schema.columns
+    where table_schema = database() and table_name = 'gis_device_metric_config' and column_name = 'device_model'
+);
+set @gis_metric_config_add_device_model := if(
+    @gis_metric_config_has_device_model = 0,
+    'alter table gis_device_metric_config add column device_model varchar(64) null comment ''设备型号'' after device_brand',
+    'select 1'
+);
+prepare stmt from @gis_metric_config_add_device_model;
+execute stmt;
+deallocate prepare stmt;
+
+set @gis_metric_config_has_old_unique := (
+    select count(1) from information_schema.statistics
+    where table_schema = database() and table_name = 'gis_device_metric_config' and index_name = 'uk_gis_device_metric_config_type_metric'
+);
+set @gis_metric_config_drop_old_unique := if(
+    @gis_metric_config_has_old_unique > 0,
+    'alter table gis_device_metric_config drop index uk_gis_device_metric_config_type_metric',
+    'select 1'
+);
+prepare stmt from @gis_metric_config_drop_old_unique;
+execute stmt;
+deallocate prepare stmt;
+
+set @gis_metric_config_has_scope_index := (
+    select count(1) from information_schema.statistics
+    where table_schema = database() and table_name = 'gis_device_metric_config' and index_name = 'idx_gis_device_metric_config_scope'
+);
+set @gis_metric_config_add_scope_index := if(
+    @gis_metric_config_has_scope_index = 0,
+    'alter table gis_device_metric_config add key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model)',
+    'select 1'
+);
+prepare stmt from @gis_metric_config_add_scope_index;
+execute stmt;
+deallocate prepare stmt;
 
 create table if not exists gis_device_collect_task
 (
@@ -365,6 +452,8 @@ where menu_id in (
         'gis:deviceAccessConfig:edit',
         'gis:deviceAccessConfig:remove',
         'gis:deviceAccessConfig:test',
+        'gis:deviceRawData:list',
+        'gis:deviceRawData:query',
         'gis:deviceMetricConfig:list',
         'gis:deviceMetricConfig:query',
         'gis:deviceMetricConfig:add',
@@ -418,6 +507,8 @@ where perms in (
     'gis:deviceAccessConfig:edit',
     'gis:deviceAccessConfig:remove',
     'gis:deviceAccessConfig:test',
+    'gis:deviceRawData:list',
+    'gis:deviceRawData:query',
     'gis:deviceMetricConfig:list',
     'gis:deviceMetricConfig:query',
     'gis:deviceMetricConfig:add',
@@ -466,11 +557,13 @@ insert into sys_menu values(1762500000000000330, '设备接入配置', 176250000
 insert into sys_menu values(1762500000000000340, '设备指标配置', 1762500000000000300, 4, 'device-metric-config', 'gisControl/device-metric-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceMetricConfig:list', 'profile', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备指标配置菜单');
 insert into sys_menu values(1762500000000000350, '设备采集任务', 1762500000000000300, 5, 'device-collect-task', 'gisControl/device-collect-task/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceCollectTask:list', 'clock-circle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集任务菜单');
 insert into sys_menu values(1762500000000000360, '监测数据', 1762500000000000300, 6, 'monitor-data', 'gisControl/monitor-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:monitorData:latest', 'dashboard', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据菜单');
+insert into sys_menu values(1762500000000000380, '设备上报记录', 1762500000000000300, 7, 'device-raw-data', 'gisControl/device-raw-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceRawData:list', 'file-search', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备上报原始数据菜单');
 insert into sys_menu values(1762500000000000331, '设备接入配置查询', 1762500000000000330, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000332, '设备接入配置新增', 1762500000000000330, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000333, '设备接入配置修改', 1762500000000000330, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000334, '设备接入配置删除', 1762500000000000330, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000335, '设备接入配置测试', 1762500000000000330, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:test', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000381, '设备上报记录查询', 1762500000000000380, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceRawData:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000341, '设备指标配置查询', 1762500000000000340, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000342, '设备指标配置新增', 1762500000000000340, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000343, '设备指标配置修改', 1762500000000000340, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

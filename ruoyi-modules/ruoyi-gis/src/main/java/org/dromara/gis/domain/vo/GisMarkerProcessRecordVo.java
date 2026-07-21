@@ -44,7 +44,7 @@ public class GisMarkerProcessRecordVo implements Serializable {
     /**
      * 处理人姓名。
      */
-    @Translation(type = TransConstant.USER_ID_TO_NAME, mapper = "processUserId")
+    @Translation(type = TransConstant.USER_ID_TO_NICKNAME, mapper = "processUserId")
     private String processUserName;
 
     /**

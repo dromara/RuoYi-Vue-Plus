@@ -5,6 +5,7 @@ import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
+import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
@@ -94,6 +95,29 @@ public class GisRelationResponseAssembler {
             .collect(Collectors.toSet()));
         Map<Long, String> deptNames = selectDeptNameMap(records.stream()
             .map(GisEmergencyPoolVo::getDeptId)
+            .collect(Collectors.toSet()));
+        records.forEach(item -> {
+            GisEnterpriseVo enterprise = enterprises.get(item.getEnterpriseId());
+            fillDeptName(item, deptNames);
+            item.setEnterprise(enterprise);
+            item.setEnterpriseName(nameOrId(enterprise == null ? null : enterprise.getEnterpriseName(), item.getEnterpriseId()));
+        });
+    }
+
+    /**
+     * 补全标注点响应中的企业对象。
+     *
+     * @param records 标注点响应列表
+     */
+    public void enrichMarkers(List<GisMarkerVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        Map<Long, GisEnterpriseVo> enterprises = selectEnterpriseMap(records.stream()
+            .map(GisMarkerVo::getEnterpriseId)
+            .collect(Collectors.toSet()));
+        Map<Long, String> deptNames = selectDeptNameMap(records.stream()
+            .map(GisMarkerVo::getDeptId)
             .collect(Collectors.toSet()));
         records.forEach(item -> {
             GisEnterpriseVo enterprise = enterprises.get(item.getEnterpriseId());
@@ -286,6 +310,12 @@ public class GisRelationResponseAssembler {
     }
 
     private static void fillDeptName(GisEmergencyPoolVo vo, Map<Long, String> deptNames) {
+        if (vo != null && vo.getDeptId() != null) {
+            vo.setDeptName(deptNames.get(vo.getDeptId()));
+        }
+    }
+
+    private static void fillDeptName(GisMarkerVo vo, Map<Long, String> deptNames) {
         if (vo != null && vo.getDeptId() != null) {
             vo.setDeptName(deptNames.get(vo.getDeptId()));
         }
