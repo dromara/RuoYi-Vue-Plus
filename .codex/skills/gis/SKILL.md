@@ -148,6 +148,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：三期后台关联名称展示和上报记录详情入口完成；设备指标配置 VO 回填 `device/accessConfig`，原始上报记录 VO 回填 `accessConfig`，列表和详情展示设备名称+编码、接入配置名称，不再裸显关键主键。监测数据列表新增操作列，存在 `rawDataId` 时可打开设备上报记录详情，原始内容使用 JSON 预览。后端 2 个目标测试类 7 个通过，前端 3 个聚焦测试文件 9 个通过；本轮触达路径 typecheck 过滤无诊断。
 - 2026-07-21：设备指标配置新增/编辑表单交互调整完成；`accessConfigId` 改为 `GisRelationSelector` 选择接入配置，通用关联资源新增 `deviceAccessConfig` 并兼容无园区筛选资源。选择监测设备后自动从设备档案带出 `deviceType/deviceBrand/deviceModel`，设备已选中时锁定这三个字段，清空设备后恢复可编辑。前端 2 个聚焦测试文件 5 个通过，触达路径 typecheck 过滤无诊断。
 - 2026-07-21：设备监控接口完成；新增 `/gis/monitor-device/monitor/list`、`/gis/monitor-data/device/{deviceId}/latest` 和 `/gis/monitor-data/device/{deviceId}/history`，支持实时监控设备分页、设备维度最新指标和历史趋势分页时间过滤，权限复用已有设备列表和监测数据权限。后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤。
+- 2026-07-21：监测历史数据重复上报直接入库完成；`GisMonitorDataWriteServiceImpl` 不再查询和拦截重复历史数据，`gis_monitor_data_history` 移除同设备同指标同采集时间同来源唯一键，新增 `2026-07-21-gis-monitor-history-no-dedup.sql` 供已有库删除旧索引。后端目标测试 2 个测试类 14 个通过。
 
 ## 已知问题
 
@@ -179,6 +180,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 后端控制器新增或调整 `@SaCheckPermission` 后，必须同步回查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器/SQL 契约测试；三期监测数据曾在新增 `gis:monitor-data:simulate` 时漏补 SQL 按钮权限。
 - GIS 三期后续新增或调整字典时，必须同时同步 `script/sql/gis.sql` 和对应 update SQL 的 `sys_dict_type/sys_dict_data` 删除与初始化清单，并让 `GisPhase3SqlPolicyTest` 覆盖完整字典类型，不只抽样检查代表字典。
 - GIS 三期监测数据 latest 只能表示同设备同指标的最新正常采集值；乱序旧数据只能保留 raw/history，不能回退 latest 或设备 `lastCollectTime`。历史/最新监测数据 Mapper 必须继承 `GisDeptDataPermissionMapper` 并覆盖更新入口数据权限，列表查询需保留所属企业和采集时间范围过滤。
+- GIS 三期历史监测数据必须保留设备重复上报事实，不得再按 `(deviceId, metricCode, collectTime, sourceType)` 做服务层重复判断或数据库唯一约束；只有 `gis_monitor_data_latest` 继续保留同设备同指标唯一键来维护最新值快照。
 - GIS 三期 SCJ-RTU01 真实 HTTP 设备接入已落地到 `/data/upload`；后续新增 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
 - SCJ-RTU01 或类似主动上报设备的协议 ACK 不能被业务写入异常阻断；除认证失败或明确安全风险外，未知设备、无指标配置、单指标失败等应记录 `gis_device_raw_data` 失败/部分成功状态，并尽量返回设备要求的 `ST/TM/MARK/SERIAL` 普通 JSON ACK。
 - SCJ-RTU01 或类似 HTTP 主动上报设备一份报文包含多个指标时，应先保存一条 `gis_device_raw_data`，再让各指标 history/latest 共用同一个 `raw_data_id`；不要按指标重复插入 raw。设备 `@SaIgnore` 上报链路没有登录用户上下文，latest 已有记录更新不能走带部门数据权限的普通 `updateById`，应使用明确按主键更新的无登录权限专用入口。

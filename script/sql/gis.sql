@@ -491,7 +491,6 @@ create table gis_monitor_data_history
     update_time  datetime     null comment '更新时间',
     del_flag     char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (history_id),
-    unique key uk_gis_monitor_data_history_unique (device_id, metric_code, collect_time, source_type),
     key idx_gis_monitor_data_history_device_metric_time (device_id, metric_code, collect_time),
     key idx_gis_monitor_data_history_target (target_type, target_id)
 ) comment = 'GIS历史监测数据表';

@@ -499,3 +499,13 @@
 **解决方案**：在既有 Controller 上新增设备监控语义接口，设备分页复用 `queryPageList`，设备最新指标复用 latest 查询能力，设备历史趋势复用 history 分页查询并注入 `beginTime/endTime` 时间范围。权限复用已有权限码，避免新增菜单 SQL。
 
 **相关文件**：`GisMonitorDeviceController.java`、`GisMonitorDataController.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`
+
+## 2026-07-21 监测历史数据去重不能只删服务判断
+
+**现象**：用户要求监测数据无需判断是否重复，直接入库。如果只删除 `GisMonitorDataWriteServiceImpl` 中的重复查询和 `ServiceException`，真实数据库仍可能因为 `gis_monitor_data_history` 的旧唯一键拦截同设备、同指标、同采集时间、同来源的数据。
+
+**根因**：三期底座首版在服务层和数据库层都按 `(device_id, metric_code, collect_time, source_type)` 设计了去重边界。后续真实设备联调时，重复上报本身也是需要留存的事实记录，历史表应表达完整上报流水，而不是幂等后的唯一采样点。
+
+**解决方案**：统一写入服务删除历史重复判断，`GisMonitorDataHistoryMapper` 删除 `existsDuplicate` 辅助方法；全量 SQL 和三期初始化 SQL 不再创建历史唯一键，仅保留 `idx_gis_monitor_data_history_device_metric_time` 查询索引；已有库通过 `script/sql/update/2026-07-21-gis-monitor-history-no-dedup.sql` 安全删除旧唯一索引。最新表 `gis_monitor_data_latest` 的同设备同指标唯一键保留，因为它表达最新值快照，不是历史流水。
+
+**相关文件**：`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataHistoryMapper.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-21-gis-monitor-history-no-dedup.sql`

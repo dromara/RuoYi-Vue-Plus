@@ -60,9 +60,6 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         GisDeviceMetricConfigVo metric = requireMetric(device, bo);
         GisDeviceRawData raw = resolveRawData(bo, device, collectTime);
         GisMonitorDataHistory history = buildHistory(bo, device, metric, raw.getRawDataId(), collectTime);
-        if (historyMapper.existsDuplicate(history.getDeviceId(), history.getMetricCode(), history.getCollectTime(), history.getSourceType())) {
-            throw new ServiceException("监测数据重复");
-        }
         historyMapper.insert(history);
         if (GisMonitorDataStatusEnum.NORMAL.getCode().equals(history.getDataStatus())) {
             upsertLatest(history);

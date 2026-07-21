@@ -107,7 +107,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenAnswer(invocation -> {
             GisMonitorDataHistory history = invocation.getArgument(0);
             history.setHistoryId(200L);
@@ -127,6 +126,38 @@ class GisMonitorDataWriteServiceImplTest {
     }
 
     /**
+     * 重复采集时间的监测数据不拦截，仍然直接写入历史数据。
+     */
+    @Test
+    void writeDoesNotRejectDuplicateHistoryData() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenAnswer(invocation -> {
+            GisMonitorDataHistory history = invocation.getArgument(0);
+            history.setHistoryId(201L);
+            return 1;
+        });
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataHistoryVo result = service.write(writeBo());
+
+        assertThat(result.getHistoryId()).isEqualTo(201L);
+        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>argThat(history ->
+            history.getDeviceId().equals(10L)
+                && "FLOW".equals(history.getMetricCode())
+                && COLLECT_TIME.equals(history.getCollectTime())
+        ));
+    }
+
+    /**
      * 超范围数据保留历史数据但不覆盖最新数据。
      */
     @Test
@@ -140,7 +171,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
 
@@ -168,7 +198,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
 
@@ -199,7 +228,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(latest);
 
@@ -226,7 +254,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(latest);
 
@@ -251,7 +278,6 @@ class GisMonitorDataWriteServiceImplTest {
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
-        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null, latest);
         when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any()))

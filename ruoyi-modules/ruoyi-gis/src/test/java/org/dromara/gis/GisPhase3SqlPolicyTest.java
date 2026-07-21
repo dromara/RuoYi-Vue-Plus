@@ -96,7 +96,7 @@ class GisPhase3SqlPolicyTest {
     );
 
     /**
-     * 校验三期业务表结构、中文注释和唯一键。
+     * 校验三期业务表结构、中文注释和关键索引。
      *
      * @throws Exception 读取SQL失败时抛出
      */
@@ -110,6 +110,7 @@ class GisPhase3SqlPolicyTest {
             assertThat(sql).containsPattern("(?s)create table " + table + ".*comment = 'GIS");
             assertThat(tableBlock(sql, table)).doesNotContain("decimal(");
         }
+        assertThat(sql).doesNotContain("uk_gis_monitor_data_history_unique");
         assertThat(sql).contains("unique key uk_gis_monitor_data_latest_device_metric (device_id, metric_code)");
         assertThat(sql).contains("key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model)");
         assertThat(sql).contains("unique key uk_gis_warning_rule_code (rule_code)");

@@ -14,7 +14,6 @@ import org.dromara.gis.domain.vo.GisDashboardChartItemVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -38,23 +37,6 @@ public interface GisMonitorDataHistoryMapper extends GisDeptDataPermissionMapper
         @DataColumn(key = "deptName", value = "dept_id")
     })
     int updateById(@Param(Constants.ENTITY) GisMonitorDataHistory entity);
-
-    /**
-     * 判断监测数据是否重复。
-     *
-     * @param deviceId 设备ID
-     * @param metricCode 指标编码
-     * @param collectTime 采集时间
-     * @param sourceType 数据来源
-     * @return true 表示重复
-     */
-    default boolean existsDuplicate(Long deviceId, String metricCode, LocalDateTime collectTime, String sourceType) {
-        return exists(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
-            .eq(GisMonitorDataHistory::getDeviceId, deviceId)
-            .eq(GisMonitorDataHistory::getMetricCode, metricCode)
-            .eq(GisMonitorDataHistory::getCollectTime, collectTime)
-            .eq(GisMonitorDataHistory::getSourceType, sourceType));
-    }
 
     /**
      * 汇总指定指标数值。
