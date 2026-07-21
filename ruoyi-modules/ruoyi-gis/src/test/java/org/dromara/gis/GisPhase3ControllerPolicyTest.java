@@ -9,7 +9,7 @@ import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisControlCommandController;
 import org.dromara.gis.controller.GisDashboardController;
-import org.dromara.gis.controller.GisScjRtu01DataUploadController;
+import org.dromara.gis.controller.GisHttpDeviceDataUploadController;
 import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
 import org.dromara.gis.controller.GisWarningRuleController;
@@ -97,19 +97,19 @@ class GisPhase3ControllerPolicyTest {
     }
 
     /**
-     * SCJ-RTU01设备上传控制器暴露固定免登录路由。
+     * HTTP设备上传控制器暴露固定免登录路由。
      *
      * @throws Exception 反射失败时抛出
      */
     @Test
-    void scjRtu01UploadControllerExposesFixedPublicRoute() throws Exception {
-        assertThat(GisScjRtu01DataUploadController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/data");
+    void httpDeviceUploadControllerExposesFixedPublicRoute() throws Exception {
+        assertThat(GisHttpDeviceDataUploadController.class.getAnnotation(RequestMapping.class).value()).containsExactly("/data");
 
-        Method upload = GisScjRtu01DataUploadController.class.getDeclaredMethod("upload", String.class);
+        Method upload = GisHttpDeviceDataUploadController.class.getDeclaredMethod("upload", String.class);
         assertThat(upload.getAnnotation(PostMapping.class).value()).containsExactly("/upload");
         assertThat(upload.getAnnotation(SaIgnore.class)).isNotNull();
         assertThat(upload.getReturnType()).isEqualTo(Map.class);
-        assertThat(GisScjRtu01DataUploadController.class.getDeclaredFields())
+        assertThat(GisHttpDeviceDataUploadController.class.getDeclaredFields())
             .extracting(Field::getType)
             .contains(IGisHttpDeviceUploadService.class);
     }

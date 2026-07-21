@@ -399,3 +399,13 @@
 **解决方案**：新增 HTTP 接入配置解析器，按固定 `config_code + protocol_type=HTTP + enabled=0 + status=0` 解析配置 ID。SCJ-RTU01 adapter 使用 `SCJ_RTU01_HTTP`，通用 JSON adapter 使用 `HTTP_GENERIC_JSON`，保存 raw 时写入 `accessConfigId`。全量 SQL 和三期增量 SQL 初始化这两条配置，并由 `GisPhase3SqlPolicyTest` 校验两份脚本都包含配置编号、`DIRECT/HTTP` 和统一 `/data/upload` 入口。
 
 **相关文件**：`GisHttpDeviceAccessConfigResolver.java`、`GisDeviceAccessConfigMapper.java`、`GisScjRtu01UploadServiceImpl.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`
+
+## 2026-07-21 字段扁平的HTTP设备不应保留品牌专用adapter
+
+**现象**：SCJ-RTU01 报文字段虽然是大写 `ST/TT/Q/PH`，但结构仍是扁平 JSON，和通用 HTTP JSON adapter 的设备编号候选字段、采集时间候选字段、指标 `source_field` 映射能力完全匹配。继续保留 SCJ 专用 adapter 会让同一种通用格式出现两套处理链路。
+
+**根因**：最初先按真实设备文档快速接入，SCJ 服务承担了协议 ACK、设备匹配、指标映射和 raw 记录。后续多品牌兼容完成后，通用 adapter 已覆盖这些能力，但没有及时撤销 SCJ 专用 adapter 和 `SCJ_RTU01_HTTP` 配置，导致设计上仍有品牌分叉。
+
+**解决方案**：删除 `IGisScjRtu01UploadService`、`GisScjRtu01UploadServiceImpl` 和对应测试，固定入口控制器改名为通用 HTTP 设备上传控制器。SCJ 报文由 `GisGenericHttpJsonUploadAdapter` 通过 `ST` 识别设备、`TT` 解析采集时间，并按指标配置 `source_field=Q/PH/...` 写入统一监测数据。SQL 只保留 `HTTP_GENERIC_JSON` 接入配置，增量 SQL 按旧配置 ID 清理历史 SCJ 专用配置。
+
+**相关文件**：`GisHttpDeviceDataUploadController.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`GisPhase3ControllerPolicyTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql`

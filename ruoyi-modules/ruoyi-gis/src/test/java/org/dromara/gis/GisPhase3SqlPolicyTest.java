@@ -90,7 +90,6 @@ class GisPhase3SqlPolicyTest {
     );
 
     private static final List<String> PHASE3_HTTP_ACCESS_CONFIG_CODES = List.of(
-        "SCJ_RTU01_HTTP",
         "HTTP_GENERIC_JSON"
     );
 
@@ -211,6 +210,8 @@ class GisPhase3SqlPolicyTest {
             assertAccessConfigInitialized(gisSql, configCode);
             assertAccessConfigInitialized(updateSql, configCode);
         }
+        assertThat(gisSql).doesNotContain("SCJ_RTU01_HTTP");
+        assertThat(updateSql).doesNotContain("SCJ_RTU01_HTTP");
     }
 
     /**

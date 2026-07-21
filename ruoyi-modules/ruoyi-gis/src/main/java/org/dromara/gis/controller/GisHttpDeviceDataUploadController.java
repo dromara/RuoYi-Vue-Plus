@@ -11,19 +11,19 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 /**
- * SCJ-RTU01设备数据上传控制器。
+ * HTTP设备数据上传控制器。
  *
  * @author Liu Hao
  */
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/data")
-public class GisScjRtu01DataUploadController {
+public class GisHttpDeviceDataUploadController {
 
     private final IGisHttpDeviceUploadService uploadService;
 
     /**
-     * 接收SCJ-RTU01设备上传数据。
+     * 接收HTTP设备上传数据。
      *
      * @param rawContent 原始JSON内容
      * @return 设备协议响应

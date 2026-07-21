@@ -138,6 +138,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：SCJ-RTU01 HTTP 真实联调修正完成；一次上报报文只插入一条 `gis_device_raw_data`，`FLOW`、`PH` 等多指标 history/latest 复用同一个 `raw_data_id`，部分失败时更新同一条 raw 为 `PARTIAL_SUCCESS`。设备免登录 `@SaIgnore` 链路写 latest 改用无登录用户数据权限的 Mapper 专用更新入口，避免数据权限上下文阻断设备数据入库；本机临时 `18080` 实例联调 ACK 和 MySQL 落库验证通过，JDK 25 目标测试 3 个测试类、18 个测试通过。
 - 2026-07-21：HTTP 多品牌设备接入兼容完成；`/data/upload` 保持唯一入口，Controller 改依赖 `IGisHttpDeviceUploadService` 门面，内部通过 `IGisHttpDeviceUploadAdapter` 分发。SCJ-RTU01 作为高优先级专用 adapter，新增通用 HTTP JSON adapter 按 `ST/deviceCode/device_code/MN/stationCode` 匹配设备并通过 `source_field` 映射指标，所有数据继续进入统一监测写入服务；JDK 25 目标测试 5 个测试类、21 个测试通过。
 - 2026-07-21：HTTP 设备上报已关联设备接入配置；新增 `GisHttpDeviceAccessConfigResolver`，SCJ-RTU01 adapter 使用 `SCJ_RTU01_HTTP`，通用 JSON adapter 使用 `HTTP_GENERIC_JSON`，保存 `gis_device_raw_data` 时写入启用配置的 `access_config_id`。全量 SQL 和三期增量 SQL 初始化两条配置，SQL 契约测试覆盖配置编号和统一 `/data/upload` 入口；JDK 25 目标测试 6 个测试类、27 个测试通过。
+- 2026-07-21：SCJ-RTU01 不再保留专用 HTTP adapter；固定 `/data/upload` 入口改名为通用 HTTP 设备上传控制器，删除 `IGisScjRtu01UploadService` 与 `GisScjRtu01UploadServiceImpl`，SCJ 大写字段报文直接由 `GisGenericHttpJsonUploadAdapter` 按 `ST/TT/Q/PH` 和指标 `source_field` 映射处理。SQL 只保留 `HTTP_GENERIC_JSON` 接入配置，三期增量 SQL 按旧 SCJ 配置 ID 清理历史专用配置；JDK 25 目标测试 5 个测试类、22 个测试通过。
 
 ## 已知问题
 
@@ -172,8 +173,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 三期 SCJ-RTU01 真实 HTTP 设备接入已落地到 `/data/upload`；后续新增 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
 - SCJ-RTU01 或类似主动上报设备的协议 ACK 不能被业务写入异常阻断；除认证失败或明确安全风险外，未知设备、无指标配置、单指标失败等应记录 `gis_device_raw_data` 失败/部分成功状态，并尽量返回设备要求的 `ST/TM/MARK/SERIAL` 普通 JSON ACK。
 - SCJ-RTU01 或类似 HTTP 主动上报设备一份报文包含多个指标时，应先保存一条 `gis_device_raw_data`，再让各指标 history/latest 共用同一个 `raw_data_id`；不要按指标重复插入 raw。设备 `@SaIgnore` 上报链路没有登录用户上下文，latest 已有记录更新不能走带部门数据权限的普通 `updateById`，应使用明确按主键更新的无登录权限专用入口。
-- HTTP 主动上报设备继续统一走 `/data/upload`；后续新增品牌优先新增 `IGisHttpDeviceUploadAdapter` 实现并配置优先级，不新增品牌专用公网 Controller。通用 JSON adapter 只适合字段扁平、设备编号和指标值能通过候选字段与 `source_field` 直接映射的设备，嵌套 JSON、签名认证、批量数组或特殊 ACK 需要新增专用 adapter。
-- HTTP adapter 保存 `gis_device_raw_data` 时必须关联 `gis_device_access_config.config_id`；新增 adapter 应先约定稳定 `config_code`，在全量 `script/sql/gis.sql` 和对应增量 SQL 中初始化配置，并补 `GisPhase3SqlPolicyTest` 契约，避免 raw 审计和后台接入配置断开。
+- HTTP 主动上报设备继续统一走 `/data/upload`；字段扁平、设备编号和指标值能通过候选字段与 `source_field` 直接映射的设备统一走 `GisGenericHttpJsonUploadAdapter`，SCJ-RTU01 也属于该口径。只有嵌套 JSON、签名认证、批量数组或特殊 ACK 等通用 adapter 无法表达的协议差异，才新增专用 `IGisHttpDeviceUploadAdapter`，且不新增品牌专用公网 Controller。
+- HTTP adapter 保存 `gis_device_raw_data` 时必须关联 `gis_device_access_config.config_id`；当前通用 HTTP JSON 统一使用 `HTTP_GENERIC_JSON`。新增专用 adapter 时才约定新的稳定 `config_code`，在全量 `script/sql/gis.sql` 和对应增量 SQL 中初始化配置，并补 `GisPhase3SqlPolicyTest` 契约，避免 raw 审计和后台接入配置断开。
 - GIS 三期全文件 `decimal(` 静态扫描会命中既有 `gis_layer_config.opacity` 字段，该字段不属于三期新增表；三期表级不使用 `decimal` 的约束由 `GisPhase3SqlPolicyTest` 按 13 张三期表块校验，除非单独做历史 SQL 类型治理，不要为三期收口修改该既有字段。
 - GIS 计划文件步骤全部打勾不等于阶段台账已收口；完成或复核后必须同步检查 `docs/superpowers/gis-phase*/README.md` 是否仍存在提交占位、进行中等滞后状态。
 - GIS 阶段 README 中“实现提交”列也会影响下一步任务判断；即使状态已经是“已完成”，如果实现提交仍写提交占位，也需要回查前后端实际 commit 并修正，避免后续误判为未交付任务。

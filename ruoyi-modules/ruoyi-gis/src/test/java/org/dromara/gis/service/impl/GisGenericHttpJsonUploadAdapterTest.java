@@ -104,6 +104,42 @@ class GisGenericHttpJsonUploadAdapterTest {
     }
 
     /**
+     * SCJ-RTU01报文也按通用HTTP JSON字段映射写入。
+     */
+    @Test
+    void handleWritesScjPayloadByGenericHttpJsonAdapter() {
+        GisHttpDeviceUploadContext context = context(Dict.create()
+            .set("ST", "1234567890")
+            .set("TT", "2022-03-12 18:15:00")
+            .set("Q", 2.345789)
+            .set("PH", 7.01)
+            .set("SERIAL", 1));
+        when(monitorDeviceMapper.selectByDeviceCode("1234567890")).thenReturn(device("1234567890", "FLOW"));
+        when(metricConfigMapper.selectEnabledByDeviceType("FLOW"))
+            .thenReturn(List.of(metric("FLOW", "总瞬时流量", "Q", "m3/s"), metric("PH", "pH", "PH", null)));
+        when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+        when(accessConfigResolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
+
+        assertThat(adapter.supports(context)).isTrue();
+        Map<String, Object> ack = adapter.handle(context);
+
+        assertThat(ack).containsEntry("ST", "1234567890").containsEntry("MARK", 1).containsEntry("SERIAL", 1);
+        ArgumentCaptor<GisMonitorDataWriteBo> captor = ArgumentCaptor.forClass(GisMonitorDataWriteBo.class);
+        verify(monitorDataWriteService, org.mockito.Mockito.times(2)).write(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricCode).containsExactly("FLOW", "PH");
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricValue).containsExactly("2.345789", "7.01");
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getRawDataId).containsOnly(200L);
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getCollectTime)
+            .containsOnly(LocalDateTime.parse("2022-03-12T18:15:00"));
+        verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
+            "HTTP".equals(raw.getProtocolType())
+                && "SUCCESS".equals(raw.getParseStatus())
+                && Long.valueOf(300L).equals(raw.getAccessConfigId())
+                && raw.getReceiveTime().equals(LocalDateTime.parse("2022-03-12T18:15:00"))
+        ));
+    }
+
+    /**
      * 构造HTTP上传上下文。
      *
      * @param payload 上传字段
@@ -123,10 +159,21 @@ class GisGenericHttpJsonUploadAdapterTest {
      * @return 监测设备
      */
     private GisMonitorDeviceVo device() {
+        return device("GEN-001", "WATER_QUALITY");
+    }
+
+    /**
+     * 构造监测设备。
+     *
+     * @param deviceCode 设备编号
+     * @param deviceType 设备类型
+     * @return 监测设备
+     */
+    private GisMonitorDeviceVo device(String deviceCode, String deviceType) {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(20L);
-        device.setDeviceCode("GEN-001");
-        device.setDeviceType("WATER_QUALITY");
+        device.setDeviceCode(deviceCode);
+        device.setDeviceType(deviceType);
         device.setProtocolType("HTTP");
         device.setStatus("0");
         return device;
