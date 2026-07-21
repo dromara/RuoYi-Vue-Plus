@@ -51,7 +51,7 @@ public class GisLayerController extends BaseController {
     /**
      * 查询GIS图层发布配置列表。
      */
-    @SaCheckPermission("gis:layer:list")
+
     @GetMapping("/list")
     public R<PageResult<GisLayerVo>> list(GisLayerBo bo, PageQuery pageQuery) {
         return R.ok(layerService.queryPageList(bo, pageQuery));
@@ -60,7 +60,7 @@ public class GisLayerController extends BaseController {
     /**
      * 查询已发布的图层列表。
      */
-    @GetMapping("/published")
+
     public R<List<GisLayerVo>> publishedLayers() {
         return R.ok(layerService.queryPublishedLayers());
     }
@@ -68,7 +68,7 @@ public class GisLayerController extends BaseController {
     /**
      * 查询GIS图层发布配置列表（不分页）。
      */
-    @SaCheckPermission("gis:layer:list")
+
     @GetMapping("/listAll")
     public R<List<GisLayerVo>> listAll(GisLayerBo bo) {
         return R.ok(layerService.queryList(bo));
@@ -79,7 +79,7 @@ public class GisLayerController extends BaseController {
      *
      * @param id 主键
      */
-    @SaCheckPermission("gis:layer:query")
+
     @GetMapping("/{id}")
     public R<GisLayerVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long id) {
         return R.ok(layerService.queryById(id));
@@ -88,7 +88,7 @@ public class GisLayerController extends BaseController {
     /**
      * 新增GIS图层发布配置。
      */
-    @SaCheckPermission("gis:layer:add")
+
     @Log(title = "GIS图层发布配置", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping()
@@ -99,7 +99,7 @@ public class GisLayerController extends BaseController {
     /**
      * 修改GIS图层发布配置。
      */
-    @SaCheckPermission("gis:layer:edit")
+
     @Log(title = "GIS图层发布配置", businessType = BusinessType.UPDATE)
     @RepeatSubmit
     @PutMapping()
@@ -110,7 +110,7 @@ public class GisLayerController extends BaseController {
     /**
      * 修改图层可见状态。
      */
-    @SaCheckPermission("gis:layer:edit")
+
     @Log(title = "GIS图层发布配置", businessType = BusinessType.UPDATE)
     @PutMapping("/visible")
     public R<Void> changeVisible(@NotNull(message = "图层ID不能为空") Long id,
@@ -121,7 +121,7 @@ public class GisLayerController extends BaseController {
     /**
      * 修改图层发布状态。
      */
-    @SaCheckPermission("gis:layer:publish")
+
     @Log(title = "GIS图层发布配置", businessType = BusinessType.UPDATE)
     @PutMapping("/publish")
     public R<Void> changePublished(@NotNull(message = "图层ID不能为空") Long id,
@@ -134,7 +134,7 @@ public class GisLayerController extends BaseController {
      *
      * @param ids 主键数组
      */
-    @SaCheckPermission("gis:layer:remove")
+
     @Log(title = "GIS图层发布配置", businessType = BusinessType.DELETE)
     @DeleteMapping("/{ids}")
     public R<Void> remove(@NotEmpty(message = "主键不能为空") @PathVariable Long[] ids) {
@@ -147,7 +147,7 @@ public class GisLayerController extends BaseController {
      * 传入已解析的管线数据列表，生成 Shapefile 并发布到 GeoServer。
      * </p>
      */
-    @SaCheckPermission("gis:layer:publish")
+
     @Log(title = "管线数据发布", businessType = BusinessType.INSERT)
     @RepeatSubmit
     @PostMapping("/publishPipeline")
