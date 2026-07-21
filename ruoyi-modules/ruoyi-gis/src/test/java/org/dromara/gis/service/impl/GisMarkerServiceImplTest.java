@@ -5,6 +5,7 @@ import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.bo.GisMarkerBo;
+import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
@@ -152,13 +153,49 @@ class GisMarkerServiceImplTest {
 
     @Test
     void updateStatusWritesProcessRecord() {
-        when(processRecordService.insertStatusChangeRecord(1L, "PROCESSING")).thenReturn(true);
+        when(markerMapper.selectVoById(1L)).thenReturn(accessibleMarker(1L));
+        when(processRecordService.insertByBo(any(GisMarkerProcessRecordBo.class))).thenReturn(true);
+        when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
 
         Boolean result = service.updateStatus(1L, "PROCESSING");
 
         assertThat(result).isTrue();
-        verify(processRecordService).insertStatusChangeRecord(1L, "PROCESSING");
-        verify(markerMapper, never()).updateById(any(GisMarker.class));
+        ArgumentCaptor<GisMarkerProcessRecordBo> recordCaptor = ArgumentCaptor.forClass(GisMarkerProcessRecordBo.class);
+        verify(processRecordService).insertByBo(recordCaptor.capture());
+        assertThat(recordCaptor.getValue().getMarkerId()).isEqualTo(1L);
+        assertThat(recordCaptor.getValue().getBeforeStatus()).isEqualTo("PENDING");
+        assertThat(recordCaptor.getValue().getAfterStatus()).isEqualTo("PROCESSING");
+        assertThat(recordCaptor.getValue().getProcessContent()).isEqualTo("更新标注处理状态");
+        assertThat(recordCaptor.getValue().getProcessResult()).isEqualTo("状态更新为处理中");
+        ArgumentCaptor<GisMarker> markerCaptor = ArgumentCaptor.forClass(GisMarker.class);
+        verify(markerMapper).updateById(markerCaptor.capture());
+        assertThat(markerCaptor.getValue().getMarkerId()).isEqualTo(1L);
+        assertThat(markerCaptor.getValue().getProcessStatus()).isEqualTo("PROCESSING");
+    }
+
+    @Test
+    void insertProcessRecordWritesBeforeStatusAndUpdatesMarkerStatus() {
+        when(markerMapper.selectVoById(1L)).thenReturn(accessibleMarker(1L));
+        when(processRecordService.insertByBo(any(GisMarkerProcessRecordBo.class))).thenReturn(true);
+        when(markerMapper.updateById(any(GisMarker.class))).thenReturn(1);
+        GisMarkerProcessRecordBo bo = new GisMarkerProcessRecordBo();
+        bo.setMarkerId(1L);
+        bo.setProcessContent("已派发处理");
+        bo.setProcessResult("转处理中");
+        bo.setAfterStatus("PROCESSING");
+
+        Boolean result = service.insertProcessRecord(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisMarkerProcessRecordBo> recordCaptor = ArgumentCaptor.forClass(GisMarkerProcessRecordBo.class);
+        verify(processRecordService).insertByBo(recordCaptor.capture());
+        assertThat(recordCaptor.getValue().getMarkerId()).isEqualTo(1L);
+        assertThat(recordCaptor.getValue().getBeforeStatus()).isEqualTo("PENDING");
+        assertThat(recordCaptor.getValue().getAfterStatus()).isEqualTo("PROCESSING");
+        ArgumentCaptor<GisMarker> markerCaptor = ArgumentCaptor.forClass(GisMarker.class);
+        verify(markerMapper).updateById(markerCaptor.capture());
+        assertThat(markerCaptor.getValue().getMarkerId()).isEqualTo(1L);
+        assertThat(markerCaptor.getValue().getProcessStatus()).isEqualTo("PROCESSING");
     }
 
     @Test
@@ -206,6 +243,7 @@ class GisMarkerServiceImplTest {
         marker.setMarkerName("当前用户标注");
         marker.setVisibilityScope("PRIVATE");
         marker.setCreateUserId(0L);
+        marker.setProcessStatus("PENDING");
         return marker;
     }
 

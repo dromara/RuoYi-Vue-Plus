@@ -3,6 +3,8 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisMarkerBo;
+import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
+import org.dromara.gis.domain.vo.GisMarkerProcessRecordVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 
 import java.util.Collection;
@@ -64,6 +66,22 @@ public interface IGisMarkerService {
      * @return 是否修改成功
      */
     Boolean updateStatus(Long markerId, String processStatus);
+
+    /**
+     * 查询标注点处理记录列表。
+     *
+     * @param markerId 标注点ID
+     * @return 标注点处理记录列表
+     */
+    List<GisMarkerProcessRecordVo> queryProcessRecords(Long markerId);
+
+    /**
+     * 新增标注点处理记录并同步标注处理状态。
+     *
+     * @param bo 标注处理记录
+     * @return 是否新增成功
+     */
+    Boolean insertProcessRecord(GisMarkerProcessRecordBo bo);
 
     /**
      * 直接修改GIS用户标注点处理状态。

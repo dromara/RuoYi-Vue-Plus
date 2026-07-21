@@ -859,3 +859,13 @@
 **解决方案**：标注弹窗 `markerRelations` 分支单独消费 `/gis/map/nearby`，前端以周边设施卡片展示类型、编号、状态、距离和坐标；后端 nearby 增加 `PIPELINE` 候选，管网距离按起点/终点节点到标注点的最近距离计算，不做线段投影。直接关系接口仍留给其他业务类型。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMapServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/map-popup-detail-drawer.vue`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/__tests__/marker-detail-drawer.test.ts`
+
+## 2026-07-21 标注处理记录服务不要反向依赖标注服务
+
+**现象**：`GisMarkerServiceImpl` 需要调用处理记录服务写状态变更记录，同时 `GisMarkerProcessRecordServiceImpl` 又注入 `IGisMarkerService` 查询标注并调用 `updateStatusDirect`，形成构造器循环依赖。
+
+**根因**：标注处理记录服务承载了属于标注聚合根的业务编排，包括标注访问校验、读取处理前状态、保存记录后同步标注处理状态。即使在标注服务侧使用 `@Lazy`，依赖方向仍然是双向，后续新增构造器依赖或测试上下文时容易再次暴露循环。
+
+**解决方案**：将处理记录聚合业务迁回 `GisMarkerServiceImpl`：外部新增处理记录和状态变更统一走 `IGisMarkerService.insertProcessRecord/updateStatus/queryProcessRecords`；标注服务负责权限校验、写入 `beforeStatus`、保存记录和更新标注状态；`GisMarkerProcessRecordServiceImpl` 只保留处理记录查询、基础校验、默认值和持久化，不再注入 `IGisMarkerService`。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMarkerProcessRecordController.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMarkerServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImplTest.java`

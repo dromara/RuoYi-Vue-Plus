@@ -134,6 +134,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-20：修复地图模拟弹窗排水节点接入/接出管数量为空问题；后端 `/gis/map/feature-detail` 在 `PIPELINE_NODE` 详情 VO 中按节点编码返回 `inletCount/outletCount/nodeInletPipelines/nodeOutletPipelines`，企业、排口和节点详情派生字段均由业务方法通过 VO setter 显式写入，并从详情 VO 中移除 `summary`；前端移除节点专用 relations 与管网详情反查推导，当前详情展示统一消费 `detail` 字段。
 - 2026-07-20：地图弹窗检索项 summary 收口完成；`GisMapSearchItemVo` 移除 `summary`，地图项只保留定位和检索元信息，新增 `detail` 对象承载企业、排口、应急池、河道、水利设施、管网、节点、设备、标注等业务 VO，`GisMapFavoriteVo` 继承同一地图项结构；搜索、关联、周边和收藏转换改为直接 `item.setDetail(业务VO)`，周边管网距离计算从 `detail` 中的 `GisPipelineVo.startNode/endNode` 读取坐标，前端地图弹窗模拟模型与展示不再声明或读取 `record.summary` 和顶层业务字段。
 - 2026-07-20：SCJ-RTU01 真实设备 HTTP JSON 接入完成；新增免登录固定 `POST /data/upload` 控制器、协议解析服务、`ST` 到 `gis_monitor_device.device_code` 设备匹配、`gis_device_metric_config.source_field` 指标映射，并逐项调用 `IGisMonitorDataWriteService.write(...)` 进入三期统一监测写入链路。ACK 返回普通 JSON，包含 `ST/TM/MARK/SERIAL` 且 `MARK=1`；未知设备、无指标配置、非法 JSON 和部分指标失败记录原始数据但不阻断设备 ACK。JDK 25 聚焦测试 3 个测试类、17 个测试通过，`ruoyi-gis` 主代码编译和 `git diff --check` 通过。
+- 2026-07-21：GIS 标注处理记录循环依赖已收口；`GisMarkerProcessRecordServiceImpl` 不再注入 `IGisMarkerService`，标注访问校验、处理前状态填充、处理记录保存后的标注状态同步统一迁入 `GisMarkerServiceImpl`，处理记录 Controller 新增/查询入口改走标注服务聚合方法。标注相关 4 个测试类 27 个测试通过，静态扫描确认无旧反向依赖。
 
 ## 已知问题
 
@@ -198,7 +199,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 后端关联对象响应补全只在顶层查询响应调用 `GisRelationResponseAssembler`；嵌套 VO 不递归补全内部关联，避免设备绑定 `target` 等动态对象把响应体无限展开。`MEASURE_POINT` 一期无对应 VO 时保持 `target=null`。
 - GIS 地图周边设施查询当前只基于业务表点坐标计算球面距离，不引入 PostGIS、空间索引或线要素距离计算；河道、管网等线要素不作为周边结果。管网作为源要素且未传显式中心点时，使用关联起点和终点节点坐标作为两个查询锚点，候选点距离取最近端点距离；其他无点坐标线要素仍按缺少中心点处理。
 - GIS 地图周边设施查询若同时传 `bizType + bizId` 和 `longitude/latitude`，应保持显式中心点优先；不要回退成只要有源要素就固定使用源要素坐标，否则河道、管网等线要素详情页会再次误报中心点为空。
-- GIS 标注处理记录服务调用标注状态更新时，应走 `IGisMarkerService.updateStatusDirect` 避免递归写记录；标注服务反向依赖处理记录服务时需要显式构造器并对处理记录依赖使用 `@Lazy`，避免 Spring 循环依赖。
+- GIS 标注处理记录服务不得再注入 `IGisMarkerService`。处理记录新增、标注访问校验、`beforeStatus` 填充和标注状态同步属于 `GisMarkerServiceImpl` 聚合业务；`GisMarkerProcessRecordServiceImpl` 只做处理记录持久化，避免用 `@Lazy` 掩盖双向构造器依赖。
 - GIS 标注可见范围当前不新增企业授权模型：`PRIVATE` 按创建人，`ENTERPRISE` 按当前用户部门对应的 `gis_enterprise.dept_id` 企业集合，`PARK` 仍依赖部门数据权限外层边界，`PUBLIC` 对登录用户开放。后续若出现一人多企业、跨企业授权或移动端独立角色，需要单独设计授权模型，不要在当前 wrapper 中临时堆条件。
 - GIS 轻量服务测试如果生产实现调用 `MapstructUtils.convert(Entity, Vo.class)`，`GisTestConverterFactory` 需要显式注册对应的 Entity 到 VO 生成 mapper；只注册 BO 到 Entity 会导致 Spring 测试上下文内转换器找不到映射。
 - GIS 关联字段展示和导出不要再直接展示 ID；前端列表/详情应通过嵌套关联对象名称渲染并保留 ID 回退，后端 VO 导出字段使用名称字段，BO 导入字段继续使用 ID，避免导入模板被名称字段误改。

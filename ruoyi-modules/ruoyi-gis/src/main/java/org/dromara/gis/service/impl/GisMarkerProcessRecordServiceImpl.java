@@ -11,13 +11,10 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisMarkerProcessRecord;
 import org.dromara.gis.domain.bo.GisMarkerProcessRecordBo;
 import org.dromara.gis.domain.vo.GisMarkerProcessRecordVo;
-import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.enums.GisMarkerProcessStatusEnum;
 import org.dromara.gis.mapper.GisMarkerProcessRecordMapper;
 import org.dromara.gis.service.IGisMarkerProcessRecordService;
-import org.dromara.gis.service.IGisMarkerService;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,8 +31,6 @@ public class GisMarkerProcessRecordServiceImpl implements IGisMarkerProcessRecor
 
     private final GisMarkerProcessRecordMapper recordMapper;
 
-    private final IGisMarkerService markerService;
-
     /**
      * 查询标注点处理记录列表。
      *
@@ -44,7 +39,9 @@ public class GisMarkerProcessRecordServiceImpl implements IGisMarkerProcessRecor
      */
     @Override
     public List<GisMarkerProcessRecordVo> queryListByMarkerId(Long markerId) {
-        ensureMarkerExists(markerId);
+        if (markerId == null) {
+            throw new ServiceException("标注点ID不能为空");
+        }
         return recordMapper.selectVoList(buildQueryWrapper(markerId));
     }
 
@@ -68,39 +65,15 @@ public class GisMarkerProcessRecordServiceImpl implements IGisMarkerProcessRecor
      * @return 是否新增成功
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public Boolean insertByBo(GisMarkerProcessRecordBo bo) {
         validBoBeforeSave(bo);
-        GisMarkerVo marker = ensureMarkerExists(bo.getMarkerId());
         GisMarkerProcessRecord add = MapstructUtils.convert(bo, GisMarkerProcessRecord.class);
         fillDefaultsBeforeInsert(add);
-        add.setBeforeStatus(marker.getProcessStatus());
         boolean saved = recordMapper.insert(add) > 0;
         if (!saved) {
             throw new ServiceException("处理记录保存失败");
         }
-        Boolean updated = markerService.updateStatusDirect(add.getMarkerId(), add.getAfterStatus());
-        if (!Boolean.TRUE.equals(updated)) {
-            throw new ServiceException("标注处理状态更新失败");
-        }
         return true;
-    }
-
-    /**
-     * 新增标注状态变更处理记录。
-     *
-     * @param markerId    标注点ID
-     * @param afterStatus 处理后状态
-     * @return 是否新增成功
-     */
-    @Override
-    public Boolean insertStatusChangeRecord(Long markerId, String afterStatus) {
-        GisMarkerProcessRecordBo bo = new GisMarkerProcessRecordBo();
-        bo.setMarkerId(markerId);
-        bo.setAfterStatus(afterStatus);
-        bo.setProcessContent("更新标注处理状态");
-        bo.setProcessResult("状态更新为" + GisMarkerProcessStatusEnum.getInfoByCode(afterStatus));
-        return insertByBo(bo);
     }
 
     /**
@@ -121,23 +94,6 @@ public class GisMarkerProcessRecordServiceImpl implements IGisMarkerProcessRecor
         if (StringUtils.isBlank(bo.getAfterStatus()) || !GisMarkerProcessStatusEnum.isValid(bo.getAfterStatus())) {
             throw new ServiceException("处理后状态不正确");
         }
-    }
-
-    /**
-     * 校验标注点存在。
-     *
-     * @param markerId 标注点ID
-     * @return 标注点详情
-     */
-    private GisMarkerVo ensureMarkerExists(Long markerId) {
-        if (markerId == null) {
-            throw new ServiceException("标注点ID不能为空");
-        }
-        GisMarkerVo marker = markerService.queryById(markerId);
-        if (marker == null) {
-            throw new ServiceException("标注点不存在或无权访问");
-        }
-        return marker;
     }
 
     /**
