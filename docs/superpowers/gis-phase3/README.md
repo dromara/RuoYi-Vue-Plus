@@ -35,7 +35,7 @@
 | 前端 | ✅ 已完成 | 已完成三期后台管理页、三期 API、字典接入和后台式监测看板；不建设大屏，不修改真实 GIS 一张图 | 全量 typecheck 仍受非 GIS/workflow 既有基线阻塞，三期验收使用聚焦测试、聚焦 ESLint、三期路径 typecheck 过滤和静态边界扫描 |
 | 联调 | ⚠️ 待确认 | 设备到场前通过手工/模拟数据入口验证业务逻辑 | 真实协议、采集频率、认证方式和设备字段映射需设备到场后确认 |
 | 验收 | ✅ 通过 | JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译和静态检查通过 | 本轮验收不包含真实设备、真实视频平台、通知渠道或控制网关联调 |
-| 真实设备接入 | ✅ 已完成 | SCJ-RTU01 设备文档已确认，固定 `/data/upload` 已由通用 HTTP JSON adapter 接入统一监测写入服务 | 需要现场在设备档案中维护 `ST` 对应的设备编号，并维护指标 `source_field` 映射 |
+| 真实设备接入 | ✅ 已完成 | SCJ-RTU01 设备文档已确认，固定 `/data/upload` 已由通用 HTTP JSON adapter 接入统一监测写入服务；多品牌模拟设备已完成真实库联调 | 现场报文顶层设备编码固定为 `ST`、采集时间固定为 `TT`，品牌差异通过指标 `source_field` 或点路径映射 |
 
 ## 任务台账
 
@@ -56,6 +56,8 @@
 | 真实设备接入 | 通用 HTTP JSON 上报实现 | 固定设备上传入口、通用 JSON 解析、指标映射和统一监测写入调用；SCJ-RTU01 不保留专用 adapter | [计划](../plans/2026-07-20-gis-scj-rtu01-http-adapter.md) / [GIS-CHANGE-0082](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0088](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisGenericHttpJsonUploadAdapterTest,GisPhase3ControllerPolicyTest,GisMonitorDataWriteServiceImplTest` 目标测试通过；`git diff --check` 通过 | ✅ 已完成 |
 | 真实设备接入 | 上报异常记录和后台展示 | JSON 解析失败、无 adapter、adapter 异常和设备不存在等上报问题统一记录到 raw，并提供设备上报记录页面 | [计划](../plans/2026-07-21-gis-device-raw-data-exception-records.md) / [GIS-CHANGE-0091](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisDeviceRawDataServiceImplTest,GisHttpDeviceUploadServiceImplTest,GisPhase3ControllerPolicyTest,GisPhase3SqlPolicyTest` 目标测试通过；前端 `device-raw-data` 与 `phase3` 聚焦测试通过 | ✅ 已完成 |
 | 真实设备接入 | 多品牌指标作用域映射 | 同一 HTTP JSON 入口下，不同设备、接入配置、品牌或型号可配置不同 `sourceField -> metricCode` 映射 | [计划](../plans/2026-07-21-gis-device-metric-scope-mapping.md) / [GIS-CHANGE-0092](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端覆盖品牌字段冲突、配置作用域校验和 SQL 契约；前端覆盖指标配置作用域字段 | ✅ 已完成 |
+| 真实设备接入 | 来源字段路径和指标编码标准化 | 设备原始字段或 JSON 点路径通过 `sourceField` 取值，最终统一写入系统标准 `metricCode` | [GIS-CHANGE-0093](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端覆盖 `DATA.A -> VT` 点路径映射，并通过门面服务模拟 A/B/SCJ 三类 JSON 上报；前端三期契约覆盖“来源字段/路径”配置口径 | ✅ 已完成 |
+| 真实设备接入 | 多品牌真实库联调 | 模拟 A/B/C 三台 HTTP JSON 设备，设备编码和采集时间字段统一为顶层 `ST/TT`，上报指标字段和嵌套结构不同但统一落 17 个标准指标 | [GIS-CHANGE-0094](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 真实 MySQL 复核三台设备各 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS`；后端目标测试 `GisGenericHttpJsonUploadAdapterTest,GisHttpDeviceUploadServiceImplTest` 11 个通过 | ✅ 已完成 |
 
 ## 待确认事项
 
@@ -91,6 +93,7 @@
 | 2026-07-20 | SCJ-RTU01 主代码编译与静态检查 | `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`、`git diff --check`、临时标记扫描 | ✅ 通过 | 17 个 reactor 模块编译通过；`git diff --check` 无输出；临时标记扫描未命中本次 SCJ 生产代码 |
 | 2026-07-21 | 设备上报异常记录 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisDeviceRawDataServiceImplTest,GisHttpDeviceUploadServiceImplTest,GisPhase3ControllerPolicyTest,GisPhase3SqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`pnpm exec vitest run --dom src/views/gisControl/device-raw-data/__tests__/device-raw-data-schema.test.ts src/views/gisControl/phase3/__tests__/phase3-contract.test.ts` | ✅ 通过 | 后端覆盖 raw 查询、设备对象补齐、JSON 解析失败、无 adapter、adapter 异常、Controller 和 SQL 权限；前端覆盖 API、只读页面字段和三期页面契约 |
 | 2026-07-21 | 多品牌指标作用域映射 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisGenericHttpJsonUploadAdapterTest,GisDeviceConfigServiceImplTest,GisPhase3SqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`pnpm exec vitest run --dom src/views/gisControl/phase3/__tests__/phase3-contract.test.ts` | ✅ 通过 | 覆盖同一设备类型下品牌字段冲突、指标配置作用域唯一校验、SQL 字段/索引和前端指标配置作用域字段 |
+| 2026-07-21 | 多品牌真实库联调 | 真实 `POST /data/upload` 三份顶层 `ST/TT` 报文；MySQL 查询 `gis_monitor_device/gis_device_metric_config/gis_device_raw_data/gis_monitor_data_history/gis_monitor_data_latest`；`mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisGenericHttpJsonUploadAdapterTest,GisHttpDeviceUploadServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | `品牌A-模拟设备/GIS-SIM-A-001`、`品牌B-模拟设备/GIS-SIM-B-001`、`品牌C-模拟设备/GIS-SIM-C-001` 各 17 条配置；三台设备各 `raw=1/history=17/latest=17`，标准 `metric_code` 全部统一；目标测试 11 个通过 |
 
 ## 后续维护模板
 

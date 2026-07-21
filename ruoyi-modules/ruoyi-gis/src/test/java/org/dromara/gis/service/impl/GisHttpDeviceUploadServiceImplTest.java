@@ -1,18 +1,29 @@
 package org.dromara.gis.service.impl;
 
 import org.dromara.gis.domain.GisDeviceRawData;
+import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.dromara.gis.service.http.IGisHttpDeviceUploadAdapter;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -112,6 +123,89 @@ class GisHttpDeviceUploadServiceImplTest {
     }
 
     /**
+     * 模拟不同HTTP设备真实JSON上报并验证嵌套字段路径统一为标准指标编码。
+     */
+    @Test
+    void handleUploadSimulatesDifferentDevicesAndNestedSourceFieldPath() {
+        GisMonitorDeviceMapper monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
+        GisDeviceMetricConfigMapper metricConfigMapper = mock(GisDeviceMetricConfigMapper.class);
+        GisDeviceRawDataMapper rawDataMapper = mock(GisDeviceRawDataMapper.class);
+        IGisMonitorDataWriteService monitorDataWriteService = mock(IGisMonitorDataWriteService.class);
+        GisHttpDeviceAccessConfigResolver accessConfigResolver = accessConfigResolver();
+        GisGenericHttpJsonUploadAdapter adapter = new GisGenericHttpJsonUploadAdapter(
+            monitorDeviceMapper,
+            metricConfigMapper,
+            rawDataMapper,
+            monitorDataWriteService,
+            accessConfigResolver
+        );
+        GisHttpDeviceUploadServiceImpl service = new GisHttpDeviceUploadServiceImpl(
+            List.of(adapter),
+            rawDataMapper,
+            accessConfigResolver
+        );
+        AtomicLong rawId = new AtomicLong(500L);
+        doAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(rawId.getAndIncrement());
+            return 1;
+        }).when(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>any());
+        when(monitorDeviceMapper.selectByDeviceCode("A-FLAT-001"))
+            .thenReturn(device(21L, "A-FLAT-001", "A品牌", "A-100"));
+        when(monitorDeviceMapper.selectByDeviceCode("B-NESTED-001"))
+            .thenReturn(device(22L, "B-NESTED-001", "B品牌", "B-100"));
+        when(monitorDeviceMapper.selectByDeviceCode("0032006009"))
+            .thenReturn(device(23L, "0032006009", "SCJ", "RTU01"));
+        when(metricConfigMapper.selectEnabledByDeviceScope(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class),
+            ArgumentMatchers.eq(300L)
+        )).thenAnswer(invocation -> {
+            GisMonitorDeviceVo device = invocation.getArgument(0);
+            return switch (device.getDeviceCode()) {
+                case "A-FLAT-001" -> List.of(metric("VT", "电压", "VT", "V", "A品牌"));
+                case "B-NESTED-001" -> List.of(metric("VT", "电压", "DATA.A", "V", "B品牌"));
+                case "0032006009" -> List.of(
+                    metric("FLOW", "总瞬时流量", "Q", "m3/s", "SCJ"),
+                    metric("PH", "pH", "PH", null, "SCJ")
+                );
+                default -> List.of();
+            };
+        });
+        when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+
+        Map<String, Object> flatAck = service.handleUpload("""
+            {"ST":"A-FLAT-001","TT":"2026-07-21 13:00:00","VT":11.8,"SERIAL":101}
+            """);
+        Map<String, Object> nestedAck = service.handleUpload("""
+            {"ST":"B-NESTED-001","TT":"2026-07-21 13:05:00","data":{"a":12.4},"SERIAL":102}
+            """);
+        Map<String, Object> waterQualityAck = service.handleUpload("""
+            {"ST":"0032006009","TT":"2026-07-21 13:10:00","Q":2.345,"PH":7.08,"SERIAL":103}
+            """);
+
+        assertThat(flatAck).containsEntry("ST", "A-FLAT-001").containsEntry("MARK", 1).containsEntry("SERIAL", 101);
+        assertThat(nestedAck).containsEntry("ST", "B-NESTED-001").containsEntry("MARK", 1).containsEntry("SERIAL", 102);
+        assertThat(waterQualityAck).containsEntry("ST", "0032006009").containsEntry("MARK", 1).containsEntry("SERIAL", 103);
+        ArgumentCaptor<GisMonitorDataWriteBo> writeCaptor = ArgumentCaptor.forClass(GisMonitorDataWriteBo.class);
+        verify(monitorDataWriteService, org.mockito.Mockito.times(4)).write(writeCaptor.capture());
+        assertThat(writeCaptor.getAllValues()).extracting(GisMonitorDataWriteBo::getDeviceId)
+            .containsExactly(21L, 22L, 23L, 23L);
+        assertThat(writeCaptor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricCode)
+            .containsExactly("VT", "VT", "FLOW", "PH");
+        assertThat(writeCaptor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricValue)
+            .containsExactly("11.8", "12.4", "2.345", "7.08");
+        assertThat(writeCaptor.getAllValues()).extracting(GisMonitorDataWriteBo::getRawDataId)
+            .containsExactly(500L, 501L, 502L, 502L);
+        assertThat(writeCaptor.getAllValues()).extracting(GisMonitorDataWriteBo::getCollectTime)
+            .containsExactly(
+                LocalDateTime.parse("2026-07-21T13:00:00"),
+                LocalDateTime.parse("2026-07-21T13:05:00"),
+                LocalDateTime.parse("2026-07-21T13:10:00"),
+                LocalDateTime.parse("2026-07-21T13:10:00")
+            );
+    }
+
+    /**
      * 构造接入配置解析器。
      *
      * @return 接入配置解析器
@@ -120,6 +214,47 @@ class GisHttpDeviceUploadServiceImplTest {
         GisHttpDeviceAccessConfigResolver resolver = mock(GisHttpDeviceAccessConfigResolver.class);
         when(resolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
         return resolver;
+    }
+
+    /**
+     * 构造监测设备。
+     *
+     * @param deviceId 设备ID
+     * @param deviceCode 设备编码
+     * @param deviceBrand 设备品牌
+     * @param deviceModel 设备型号
+     * @return 监测设备
+     */
+    private GisMonitorDeviceVo device(Long deviceId, String deviceCode, String deviceBrand, String deviceModel) {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(deviceId);
+        device.setDeviceCode(deviceCode);
+        device.setDeviceType("WATER_QUALITY");
+        device.setDeviceBrand(deviceBrand);
+        device.setDeviceModel(deviceModel);
+        device.setProtocolType("HTTP");
+        device.setStatus("0");
+        return device;
+    }
+
+    /**
+     * 构造指标配置。
+     *
+     * @param metricCode 指标编码
+     * @param metricName 指标名称
+     * @param sourceField 来源字段或路径
+     * @param unit 单位
+     * @param deviceBrand 设备品牌
+     * @return 指标配置
+     */
+    private GisDeviceMetricConfigVo metric(String metricCode, String metricName, String sourceField, String unit, String deviceBrand) {
+        GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
+        metric.setMetricCode(metricCode);
+        metric.setMetricName(metricName);
+        metric.setSourceField(sourceField);
+        metric.setUnit(unit);
+        metric.setDeviceBrand(deviceBrand);
+        return metric;
     }
 
     /**

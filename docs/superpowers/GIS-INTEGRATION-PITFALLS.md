@@ -386,7 +386,7 @@
 
 **根因**：入口层和品牌协议解析层职责没有拆开。SCJ 首版服务同时承担 HTTP 入口、JSON 解析、协议识别、设备匹配、指标映射和 ACK 生成，导致“新增品牌”容易被误判成“新增接口”。
 
-**解决方案**：保留单一 `/data/upload`，Controller 只依赖 `IGisHttpDeviceUploadService` 门面；门面解析 JSON 后按 `IGisHttpDeviceUploadAdapter` 分发。SCJ-RTU01 作为高优先级专用 adapter，通用 HTTP JSON adapter 作为兜底，按 `ST/deviceCode/device_code/MN/stationCode` 等字段识别设备，并继续通过 `gis_device_metric_config.source_field` 写入 `IGisMonitorDataWriteService`。新增复杂品牌时只新增 adapter，不新增公网入口，不绕过 raw/history/latest/预警链路。
+**解决方案**：保留单一 `/data/upload`，Controller 只依赖 `IGisHttpDeviceUploadService` 门面；门面解析 JSON 后按 `IGisHttpDeviceUploadAdapter` 分发。字段扁平或点路径可表达的设备统一走通用 HTTP JSON adapter；经后续设备文档口径修正，通用 adapter 只按顶层 `ST` 识别设备、顶层 `TT` 解析采集时间，并继续通过 `gis_device_metric_config.source_field` 写入 `IGisMonitorDataWriteService`。新增复杂品牌时只新增 adapter，不新增公网入口，不绕过 raw/history/latest/预警链路。
 
 **相关文件**：`GisScjRtu01DataUploadController.java`、`IGisHttpDeviceUploadService.java`、`GisHttpDeviceUploadServiceImpl.java`、`IGisHttpDeviceUploadAdapter.java`、`GisHttpDeviceUploadContext.java`、`GisScjRtu01UploadServiceImpl.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisHttpDeviceUploadServiceImplTest.java`、`GisGenericHttpJsonUploadAdapterTest.java`
 
@@ -449,3 +449,23 @@
 **解决方案**：指标配置增加可选作用域 `device_id/access_config_id/device_brand/device_model`。通用 HTTP JSON adapter 查询当前设备作用域下的候选配置，同一 `sourceField` 多条命中时按设备专属、接入配置、品牌、型号、默认配置打分选择最具体映射，并把命中的 `metricConfigId` 传给统一写入服务。SQL 去掉旧 `device_type + metric_code` 唯一键，改为作用域索引；同一作用域下重复指标编码由服务层校验。
 
 **相关文件**：`GisDeviceMetricConfig.java`、`GisDeviceMetricConfigMapper.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisMonitorDataWriteBo.java`、`GisMonitorDataWriteServiceImpl.java`、`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`script/sql/gis.sql`
+
+## 2026-07-21 HTTP指标来源字段和系统指标编码必须分层
+
+**现象**：水质仪等设备在系统内已经约定标准指标编码，例如 `VT` 表示电压；但不同设备可能上报 `VT`、`A` 或 `DATA.A`。如果代码把设备原始字段直接当作系统指标编码，历史数据、最新数据、预警规则和看板会出现同一指标多套编码。
+
+**根因**：`sourceField` 是设备协议层字段，可能是扁平字段，也可能是 JSON 路径；`metricCode` 才是系统统一指标编码。早期 `GisHttpDeviceUploadContext.valueAsText` 只按扁平大写字段取值，无法表达嵌套 JSON 结构，也容易让后续适配误以为需要为每种结构新增 adapter。
+
+**解决方案**：保持 `gis_device_metric_config.source_field` 表示设备原始字段或点路径，`metric_code` 表示系统标准指标编码。通用 HTTP JSON 上下文支持大小写兼容的扁平字段和点路径读取，例如 `DATA.A`，adapter 取到值后仍按配置的 `metricCode` 写入统一监测数据服务。数组型或更复杂结构暂不预设表达式，拿到真实报文后再扩展路径语法和测试。
+
+**相关文件**：`GisHttpDeviceUploadContext.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`nanda-gis-web/src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`
+
+## 2026-07-21 多品牌真实库联调不能只测单测mock
+
+**现象**：真实联调需要模拟 3 台品牌设备进入数据库；设备编码字段和采集时间字段经用户修正后统一固定为顶层 `ST/TT`，三台设备分别使用扁平字段、嵌套对象和短字段嵌套对象上报同一组指标。如果只跑 adapter 单测，无法证明设备档案、指标配置、raw、history、latest 和接入配置 ID 在真实库中能形成闭环。
+
+**根因**：前序需求描述曾把 B/C 的设备编码字段理解为 `SN/NO`，但真实协议固定使用 `ST` 表示设备编码、`TT` 表示采集时间；品牌差异只应体现在指标来源字段或 JSON 点路径上。真实数据库中的指标配置必须按设备作用域维护 `source_field -> metric_code`，否则多品牌字段差异不会真正参与落库链路。
+
+**解决方案**：通用 HTTP JSON adapter 收口为只识别 `ST` 设备编码和 `TT` 采集时间，并补充单测约束 `SN/NO/DEVICECODE/COLLECTTIME` 不再作为通用协议字段。真实开发库中写入 `品牌A-模拟设备/GIS-SIM-A-001`、`品牌B-模拟设备/GIS-SIM-B-001`、`品牌C-模拟设备/GIS-SIM-C-001`，每台设备各维护 17 条 `HTTP_GENERIC_JSON` 指标配置。通过真实 `POST /data/upload` 上报 A 扁平字段、B 嵌套字段、C 嵌套短字段，三份报文顶层均使用 `ST/TT`，最终数据库复核三台设备各 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS` 且 17 个系统标准 `metric_code` 完整。
+
+**相关文件**：`GisGenericHttpJsonUploadAdapter.java`、`GisGenericHttpJsonUploadAdapterTest.java`、`gis_monitor_device`、`gis_device_metric_config`、`gis_device_raw_data`、`gis_monitor_data_history`、`gis_monitor_data_latest`

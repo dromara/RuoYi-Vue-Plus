@@ -73,8 +73,8 @@ class GisGenericHttpJsonUploadAdapterTest {
     @Test
     void handleWritesGenericJsonMetricsBySourceField() {
         GisHttpDeviceUploadContext context = context(Dict.create()
-            .set("DEVICECODE", "GEN-001")
-            .set("COLLECTTIME", "2026-07-21 12:10:00")
+            .set("ST", "GEN-001")
+            .set("TT", "2026-07-21 12:10:00")
             .set("FLOW", 1.23)
             .set("PH", 7.2)
             .set("SERIAL", 9));
@@ -151,8 +151,8 @@ class GisGenericHttpJsonUploadAdapterTest {
     @Test
     void handlePrefersBrandScopedMetricMappingWhenSourceFieldConflicts() {
         GisHttpDeviceUploadContext context = context(Dict.create()
-            .set("DEVICECODE", "BRAND-B-001")
-            .set("COLLECTTIME", "2026-07-21 12:10:00")
+            .set("ST", "BRAND-B-001")
+            .set("TT", "2026-07-21 12:10:00")
             .set("BAT", 88)
             .set("POWER", 76)
             .set("SERIAL", 10));
@@ -178,6 +178,93 @@ class GisGenericHttpJsonUploadAdapterTest {
             .containsExactly("OTHER_METRIC", "BATTERY_LEVEL");
         assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricValue)
             .containsExactly("88", "76");
+    }
+
+    /**
+     * 通用JSON支持按点路径读取嵌套来源字段并统一为系统指标编码。
+     */
+    @Test
+    void handleMapsNestedSourceFieldPathToStandardMetricCode() {
+        GisHttpDeviceUploadContext context = context(Dict.create()
+            .set("ST", "BRAND-B-002")
+            .set("TT", "2026-07-21 12:10:00")
+            .set("DATA", Map.of("A", 12.3))
+            .set("SERIAL", 11));
+        when(monitorDeviceMapper.selectByDeviceCode("BRAND-B-002"))
+            .thenReturn(device("BRAND-B-002", "WATER_QUALITY", "B品牌", "B-100"));
+        when(accessConfigResolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
+        when(metricConfigMapper.selectEnabledByDeviceScope(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class),
+            ArgumentMatchers.eq(300L)
+        )).thenReturn(List.of(
+            metric("VT", "电压", "DATA.A", "V", null, "B品牌", null, null)
+        ));
+        when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+
+        Map<String, Object> ack = adapter.handle(context);
+
+        assertThat(ack).containsEntry("ST", "BRAND-B-002").containsEntry("MARK", 1).containsEntry("SERIAL", 11);
+        ArgumentCaptor<GisMonitorDataWriteBo> captor = ArgumentCaptor.forClass(GisMonitorDataWriteBo.class);
+        verify(monitorDataWriteService).write(captor.capture());
+        assertThat(captor.getValue().getMetricCode()).isEqualTo("VT");
+        assertThat(captor.getValue().getMetricValue()).isEqualTo("12.3");
+    }
+
+    /**
+     * 通用JSON只支持ST作为设备编号字段。
+     */
+    @Test
+    void onlySupportsStAsDeviceCodeField() {
+        GisHttpDeviceUploadContext stContext = context(Dict.create()
+            .set("ST", "BRAND-A-ST-001")
+            .set("TT", "2026-07-21 12:05:00")
+            .set("BAT", 86)
+            .set("SERIAL", 12));
+        GisHttpDeviceUploadContext snContext = context(Dict.create()
+            .set("SN", "BRAND-B-SN-001")
+            .set("TT", "2026-07-21 12:10:00")
+            .set("BAT", 86)
+            .set("SERIAL", 13));
+        GisHttpDeviceUploadContext noContext = context(Dict.create()
+            .set("NO", "BRAND-C-NO-001")
+            .set("TT", "2026-07-21 12:15:00")
+            .set("POWER", 91)
+            .set("SERIAL", 14));
+        GisHttpDeviceUploadContext deviceCodeContext = context(Dict.create()
+            .set("DEVICECODE", "BRAND-D-CODE-001")
+            .set("TT", "2026-07-21 12:20:00")
+            .set("POWER", 91)
+            .set("SERIAL", 15));
+
+        assertThat(adapter.supports(stContext)).isTrue();
+        assertThat(adapter.supports(snContext)).isFalse();
+        assertThat(adapter.supports(noContext)).isFalse();
+        assertThat(adapter.supports(deviceCodeContext)).isFalse();
+    }
+
+    /**
+     * 通用JSON只支持TT作为采集时间字段，缺少TT时使用接收时间。
+     */
+    @Test
+    void onlyUsesTtAsCollectTimeField() {
+        GisHttpDeviceUploadContext context = context(Dict.create()
+            .set("ST", "GEN-002")
+            .set("COLLECTTIME", "2026-07-21 12:10:00")
+            .set("FLOW", 1.23)
+            .set("SERIAL", 16));
+        when(monitorDeviceMapper.selectByDeviceCode("GEN-002")).thenReturn(device("GEN-002", "WATER_QUALITY"));
+        when(metricConfigMapper.selectEnabledByDeviceScope(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class),
+            ArgumentMatchers.eq(300L)
+        )).thenReturn(List.of(metric("FLOW", "流量", "FLOW", "m3/s")));
+        when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+        when(accessConfigResolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
+
+        adapter.handle(context);
+
+        ArgumentCaptor<GisMonitorDataWriteBo> captor = ArgumentCaptor.forClass(GisMonitorDataWriteBo.class);
+        verify(monitorDataWriteService).write(captor.capture());
+        assertThat(captor.getValue().getCollectTime()).isEqualTo(LocalDateTime.parse("2026-07-21T12:00:00"));
     }
 
     /**

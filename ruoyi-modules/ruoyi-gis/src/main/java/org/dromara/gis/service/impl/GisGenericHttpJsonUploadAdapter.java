@@ -41,9 +41,9 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
 
     private static final DateTimeFormatter DEVICE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private static final String[] DEVICE_CODE_FIELDS = {"ST", "DEVICECODE", "DEVICE_CODE", "MN", "STATIONCODE"};
+    private static final String[] DEVICE_CODE_FIELDS = {"ST"};
 
-    private static final String[] COLLECT_TIME_FIELDS = {"TT", "COLLECTTIME", "COLLECT_TIME", "TM"};
+    private static final String[] COLLECT_TIME_FIELDS = {"TT"};
 
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceMetricConfigMapper metricConfigMapper;
