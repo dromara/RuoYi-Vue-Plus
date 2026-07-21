@@ -79,7 +79,10 @@ class GisGenericHttpJsonUploadAdapterTest {
             .set("PH", 7.2)
             .set("SERIAL", 9));
         when(monitorDeviceMapper.selectByDeviceCode("GEN-001")).thenReturn(device());
-        when(metricConfigMapper.selectEnabledByDeviceType("WATER_QUALITY"))
+        when(metricConfigMapper.selectEnabledByDeviceScope(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class),
+            ArgumentMatchers.eq(300L)
+        ))
             .thenReturn(List.of(metric("FLOW", "流量", "flow", "m3/s"), metric("PH", "pH", "ph", null)));
         when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
         when(accessConfigResolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
@@ -115,7 +118,10 @@ class GisGenericHttpJsonUploadAdapterTest {
             .set("PH", 7.01)
             .set("SERIAL", 1));
         when(monitorDeviceMapper.selectByDeviceCode("1234567890")).thenReturn(device("1234567890", "FLOW"));
-        when(metricConfigMapper.selectEnabledByDeviceType("FLOW"))
+        when(metricConfigMapper.selectEnabledByDeviceScope(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class),
+            ArgumentMatchers.eq(300L)
+        ))
             .thenReturn(List.of(metric("FLOW", "总瞬时流量", "Q", "m3/s"), metric("PH", "pH", "PH", null)));
         when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
         when(accessConfigResolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
@@ -137,6 +143,41 @@ class GisGenericHttpJsonUploadAdapterTest {
                 && Long.valueOf(300L).equals(raw.getAccessConfigId())
                 && raw.getReceiveTime().equals(LocalDateTime.parse("2022-03-12T18:15:00"))
         ));
+    }
+
+    /**
+     * 通用JSON按品牌型号作用域选择更具体的sourceField映射。
+     */
+    @Test
+    void handlePrefersBrandScopedMetricMappingWhenSourceFieldConflicts() {
+        GisHttpDeviceUploadContext context = context(Dict.create()
+            .set("DEVICECODE", "BRAND-B-001")
+            .set("COLLECTTIME", "2026-07-21 12:10:00")
+            .set("BAT", 88)
+            .set("POWER", 76)
+            .set("SERIAL", 10));
+        when(monitorDeviceMapper.selectByDeviceCode("BRAND-B-001"))
+            .thenReturn(device("BRAND-B-001", "WATER_QUALITY", "B品牌", "B-100"));
+        when(accessConfigResolver.resolveId("HTTP_GENERIC_JSON")).thenReturn(300L);
+        when(metricConfigMapper.selectEnabledByDeviceScope(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class),
+            ArgumentMatchers.eq(300L)
+        )).thenReturn(List.of(
+            metric("BATTERY_LEVEL", "电池电量", "BAT", "%"),
+            metric("OTHER_METRIC", "其他指标", "BAT", null, null, "B品牌", null, null),
+            metric("BATTERY_LEVEL", "电池电量", "POWER", "%", null, "B品牌", null, null)
+        ));
+        when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+
+        Map<String, Object> ack = adapter.handle(context);
+
+        assertThat(ack).containsEntry("ST", "BRAND-B-001").containsEntry("MARK", 1).containsEntry("SERIAL", 10);
+        ArgumentCaptor<GisMonitorDataWriteBo> captor = ArgumentCaptor.forClass(GisMonitorDataWriteBo.class);
+        verify(monitorDataWriteService, org.mockito.Mockito.times(2)).write(captor.capture());
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricCode)
+            .containsExactly("OTHER_METRIC", "BATTERY_LEVEL");
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricValue)
+            .containsExactly("88", "76");
     }
 
     /**
@@ -170,10 +211,25 @@ class GisGenericHttpJsonUploadAdapterTest {
      * @return 监测设备
      */
     private GisMonitorDeviceVo device(String deviceCode, String deviceType) {
+        return device(deviceCode, deviceType, null, null);
+    }
+
+    /**
+     * 构造监测设备。
+     *
+     * @param deviceCode 设备编号
+     * @param deviceType 设备类型
+     * @param deviceBrand 设备品牌
+     * @param deviceModel 设备型号
+     * @return 监测设备
+     */
+    private GisMonitorDeviceVo device(String deviceCode, String deviceType, String deviceBrand, String deviceModel) {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(20L);
         device.setDeviceCode(deviceCode);
         device.setDeviceType(deviceType);
+        device.setDeviceBrand(deviceBrand);
+        device.setDeviceModel(deviceModel);
         device.setProtocolType("HTTP");
         device.setStatus("0");
         return device;
@@ -189,11 +245,41 @@ class GisGenericHttpJsonUploadAdapterTest {
      * @return 指标配置
      */
     private GisDeviceMetricConfigVo metric(String code, String name, String sourceField, String unit) {
+        return metric(code, name, sourceField, unit, null, null, null, null);
+    }
+
+    /**
+     * 构造指标配置。
+     *
+     * @param code 指标编码
+     * @param name 指标名称
+     * @param sourceField 来源字段
+     * @param unit 单位
+     * @param deviceId 设备ID
+     * @param deviceBrand 设备品牌
+     * @param deviceModel 设备型号
+     * @param accessConfigId 接入配置ID
+     * @return 指标配置
+     */
+    private GisDeviceMetricConfigVo metric(
+        String code,
+        String name,
+        String sourceField,
+        String unit,
+        Long deviceId,
+        String deviceBrand,
+        String deviceModel,
+        Long accessConfigId
+    ) {
         GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
         metric.setMetricCode(code);
         metric.setMetricName(name);
         metric.setSourceField(sourceField);
         metric.setUnit(unit);
+        metric.setDeviceId(deviceId);
+        metric.setDeviceBrand(deviceBrand);
+        metric.setDeviceModel(deviceModel);
+        metric.setAccessConfigId(accessConfigId);
         return metric;
     }
 }

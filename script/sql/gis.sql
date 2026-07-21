@@ -378,6 +378,10 @@ create table gis_device_metric_config
 (
     metric_config_id bigint       not null comment '指标配置ID',
     device_type      varchar(32)  not null comment '设备类型',
+    device_id        bigint       null comment '设备ID',
+    access_config_id bigint       null comment '接入配置ID',
+    device_brand     varchar(64)  null comment '设备品牌',
+    device_model     varchar(64)  null comment '设备型号',
     metric_code      varchar(64)  not null comment '指标编码',
     metric_name      varchar(128) not null comment '指标名称',
     source_field     varchar(128) null comment '来源字段',
@@ -398,7 +402,7 @@ create table gis_device_metric_config
     update_time      datetime     null comment '更新时间',
     del_flag         char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (metric_config_id),
-    unique key uk_gis_device_metric_config_type_metric (device_type, metric_code),
+    key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model),
     key idx_gis_device_metric_config_status (status)
 ) comment = 'GIS设备指标配置表';
 
@@ -1088,6 +1092,7 @@ insert into sys_menu values(1762500000000000330, '设备接入配置', 176250000
 insert into sys_menu values(1762500000000000340, '设备指标配置', 1762500000000000300, 4, 'device-metric-config', 'gisControl/device-metric-config/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceMetricConfig:list', 'profile', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备指标配置菜单');
 insert into sys_menu values(1762500000000000350, '设备采集任务', 1762500000000000300, 5, 'device-collect-task', 'gisControl/device-collect-task/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceCollectTask:list', 'clock-circle', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集任务菜单');
 insert into sys_menu values(1762500000000000360, '监测数据', 1762500000000000300, 6, 'monitor-data', 'gisControl/monitor-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:monitorData:latest', 'dashboard', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测数据菜单');
+insert into sys_menu values(1762500000000000380, '设备上报记录', 1762500000000000300, 7, 'device-raw-data', 'gisControl/device-raw-data/index', '', 'N', 'Y', 'C', '0', '0', 'gis:deviceRawData:list', 'file-search', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备上报原始数据菜单');
 
 insert into sys_menu values(1762500000000000500, '监测预警', 2065264435655626754, 6, 'monitor-warning', null, '', 'N', 'Y', 'M', '0', '0', '', 'eos-icons:monitoring', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测预警目录');
 insert into sys_menu values(1762500000000000510, '预警规则', 1762500000000000500, 1, 'warning-rule', 'gisControl/warning-rule/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warningRule:list', 'setting', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警规则菜单');
@@ -1199,6 +1204,7 @@ insert into sys_menu values(1762500000000000332, '设备接入配置新增', 176
 insert into sys_menu values(1762500000000000333, '设备接入配置修改', 1762500000000000330, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000334, '设备接入配置删除', 1762500000000000330, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000335, '设备接入配置测试', 1762500000000000330, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:test', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000381, '设备上报记录查询', 1762500000000000380, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceRawData:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000341, '设备指标配置查询', 1762500000000000340, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000342, '设备指标配置新增', 1762500000000000340, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000343, '设备指标配置修改', 1762500000000000340, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

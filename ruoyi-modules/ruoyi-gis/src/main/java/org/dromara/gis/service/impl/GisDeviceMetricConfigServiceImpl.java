@@ -76,6 +76,10 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
     private LambdaQueryWrapper<GisDeviceMetricConfig> buildQueryWrapper(GisDeviceMetricConfigBo bo) {
         return Wrappers.lambdaQuery(GisDeviceMetricConfig.class)
             .eq(StringUtils.isNotBlank(bo.getDeviceType()), GisDeviceMetricConfig::getDeviceType, bo.getDeviceType())
+            .eq(bo.getDeviceId() != null, GisDeviceMetricConfig::getDeviceId, bo.getDeviceId())
+            .eq(bo.getAccessConfigId() != null, GisDeviceMetricConfig::getAccessConfigId, bo.getAccessConfigId())
+            .like(StringUtils.isNotBlank(bo.getDeviceBrand()), GisDeviceMetricConfig::getDeviceBrand, bo.getDeviceBrand())
+            .like(StringUtils.isNotBlank(bo.getDeviceModel()), GisDeviceMetricConfig::getDeviceModel, bo.getDeviceModel())
             .like(StringUtils.isNotBlank(bo.getMetricName()), GisDeviceMetricConfig::getMetricName, bo.getMetricName())
             .eq(StringUtils.isNotBlank(bo.getMetricCode()), GisDeviceMetricConfig::getMetricCode, bo.getMetricCode())
             .eq(StringUtils.isNotBlank(bo.getDataType()), GisDeviceMetricConfig::getDataType, bo.getDataType())
@@ -144,8 +148,16 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
         if (entity.getMinValue() != null && entity.getMaxValue() != null && entity.getMaxValue() < entity.getMinValue()) {
             throw new ServiceException("最大合法值不能小于最小合法值");
         }
-        if (metricConfigMapper.existsByDeviceTypeAndMetricCode(entity.getDeviceType(), entity.getMetricCode(), entity.getMetricConfigId())) {
-            throw new ServiceException("同一设备类型下指标编码已存在");
+        if (metricConfigMapper.existsByDeviceTypeAndMetricCode(
+            entity.getDeviceType(),
+            entity.getMetricCode(),
+            entity.getDeviceId(),
+            entity.getAccessConfigId(),
+            entity.getDeviceBrand(),
+            entity.getDeviceModel(),
+            entity.getMetricConfigId()
+        )) {
+            throw new ServiceException("同一指标作用域下指标编码已存在");
         }
         if (StringUtils.isNotBlank(entity.getDeviceType()) && !GisDeviceTypeEnum.isValid(entity.getDeviceType())) {
             throw new ServiceException("设备类型不合法");

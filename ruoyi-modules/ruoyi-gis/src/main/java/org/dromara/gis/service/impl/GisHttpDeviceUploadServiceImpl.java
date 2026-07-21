@@ -4,6 +4,9 @@ import cn.hutool.core.lang.Dict;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.gis.domain.GisDeviceRawData;
+import org.dromara.gis.enums.GisRawDataParseStatusEnum;
+import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.service.IGisHttpDeviceUploadService;
 import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.dromara.gis.service.http.IGisHttpDeviceUploadAdapter;
@@ -33,6 +36,8 @@ public class GisHttpDeviceUploadServiceImpl implements IGisHttpDeviceUploadServi
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     private final List<IGisHttpDeviceUploadAdapter> adapters;
+    private final GisDeviceRawDataMapper rawDataMapper;
+    private final GisHttpDeviceAccessConfigResolver accessConfigResolver;
 
     /**
      * 处理HTTP设备上传原始内容并返回协议响应。
@@ -46,13 +51,21 @@ public class GisHttpDeviceUploadServiceImpl implements IGisHttpDeviceUploadServi
         Dict payload = parsePayload(rawContent);
         GisHttpDeviceUploadContext context = new GisHttpDeviceUploadContext(rawContent, payload, receivedAt);
         if (payload == null) {
+            saveFailedRaw(context, "JSON解析失败或内容为空");
             return buildFallbackAck(context);
         }
         for (IGisHttpDeviceUploadAdapter adapter : adapters) {
             if (adapter.supports(context)) {
-                return adapter.handle(context);
+                try {
+                    return adapter.handle(context);
+                } catch (RuntimeException e) {
+                    log.warn("HTTP设备上传适配器处理异常", e);
+                    saveFailedRaw(context, "HTTP设备上传适配器处理异常：" + e.getClass().getSimpleName());
+                    return buildFallbackAck(context);
+                }
             }
         }
+        saveFailedRaw(context, "未匹配到HTTP设备上传适配器");
         return buildFallbackAck(context);
     }
 
@@ -92,6 +105,27 @@ public class GisHttpDeviceUploadServiceImpl implements IGisHttpDeviceUploadServi
         ack.put("MARK", 1);
         ack.put("SERIAL", context.payload() == null ? null : context.payload().get("SERIAL"));
         return ack;
+    }
+
+    /**
+     * 保存早期失败原始数据，保存异常不影响设备ACK。
+     *
+     * @param context 上传上下文
+     * @param errorMessage 错误信息
+     */
+    private void saveFailedRaw(GisHttpDeviceUploadContext context, String errorMessage) {
+        try {
+            GisDeviceRawData raw = new GisDeviceRawData();
+            raw.setAccessConfigId(accessConfigResolver.resolveId("HTTP_GENERIC_JSON"));
+            raw.setProtocolType("HTTP");
+            raw.setRawContent(context.rawContent());
+            raw.setReceiveTime(context.receivedAt());
+            raw.setParseStatus(GisRawDataParseStatusEnum.FAILED.getCode());
+            raw.setErrorMessage(StringUtils.substring(errorMessage, 0, 2000));
+            rawDataMapper.insert(raw);
+        } catch (RuntimeException e) {
+            log.warn("HTTP设备上传失败原始数据保存异常", e);
+        }
     }
 
     /**

@@ -28,6 +28,11 @@ public class GisMonitorDataWriteBo implements Serializable {
     private String metricCode;
 
     /**
+     * 指标配置ID。
+     */
+    private Long metricConfigId;
+
+    /**
      * 指标名称。
      */
     private String metricName;

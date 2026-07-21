@@ -429,3 +429,23 @@
 **解决方案**：最新/历史监测数据 VO 增加 `device` 设备对象和 `enterprise` 企业对象字段；查询分页和列表时收集当前结果集 `deviceId/enterpriseId`，分别批量调用 `GisMonitorDeviceMapper.selectVoByIds` 与 `GisEnterpriseMapper.selectVoByIds` 回填关联 VO。前端监测数据模型增加 `device?: GisMonitorDeviceVO` 和 `enterprise?: GisEnterpriseVO`，列表展示 `device.deviceCode`、`device.deviceName` 和 `enterprise.enterpriseName`，不再把设备 ID、企业 ID 作为主展示列。
 
 **相关文件**：`GisMonitorDataLatestVo.java`、`GisMonitorDataHistoryVo.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataQueryServiceImplTest.java`、`nanda-gis-web/src/api/gis/monitor-data/model.d.ts`、`nanda-gis-web/src/views/gisControl/monitor-data/index.vue`
+
+## 2026-07-21 HTTP设备上报早期异常不能只打日志
+
+**现象**：设备上报非法 JSON、空内容、无适配器支持或 adapter 未预期异常时，协议 ACK 仍会返回 `MARK=1`，但后台只能从应用日志排查，`gis_device_raw_data` 没有对应失败记录；现场联调时日志滚动后很难追溯具体原始报文和失败原因。
+
+**根因**：早期异常发生在 HTTP 上传门面解析和 adapter 分发阶段，尚未进入通用 adapter 的 `saveRaw(...)` 逻辑。原设计只覆盖了设备不存在、无指标配置、部分指标写入失败等 adapter 内业务异常，没有把门面层失败纳入 raw 审计边界。
+
+**解决方案**：`GisHttpDeviceUploadServiceImpl` 注入 `GisDeviceRawDataMapper` 和 `GisHttpDeviceAccessConfigResolver`，在 JSON 解析失败、payload 为空、无 adapter 支持和 adapter 抛出运行时异常时写入一条 `gis_device_raw_data`，`protocol_type=HTTP`、`access_config_id=HTTP_GENERIC_JSON`、`parse_status=FAILED`、`error_message` 写具体原因；raw 落库自身异常只打 warn，不影响设备 ACK。新增只读 `/gis/device-raw-data` 后台查询接口和前端“设备上报记录”页面，方便按设备、协议、解析状态、错误信息和接收时间追溯。
+
+**相关文件**：`GisHttpDeviceUploadServiceImpl.java`、`GisDeviceRawDataController.java`、`GisDeviceRawDataServiceImpl.java`、`GisDeviceRawDataVo.java`、`GisHttpDeviceUploadServiceImplTest.java`、`GisDeviceRawDataServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/device-raw-data/index.vue`、`script/sql/gis.sql`
+
+## 2026-07-21 HTTP指标映射不能只按设备类型判断
+
+**现象**：A 品牌水质仪可能用 `BAT` 表示电池电量，B 品牌可能用 `POWER` 表示电池电量，甚至 B 品牌的 `BAT` 可能代表其他指标。如果通用 HTTP JSON adapter 只按 `deviceType + sourceField` 映射，同一设备类型下的品牌字段会互相冲突。
+
+**根因**：`gis_device_metric_config` 首版只有 `device_type` 和 `source_field`，且 SQL 使用 `device_type + metric_code` 唯一键，等价于同一设备类型只能有一套指标字段映射。品牌、型号、接入配置和单设备差异都无法表达，统一写入服务再按 `deviceType + metricCode` 校验时也会遇到多条配置歧义。
+
+**解决方案**：指标配置增加可选作用域 `device_id/access_config_id/device_brand/device_model`。通用 HTTP JSON adapter 查询当前设备作用域下的候选配置，同一 `sourceField` 多条命中时按设备专属、接入配置、品牌、型号、默认配置打分选择最具体映射，并把命中的 `metricConfigId` 传给统一写入服务。SQL 去掉旧 `device_type + metric_code` 唯一键，改为作用域索引；同一作用域下重复指标编码由服务层校验。
+
+**相关文件**：`GisDeviceMetricConfig.java`、`GisDeviceMetricConfigMapper.java`、`GisGenericHttpJsonUploadAdapter.java`、`GisMonitorDataWriteBo.java`、`GisMonitorDataWriteServiceImpl.java`、`nanda-gis-web/src/views/gisControl/device-metric-config/index.vue`、`script/sql/gis.sql`

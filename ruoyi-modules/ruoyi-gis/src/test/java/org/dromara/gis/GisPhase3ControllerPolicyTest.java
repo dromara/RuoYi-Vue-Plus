@@ -5,6 +5,7 @@ import cn.dev33.satoken.annotation.SaIgnore;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
+import org.dromara.gis.controller.GisDeviceRawDataController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisControlCommandController;
@@ -16,6 +17,7 @@ import org.dromara.gis.controller.GisWarningRuleController;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
+import org.dromara.gis.domain.bo.GisDeviceRawDataBo;
 import org.dromara.gis.domain.bo.GisDeviceStatusLogBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
@@ -62,6 +64,11 @@ class GisPhase3ControllerPolicyTest {
             "/gis/device-metric-config", "gis:deviceMetricConfig:list");
         assertController(GisDeviceCollectTaskController.class, GisDeviceCollectTaskBo.class,
             "/gis/device-collect-task", "gis:deviceCollectTask:list");
+        assertController(GisDeviceRawDataController.class, GisDeviceRawDataBo.class,
+            "/gis/device-raw-data", "gis:deviceRawData:list");
+
+        Method rawInfo = GisDeviceRawDataController.class.getDeclaredMethod("getInfo", Long.class);
+        assertThat(rawInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceRawData:query");
 
         Method test = GisDeviceAccessConfigController.class.getDeclaredMethod("test", Long.class);
         assertThat(test.getAnnotation(PostMapping.class).value()).containsExactly("/{configId}/test");

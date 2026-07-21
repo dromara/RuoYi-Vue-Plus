@@ -28,7 +28,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 /**
  * 通用HTTP JSON设备上传适配器。
@@ -86,7 +85,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
             saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备协议不是HTTP：" + deviceCode, context.receivedAt(), resolveAccessConfigId());
             return ack;
         }
-        writeConfiguredMetrics(device, context);
+        writeConfiguredMetrics(device, context, resolveAccessConfigId());
         return ack;
     }
 
@@ -95,28 +94,22 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      *
      * @param device 监测设备
      * @param context 上传上下文
+     * @param accessConfigId 接入配置ID
      */
-    private void writeConfiguredMetrics(GisMonitorDeviceVo device, GisHttpDeviceUploadContext context) {
+    private void writeConfiguredMetrics(GisMonitorDeviceVo device, GisHttpDeviceUploadContext context, Long accessConfigId) {
         List<GisDeviceMetricConfigVo> metrics = Optional.ofNullable(
-            metricConfigMapper.selectEnabledByDeviceType(device.getDeviceType())
+            metricConfigMapper.selectEnabledByDeviceScope(device, accessConfigId)
         ).orElse(List.of());
-        Map<String, GisDeviceMetricConfigVo> metricMap = metrics.stream()
-            .filter(metric -> StringUtils.isNotBlank(metric.getSourceField()))
-            .collect(Collectors.toMap(
-                metric -> metric.getSourceField().toUpperCase(Locale.ROOT),
-                metric -> metric,
-                (left, right) -> left,
-                LinkedHashMap::new
-            ));
+        Map<String, GisDeviceMetricConfigVo> metricMap = selectBestMetricBySourceField(metrics, device, accessConfigId);
         LocalDateTime collectTime = parseCollectTime(context);
         List<Map.Entry<String, GisDeviceMetricConfigVo>> writableMetrics = metricMap.entrySet().stream()
             .filter(entry -> StringUtils.isNotBlank(context.valueAsText(entry.getKey())))
             .toList();
         if (writableMetrics.isEmpty()) {
-            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", context.receivedAt(), resolveAccessConfigId());
+            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", context.receivedAt(), accessConfigId);
             return;
         }
-        GisDeviceRawData raw = saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime, resolveAccessConfigId());
+        GisDeviceRawData raw = saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime, accessConfigId);
         List<String> failures = new ArrayList<>();
         for (Map.Entry<String, GisDeviceMetricConfigVo> entry : writableMetrics) {
             try {
@@ -132,6 +125,59 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
             raw.setErrorMessage(StringUtils.substring(String.join("；", failures), 0, 2000));
             rawDataMapper.updateById(raw);
         }
+    }
+
+    /**
+     * 按来源字段选择最具体的指标配置。
+     *
+     * @param metrics 指标配置
+     * @param device 监测设备
+     * @param accessConfigId 接入配置ID
+     * @return 来源字段到指标配置的映射
+     */
+    private Map<String, GisDeviceMetricConfigVo> selectBestMetricBySourceField(
+        List<GisDeviceMetricConfigVo> metrics,
+        GisMonitorDeviceVo device,
+        Long accessConfigId
+    ) {
+        Map<String, GisDeviceMetricConfigVo> selected = new LinkedHashMap<>();
+        Map<String, Integer> scores = new LinkedHashMap<>();
+        metrics.stream()
+            .filter(metric -> StringUtils.isNotBlank(metric.getSourceField()))
+            .forEach(metric -> {
+                String sourceField = metric.getSourceField().toUpperCase(Locale.ROOT);
+                int score = scopeScore(metric, device, accessConfigId);
+                if (!scores.containsKey(sourceField) || score > scores.get(sourceField)) {
+                    selected.put(sourceField, metric);
+                    scores.put(sourceField, score);
+                }
+            });
+        return selected;
+    }
+
+    /**
+     * 计算指标配置作用域分值。
+     *
+     * @param metric 指标配置
+     * @param device 监测设备
+     * @param accessConfigId 接入配置ID
+     * @return 作用域分值
+     */
+    private int scopeScore(GisDeviceMetricConfigVo metric, GisMonitorDeviceVo device, Long accessConfigId) {
+        int score = 0;
+        if (metric.getDeviceId() != null && Objects.equals(metric.getDeviceId(), device.getDeviceId())) {
+            score += 100;
+        }
+        if (metric.getAccessConfigId() != null && Objects.equals(metric.getAccessConfigId(), accessConfigId)) {
+            score += 40;
+        }
+        if (StringUtils.isNotBlank(metric.getDeviceBrand()) && Objects.equals(metric.getDeviceBrand(), device.getDeviceBrand())) {
+            score += 20;
+        }
+        if (StringUtils.isNotBlank(metric.getDeviceModel()) && Objects.equals(metric.getDeviceModel(), device.getDeviceModel())) {
+            score += 10;
+        }
+        return score;
     }
 
     /**
@@ -156,6 +202,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
         GisMonitorDataWriteBo bo = new GisMonitorDataWriteBo();
         bo.setDeviceId(device.getDeviceId());
         bo.setMetricCode(metric.getMetricCode());
+        bo.setMetricConfigId(metric.getMetricConfigId());
         bo.setMetricName(metric.getMetricName());
         bo.setMetricValue(value);
         bo.setMetricUnit(metric.getUnit());

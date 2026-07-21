@@ -114,11 +114,11 @@ class GisDeviceConfigServiceImplTest {
             .hasMessage("最大合法值不能小于最小合法值");
 
         bo.setMinValue(0D);
-        when(metricConfigMapper.existsByDeviceTypeAndMetricCode("FLOW", "FLOW", null)).thenReturn(true);
+        when(metricConfigMapper.existsByDeviceTypeAndMetricCode("FLOW", "FLOW", null, null, null, null, null)).thenReturn(true);
 
         assertThatThrownBy(() -> metricConfigService.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("同一设备类型下指标编码已存在");
+            .hasMessage("同一指标作用域下指标编码已存在");
     }
 
     /**

@@ -6,6 +6,7 @@ import org.dromara.gis.controller.GisDashboardController;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
+import org.dromara.gis.controller.GisDeviceRawDataController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisVideoChannelController;
@@ -55,6 +56,7 @@ class GisPhase3SqlPolicyTest {
 
     private static final List<Class<?>> PHASE3_CONTROLLERS = List.of(
         GisDeviceAccessConfigController.class,
+        GisDeviceRawDataController.class,
         GisDeviceMetricConfigController.class,
         GisDeviceCollectTaskController.class,
         GisMonitorDataController.class,
@@ -109,8 +111,9 @@ class GisPhase3SqlPolicyTest {
             assertThat(tableBlock(sql, table)).doesNotContain("decimal(");
         }
         assertThat(sql).contains("unique key uk_gis_monitor_data_latest_device_metric (device_id, metric_code)");
-        assertThat(sql).contains("unique key uk_gis_device_metric_config_type_metric (device_type, metric_code)");
+        assertThat(sql).contains("key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model)");
         assertThat(sql).contains("unique key uk_gis_warning_rule_code (rule_code)");
+        assertMetricScopeColumns(sql);
     }
 
     /**
@@ -123,6 +126,8 @@ class GisPhase3SqlPolicyTest {
         String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 
         assertThat(sql).contains("gis:deviceAccessConfig:list");
+        assertThat(sql).contains("gis:deviceRawData:list");
+        assertThat(sql).contains("gis:deviceRawData:query");
         assertThat(sql).contains("gis:deviceMetricConfig:list");
         assertThat(sql).contains("gis:deviceCollectTask:list");
         assertThat(sql).contains("gis:monitorData:latest");
@@ -283,5 +288,18 @@ class GisPhase3SqlPolicyTest {
     private void assertAccessConfigInitialized(String sql, String configCode) {
         assertThat(sql).containsPattern("insert into gis_device_access_config values\\([^;]*'" + configCode + "'");
         assertThat(sql).containsPattern("insert into gis_device_access_config values\\([^;]*'" + configCode + "'[^;]*'DIRECT'[^;]*'HTTP'[^;]*'/data/upload'");
+    }
+
+    /**
+     * 校验指标配置支持设备、接入配置和品牌型号作用域。
+     *
+     * @param sql SQL文本
+     */
+    private void assertMetricScopeColumns(String sql) {
+        String block = tableBlock(sql, "gis_device_metric_config");
+        assertThat(block).contains("device_id        bigint       null comment '设备ID'");
+        assertThat(block).contains("access_config_id bigint       null comment '接入配置ID'");
+        assertThat(block).contains("device_brand     varchar(64)  null comment '设备品牌'");
+        assertThat(block).contains("device_model     varchar(64)  null comment '设备型号'");
     }
 }

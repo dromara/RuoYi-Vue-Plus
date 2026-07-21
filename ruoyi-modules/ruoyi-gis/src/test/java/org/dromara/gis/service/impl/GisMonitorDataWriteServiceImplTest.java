@@ -154,6 +154,34 @@ class GisMonitorDataWriteServiceImplTest {
     }
 
     /**
+     * 传入指标配置ID时按命中的作用域配置校验数据状态。
+     */
+    @Test
+    void writeUsesMetricConfigIdWhenScopedAdapterMappingMatched() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo scopedMetric = metric("FLOW", "品牌瞬时流量", "m3/h", 0D, 5D);
+        scopedMetric.setMetricConfigId(600L);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectVoById(600L)).thenReturn(scopedMetric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
+        when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
+
+        GisMonitorDataWriteBo bo = writeBo();
+        bo.setMetricConfigId(600L);
+        GisMonitorDataHistoryVo result = service.write(bo);
+
+        assertThat(result.getMetricName()).isEqualTo("品牌瞬时流量");
+        assertThat(result.getDataStatus()).isEqualTo("EXCEEDED");
+        verify(metricConfigMapper, never()).selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW");
+    }
+
+    /**
      * 乱序补传旧数据不回退最新数据和设备最新采集时间。
      */
     @Test

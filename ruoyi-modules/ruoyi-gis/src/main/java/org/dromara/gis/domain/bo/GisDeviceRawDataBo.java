@@ -7,6 +7,8 @@ import org.dromara.gis.domain.GisDeviceRawData;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * GIS设备原始数据业务对象 gis_device_raw_data。
@@ -38,4 +40,6 @@ public class GisDeviceRawDataBo implements Serializable {
     private String errorMessage;
     /** 备注。 */
     private String remark;
+    /** 请求参数。 */
+    private Map<String, Object> params = new HashMap<>();
 }
