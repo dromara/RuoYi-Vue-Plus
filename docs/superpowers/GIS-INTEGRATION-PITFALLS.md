@@ -419,3 +419,13 @@
 **解决方案**：监测设备 BO 新增可选 `bindTargetType/bindTargetId`，保存时两者都不传则不处理绑定，两者同时传入才维护该设备当前启用绑定，只传一项抛业务异常；修改时传入不同目标会把旧启用绑定置为解除并插入新启用绑定。设备查询响应补当前启用绑定字段供编辑回显和列表展示，前端新增/编辑将“安装位置”改为目标类型 + `GisDeviceBindTargetSelector`，字段不必填；原 `installLocation/install_location` 已从 Entity、BO、VO、前端模型、列表/详情、地图弹窗字段映射和全量 SQL 移除。轻量单测中新增 `GisDeviceBind` 的 LambdaQueryWrapper 时，需要用 `GisTestMyBatisPlusUtils.initTableInfo(GisDeviceBind.class)` 初始化表信息。
 
 **相关文件**：`GisMonitorDeviceBo.java`、`GisMonitorDeviceVo.java`、`GisMonitorDeviceServiceImpl.java`、`GisMonitorDeviceServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/monitor-device/data.tsx`、`nanda-gis-web/src/views/gisControl/monitor-device/monitor-device-detail-modal.vue`、`nanda-gis-web/src/api/gis/monitor-device/model.d.ts`
+
+## 2026-07-21 监测数据列表不应直接展示关联主键
+
+**现象**：监测数据最新/历史列表原来只展示 `deviceId` 和 `enterpriseId`，现场查看数据时无法直接判断来自哪个设备编码、设备名称和企业；如果只在前端改列名，接口仍没有稳定的关联对象展示数据来源。
+
+**根因**：`GisMonitorDataLatestVo` 和 `GisMonitorDataHistoryVo` 首版只保留设备和企业主键，没有像其他 GIS 关联响应一样补齐关联对象。前端列表只能消费主键字段，展示体验和关联对象口径不一致。
+
+**解决方案**：最新/历史监测数据 VO 增加 `device` 设备对象和 `enterprise` 企业对象字段；查询分页和列表时收集当前结果集 `deviceId/enterpriseId`，分别批量调用 `GisMonitorDeviceMapper.selectVoByIds` 与 `GisEnterpriseMapper.selectVoByIds` 回填关联 VO。前端监测数据模型增加 `device?: GisMonitorDeviceVO` 和 `enterprise?: GisEnterpriseVO`，列表展示 `device.deviceCode`、`device.deviceName` 和 `enterprise.enterpriseName`，不再把设备 ID、企业 ID 作为主展示列。
+
+**相关文件**：`GisMonitorDataLatestVo.java`、`GisMonitorDataHistoryVo.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataQueryServiceImplTest.java`、`nanda-gis-web/src/api/gis/monitor-data/model.d.ts`、`nanda-gis-web/src/views/gisControl/monitor-data/index.vue`

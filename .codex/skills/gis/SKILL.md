@@ -140,6 +140,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：HTTP 设备上报已关联设备接入配置；新增 `GisHttpDeviceAccessConfigResolver`，SCJ-RTU01 adapter 使用 `SCJ_RTU01_HTTP`，通用 JSON adapter 使用 `HTTP_GENERIC_JSON`，保存 `gis_device_raw_data` 时写入启用配置的 `access_config_id`。全量 SQL 和三期增量 SQL 初始化两条配置，SQL 契约测试覆盖配置编号和统一 `/data/upload` 入口；JDK 25 目标测试 6 个测试类、27 个测试通过。
 - 2026-07-21：SCJ-RTU01 不再保留专用 HTTP adapter；固定 `/data/upload` 入口改名为通用 HTTP 设备上传控制器，删除 `IGisScjRtu01UploadService` 与 `GisScjRtu01UploadServiceImpl`，SCJ 大写字段报文直接由 `GisGenericHttpJsonUploadAdapter` 按 `ST/TT/Q/PH` 和指标 `source_field` 映射处理。SQL 只保留 `HTTP_GENERIC_JSON` 接入配置，三期增量 SQL 按旧 SCJ 配置 ID 清理历史专用配置；JDK 25 目标测试 5 个测试类、22 个测试通过。
 - 2026-07-21：监测设备新增/修改表单内绑定能力完成；“安装位置”收口为当前启用设备绑定，后端 BO 接收可选 `bindTargetType/bindTargetId`，不传不影响已有绑定，成对传入时同步当前启用绑定，查询响应返回当前绑定供前端回显。前端监测设备表单改为目标类型 + 绑定对象选择器且不必填，列表和详情展示绑定对象名称；原 `installLocation/install_location` 已从前后端模型和 SQL 移除。后端 3 个目标测试类 14 个测试通过，前端聚焦测试 3 个通过。
+- 2026-07-21：监测数据最新/历史列表关联对象展示调整完成；后端 `GisMonitorDataLatestVo/GisMonitorDataHistoryVo` 增加 `device` 设备对象和 `enterprise` 企业对象，查询时按 `deviceId/enterpriseId` 批量回填 `GisMonitorDeviceVo/GisEnterpriseVo`；前端列表从设备 ID、企业 ID 改为展示 `device.deviceCode`、`device.deviceName` 和 `enterprise.enterpriseName`。后端聚焦测试 4 个通过，前端聚焦测试 2 个通过。
 
 ## 已知问题
 

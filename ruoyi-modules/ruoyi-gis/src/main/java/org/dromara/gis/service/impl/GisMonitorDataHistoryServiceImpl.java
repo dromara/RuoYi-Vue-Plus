@@ -9,13 +9,20 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * GIS历史监测数据Service业务层处理。
@@ -27,6 +34,8 @@ import java.util.Map;
 public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryService {
 
     private final GisMonitorDataHistoryMapper historyMapper;
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisEnterpriseMapper enterpriseMapper;
 
     /**
      * 分页查询历史监测数据。
@@ -38,6 +47,8 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     @Override
     public PageResult<GisMonitorDataHistoryVo> queryPageList(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
         Page<GisMonitorDataHistoryVo> result = historyMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        fillDevice(result.getRecords());
+        fillEnterprise(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -49,7 +60,62 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
      */
     @Override
     public List<GisMonitorDataHistoryVo> queryList(GisMonitorDataHistoryBo bo) {
-        return historyMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisMonitorDataHistoryVo> records = historyMapper.selectVoList(buildQueryWrapper(bo));
+        fillDevice(records);
+        fillEnterprise(records);
+        return records;
+    }
+
+    /**
+     * 补齐监测设备对象。
+     *
+     * @param records 历史监测数据列表
+     */
+    private void fillDevice(List<GisMonitorDataHistoryVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> deviceIds = records.stream()
+            .map(GisMonitorDataHistoryVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (deviceIds.isEmpty()) {
+            return;
+        }
+        List<GisMonitorDeviceVo> devices = monitorDeviceMapper.selectVoByIds(deviceIds);
+        if (devices == null || devices.isEmpty()) {
+            return;
+        }
+        Map<Long, GisMonitorDeviceVo> deviceMap = devices.stream()
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (left, right) -> left));
+        records.forEach(item -> item.setDevice(deviceMap.get(item.getDeviceId())));
+    }
+
+    /**
+     * 补齐所属企业对象。
+     *
+     * @param records 历史监测数据列表
+     */
+    private void fillEnterprise(List<GisMonitorDataHistoryVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> enterpriseIds = records.stream()
+            .map(GisMonitorDataHistoryVo::getEnterpriseId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (enterpriseIds.isEmpty()) {
+            return;
+        }
+        List<GisEnterpriseVo> enterprises = enterpriseMapper.selectVoByIds(enterpriseIds);
+        if (enterprises == null || enterprises.isEmpty()) {
+            return;
+        }
+        Map<Long, GisEnterpriseVo> enterpriseMap = enterprises.stream()
+            .collect(Collectors.toMap(GisEnterpriseVo::getEnterpriseId, Function.identity(), (left, right) -> left));
+        records.forEach(item -> item.setEnterprise(enterpriseMap.get(item.getEnterpriseId())));
     }
 
     /**
