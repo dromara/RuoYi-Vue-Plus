@@ -135,7 +135,11 @@ class GisMonitorDataWriteServiceImplTest {
         GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
-        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
         when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
@@ -162,7 +166,11 @@ class GisMonitorDataWriteServiceImplTest {
         latest.setCollectTime(newerTime);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
-        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
         when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(latest);
@@ -171,6 +179,35 @@ class GisMonitorDataWriteServiceImplTest {
 
         verify(latestMapper, never()).updateById(ArgumentMatchers.<GisMonitorDataLatest>any());
         verify(monitorDeviceMapper).updateLastCollectTimeIfNewer(10L, COLLECT_TIME);
+    }
+
+    /**
+     * 设备上报更新已有最新数据时使用无登录上下文的专用更新入口。
+     */
+    @Test
+    void writeNewerNormalDataUpdatesExistingLatestWithoutDataPermission() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        GisMonitorDataLatest latest = new GisMonitorDataLatest();
+        latest.setLatestId(300L);
+        latest.setCollectTime(COLLECT_TIME.minusMinutes(10));
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(historyMapper.existsDuplicate(10L, "FLOW", COLLECT_TIME, "MANUAL")).thenReturn(false);
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(latest);
+
+        service.write(writeBo());
+
+        verify(latestMapper, never()).updateById(ArgumentMatchers.<GisMonitorDataLatest>any());
+        verify(latestMapper).updateLatestByIdWithoutDataPermission(ArgumentMatchers.<GisMonitorDataLatest>argThat(save ->
+            save.getLatestId().equals(300L) && save.getRawDataId() != null
+        ));
     }
 
     /**
@@ -195,7 +232,9 @@ class GisMonitorDataWriteServiceImplTest {
         service.write(writeBo());
 
         verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>any());
-        verify(latestMapper).updateById(ArgumentMatchers.<GisMonitorDataLatest>argThat(save -> save.getLatestId().equals(300L)));
+        verify(latestMapper).updateLatestByIdWithoutDataPermission(
+            ArgumentMatchers.<GisMonitorDataLatest>argThat(save -> save.getLatestId().equals(300L))
+        );
     }
 
     /**

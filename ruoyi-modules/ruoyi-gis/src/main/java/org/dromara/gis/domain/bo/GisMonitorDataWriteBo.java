@@ -53,6 +53,11 @@ public class GisMonitorDataWriteBo implements Serializable {
     private String sourceType;
 
     /**
+     * 原始数据ID。
+     */
+    private Long rawDataId;
+
+    /**
      * 原始内容。
      */
     private String rawContent;

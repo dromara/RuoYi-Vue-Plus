@@ -369,3 +369,13 @@
 **解决方案**：`/data/upload` 控制器返回普通 JSON ACK，不使用 `R<T>` 包装；`MARK` 固定返回 `1`，`ST/SERIAL` 尽量沿用请求值，`TM` 使用服务端时间。解析服务通过 `ST` 匹配 `gis_monitor_device.device_code`，按设备类型读取启用指标配置并用 `source_field` 匹配上报字段，逐项调用 `IGisMonitorDataWriteService.write(...)`；未知设备、无指标配置、非法 JSON 和部分指标写入失败只记录 `gis_device_raw_data` 的失败或部分成功状态，不阻断 ACK。
 
 **相关文件**：`GisScjRtu01DataUploadController.java`、`GisScjRtu01UploadServiceImpl.java`、`GisMonitorDeviceMapper.java`、`GisDeviceMetricConfigMapper.java`、`GisScjRtu01UploadServiceImplTest.java`
+
+## 2026-07-21 SCJ-RTU01 HTTP真实联调原始数据粒度和latest更新问题
+
+**现象**：SCJ-RTU01 真实 HTTP 报文一次上报同时包含 `Q`、`PH` 等多个指标时，原实现会按指标分别调用统一写入服务并各自插入一条 `gis_device_raw_data`；真实联调还发现 `/data/upload` 免登录入口没有当前登录上下文，已有 latest 更新时使用带部门数据权限的 `latestMapper.updateById(...)` 可能更新不到记录或触发权限上下文异常。
+
+**根因**：协议适配器和统一写入服务都默认自己负责保存原始数据，缺少“外部已保存 raw 后复用 `raw_data_id`”的入参边界，导致同一份上报报文被拆成多条原始数据。latest Mapper 已接入 `GisDeptDataPermissionMapper`，普通 `updateById` 适合后台登录用户操作，但设备主动上报链路使用 `@SaIgnore`，不能依赖登录用户部门数据权限。
+
+**解决方案**：`GisMonitorDataWriteBo` 新增 `rawDataId`，统一写入服务在传入已有 `rawDataId` 时只复用该原始数据主键，不再重复插入 raw；`GisScjRtu01UploadServiceImpl` 改为一次报文先插入一条 raw，多指标写入 history/latest 时共用同一个 `raw_data_id`，部分指标失败时把同一条 raw 更新为 `PARTIAL_SUCCESS`。`GisMonitorDataLatestMapper` 增加按主键更新且不应用登录用户数据权限的专用入口，设备上报写 latest 统一改用该入口。
+
+**相关文件**：`GisMonitorDataWriteBo.java`、`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataLatestMapper.java`、`GisScjRtu01UploadServiceImpl.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisScjRtu01UploadServiceImplTest.java`

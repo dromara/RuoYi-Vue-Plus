@@ -57,7 +57,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         LocalDateTime collectTime = bo.getCollectTime() == null ? LocalDateTime.now() : bo.getCollectTime();
         GisMonitorDeviceVo device = requireDevice(bo.getDeviceId());
         GisDeviceMetricConfigVo metric = requireMetric(device.getDeviceType(), bo.getMetricCode());
-        GisDeviceRawData raw = saveRawData(bo, device, collectTime);
+        GisDeviceRawData raw = resolveRawData(bo, device, collectTime);
         GisMonitorDataHistory history = buildHistory(bo, device, metric, raw.getRawDataId(), collectTime);
         if (historyMapper.existsDuplicate(history.getDeviceId(), history.getMetricCode(), history.getCollectTime(), history.getSourceType())) {
             throw new ServiceException("监测数据重复");
@@ -125,6 +125,23 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
             throw new ServiceException("设备指标配置不存在或未启用");
         }
         return metric;
+    }
+
+    /**
+     * 解析原始数据记录。
+     *
+     * @param bo 监测数据写入请求
+     * @param device 监测设备
+     * @param collectTime 采集时间
+     * @return 原始数据
+     */
+    private GisDeviceRawData resolveRawData(GisMonitorDataWriteBo bo, GisMonitorDeviceVo device, LocalDateTime collectTime) {
+        if (bo.getRawDataId() != null) {
+            GisDeviceRawData raw = new GisDeviceRawData();
+            raw.setRawDataId(bo.getRawDataId());
+            return raw;
+        }
+        return saveRawData(bo, device, collectTime);
     }
 
     /**
@@ -218,7 +235,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
             return;
         }
         save.setLatestId(latest.getLatestId());
-        latestMapper.updateById(save);
+        latestMapper.updateLatestByIdWithoutDataPermission(save);
     }
 
     /**
@@ -236,7 +253,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
                 return;
             }
             save.setLatestId(latest.getLatestId());
-            latestMapper.updateById(save);
+            latestMapper.updateLatestByIdWithoutDataPermission(save);
         }
     }
 

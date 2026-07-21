@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -65,6 +66,11 @@ class GisScjRtu01UploadServiceImplTest {
     @BeforeEach
     void resetMock() {
         reset(monitorDeviceMapper, metricConfigMapper, rawDataMapper, monitorDataWriteService);
+        doAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        }).when(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>any());
     }
 
     /**
@@ -85,8 +91,14 @@ class GisScjRtu01UploadServiceImplTest {
         verify(monitorDataWriteService, org.mockito.Mockito.times(2)).write(captor.capture());
         assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricCode).containsExactly("FLOW", "PH");
         assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getMetricValue).containsExactly("2.345789", "7.01");
+        assertThat(captor.getAllValues()).extracting(GisMonitorDataWriteBo::getRawDataId).containsOnly(100L);
         assertThat(captor.getAllValues().getFirst().getCollectTime()).hasToString("2022-03-12T18:15");
         assertThat(captor.getAllValues().getFirst().getSourceType()).isEqualTo("HTTP");
+        verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
+            "HTTP".equals(raw.getProtocolType())
+                && "SUCCESS".equals(raw.getParseStatus())
+                && raw.getRawContent().contains("\"ST\":\"1234567890\"")
+        ));
     }
 
     /**
@@ -125,7 +137,8 @@ class GisScjRtu01UploadServiceImplTest {
 
         assertThat(ack).containsEntry("MARK", 1);
         verify(monitorDataWriteService, org.mockito.Mockito.times(2)).write(ArgumentMatchers.any());
-        verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
+        verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>any());
+        verify(rawDataMapper).updateById(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
             "PARTIAL_SUCCESS".equals(raw.getParseStatus())
                 && raw.getErrorMessage().contains("FLOW")
         ));

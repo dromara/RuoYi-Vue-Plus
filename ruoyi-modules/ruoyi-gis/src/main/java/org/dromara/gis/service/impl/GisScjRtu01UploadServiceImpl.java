@@ -136,23 +136,29 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
                 LinkedHashMap::new
             ));
         LocalDateTime collectTime = parseCollectTime(payload);
+        List<Map.Entry<String, GisDeviceMetricConfigVo>> writableMetrics = metricMap.entrySet().stream()
+            .filter(entry -> {
+                Object value = payload.get(entry.getKey());
+                return value != null && StringUtils.isNotBlank(valueAsText(value));
+            })
+            .toList();
+        if (writableMetrics.isEmpty()) {
+            saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", null);
+            return;
+        }
+        GisDeviceRawData raw = saveRaw(device, rawContent, GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime);
         List<String> failures = new ArrayList<>();
-        int successCount = 0;
-        for (Map.Entry<String, GisDeviceMetricConfigVo> entry : metricMap.entrySet()) {
+        for (Map.Entry<String, GisDeviceMetricConfigVo> entry : writableMetrics) {
             Object value = payload.get(entry.getKey());
-            if (value == null || StringUtils.isBlank(valueAsText(value))) {
-                continue;
-            }
             try {
-                monitorDataWriteService.write(buildWriteBo(device, entry.getValue(), value, collectTime, rawContent, payload));
-                successCount++;
+                monitorDataWriteService.write(buildWriteBo(device, entry.getValue(), value, collectTime, rawContent, payload, raw.getRawDataId()));
             } catch (ServiceException e) {
                 failures.add(entry.getValue().getMetricCode() + ":" + e.getMessage());
             } catch (RuntimeException e) {
                 failures.add(entry.getValue().getMetricCode() + ":" + e.getClass().getSimpleName());
             }
         }
-        recordWriteOutcome(device, rawContent, successCount, failures);
+        recordWriteOutcome(raw, failures);
     }
 
     /**
@@ -172,7 +178,8 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
         Object value,
         LocalDateTime collectTime,
         String rawContent,
-        Dict payload
+        Dict payload,
+        Long rawDataId
     ) {
         GisMonitorDataWriteBo bo = new GisMonitorDataWriteBo();
         bo.setDeviceId(device.getDeviceId());
@@ -182,6 +189,7 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
         bo.setMetricUnit(metric.getUnit());
         bo.setCollectTime(collectTime);
         bo.setSourceType(GisMonitorDataSourceTypeEnum.HTTP.getCode());
+        bo.setRawDataId(rawDataId);
         bo.setRawContent(rawContent);
         bo.setRemark("SCJ-RTU01上传，SERIAL=" + valueAsText(payload.get("SERIAL")));
         return bo;
@@ -209,18 +217,14 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
     /**
      * 记录写入结果。
      *
-     * @param device 监测设备
-     * @param rawContent 原始JSON内容
-     * @param successCount 成功数量
+     * @param raw 原始数据
      * @param failures 失败原因
      */
-    private void recordWriteOutcome(GisMonitorDeviceVo device, String rawContent, int successCount, List<String> failures) {
-        if (successCount == 0 && failures.isEmpty()) {
-            saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标");
-            return;
-        }
+    private void recordWriteOutcome(GisDeviceRawData raw, List<String> failures) {
         if (!failures.isEmpty()) {
-            saveRaw(device, rawContent, GisRawDataParseStatusEnum.PARTIAL_SUCCESS.getCode(), String.join("；", failures));
+            raw.setParseStatus(GisRawDataParseStatusEnum.PARTIAL_SUCCESS.getCode());
+            raw.setErrorMessage(StringUtils.substring(String.join("；", failures), 0, 2000));
+            rawDataMapper.updateById(raw);
         }
     }
 
@@ -232,7 +236,7 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
      * @param errorMessage 错误信息
      */
     private void saveFailedRaw(GisMonitorDeviceVo device, String rawContent, String errorMessage) {
-        saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), errorMessage);
+        saveRaw(device, rawContent, GisRawDataParseStatusEnum.FAILED.getCode(), errorMessage, null);
     }
 
     /**
@@ -242,16 +246,25 @@ public class GisScjRtu01UploadServiceImpl implements IGisScjRtu01UploadService {
      * @param rawContent 原始JSON内容
      * @param parseStatus 解析状态
      * @param errorMessage 错误信息
+     * @param receiveTime 接收时间
+     * @return 原始数据
      */
-    private void saveRaw(GisMonitorDeviceVo device, String rawContent, String parseStatus, String errorMessage) {
+    private GisDeviceRawData saveRaw(
+        GisMonitorDeviceVo device,
+        String rawContent,
+        String parseStatus,
+        String errorMessage,
+        LocalDateTime receiveTime
+    ) {
         GisDeviceRawData raw = new GisDeviceRawData();
         raw.setDeviceId(Optional.ofNullable(device).map(GisMonitorDeviceVo::getDeviceId).orElse(null));
         raw.setProtocolType("HTTP");
         raw.setRawContent(rawContent);
-        raw.setReceiveTime(LocalDateTime.now());
+        raw.setReceiveTime(receiveTime == null ? LocalDateTime.now() : receiveTime);
         raw.setParseStatus(parseStatus);
         raw.setErrorMessage(StringUtils.substring(errorMessage, 0, 2000));
         rawDataMapper.insert(raw);
+        return raw;
     }
 
     /**
