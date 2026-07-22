@@ -8,14 +8,21 @@ import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
+import org.dromara.gis.mapper.GisEmergencyPoolMapper;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -28,6 +35,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -68,6 +76,18 @@ class GisMonitorDataWriteServiceImplTest {
     private IGisWarningEvaluateService warningEvaluateService;
 
     @Autowired
+    private GisDeviceBindMapper deviceBindMapper;
+
+    @Autowired
+    private GisEnterpriseMapper enterpriseMapper;
+
+    @Autowired
+    private GisOutfallMapper outfallMapper;
+
+    @Autowired
+    private GisEmergencyPoolMapper emergencyPoolMapper;
+
+    @Autowired
     private GisMonitorDataWriteServiceImpl service;
 
     /**
@@ -75,7 +95,8 @@ class GisMonitorDataWriteServiceImplTest {
      */
     @BeforeEach
     void resetMock() {
-        reset(rawDataMapper, historyMapper, latestMapper, monitorDeviceMapper, metricConfigMapper, warningEvaluateService);
+        reset(rawDataMapper, historyMapper, latestMapper, monitorDeviceMapper, metricConfigMapper,
+            warningEvaluateService, deviceBindMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper);
     }
 
     /**
@@ -123,6 +144,48 @@ class GisMonitorDataWriteServiceImplTest {
         verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>argThat(history -> "NORMAL".equals(history.getDataStatus())));
         verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest -> latest.getRawDataId().equals(100L)));
         verify(warningEvaluateService).evaluateMonitorData(ArgumentMatchers.<GisMonitorDataHistoryVo>any());
+    }
+
+    /**
+     * 写入监测数据时按设备启用绑定补齐业务对象和企业归属。
+     */
+    @Test
+    void writeFillsTargetAndEnterpriseFromEnabledDeviceBind() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
+        GisDeviceBindVo bind = new GisDeviceBindVo();
+        bind.setTargetType("OUTFALL");
+        bind.setTargetId(1001L);
+        GisOutfallVo outfall = new GisOutfallVo();
+        outfall.setOutfallId(1001L);
+        outfall.setEnterpriseId(2001L);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(deviceBindMapper.selectEnabledByDeviceId(10L)).thenReturn(List.of(bind));
+        when(outfallMapper.selectVoById(1001L)).thenReturn(outfall);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(3001L);
+            return 1;
+        });
+        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenAnswer(invocation -> {
+            GisMonitorDataHistory history = invocation.getArgument(0);
+            history.setHistoryId(4001L);
+            return 1;
+        });
+
+        service.write(writeBo());
+
+        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>argThat(history ->
+            "OUTFALL".equals(history.getTargetType())
+                && Long.valueOf(1001L).equals(history.getTargetId())
+                && Long.valueOf(2001L).equals(history.getEnterpriseId())
+        ));
+        verify(warningEvaluateService).evaluateMonitorData(ArgumentMatchers.<GisMonitorDataHistoryVo>argThat(history ->
+            "OUTFALL".equals(history.getTargetType())
+                && Long.valueOf(1001L).equals(history.getTargetId())
+                && Long.valueOf(2001L).equals(history.getEnterpriseId())
+        ));
     }
 
     /**
@@ -413,6 +476,46 @@ class GisMonitorDataWriteServiceImplTest {
         }
 
         /**
+         * 设备绑定Mapper。
+         *
+         * @return 设备绑定Mapper
+         */
+        @Bean
+        GisDeviceBindMapper deviceBindMapper() {
+            return mock(GisDeviceBindMapper.class);
+        }
+
+        /**
+         * 企业Mapper。
+         *
+         * @return 企业Mapper
+         */
+        @Bean
+        GisEnterpriseMapper enterpriseMapper() {
+            return mock(GisEnterpriseMapper.class);
+        }
+
+        /**
+         * 排口Mapper。
+         *
+         * @return 排口Mapper
+         */
+        @Bean
+        GisOutfallMapper outfallMapper() {
+            return mock(GisOutfallMapper.class);
+        }
+
+        /**
+         * 应急池Mapper。
+         *
+         * @return 应急池Mapper
+         */
+        @Bean
+        GisEmergencyPoolMapper emergencyPoolMapper() {
+            return mock(GisEmergencyPoolMapper.class);
+        }
+
+        /**
          * 监测数据统一写入服务。
          *
          * @param rawDataMapper 原始数据Mapper
@@ -421,6 +524,10 @@ class GisMonitorDataWriteServiceImplTest {
          * @param monitorDeviceMapper 监测设备Mapper
          * @param metricConfigMapper 指标配置Mapper
          * @param warningEvaluateService 预警计算服务
+         * @param deviceBindMapper 设备绑定Mapper
+         * @param enterpriseMapper 企业Mapper
+         * @param outfallMapper 排口Mapper
+         * @param emergencyPoolMapper 应急池Mapper
          * @return 监测数据统一写入服务
          */
         @Bean
@@ -430,7 +537,11 @@ class GisMonitorDataWriteServiceImplTest {
             GisMonitorDataLatestMapper latestMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
             GisDeviceMetricConfigMapper metricConfigMapper,
-            IGisWarningEvaluateService warningEvaluateService
+            IGisWarningEvaluateService warningEvaluateService,
+            GisDeviceBindMapper deviceBindMapper,
+            GisEnterpriseMapper enterpriseMapper,
+            GisOutfallMapper outfallMapper,
+            GisEmergencyPoolMapper emergencyPoolMapper
         ) {
             return new GisMonitorDataWriteServiceImpl(
                 rawDataMapper,
@@ -438,7 +549,11 @@ class GisMonitorDataWriteServiceImplTest {
                 latestMapper,
                 monitorDeviceMapper,
                 metricConfigMapper,
-                warningEvaluateService
+                warningEvaluateService,
+                deviceBindMapper,
+                enterpriseMapper,
+                outfallMapper,
+                emergencyPoolMapper
             );
         }
 

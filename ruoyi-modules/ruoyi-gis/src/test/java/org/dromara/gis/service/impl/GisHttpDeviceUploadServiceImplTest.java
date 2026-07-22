@@ -206,6 +206,58 @@ class GisHttpDeviceUploadServiceImplTest {
     }
 
     /**
+     * HTTP上报将指标写入统一监测写入服务，供后续预警评估使用。
+     */
+    @Test
+    void handleUploadPassesMetricWriteToUnifiedServiceForWarningEvaluation() {
+        GisMonitorDeviceMapper monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
+        GisDeviceMetricConfigMapper metricConfigMapper = mock(GisDeviceMetricConfigMapper.class);
+        GisDeviceRawDataMapper rawDataMapper = mock(GisDeviceRawDataMapper.class);
+        IGisMonitorDataWriteService monitorDataWriteService = mock(IGisMonitorDataWriteService.class);
+        GisHttpDeviceAccessConfigResolver accessConfigResolver = accessConfigResolver();
+        GisGenericHttpJsonUploadAdapter adapter = new GisGenericHttpJsonUploadAdapter(
+            monitorDeviceMapper,
+            metricConfigMapper,
+            rawDataMapper,
+            monitorDataWriteService,
+            accessConfigResolver
+        );
+        GisHttpDeviceUploadServiceImpl service = new GisHttpDeviceUploadServiceImpl(
+            List.of(adapter),
+            rawDataMapper,
+            accessConfigResolver
+        );
+        doAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(9001L);
+            return 1;
+        }).when(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>any());
+        when(monitorDeviceMapper.selectByDeviceCode("GIS-SIM-A-001"))
+            .thenReturn(device(10L, "GIS-SIM-A-001", "A品牌", "A-100"));
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "Q", "m3/h", "A品牌");
+        metric.setMetricConfigId(6001L);
+        when(metricConfigMapper.selectEnabledByDeviceScope(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class),
+            ArgumentMatchers.eq(300L)
+        )).thenReturn(List.of(metric));
+        when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
+
+        Map<String, Object> ack = service.handleUpload("""
+            {"ST":"GIS-SIM-A-001","TT":"2026-07-22 10:00:00","Q":15,"SERIAL":2201}
+            """);
+
+        assertThat(ack).containsEntry("ST", "GIS-SIM-A-001").containsEntry("MARK", 1).containsEntry("SERIAL", 2201);
+        verify(monitorDataWriteService).write(ArgumentMatchers.<GisMonitorDataWriteBo>argThat(bo ->
+            Long.valueOf(10L).equals(bo.getDeviceId())
+                && Long.valueOf(6001L).equals(bo.getMetricConfigId())
+                && Long.valueOf(9001L).equals(bo.getRawDataId())
+                && "FLOW".equals(bo.getMetricCode())
+                && "15".equals(bo.getMetricValue())
+                && LocalDateTime.of(2026, 7, 22, 10, 0).equals(bo.getCollectTime())
+        ));
+    }
+
+    /**
      * 构造接入配置解析器。
      *
      * @return 接入配置解析器
