@@ -12,9 +12,7 @@ import org.dromara.gis.domain.bo.GisDeviceCollectTaskBoToGisDeviceCollectTaskMap
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBoToGisDeviceMetricConfigMapper;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBoToGisDeviceMetricConfigMapperImpl;
-import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
-import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
@@ -113,7 +111,8 @@ class GisDeviceConfigServiceImplTest {
     @Test
     void metricConfigRejectsInvalidRangeAndDuplicateMetric() {
         GisDeviceMetricConfigBo bo = new GisDeviceMetricConfigBo();
-        bo.setDeviceType("FLOW");
+        bo.setDeviceBrand("SCJ");
+        bo.setDeviceModel("RTU01");
         bo.setMetricCode("FLOW");
         bo.setMetricName("瞬时流量");
         bo.setDataType("NUMBER");
@@ -127,41 +126,32 @@ class GisDeviceConfigServiceImplTest {
             .hasMessage("最大合法值不能小于最小合法值");
 
         bo.setMinValue(0D);
-        when(metricConfigMapper.existsByDeviceTypeAndMetricCode("FLOW", "FLOW", null, null, null, null, null)).thenReturn(true);
+        when(metricConfigMapper.existsByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW", null)).thenReturn(true);
 
         assertThatThrownBy(() -> metricConfigService.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("同一指标作用域下指标编码已存在");
+            .hasMessage("同一品牌型号下指标编码已存在");
     }
 
     /**
-     * 指标配置分页响应补齐设备对象和接入配置对象，用于列表展示关联名称。
+     * 指标配置分页按品牌型号返回，不再补齐设备对象和接入配置对象。
      */
     @Test
-    void metricConfigPageFillsDeviceAndAccessConfigObjects() {
+    void metricConfigPageUsesBrandModelScopeOnly() {
         GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
         metric.setMetricConfigId(1L);
-        metric.setDeviceId(11L);
-        metric.setAccessConfigId(21L);
+        metric.setDeviceBrand("SCJ");
+        metric.setDeviceModel("RTU01");
         Page<GisDeviceMetricConfigVo> page = new Page<>();
         page.setRecords(List.of(metric));
         page.setTotal(1);
         when(metricConfigMapper.selectVoPage(any(), any())).thenReturn(page);
-        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
-        device.setDeviceId(11L);
-        device.setDeviceCode("DEV-011");
-        device.setDeviceName("一号设备");
-        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
-        GisDeviceAccessConfigVo accessConfig = new GisDeviceAccessConfigVo();
-        accessConfig.setConfigId(21L);
-        accessConfig.setConfigName("通用HTTP JSON");
-        when(accessConfigMapper.selectVoByIds(List.of(21L))).thenReturn(List.of(accessConfig));
 
         Collection<GisDeviceMetricConfigVo> rows = metricConfigService.queryPageList(new GisDeviceMetricConfigBo(), new org.dromara.common.mybatis.core.page.PageQuery()).getRows();
 
         assertThat(rows).singleElement().satisfies(item -> {
-            assertThat(item.getDevice()).isSameAs(device);
-            assertThat(item.getAccessConfig()).isSameAs(accessConfig);
+            assertThat(item.getDeviceBrand()).isEqualTo("SCJ");
+            assertThat(item.getDeviceModel()).isEqualTo("RTU01");
         });
     }
 
@@ -246,7 +236,7 @@ class GisDeviceConfigServiceImplTest {
          */
         @Bean
         GisDeviceMetricConfigServiceImpl metricConfigService(GisDeviceMetricConfigMapper metricConfigMapper) {
-            return new GisDeviceMetricConfigServiceImpl(metricConfigMapper, monitorDeviceMapper(), accessConfigMapper());
+            return new GisDeviceMetricConfigServiceImpl(metricConfigMapper);
         }
 
         /**

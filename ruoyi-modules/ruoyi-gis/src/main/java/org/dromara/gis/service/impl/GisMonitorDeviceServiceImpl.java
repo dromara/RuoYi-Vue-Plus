@@ -13,6 +13,7 @@ import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisDeviceStatusLog;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
@@ -22,6 +23,7 @@ import org.dromara.gis.enums.GisDeviceProtocolTypeEnum;
 import org.dromara.gis.enums.GisDeviceTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
 import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
@@ -49,6 +51,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
 
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceBindMapper deviceBindMapper;
+    private final GisDeviceAccessConfigMapper accessConfigMapper;
     private final BusinessCodeService businessCodeService;
     private final GisDeviceStatusLogMapper statusLogMapper;
     private final GisDeviceCollectTaskMapper collectTaskMapper;
@@ -63,7 +66,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     public GisMonitorDeviceVo queryById(Long deviceId) {
         GisMonitorDeviceVo vo = monitorDeviceMapper.selectVoById(deviceId);
-        enrichCurrentBinds(vo == null ? List.of() : List.of(vo));
+        enrichRelations(vo == null ? List.of() : List.of(vo));
         return vo;
     }
 
@@ -77,7 +80,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     public PageResult<GisMonitorDeviceVo> queryPageList(GisMonitorDeviceBo bo, PageQuery pageQuery) {
         Page<GisMonitorDeviceVo> result = monitorDeviceMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
-        enrichCurrentBinds(result.getRecords());
+        enrichRelations(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -90,7 +93,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     public List<GisMonitorDeviceVo> queryList(GisMonitorDeviceBo bo) {
         List<GisMonitorDeviceVo> records = monitorDeviceMapper.selectVoList(buildQueryWrapper(bo));
-        enrichCurrentBinds(records);
+        enrichRelations(records);
         return records;
     }
 
@@ -104,7 +107,8 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         return Wrappers.lambdaQuery(GisMonitorDevice.class)
             .like(StringUtils.isNotBlank(bo.getDeviceName()), GisMonitorDevice::getDeviceName, bo.getDeviceName())
             .eq(StringUtils.isNotBlank(bo.getDeviceCode()), GisMonitorDevice::getDeviceCode, bo.getDeviceCode())
-            .eq(StringUtils.isNotBlank(bo.getDeviceType()), GisMonitorDevice::getDeviceType, bo.getDeviceType())
+            .apply(StringUtils.isNotBlank(bo.getDeviceType()), "find_in_set({0}, device_type)", bo.getDeviceType())
+            .eq(bo.getAccessConfigId() != null, GisMonitorDevice::getAccessConfigId, bo.getAccessConfigId())
             .eq(StringUtils.isNotBlank(bo.getProtocolType()), GisMonitorDevice::getProtocolType, bo.getProtocolType())
             .eq(bo.getDeptId() != null, GisMonitorDevice::getDeptId, bo.getDeptId())
             .eq(StringUtils.isNotBlank(bo.getHealthStatus()), GisMonitorDevice::getHealthStatus, bo.getHealthStatus())
@@ -181,6 +185,42 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             .filter(item -> item.getDeviceId() != null)
             .collect(Collectors.toMap(GisDeviceBindVo::getDeviceId, Function.identity(), (first, ignored) -> first));
         records.forEach(item -> fillCurrentBind(item, bindMap.get(item.getDeviceId())));
+    }
+
+    /**
+     * 补全监测设备关联信息。
+     *
+     * @param records 监测设备响应列表
+     */
+    private void enrichRelations(List<GisMonitorDeviceVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        enrichCurrentBinds(records);
+        enrichAccessConfigs(records);
+    }
+
+    /**
+     * 补全默认接入配置。
+     *
+     * @param records 监测设备响应列表
+     */
+    private void enrichAccessConfigs(List<GisMonitorDeviceVo> records) {
+        List<Long> accessConfigIds = records.stream()
+            .map(GisMonitorDeviceVo::getAccessConfigId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (accessConfigIds.isEmpty()) {
+            return;
+        }
+        List<GisDeviceAccessConfigVo> accessConfigs = accessConfigMapper.selectVoByIds(accessConfigIds);
+        if (accessConfigs == null || accessConfigs.isEmpty()) {
+            return;
+        }
+        Map<Long, GisDeviceAccessConfigVo> accessConfigMap = accessConfigs.stream()
+            .collect(Collectors.toMap(GisDeviceAccessConfigVo::getConfigId, Function.identity(), (left, right) -> left));
+        records.forEach(item -> item.setAccessConfig(accessConfigMap.get(item.getAccessConfigId())));
     }
 
     /**
@@ -384,11 +424,17 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         if (StringUtils.isBlank(entity.getDeviceName())) {
             throw new ServiceException("设备名称不能为空");
         }
+        if (StringUtils.isBlank(entity.getDeviceBrand())) {
+            throw new ServiceException("设备品牌不能为空");
+        }
+        if (StringUtils.isBlank(entity.getDeviceModel())) {
+            throw new ServiceException("设备型号不能为空");
+        }
         if (StringUtils.isNotBlank(entity.getDeviceCode())
             && monitorDeviceMapper.existsByDeviceCode(entity.getDeviceCode(), entity.getDeviceId())) {
             throw new ServiceException("设备编号已存在");
         }
-        if (StringUtils.isNotBlank(entity.getDeviceType()) && !GisDeviceTypeEnum.isValid(entity.getDeviceType())) {
+        if (!validDeviceTypes(entity.getDeviceType())) {
             throw new ServiceException("设备类型不合法");
         }
         if (StringUtils.isNotBlank(entity.getProtocolType()) && !GisDeviceProtocolTypeEnum.isValid(entity.getProtocolType())) {
@@ -399,6 +445,25 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         }
         GisValidationSupport.validStatus(entity.getStatus());
         GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
+    }
+
+    /**
+     * 校验逗号分隔的设备类型集合。
+     *
+     * @param deviceType 设备类型
+     * @return true表示合法
+     */
+    private boolean validDeviceTypes(String deviceType) {
+        if (StringUtils.isBlank(deviceType)) {
+            return true;
+        }
+        String[] types = deviceType.split(",");
+        for (String type : types) {
+            if (StringUtils.isBlank(type) || !GisDeviceTypeEnum.isValid(type.trim())) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

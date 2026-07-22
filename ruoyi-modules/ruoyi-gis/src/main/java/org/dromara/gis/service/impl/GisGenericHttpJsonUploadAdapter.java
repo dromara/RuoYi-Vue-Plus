@@ -98,9 +98,9 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      */
     private void writeConfiguredMetrics(GisMonitorDeviceVo device, GisHttpDeviceUploadContext context, Long accessConfigId) {
         List<GisDeviceMetricConfigVo> metrics = Optional.ofNullable(
-            metricConfigMapper.selectEnabledByDeviceScope(device, accessConfigId)
+            metricConfigMapper.selectEnabledByDeviceBrandModel(device)
         ).orElse(List.of());
-        Map<String, GisDeviceMetricConfigVo> metricMap = selectBestMetricBySourceField(metrics, device, accessConfigId);
+        Map<String, GisDeviceMetricConfigVo> metricMap = selectBestMetricBySourceField(metrics);
         LocalDateTime collectTime = parseCollectTime(context);
         List<Map.Entry<String, GisDeviceMetricConfigVo>> writableMetrics = metricMap.entrySet().stream()
             .filter(entry -> StringUtils.isNotBlank(context.valueAsText(entry.getKey())))
@@ -131,53 +131,19 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      * 按来源字段选择最具体的指标配置。
      *
      * @param metrics 指标配置
-     * @param device 监测设备
-     * @param accessConfigId 接入配置ID
      * @return 来源字段到指标配置的映射
      */
-    private Map<String, GisDeviceMetricConfigVo> selectBestMetricBySourceField(
-        List<GisDeviceMetricConfigVo> metrics,
-        GisMonitorDeviceVo device,
-        Long accessConfigId
-    ) {
+    private Map<String, GisDeviceMetricConfigVo> selectBestMetricBySourceField(List<GisDeviceMetricConfigVo> metrics) {
         Map<String, GisDeviceMetricConfigVo> selected = new LinkedHashMap<>();
-        Map<String, Integer> scores = new LinkedHashMap<>();
         metrics.stream()
             .filter(metric -> StringUtils.isNotBlank(metric.getSourceField()))
             .forEach(metric -> {
                 String sourceField = metric.getSourceField().toUpperCase(Locale.ROOT);
-                int score = scopeScore(metric, device, accessConfigId);
-                if (!scores.containsKey(sourceField) || score > scores.get(sourceField)) {
+                if (!selected.containsKey(sourceField)) {
                     selected.put(sourceField, metric);
-                    scores.put(sourceField, score);
                 }
             });
         return selected;
-    }
-
-    /**
-     * 计算指标配置作用域分值。
-     *
-     * @param metric 指标配置
-     * @param device 监测设备
-     * @param accessConfigId 接入配置ID
-     * @return 作用域分值
-     */
-    private int scopeScore(GisDeviceMetricConfigVo metric, GisMonitorDeviceVo device, Long accessConfigId) {
-        int score = 0;
-        if (metric.getDeviceId() != null && Objects.equals(metric.getDeviceId(), device.getDeviceId())) {
-            score += 100;
-        }
-        if (metric.getAccessConfigId() != null && Objects.equals(metric.getAccessConfigId(), accessConfigId)) {
-            score += 40;
-        }
-        if (StringUtils.isNotBlank(metric.getDeviceBrand()) && Objects.equals(metric.getDeviceBrand(), device.getDeviceBrand())) {
-            score += 20;
-        }
-        if (StringUtils.isNotBlank(metric.getDeviceModel()) && Objects.equals(metric.getDeviceModel(), device.getDeviceModel())) {
-            score += 10;
-        }
-        return score;
     }
 
     /**

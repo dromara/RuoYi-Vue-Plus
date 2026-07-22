@@ -168,6 +168,7 @@ class GisDeviceStatusServiceImplTest {
          *
          * @param monitorDeviceMapper 监测设备Mapper
          * @param deviceBindMapper 设备绑定Mapper
+         * @param accessConfigMapper 接入配置Mapper
          * @param businessCodeService 业务编号服务
          * @param statusLogMapper 状态日志Mapper
          * @param collectTaskMapper 采集任务Mapper
@@ -178,6 +179,7 @@ class GisDeviceStatusServiceImplTest {
         GisMonitorDeviceServiceImpl service(
             GisMonitorDeviceMapper monitorDeviceMapper,
             org.dromara.gis.mapper.GisDeviceBindMapper deviceBindMapper,
+            org.dromara.gis.mapper.GisDeviceAccessConfigMapper accessConfigMapper,
             BusinessCodeService businessCodeService,
             GisDeviceStatusLogMapper statusLogMapper,
             GisDeviceCollectTaskMapper collectTaskMapper,
@@ -186,11 +188,22 @@ class GisDeviceStatusServiceImplTest {
             return new GisMonitorDeviceServiceImpl(
                 monitorDeviceMapper,
                 deviceBindMapper,
+                accessConfigMapper,
                 businessCodeService,
                 statusLogMapper,
                 collectTaskMapper,
                 relationResponseAssembler
             );
+        }
+
+        /**
+         * 接入配置Mapper。
+         *
+         * @return 接入配置Mapper
+         */
+        @Bean
+        org.dromara.gis.mapper.GisDeviceAccessConfigMapper accessConfigMapper() {
+            return mock(org.dromara.gis.mapper.GisDeviceAccessConfigMapper.class);
         }
 
         /**

@@ -133,7 +133,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
      */
     private GisDeviceMetricConfigVo requireMetric(GisMonitorDeviceVo device, GisMonitorDataWriteBo bo) {
         GisDeviceMetricConfigVo metric = bo.getMetricConfigId() == null
-            ? metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode(device.getDeviceType(), bo.getMetricCode())
+            ? metricConfigMapper.selectEnabledByBrandModelAndMetricCode(device.getDeviceBrand(), device.getDeviceModel(), bo.getMetricCode())
             : metricConfigMapper.selectVoById(bo.getMetricConfigId());
         if (metric == null) {
             throw new ServiceException("设备指标配置不存在或未启用");
@@ -141,7 +141,9 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         if ("1".equals(metric.getStatus())) {
             throw new ServiceException("设备指标配置不存在或未启用");
         }
-        if (!Objects.equals(metric.getDeviceType(), device.getDeviceType()) || !Objects.equals(metric.getMetricCode(), bo.getMetricCode())) {
+        if (!Objects.equals(metric.getDeviceBrand(), device.getDeviceBrand())
+            || !Objects.equals(metric.getDeviceModel(), device.getDeviceModel())
+            || !Objects.equals(metric.getMetricCode(), bo.getMetricCode())) {
             throw new ServiceException("设备指标配置与写入指标不匹配");
         }
         return metric;

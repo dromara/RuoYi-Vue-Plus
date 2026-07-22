@@ -283,10 +283,11 @@ create table gis_monitor_device
     dept_id           bigint       null comment '所属园区ID（部门ID）',
     device_code       varchar(64)  null comment '设备编号',
     device_name       varchar(128) not null comment '设备名称',
-    device_type       varchar(32)  null comment '设备类型',
-    device_brand      varchar(64)  null comment '设备品牌',
-    device_model      varchar(64)  null comment '设备型号',
+    device_type       varchar(128) null comment '设备类型，多个用英文逗号分隔',
+    device_brand      varchar(64)  not null comment '设备品牌',
+    device_model      varchar(64)  not null comment '设备型号',
     protocol_type     varchar(32)  null comment '协议类型',
+    access_config_id  bigint       null comment '默认接入配置ID',
     longitude         double       null comment '经度',
     latitude          double       null comment '纬度',
     install_date      date         null comment '安装日期',
@@ -305,6 +306,7 @@ create table gis_monitor_device
     primary key (device_id),
     unique key uk_gis_monitor_device_code (device_code),
     key idx_gis_monitor_device_type (device_type),
+    key idx_gis_monitor_device_access_config (access_config_id),
     key idx_gis_monitor_device_dept_id (dept_id),
     key idx_gis_monitor_device_health_status (health_status)
 ) comment = 'GIS监测设备表';
@@ -378,11 +380,8 @@ drop table if exists gis_device_metric_config;
 create table gis_device_metric_config
 (
     metric_config_id bigint       not null comment '指标配置ID',
-    device_type      varchar(32)  not null comment '设备类型',
-    device_id        bigint       null comment '设备ID',
-    access_config_id bigint       null comment '接入配置ID',
-    device_brand     varchar(64)  null comment '设备品牌',
-    device_model     varchar(64)  null comment '设备型号',
+    device_brand     varchar(64)  not null comment '设备品牌',
+    device_model     varchar(64)  not null comment '设备型号',
     metric_code      varchar(64)  not null comment '指标编码',
     metric_name      varchar(128) not null comment '指标名称',
     source_field     varchar(128) null comment '来源字段',
@@ -403,7 +402,8 @@ create table gis_device_metric_config
     update_time      datetime     null comment '更新时间',
     del_flag         char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (metric_config_id),
-    key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model),
+    unique key uk_gis_device_metric_config_brand_model_metric (device_brand, device_model, metric_code),
+    key idx_gis_device_metric_config_scope (device_brand, device_model),
     key idx_gis_device_metric_config_status (status)
 ) comment = 'GIS设备指标配置表';
 

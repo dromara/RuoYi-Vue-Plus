@@ -122,7 +122,7 @@ class GisMonitorDataWriteServiceImplTest {
         GisMonitorDeviceVo device = device("FLOW", "0");
         GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
             raw.setRawDataId(100L);
@@ -160,7 +160,7 @@ class GisMonitorDataWriteServiceImplTest {
         outfall.setOutfallId(1001L);
         outfall.setEnterpriseId(2001L);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(deviceBindMapper.selectEnabledByDeviceId(10L)).thenReturn(List.of(bind));
         when(outfallMapper.selectVoById(1001L)).thenReturn(outfall);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
@@ -196,7 +196,7 @@ class GisMonitorDataWriteServiceImplTest {
         GisMonitorDeviceVo device = device("FLOW", "0");
         GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
             raw.setRawDataId(100L);
@@ -228,7 +228,7 @@ class GisMonitorDataWriteServiceImplTest {
         GisMonitorDeviceVo device = device("FLOW", "0");
         GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
             raw.setRawDataId(100L);
@@ -270,7 +270,7 @@ class GisMonitorDataWriteServiceImplTest {
 
         assertThat(result.getMetricName()).isEqualTo("品牌瞬时流量");
         assertThat(result.getDataStatus()).isEqualTo("EXCEEDED");
-        verify(metricConfigMapper, never()).selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW");
+        verify(metricConfigMapper, never()).selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW");
     }
 
     /**
@@ -285,7 +285,7 @@ class GisMonitorDataWriteServiceImplTest {
         latest.setLatestId(300L);
         latest.setCollectTime(newerTime);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
             raw.setRawDataId(100L);
@@ -311,7 +311,7 @@ class GisMonitorDataWriteServiceImplTest {
         latest.setLatestId(300L);
         latest.setCollectTime(COLLECT_TIME.minusMinutes(10));
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
             raw.setRawDataId(100L);
@@ -339,7 +339,7 @@ class GisMonitorDataWriteServiceImplTest {
         latest.setLatestId(300L);
         latest.setCollectTime(COLLECT_TIME.minusMinutes(1));
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(metricConfigMapper.selectEnabledByDeviceTypeAndMetricCode("FLOW", "FLOW")).thenReturn(metric);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
         when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null, latest);
@@ -383,6 +383,8 @@ class GisMonitorDataWriteServiceImplTest {
         device.setDeviceId(10L);
         device.setDeptId(100L);
         device.setDeviceType(deviceType);
+        device.setDeviceBrand("SCJ");
+        device.setDeviceModel("RTU01");
         device.setStatus(status);
         return device;
     }
@@ -399,7 +401,8 @@ class GisMonitorDataWriteServiceImplTest {
      */
     private GisDeviceMetricConfigVo metric(String metricCode, String metricName, String unit, Double minValue, Double maxValue) {
         GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
-        metric.setDeviceType("FLOW");
+        metric.setDeviceBrand("SCJ");
+        metric.setDeviceModel("RTU01");
         metric.setMetricCode(metricCode);
         metric.setMetricName(metricName);
         metric.setUnit(unit);

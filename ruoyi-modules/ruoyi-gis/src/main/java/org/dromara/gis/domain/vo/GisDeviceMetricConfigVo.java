@@ -2,7 +2,6 @@ package org.dromara.gis.domain.vo;
 
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
-import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.dromara.gis.domain.GisDeviceMetricConfig;
 
 import java.io.Serial;
@@ -22,18 +21,6 @@ public class GisDeviceMetricConfigVo implements Serializable {
 
     /** 指标配置ID。 */
     private Long metricConfigId;
-    /** 设备类型。 */
-    private String deviceType;
-    /** 设备ID。 */
-    private Long deviceId;
-    /** 监测设备对象。 */
-    @ExcelIgnore
-    private GisMonitorDeviceVo device;
-    /** 接入配置ID。 */
-    private Long accessConfigId;
-    /** 接入配置对象。 */
-    @ExcelIgnore
-    private GisDeviceAccessConfigVo accessConfig;
     /** 设备品牌。 */
     private String deviceBrand;
     /** 设备型号。 */

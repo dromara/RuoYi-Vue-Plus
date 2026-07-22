@@ -119,6 +119,6 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
         GisDashboardQueryBo query = bo == null ? new GisDashboardQueryBo() : bo;
         return Wrappers.lambdaQuery(GisMonitorDevice.class)
             .eq(query.getDeptId() != null, GisMonitorDevice::getDeptId, query.getDeptId())
-            .eq(StringUtils.isNotBlank(query.getDeviceType()), GisMonitorDevice::getDeviceType, query.getDeviceType());
+            .apply(StringUtils.isNotBlank(query.getDeviceType()), "find_in_set({0}, device_type)", query.getDeviceType());
     }
 }

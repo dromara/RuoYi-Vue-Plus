@@ -66,6 +66,11 @@ public class GisMonitorDevice extends BaseEntity {
     private String protocolType;
 
     /**
+     * 默认接入配置ID。
+     */
+    private Long accessConfigId;
+
+    /**
      * 经度。
      */
     private Double longitude;

@@ -156,9 +156,8 @@ class GisHttpDeviceUploadServiceImplTest {
             .thenReturn(device(22L, "B-NESTED-001", "B品牌", "B-100"));
         when(monitorDeviceMapper.selectByDeviceCode("0032006009"))
             .thenReturn(device(23L, "0032006009", "SCJ", "RTU01"));
-        when(metricConfigMapper.selectEnabledByDeviceScope(
-            ArgumentMatchers.any(GisMonitorDeviceVo.class),
-            ArgumentMatchers.eq(300L)
+        when(metricConfigMapper.selectEnabledByDeviceBrandModel(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class)
         )).thenAnswer(invocation -> {
             GisMonitorDeviceVo device = invocation.getArgument(0);
             return switch (device.getDeviceCode()) {
@@ -236,9 +235,8 @@ class GisHttpDeviceUploadServiceImplTest {
             .thenReturn(device(10L, "GIS-SIM-A-001", "A品牌", "A-100"));
         GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "Q", "m3/h", "A品牌");
         metric.setMetricConfigId(6001L);
-        when(metricConfigMapper.selectEnabledByDeviceScope(
-            ArgumentMatchers.any(GisMonitorDeviceVo.class),
-            ArgumentMatchers.eq(300L)
+        when(metricConfigMapper.selectEnabledByDeviceBrandModel(
+            ArgumentMatchers.any(GisMonitorDeviceVo.class)
         )).thenReturn(List.of(metric));
         when(monitorDataWriteService.write(ArgumentMatchers.any())).thenReturn(new GisMonitorDataHistoryVo());
 

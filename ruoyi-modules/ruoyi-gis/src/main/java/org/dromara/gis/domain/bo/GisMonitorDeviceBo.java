@@ -64,12 +64,14 @@ public class GisMonitorDeviceBo implements Serializable {
      * 设备品牌。
      */
     @ExcelProperty(value = "设备品牌")
+    @NotBlank(message = "设备品牌不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceBrand;
 
     /**
      * 设备型号。
      */
     @ExcelProperty(value = "设备型号")
+    @NotBlank(message = "设备型号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceModel;
 
     /**
@@ -79,6 +81,12 @@ public class GisMonitorDeviceBo implements Serializable {
      */
     @ExcelProperty(value = "协议类型")
     private String protocolType;
+
+    /**
+     * 默认接入配置ID。
+     */
+    @ExcelProperty(value = "默认接入配置ID")
+    private Long accessConfigId;
 
     /**
      * 绑定对象类型。

@@ -29,21 +29,6 @@ public class GisDeviceMetricConfig extends BaseEntity {
     private Long metricConfigId;
 
     /**
-     * 设备类型。
-     */
-    private String deviceType;
-
-    /**
-     * 设备ID。
-     */
-    private Long deviceId;
-
-    /**
-     * 接入配置ID。
-     */
-    private Long accessConfigId;
-
-    /**
      * 设备品牌。
      */
     private String deviceBrand;

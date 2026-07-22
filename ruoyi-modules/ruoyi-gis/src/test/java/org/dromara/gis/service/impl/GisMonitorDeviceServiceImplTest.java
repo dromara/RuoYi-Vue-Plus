@@ -14,6 +14,7 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapper;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapperImpl;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
@@ -85,6 +86,58 @@ class GisMonitorDeviceServiceImplTest {
             .hasMessage("设备类型不合法");
 
         verify(monitorDeviceMapper, never()).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoAcceptsMultipleDeviceTypes() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceType("FLOW,WATER_QUALITY");
+        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", null)).thenReturn(false);
+        when(monitorDeviceMapper.insert(any(GisMonitorDevice.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        verify(monitorDeviceMapper).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoRejectsMissingBrand() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceBrand(null);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备品牌不能为空");
+
+        verify(monitorDeviceMapper, never()).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoRejectsMissingModel() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceModel(null);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备型号不能为空");
+
+        verify(monitorDeviceMapper, never()).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoPersistsDefaultAccessConfigId() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setAccessConfigId(300L);
+        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", null)).thenReturn(false);
+        when(monitorDeviceMapper.insert(any(GisMonitorDevice.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        var deviceCaptor = forClass(GisMonitorDevice.class);
+        verify(monitorDeviceMapper).insert(deviceCaptor.capture());
+        assertThat(deviceCaptor.getValue().getAccessConfigId()).isEqualTo(300L);
     }
 
     @Test
@@ -275,12 +328,19 @@ class GisMonitorDeviceServiceImplTest {
         }
 
         @Bean
+        GisDeviceAccessConfigMapper accessConfigMapper() {
+            return mock(GisDeviceAccessConfigMapper.class);
+        }
+
+        @Bean
         GisMonitorDeviceServiceImpl gisMonitorDeviceService(GisMonitorDeviceMapper monitorDeviceMapper,
                                                             GisDeviceBindMapper deviceBindMapper,
+                                                            GisDeviceAccessConfigMapper accessConfigMapper,
                                                             BusinessCodeService businessCodeService) {
             return new GisMonitorDeviceServiceImpl(
                 monitorDeviceMapper,
                 deviceBindMapper,
+                accessConfigMapper,
                 businessCodeService,
                 mock(org.dromara.gis.mapper.GisDeviceStatusLogMapper.class),
                 mock(org.dromara.gis.mapper.GisDeviceCollectTaskMapper.class),

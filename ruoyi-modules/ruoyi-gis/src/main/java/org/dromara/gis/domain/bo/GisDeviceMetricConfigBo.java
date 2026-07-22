@@ -27,19 +27,12 @@ public class GisDeviceMetricConfigBo implements Serializable {
     @NotNull(message = "指标配置ID不能为空", groups = {EditGroup.class})
     private Long metricConfigId;
 
-    /** 设备类型。 */
-    private String deviceType;
-
-    /** 设备ID。 */
-    private Long deviceId;
-
-    /** 接入配置ID。 */
-    private Long accessConfigId;
-
     /** 设备品牌。 */
+    @NotBlank(message = "设备品牌不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceBrand;
 
     /** 设备型号。 */
+    @NotBlank(message = "设备型号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceModel;
 
     /** 指标编码。 */

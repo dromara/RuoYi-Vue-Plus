@@ -81,6 +81,18 @@ public class GisMonitorDeviceVo implements Serializable {
     private String protocolType;
 
     /**
+     * 默认接入配置ID。
+     */
+    @ExcelProperty(value = "默认接入配置ID")
+    private Long accessConfigId;
+
+    /**
+     * 默认接入配置对象。
+     */
+    @ExcelIgnore
+    private GisDeviceAccessConfigVo accessConfig;
+
+    /**
      * 当前启用绑定ID。
      */
     @ExcelIgnore
