@@ -613,6 +613,8 @@ delete from sys_dict_data where dict_type in (
     'gis_device_access_mode',
     'gis_device_access_protocol',
     'gis_device_auth_type',
+    'gis_device_brand',
+    'gis_device_model',
     'gis_device_collect_mode',
     'gis_device_collect_result_status',
     'gis_metric_data_type',
@@ -636,6 +638,8 @@ delete from sys_dict_type where dict_type in (
     'gis_device_access_mode',
     'gis_device_access_protocol',
     'gis_device_auth_type',
+    'gis_device_brand',
+    'gis_device_model',
     'gis_device_collect_mode',
     'gis_device_collect_result_status',
     'gis_metric_data_type',
@@ -658,6 +662,8 @@ delete from sys_dict_type where dict_type in (
 insert into sys_dict_type values(1762510000000000031, 'GIS设备接入模式', 'gis_device_access_mode', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入模式');
 insert into sys_dict_type values(1762510000000000032, 'GIS设备接入协议', 'gis_device_access_protocol', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS三期设备接入协议');
 insert into sys_dict_type values(1762510000000000033, 'GIS设备认证方式', 'gis_device_auth_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入认证方式');
+insert into sys_dict_type values(1762510000000000051, 'GIS设备品牌', 'gis_device_brand', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备品牌');
+insert into sys_dict_type values(1762510000000000052, 'GIS设备型号', 'gis_device_model', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备型号');
 insert into sys_dict_type values(1762510000000000034, 'GIS设备采集模式', 'gis_device_collect_mode', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集模式');
 insert into sys_dict_type values(1762510000000000035, 'GIS设备采集结果状态', 'gis_device_collect_result_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备采集结果状态');
 insert into sys_dict_type values(1762510000000000036, 'GIS指标数据类型', 'gis_metric_data_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS指标数据类型');
@@ -691,6 +697,8 @@ insert into sys_dict_data values(1762520000000000332, 2, 'Token', 'TOKEN', 'gis_
 insert into sys_dict_data values(1762520000000000333, 3, 'Basic', 'BASIC', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Basic认证');
 insert into sys_dict_data values(1762520000000000334, 4, '签名', 'SIGN', 'gis_device_auth_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '签名认证');
 insert into sys_dict_data values(1762520000000000335, 5, '证书', 'CERT', 'gis_device_auth_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '证书认证');
+insert into sys_dict_data values(1762520000000000511, 1, 'SCJ', 'SCJ', 'gis_device_brand', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SCJ');
+insert into sys_dict_data values(1762520000000000521, 1, 'RTU01', 'RTU01', 'gis_device_model', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'RTU01');
 insert into sys_dict_data values(1762520000000000341, 1, '主动拉取', 'PULL', 'gis_device_collect_mode', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '主动拉取');
 insert into sys_dict_data values(1762520000000000342, 2, '被动订阅', 'SUBSCRIBE', 'gis_device_collect_mode', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '被动订阅');
 insert into sys_dict_data values(1762520000000000343, 3, '手工录入', 'MANUAL', 'gis_device_collect_mode', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '手工录入');

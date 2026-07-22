@@ -1257,6 +1257,8 @@ delete from sys_dict_data where dict_type in (
     'gis_hydraulic_facility_type',
     'gis_pipeline_node_type',
     'gis_device_type',
+    'gis_device_brand',
+    'gis_device_model',
     'gis_device_protocol_type',
     'gis_device_health_status',
     'gis_device_bind_target_type',
@@ -1303,6 +1305,8 @@ delete from sys_dict_type where dict_type in (
     'gis_hydraulic_facility_type',
     'gis_pipeline_node_type',
     'gis_device_type',
+    'gis_device_brand',
+    'gis_device_model',
     'gis_device_protocol_type',
     'gis_device_health_status',
     'gis_device_bind_target_type',
@@ -1349,6 +1353,8 @@ insert into sys_dict_type values(1762510000000000007, 'GIS应急池可用状态'
 insert into sys_dict_type values(1762510000000000008, 'GIS水利设施类型', 'gis_hydraulic_facility_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道水利设施类型');
 insert into sys_dict_type values(1762510000000000009, 'GIS节点类型', 'gis_pipeline_node_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS节点类型');
 insert into sys_dict_type values(1762510000000000010, 'GIS监测设备类型', 'gis_device_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测设备类型');
+insert into sys_dict_type values(1762510000000000051, 'GIS设备品牌', 'gis_device_brand', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备品牌');
+insert into sys_dict_type values(1762510000000000052, 'GIS设备型号', 'gis_device_model', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备型号');
 insert into sys_dict_type values(1762510000000000011, 'GIS设备协议类型', 'gis_device_protocol_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备协议类型');
 insert into sys_dict_type values(1762510000000000012, 'GIS设备健康状态', 'gis_device_health_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备健康状态');
 insert into sys_dict_type values(1762510000000000013, 'GIS设备绑定对象类型', 'gis_device_bind_target_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备绑定对象类型');
@@ -1431,6 +1437,8 @@ insert into sys_dict_data values(1762520000000000095, 5, '视频', 'VIDEO', 'gis
 insert into sys_dict_data values(1762520000000000096, 6, '泵站设备', 'PUMP_STATION', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '泵站设备');
 insert into sys_dict_data values(1762520000000000097, 7, '闸门设备', 'GATE', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '闸门设备');
 insert into sys_dict_data values(1762520000000000098, 8, '其他', 'OTHER', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他设备');
+insert into sys_dict_data values(1762520000000000511, 1, 'SCJ', 'SCJ', 'gis_device_brand', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SCJ');
+insert into sys_dict_data values(1762520000000000521, 1, 'RTU01', 'RTU01', 'gis_device_model', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'RTU01');
 insert into sys_dict_data values(1762520000000000101, 1, 'HTTP', 'HTTP', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTP协议');
 insert into sys_dict_data values(1762520000000000102, 2, 'MQTT', 'MQTT', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'MQTT协议');
 insert into sys_dict_data values(1762520000000000103, 3, 'Modbus', 'MODBUS', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus协议');
