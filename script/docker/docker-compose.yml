@@ -96,22 +96,26 @@ services:
     privileged: true
     network_mode: "host"
 
-  ruoyi-server1:
-    image: ruoyi/ruoyi-server:6.0.0
-    container_name: ruoyi-server1
+  nanda-gis-server:
+    image: nanda-gis:v6
+    container_name: nanda-gis-server
     environment:
       # 时区上海
       TZ: Asia/Shanghai
       SERVER_PORT: 8080
       SNAIL_JOB_PORT: 28080
       SNAIL_AI_PORT: 38080
+    ports:
+      - "18231:8080"
     volumes:
       # 配置文件
       - /docker/server1/logs/:/ruoyi/server/logs/
       # skywalking 探针
 #      - /docker/skywalking/agent/:/ruoyi/skywalking/agent
     privileged: true
-    network_mode: "host"
+    networks:
+      nanda_subnet:
+        ipv4_address: 172.15.1.10
 
   ruoyi-server2:
     image: ruoyi/ruoyi-server:6.0.0
@@ -169,3 +173,11 @@ services:
       - /docker/snailai/logs/:/ruoyi/snailai/logs
     privileged: true
     network_mode: "host"
+
+networks:
+  nanda_subnet:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.15.1.0/24
+          gateway: 172.15.1.1
