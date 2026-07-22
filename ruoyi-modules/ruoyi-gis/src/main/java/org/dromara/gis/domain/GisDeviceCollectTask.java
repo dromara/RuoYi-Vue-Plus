@@ -92,6 +92,5 @@ public class GisDeviceCollectTask extends BaseEntity {
     /**
      * 删除标志。
      */
-    @TableLogic
     private String delFlag;
 }
