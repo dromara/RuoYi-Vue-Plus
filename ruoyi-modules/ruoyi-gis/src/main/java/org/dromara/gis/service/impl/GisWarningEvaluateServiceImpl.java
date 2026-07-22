@@ -4,14 +4,12 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.gis.domain.GisNotificationLog;
 import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
-import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.enums.GisNotificationChannelEnum;
 import org.dromara.gis.enums.GisNotificationSendStatusEnum;
 import org.dromara.gis.enums.GisWarningConditionTypeEnum;
 import org.dromara.gis.enums.GisWarningStatusEnum;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
-import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
@@ -33,7 +31,6 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
     private final GisWarningRuleMapper ruleMapper;
     private final GisWarningRecordMapper recordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
-    private final GisMonitorDeviceMapper monitorDeviceMapper;
 
     /**
      * 根据监测数据计算预警。
@@ -46,9 +43,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         if (history == null || history.getDeviceId() == null || history.getMetricCode() == null) {
             return;
         }
-        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(history.getDeviceId());
-        String deviceType = device == null ? null : device.getDeviceType();
-        List<GisWarningRuleVo> rules = ruleMapper.selectEnabledRules(deviceType, history.getDeviceId(), history.getMetricCode());
+        List<GisWarningRuleVo> rules = ruleMapper.selectEnabledRules(history.getMetricCode());
         for (GisWarningRuleVo rule : rules) {
             if (!matches(rule, history)) {
                 continue;

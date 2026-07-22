@@ -10,10 +10,8 @@ import org.dromara.gis.domain.GisWarningProcessRecord;
 import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
-import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
-import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
@@ -62,9 +60,6 @@ class GisWarningServiceImplTest {
     private GisNotificationLogMapper notificationLogMapper;
 
     @Autowired
-    private GisMonitorDeviceMapper monitorDeviceMapper;
-
-    @Autowired
     private GisWarningEvaluateServiceImpl service;
 
     @Autowired
@@ -76,7 +71,7 @@ class GisWarningServiceImplTest {
     @BeforeEach
     void resetMock() {
         GisTestMyBatisPlusUtils.initTableInfo(GisWarningRecord.class);
-        reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper, monitorDeviceMapper);
+        reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper);
     }
 
     /**
@@ -86,8 +81,7 @@ class GisWarningServiceImplTest {
     void evaluateCreatesWarningAndNotificationWhenThresholdMatched() {
         GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
         GisMonitorDataHistoryVo history = history("FLOW", "15", "NORMAL");
-        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device("FLOW"));
-        when(ruleMapper.selectEnabledRules("FLOW", 10L, "FLOW")).thenReturn(List.of(rule));
+        when(ruleMapper.selectEnabledRules("FLOW")).thenReturn(List.of(rule));
         when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(null);
         when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
             GisWarningRecord record = invocation.getArgument(0);
@@ -118,8 +112,7 @@ class GisWarningServiceImplTest {
         GisWarningRecord open = new GisWarningRecord();
         open.setWarningId(100L);
         open.setTriggerCount(1);
-        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device("FLOW"));
-        when(ruleMapper.selectEnabledRules("FLOW", 10L, "FLOW")).thenReturn(List.of(rule));
+        when(ruleMapper.selectEnabledRules("FLOW")).thenReturn(List.of(rule));
         when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(open);
         when(recordMapper.updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenReturn(1);
 
@@ -191,7 +184,6 @@ class GisWarningServiceImplTest {
         rule.setRuleId(1L);
         rule.setRuleCode("RULE-001");
         rule.setRuleName("流量阈值预警");
-        rule.setDeviceType("FLOW");
         rule.setMetricCode("FLOW");
         rule.setConditionType(conditionType);
         rule.setThresholdValue(thresholdValue);
@@ -214,13 +206,6 @@ class GisWarningServiceImplTest {
         history.setCollectTime(LocalDateTime.of(2026, 7, 15, 10, 0));
         history.setDataStatus(dataStatus);
         return history;
-    }
-
-    private GisMonitorDeviceVo device(String deviceType) {
-        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
-        device.setDeviceId(10L);
-        device.setDeviceType(deviceType);
-        return device;
     }
 
     /**
@@ -250,16 +235,10 @@ class GisWarningServiceImplTest {
         }
 
         @Bean
-        GisMonitorDeviceMapper monitorDeviceMapper() {
-            return mock(GisMonitorDeviceMapper.class);
-        }
-
-        @Bean
         GisWarningEvaluateServiceImpl warningEvaluateService(GisWarningRuleMapper ruleMapper,
                                                              GisWarningRecordMapper recordMapper,
-                                                             GisNotificationLogMapper notificationLogMapper,
-                                                             GisMonitorDeviceMapper monitorDeviceMapper) {
-            return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper, monitorDeviceMapper);
+                                                             GisNotificationLogMapper notificationLogMapper) {
+            return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper);
         }
 
         @Bean

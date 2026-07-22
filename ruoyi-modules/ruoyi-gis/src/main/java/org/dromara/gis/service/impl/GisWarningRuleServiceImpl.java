@@ -54,7 +54,6 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
         return Wrappers.lambdaQuery(GisWarningRule.class)
             .like(StringUtils.isNotBlank(query.getRuleName()), GisWarningRule::getRuleName, query.getRuleName())
             .eq(StringUtils.isNotBlank(query.getRuleCode()), GisWarningRule::getRuleCode, query.getRuleCode())
-            .eq(StringUtils.isNotBlank(query.getDeviceType()), GisWarningRule::getDeviceType, query.getDeviceType())
             .eq(StringUtils.isNotBlank(query.getMetricCode()), GisWarningRule::getMetricCode, query.getMetricCode())
             .eq(StringUtils.isNotBlank(query.getWarningLevel()), GisWarningRule::getWarningLevel, query.getWarningLevel())
             .eq(StringUtils.isNotBlank(query.getStatus()), GisWarningRule::getStatus, query.getStatus())

@@ -19,17 +19,14 @@ public interface GisWarningRuleMapper extends BaseMapperPlus<GisWarningRule, Gis
     /**
      * 查询启用的指标预警规则。
      *
-     * @param deviceType 设备类型
-     * @param deviceId 设备ID
      * @param metricCode 指标编码
      * @return 预警规则列表
      */
-    default List<GisWarningRuleVo> selectEnabledRules(String deviceType, Long deviceId, String metricCode) {
+    default List<GisWarningRuleVo> selectEnabledRules(String metricCode) {
         return selectVoList(Wrappers.lambdaQuery(GisWarningRule.class)
             .eq(GisWarningRule::getEnabled, "0")
             .eq(GisWarningRule::getStatus, "0")
-            .and(wrapper -> wrapper.isNull(GisWarningRule::getDeviceType).or().eq(GisWarningRule::getDeviceType, deviceType))
-            .and(wrapper -> wrapper.isNull(GisWarningRule::getMetricCode).or().eq(GisWarningRule::getMetricCode, metricCode))
+            .eq(GisWarningRule::getMetricCode, metricCode)
             .orderByAsc(GisWarningRule::getRuleId));
     }
 

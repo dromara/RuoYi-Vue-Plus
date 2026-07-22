@@ -29,12 +29,6 @@ public class GisWarningRule extends BaseEntity {
     private String ruleCode;
     /** 规则名称。 */
     private String ruleName;
-    /** 规则对象类型。 */
-    private String targetType;
-    /** 规则对象ID。 */
-    private Long targetId;
-    /** 设备类型。 */
-    private String deviceType;
     /** 指标编码。 */
     private String metricCode;
     /** 条件类型。 */

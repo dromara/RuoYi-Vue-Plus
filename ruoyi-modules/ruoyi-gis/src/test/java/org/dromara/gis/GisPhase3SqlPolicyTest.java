@@ -118,6 +118,23 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验预警规则只保留指标编码作为规则匹配范围。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void warningRuleSqlUsesMetricOnlyScope() throws Exception {
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String table = tableBlock(sql, "gis_warning_rule");
+
+        assertThat(table).doesNotContain("target_type");
+        assertThat(table).doesNotContain("target_id");
+        assertThat(table).doesNotContain("device_type");
+        assertThat(table).contains("metric_code");
+        assertThat(table).contains("key idx_gis_warning_rule_metric (metric_code)");
+    }
+
+    /**
      * 校验三期菜单权限和系统字典。
      *
      * @throws Exception 读取SQL失败时抛出

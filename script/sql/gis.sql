@@ -561,9 +561,6 @@ create table gis_warning_rule
     rule_id          bigint       not null comment '规则ID',
     rule_code        varchar(64)  not null comment '规则编号',
     rule_name        varchar(128) not null comment '规则名称',
-    target_type      varchar(32)  null comment '规则对象类型',
-    target_id        bigint       null comment '规则对象ID',
-    device_type      varchar(32)  null comment '设备类型',
     metric_code      varchar(64)  null comment '指标编码',
     condition_type   varchar(32)  not null comment '条件类型',
     threshold_value  double       null comment '阈值',
@@ -583,7 +580,7 @@ create table gis_warning_rule
     del_flag         char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (rule_id),
     unique key uk_gis_warning_rule_code (rule_code),
-    key idx_gis_warning_rule_metric (device_type, metric_code),
+    key idx_gis_warning_rule_metric (metric_code),
     key idx_gis_warning_rule_enabled (enabled)
 ) comment = 'GIS预警规则表';
 
