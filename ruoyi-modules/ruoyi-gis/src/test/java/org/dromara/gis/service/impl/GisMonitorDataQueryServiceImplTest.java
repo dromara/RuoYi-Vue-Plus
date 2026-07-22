@@ -187,6 +187,33 @@ class GisMonitorDataQueryServiceImplTest {
     }
 
     /**
+     * 设备最新指标配置优先级为设备ID、品牌型号、设备类型。
+     */
+    @Test
+    void queryDeviceLatestPrefersDeviceMetricThenBrandModelThenDeviceType() {
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号监测设备");
+        device.setDeviceType("WATER");
+        device.setDeviceBrand("品牌A");
+        device.setDeviceModel("型号X");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectVoList(any())).thenReturn(List.of(
+            metric("PH", "类型默认PH", null),
+            metric("PH", "品牌型号PH", null, null, "品牌A", "型号X"),
+            metric("PH", "设备专属PH", null, 10L, null, null),
+            metric("COD", "类型默认COD", null),
+            metric("COD", "品牌型号COD", null, null, "品牌A", "型号X"),
+            metric("FLOW", "类型默认流量", "m3")
+        ));
+        when(latestMapper.selectVoList(any())).thenReturn(List.of());
+
+        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, null);
+
+        assertThat(rows).extracting(GisMonitorDataLatestVo::getMetricCode).containsExactly("PH", "COD", "FLOW");
+        assertThat(rows).extracting(GisMonitorDataLatestVo::getMetricName)
+            .containsExactly("设备专属PH", "品牌型号COD", "类型默认流量");
+    }
+
+    /**
      * 设备历史趋势查询按设备、指标和采集时间范围过滤。
      */
     @Test
@@ -302,10 +329,34 @@ class GisMonitorDataQueryServiceImplTest {
      * @return 指标配置响应对象
      */
     private GisDeviceMetricConfigVo metric(String metricCode, String metricName, String unit) {
+        return metric(metricCode, metricName, unit, null, null, null);
+    }
+
+    /**
+     * 构造指标配置响应对象。
+     *
+     * @param metricCode 指标编码
+     * @param metricName 指标名称
+     * @param unit 指标单位
+     * @param deviceId 设备ID
+     * @param deviceBrand 设备品牌
+     * @param deviceModel 设备型号
+     * @return 指标配置响应对象
+     */
+    private GisDeviceMetricConfigVo metric(
+        String metricCode,
+        String metricName,
+        String unit,
+        Long deviceId,
+        String deviceBrand,
+        String deviceModel) {
         GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
         metric.setMetricCode(metricCode);
         metric.setMetricName(metricName);
         metric.setUnit(unit);
+        metric.setDeviceId(deviceId);
+        metric.setDeviceBrand(deviceBrand);
+        metric.setDeviceModel(deviceModel);
         return metric;
     }
 }

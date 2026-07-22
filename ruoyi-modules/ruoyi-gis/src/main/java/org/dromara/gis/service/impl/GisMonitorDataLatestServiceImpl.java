@@ -144,10 +144,60 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         return metrics.stream()
             .filter(metric -> StringUtils.isNotBlank(metric.getMetricCode()))
             .filter(metric -> StringUtils.isBlank(metricCode) || metricCode.equals(metric.getMetricCode()))
-            .collect(Collectors.toMap(GisDeviceMetricConfigVo::getMetricCode, Function.identity(), (left, right) -> left, LinkedHashMap::new))
+            .collect(Collectors.toMap(
+                GisDeviceMetricConfigVo::getMetricCode,
+                Function.identity(),
+                (left, right) -> metricScopeScore(right, device) > metricScopeScore(left, device) ? right : left,
+                LinkedHashMap::new))
             .values()
             .stream()
             .toList();
+    }
+
+    /**
+     * 计算指标配置与设备的作用域匹配分值。
+     *
+     * @param metric 指标配置
+     * @param device 监测设备
+     * @return 匹配分值，分值越高优先级越高
+     */
+    private int metricScopeScore(GisDeviceMetricConfigVo metric, GisMonitorDeviceVo device) {
+        if (metric.getDeviceId() != null && Objects.equals(metric.getDeviceId(), device.getDeviceId())) {
+            return 300;
+        }
+        if (matchesBrandAndModel(metric, device)) {
+            return 200;
+        }
+        if (matchesBrandOrModel(metric, device)) {
+            return 150;
+        }
+        return 100;
+    }
+
+    /**
+     * 判断指标配置是否同时匹配设备品牌和型号。
+     *
+     * @param metric 指标配置
+     * @param device 监测设备
+     * @return true表示同时匹配品牌和型号
+     */
+    private boolean matchesBrandAndModel(GisDeviceMetricConfigVo metric, GisMonitorDeviceVo device) {
+        return StringUtils.isNotBlank(metric.getDeviceBrand())
+            && StringUtils.isNotBlank(metric.getDeviceModel())
+            && Objects.equals(metric.getDeviceBrand(), device.getDeviceBrand())
+            && Objects.equals(metric.getDeviceModel(), device.getDeviceModel());
+    }
+
+    /**
+     * 判断指标配置是否匹配设备品牌或型号。
+     *
+     * @param metric 指标配置
+     * @param device 监测设备
+     * @return true表示匹配品牌或型号
+     */
+    private boolean matchesBrandOrModel(GisDeviceMetricConfigVo metric, GisMonitorDeviceVo device) {
+        return StringUtils.isNotBlank(metric.getDeviceBrand()) && Objects.equals(metric.getDeviceBrand(), device.getDeviceBrand())
+            || StringUtils.isNotBlank(metric.getDeviceModel()) && Objects.equals(metric.getDeviceModel(), device.getDeviceModel());
     }
 
     /**

@@ -526,6 +526,6 @@
 
 **根因**：设备最新接口把 `latest` 表当成主表，忽略了“指标配置才是展示基准”。没有采集数据的指标在 latest 表里本来就不存在，因此单查 latest 只能得到已采集指标，不能表达“已配置但当前值为空”。
 
-**解决方案**：设备维度最新接口先按设备类型、设备 ID、品牌和型号查询启用指标配置，再按 `metricCode` 回填 latest 数据；命中不到 latest 时仍返回一条占位记录，保留设备和指标配置字段，`metricValue/collectTime/dataStatus/rawDataId` 等采集字段为空。历史接口和普通列表本轮不改，避免扩大语义变化面。
+**解决方案**：设备维度最新接口先按设备类型、设备 ID、品牌和型号查询启用指标配置；同一 `metricCode` 命中多条配置时，优先使用设备 ID 专属配置，其次使用品牌+型号配置，最后使用设备类型默认配置。随后按 `metricCode` 回填 latest 数据；命中不到 latest 时仍返回一条占位记录，保留设备和指标配置字段，`metricValue/collectTime/dataStatus/rawDataId` 等采集字段为空。历史接口和普通列表本轮不改，避免扩大语义变化面。
 
 **相关文件**：`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataQueryServiceImplTest.java`、`docs/superpowers/gis-phase3/README.md`
