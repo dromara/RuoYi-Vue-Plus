@@ -343,7 +343,6 @@ class GisMonitorDeviceServiceImplTest {
                 accessConfigMapper,
                 businessCodeService,
                 mock(org.dromara.gis.mapper.GisDeviceStatusLogMapper.class),
-                mock(org.dromara.gis.mapper.GisDeviceCollectTaskMapper.class),
                 mock(GisRelationResponseAssembler.class)
             );
         }

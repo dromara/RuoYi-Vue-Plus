@@ -84,6 +84,13 @@ public interface IGisMonitorDeviceService {
     Boolean refreshHealthStatus(Long deviceId);
 
     /**
+     * 批量刷新所有设备健康状态。
+     *
+     * @return 状态发生变化的设备数量
+     */
+    int refreshAllHealthStatus();
+
+    /**
      * 校验并批量删除监测设备。
      *
      * @param ids     设备ID集合

@@ -151,6 +151,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：监测历史数据重复上报直接入库完成；`GisMonitorDataWriteServiceImpl` 不再查询和拦截重复历史数据，`gis_monitor_data_history` 移除同设备同指标同采集时间同来源唯一键，新增 `2026-07-21-gis-monitor-history-no-dedup.sql` 供已有库删除旧索引。后端目标测试 2 个测试类 14 个通过。
 - 2026-07-22：GIS 三期预警规则收口为只按标准指标编码匹配；规则模型下线对象类型、对象 ID 和设备类型，前端指标编码通过设备指标配置弹窗选择，真实上报触发预警时由设备启用绑定补齐业务对象和企业归属。
 - 2026-07-22：设备维度最新指标接口修复完成；`/gis/monitor-data/device/{deviceId}/latest` 改为按设备配置的启用指标返回完整列表，同一指标编码优先使用设备 ID 专属配置，其次使用品牌+型号配置，最后使用设备类型默认配置；缺采集数据的指标返回空值占位，普通 latest 列表和历史接口不改变。后端 `GisMonitorDataQueryServiceImplTest` 8 个通过。
+- 2026-07-22：设备在线离线 Spring 定时刷新完成；`ruoyi-gis` 新增独立 Spring Scheduling 配置和 `GisDeviceHealthStatusScheduler`，默认每 30 秒调用 `IGisMonitorDeviceService.refreshAllHealthStatus()`，设备超过 60 秒无 `lastCollectTime` 或无采集时间刷新为 `OFFLINE`，最近 60 秒内刷新为 `ONLINE`，状态未变化不重复写日志。
 
 ## 已知问题
 
@@ -256,3 +257,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 前端弹窗表单的 `commonConfig.componentProps.class = 'w-full'` 会传给所有字段；Switch 这类短控件不能继承整行宽度，应在字段 schema 上用固定短宽度覆盖，例如 `componentProps: { class: 'w-[44px]' }`。
 - GIS 新前端 `DatePicker/RangePicker` 默认使用 dayjs 值；后端返回的日期字符串不能直接写入表单模型，提交给后端前也不能把 dayjs 对象原样传出。共享 `GisNativeForm` 已在 `setValues/setFieldValue/getValues` 统一转换，后续新增自定义日期控件时需要保持同一边界协议。
 - `nanda-gis-web` 的 `pnpm test:unit -- <file>` 在本轮环境会触发更大的测试集合并暴露既有非三期失败；三期前端聚焦测试使用 `pnpm exec vitest run --dom <test-file>`。全量 typecheck 即使加 `--ignoreDeprecations 6.0` 仍失败于 workflow 等既有非 GIS 基线，三期验收需报告“三期路径过滤无诊断”，不能声称全量 typecheck 通过。
+- 普通 Spring `@Scheduled` GIS 任务不能依赖 SnailJob 配置类里的 `@EnableScheduling`；当前 dev/prod 配置中 `snail-job.enabled=false`，若只把调度开关放在 SnailJob 条件配置下，GIS 定时任务不会启动。需要在 `ruoyi-gis` 模块提供独立 scheduling 配置，并按业务任务自身属性提供可关闭开关。

@@ -13,6 +13,7 @@ import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 监测设备Mapper接口。
@@ -74,6 +75,35 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
                 .isNull(GisMonitorDevice::getLastCollectTime)
                 .or()
                 .le(GisMonitorDevice::getLastCollectTime, collectTime)));
+    }
+
+    /**
+     * 查询用于健康状态刷新的设备字段。
+     *
+     * @return 监测设备列表
+     */
+    default List<GisMonitorDevice> selectAllForHealthStatusRefresh() {
+        return selectList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .select(
+                GisMonitorDevice::getDeviceId,
+                GisMonitorDevice::getHealthStatus,
+                GisMonitorDevice::getLastCollectTime
+            )
+            .orderByAsc(GisMonitorDevice::getDeviceId));
+    }
+
+    /**
+     * 无数据权限上下文按设备ID更新健康状态。
+     *
+     * @param deviceId 设备ID
+     * @param healthStatus 健康状态
+     * @return 更新行数
+     */
+    default int updateHealthStatusByIdWithoutDataPermission(Long deviceId, String healthStatus) {
+        GisMonitorDevice update = new GisMonitorDevice();
+        update.setHealthStatus(healthStatus);
+        return update(update, Wrappers.lambdaUpdate(GisMonitorDevice.class)
+            .eq(GisMonitorDevice::getDeviceId, deviceId));
     }
 
     /**

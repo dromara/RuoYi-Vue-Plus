@@ -869,3 +869,13 @@
 **解决方案**：将处理记录聚合业务迁回 `GisMarkerServiceImpl`：外部新增处理记录和状态变更统一走 `IGisMarkerService.insertProcessRecord/updateStatus/queryProcessRecords`；标注服务负责权限校验、写入 `beforeStatus`、保存记录和更新标注状态；`GisMarkerProcessRecordServiceImpl` 只保留处理记录查询、基础校验、默认值和持久化，不再注入 `IGisMarkerService`。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImpl.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMarkerProcessRecordController.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMarkerServiceImplTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMarkerProcessRecordServiceImplTest.java`
+
+## 2026-07-22 普通 Spring 定时任务不能依赖 SnailJob 条件配置
+
+**现象**：GIS 设备在线/离线刷新如果只新增 `@Scheduled` 任务，而项目中唯一的 `@EnableScheduling` 位于 SnailJob 条件配置下，开发和生产环境 `snail-job.enabled=false` 时任务不会被 Spring 调度器执行。
+
+**根因**：SnailJob 配置类的调度启用条件和普通 Spring 定时任务不是同一个业务开关。把普通 `@Scheduled` 任务隐式依赖在 SnailJob 自动配置上，会让任务是否运行受 SnailJob 开关影响。
+
+**解决方案**：在 `ruoyi-gis` 模块新增独立 `GisSchedulingConfig` 并标注 `@EnableScheduling`；具体任务类单独使用 `gis.device-health-scheduler.enabled` 控制是否启用，默认开启，调度频率通过 `gis.device-health-scheduler.fixed-delay/initial-delay` 配置覆盖。
+
+**相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/config/GisSchedulingConfig.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/scheduler/GisDeviceHealthStatusScheduler.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisDeviceHealthSchedulerPolicyTest.java`

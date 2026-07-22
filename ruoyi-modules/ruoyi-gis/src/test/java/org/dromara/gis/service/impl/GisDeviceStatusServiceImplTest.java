@@ -3,7 +3,6 @@ package org.dromara.gis.service.impl;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisDeviceStatusLog;
 import org.dromara.gis.domain.GisMonitorDevice;
-import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
 import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.system.api.BusinessCodeService;
@@ -16,10 +15,12 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -41,9 +42,6 @@ class GisDeviceStatusServiceImplTest {
     private GisDeviceStatusLogMapper statusLogMapper;
 
     @Autowired
-    private GisDeviceCollectTaskMapper collectTaskMapper;
-
-    @Autowired
     private GisMonitorDeviceServiceImpl service;
 
     /**
@@ -51,7 +49,7 @@ class GisDeviceStatusServiceImplTest {
      */
     @BeforeEach
     void resetMock() {
-        reset(monitorDeviceMapper, statusLogMapper, collectTaskMapper);
+        reset(monitorDeviceMapper, statusLogMapper);
     }
 
     /**
@@ -78,7 +76,7 @@ class GisDeviceStatusServiceImplTest {
     }
 
     /**
-     * 设备超过采集阈值未上报时刷新为离线。
+     * 设备长时间未上报时刷新为离线。
      */
     @Test
     void refreshHealthStatusMarksOfflineWhenLastCollectTimeExpired() {
@@ -87,7 +85,6 @@ class GisDeviceStatusServiceImplTest {
         device.setHealthStatus("ONLINE");
         device.setLastCollectTime(LocalDateTime.now().minusMinutes(20));
         when(monitorDeviceMapper.selectById(10L)).thenReturn(device);
-        when(collectTaskMapper.selectMinEnabledIntervalByDeviceId(10L)).thenReturn(300);
         when(monitorDeviceMapper.updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
         when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
 
@@ -95,6 +92,60 @@ class GisDeviceStatusServiceImplTest {
 
         assertThat(result).isTrue();
         verify(monitorDeviceMapper).updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>argThat(update -> "OFFLINE".equals(update.getHealthStatus())));
+    }
+
+    /**
+     * 设备超过一分钟未上报时刷新为离线。
+     */
+    @Test
+    void refreshHealthStatusMarksOfflineAfterOneMinuteWithoutMonitorData() {
+        GisMonitorDevice device = new GisMonitorDevice();
+        device.setDeviceId(10L);
+        device.setHealthStatus("ONLINE");
+        device.setLastCollectTime(LocalDateTime.now().minusSeconds(61));
+        when(monitorDeviceMapper.selectById(10L)).thenReturn(device);
+        when(monitorDeviceMapper.updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
+        when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
+
+        Boolean result = service.refreshHealthStatus(10L);
+
+        assertThat(result).isTrue();
+        verify(monitorDeviceMapper).updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>argThat(update -> "OFFLINE".equals(update.getHealthStatus())));
+    }
+
+    /**
+     * 批量刷新只更新健康状态发生变化的设备并写状态日志。
+     */
+    @Test
+    void refreshAllHealthStatusUpdatesOnlyChangedDevices() {
+        GisMonitorDevice changed = new GisMonitorDevice();
+        changed.setDeviceId(10L);
+        changed.setHealthStatus("ONLINE");
+        changed.setLastCollectTime(LocalDateTime.now().minusSeconds(61));
+        GisMonitorDevice unchangedOffline = new GisMonitorDevice();
+        unchangedOffline.setDeviceId(11L);
+        unchangedOffline.setHealthStatus("OFFLINE");
+        unchangedOffline.setLastCollectTime(LocalDateTime.now().minusMinutes(5));
+        GisMonitorDevice unchangedOnline = new GisMonitorDevice();
+        unchangedOnline.setDeviceId(12L);
+        unchangedOnline.setHealthStatus("ONLINE");
+        unchangedOnline.setLastCollectTime(LocalDateTime.now().minusSeconds(20));
+        when(monitorDeviceMapper.selectAllForHealthStatusRefresh()).thenReturn(List.of(changed, unchangedOffline, unchangedOnline));
+        when(monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(10L, "OFFLINE")).thenReturn(1);
+        when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
+
+        int result = service.refreshAllHealthStatus();
+
+        assertThat(result).isEqualTo(1);
+        verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(10L, "OFFLINE");
+        verify(monitorDeviceMapper, never()).updateHealthStatusByIdWithoutDataPermission(11L, "OFFLINE");
+        verify(monitorDeviceMapper, never()).updateHealthStatusByIdWithoutDataPermission(12L, "ONLINE");
+        verify(statusLogMapper).insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>argThat(log ->
+            Long.valueOf(10L).equals(log.getDeviceId())
+                && "ONLINE".equals(log.getBeforeStatus())
+                && "OFFLINE".equals(log.getAfterStatus())
+                && "系统定时刷新设备健康状态".equals(log.getChangeReason())
+        ));
     }
 
     /**
@@ -144,16 +195,6 @@ class GisDeviceStatusServiceImplTest {
         }
 
         /**
-         * 设备采集任务Mapper。
-         *
-         * @return 设备采集任务Mapper
-         */
-        @Bean
-        GisDeviceCollectTaskMapper collectTaskMapper() {
-            return mock(GisDeviceCollectTaskMapper.class);
-        }
-
-        /**
          * 业务编号服务。
          *
          * @return 业务编号服务
@@ -171,7 +212,6 @@ class GisDeviceStatusServiceImplTest {
          * @param accessConfigMapper 接入配置Mapper
          * @param businessCodeService 业务编号服务
          * @param statusLogMapper 状态日志Mapper
-         * @param collectTaskMapper 采集任务Mapper
          * @param relationResponseAssembler 响应关联对象补全组件
          * @return 监测设备服务
          */
@@ -182,7 +222,6 @@ class GisDeviceStatusServiceImplTest {
             org.dromara.gis.mapper.GisDeviceAccessConfigMapper accessConfigMapper,
             BusinessCodeService businessCodeService,
             GisDeviceStatusLogMapper statusLogMapper,
-            GisDeviceCollectTaskMapper collectTaskMapper,
             GisRelationResponseAssembler relationResponseAssembler
         ) {
             return new GisMonitorDeviceServiceImpl(
@@ -191,7 +230,6 @@ class GisDeviceStatusServiceImplTest {
                 accessConfigMapper,
                 businessCodeService,
                 statusLogMapper,
-                collectTaskMapper,
                 relationResponseAssembler
             );
         }
