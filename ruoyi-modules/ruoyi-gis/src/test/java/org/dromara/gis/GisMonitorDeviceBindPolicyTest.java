@@ -37,6 +37,38 @@ class GisMonitorDeviceBindPolicyTest {
     }
 
     /**
+     * 校验监测设备支持位置描述字段。
+     *
+     * @throws Exception 反射或读取SQL失败时抛出
+     */
+    @Test
+    void monitorDeviceDeclaresAddressFieldAsLocationDescription() throws Exception {
+        assertThat(GisMonitorDevice.class.getDeclaredField("address").getType()).isEqualTo(String.class);
+        assertThat(GisMonitorDeviceBo.class.getDeclaredField("address").getType()).isEqualTo(String.class);
+        assertThat(GisMonitorDeviceVo.class.getDeclaredField("address").getType()).isEqualTo(String.class);
+
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        assertThat(sql).contains("address           varchar(255) null comment '位置描述'");
+    }
+
+    /**
+     * 校验监测设备写操作记录业务变更日志。
+     *
+     * @throws Exception 读取源码失败时抛出
+     */
+    @Test
+    void monitorDeviceWriteEndpointsRecordChangeLog() throws Exception {
+        String source = Files.readString(repositoryRoot().resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMonitorDeviceController.java"));
+
+        assertThat(source).contains("private final GisAuditLogService auditLogService;");
+        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", bo.getDeviceId(), GisChangeOperationTypeEnum.INSERT");
+        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", bo.getDeviceId(), GisChangeOperationTypeEnum.UPDATE");
+        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", bo.getDeviceId(), operationType");
+        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", before.getDeviceId(), GisChangeOperationTypeEnum.DELETE");
+    }
+
+    /**
      * 断言类中不存在指定字段。
      *
      * @param clazz 类

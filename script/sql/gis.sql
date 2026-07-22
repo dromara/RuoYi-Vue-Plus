@@ -290,6 +290,7 @@ create table gis_monitor_device
     longitude         double       null comment '经度',
     latitude          double       null comment '纬度',
     install_date      date         null comment '安装日期',
+    address           varchar(255) null comment '位置描述',
     operation_unit    varchar(128) null comment '运维单位',
     health_status     varchar(32)  null comment '健康状态',
     last_collect_time datetime     null comment '最新采集时间',

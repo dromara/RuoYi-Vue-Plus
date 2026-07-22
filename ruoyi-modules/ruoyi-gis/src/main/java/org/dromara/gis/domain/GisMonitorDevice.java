@@ -81,6 +81,11 @@ public class GisMonitorDevice extends BaseEntity {
     private LocalDate installDate;
 
     /**
+     * 位置描述。
+     */
+    private String address;
+
+    /**
      * 运维单位。
      */
     private String operationUnit;

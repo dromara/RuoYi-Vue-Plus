@@ -123,6 +123,12 @@ public class GisMonitorDeviceVo implements Serializable {
     private LocalDate installDate;
 
     /**
+     * 位置描述。
+     */
+    @ExcelProperty(value = "位置描述")
+    private String address;
+
+    /**
      * 运维单位。
      */
     @ExcelProperty(value = "运维单位")
