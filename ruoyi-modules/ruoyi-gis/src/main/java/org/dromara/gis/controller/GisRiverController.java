@@ -18,6 +18,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisRiverBo;
 import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
@@ -121,7 +122,7 @@ public class GisRiverController extends BaseController {
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisRiverBo bo) {
         Boolean result = riverService.insertByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("river", bo.getRiverId(), GisChangeOperationTypeEnum.INSERT,
+            auditLogService.recordChange(GisChangeBizTypeEnum.RIVER, bo.getRiverId(), GisChangeOperationTypeEnum.INSERT,
                 null, riverService.queryById(bo.getRiverId()), "新增河道基础信息");
         }
         return toAjax(result);
@@ -139,7 +140,7 @@ public class GisRiverController extends BaseController {
         GisRiverVo before = riverService.queryById(bo.getRiverId());
         Boolean result = riverService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("river", bo.getRiverId(), GisChangeOperationTypeEnum.UPDATE,
+            auditLogService.recordChange(GisChangeBizTypeEnum.RIVER, bo.getRiverId(), GisChangeOperationTypeEnum.UPDATE,
                 before, riverService.queryById(bo.getRiverId()), "修改河道基础信息");
         }
         return toAjax(result);
@@ -157,7 +158,7 @@ public class GisRiverController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
                 ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
-            auditLogService.recordChange("river", bo.getRiverId(), operationType,
+            auditLogService.recordChange(GisChangeBizTypeEnum.RIVER, bo.getRiverId(), operationType,
                 before, riverService.queryById(bo.getRiverId()), "修改河道状态");
         }
         return toAjax(result);
@@ -177,7 +178,7 @@ public class GisRiverController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             for (GisRiverVo before : beforeList) {
                 if (before != null) {
-                    auditLogService.recordChange("river", before.getRiverId(), GisChangeOperationTypeEnum.DELETE,
+                    auditLogService.recordChange(GisChangeBizTypeEnum.RIVER, before.getRiverId(), GisChangeOperationTypeEnum.DELETE,
                         before, null, "删除河道基础信息");
                 }
             }

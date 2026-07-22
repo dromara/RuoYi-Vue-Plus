@@ -2,6 +2,7 @@ package org.dromara.gis.service;
 
 import org.dromara.gis.domain.GisChangeLog;
 import org.dromara.gis.domain.GisExportLog;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.mapper.GisChangeLogMapper;
@@ -54,7 +55,7 @@ public class GisAuditLogServiceTest {
     @Test
     public void recordChangePersistsBeforeAndAfterSnapshot() {
         service.recordChange(
-            "enterprise",
+            GisChangeBizTypeEnum.ENTERPRISE,
             11L,
             GisChangeOperationTypeEnum.UPDATE,
             Map.of("enterpriseName", "旧企业"),
@@ -65,7 +66,7 @@ public class GisAuditLogServiceTest {
         var captor = forClass(GisChangeLog.class);
         verify(changeLogMapper).insert(captor.capture());
         GisChangeLog log = captor.getValue();
-        assertThat(log.getBizType()).isEqualTo("enterprise");
+        assertThat(log.getBizType()).isEqualTo(GisChangeBizTypeEnum.ENTERPRISE.getCode());
         assertThat(log.getBizId()).isEqualTo(11L);
         assertThat(log.getOperationType()).isEqualTo(GisChangeOperationTypeEnum.UPDATE.getCode());
         assertThat(log.getBeforeContent()).contains("旧企业");

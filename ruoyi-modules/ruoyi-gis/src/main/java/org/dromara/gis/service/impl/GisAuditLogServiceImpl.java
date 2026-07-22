@@ -7,6 +7,7 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisChangeLog;
 import org.dromara.gis.domain.GisExportLog;
 import org.dromara.gis.domain.GisImportLog;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.mapper.GisChangeLogMapper;
 import org.dromara.gis.mapper.GisExportLogMapper;
@@ -104,7 +105,7 @@ public class GisAuditLogServiceImpl implements GisAuditLogService {
     @Override
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void recordChange(
-        String bizType,
+        GisChangeBizTypeEnum bizType,
         Long bizId,
         GisChangeOperationTypeEnum operationType,
         Object beforeContent,
@@ -112,7 +113,7 @@ public class GisAuditLogServiceImpl implements GisAuditLogService {
         String remark
     ) {
         GisChangeLog log = new GisChangeLog();
-        log.setBizType(bizType);
+        log.setBizType(bizType.getCode());
         log.setBizId(bizId);
         log.setOperationType(operationType.getCode());
         log.setBeforeContent(toJson(beforeContent));

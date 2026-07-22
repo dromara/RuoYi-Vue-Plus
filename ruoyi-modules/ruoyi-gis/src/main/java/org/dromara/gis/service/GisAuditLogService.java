@@ -1,6 +1,7 @@
 package org.dromara.gis.service;
 
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -57,7 +58,7 @@ public interface GisAuditLogService {
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
     public void recordChange(
-        String bizType,
+        GisChangeBizTypeEnum bizType,
         Long bizId,
         GisChangeOperationTypeEnum operationType,
         Object beforeContent,

@@ -19,6 +19,7 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.bo.PipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
@@ -136,7 +137,7 @@ public class GisPipelineController extends BaseController {
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisPipelineBo bo) {
         Boolean result = pipelineService.insertByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("pipeline", bo.getPipelineId(), GisChangeOperationTypeEnum.INSERT,
+            auditLogService.recordChange(GisChangeBizTypeEnum.PIPELINE, bo.getPipelineId(), GisChangeOperationTypeEnum.INSERT,
                 null, pipelineService.queryById(bo.getPipelineId()), "新增管网基础信息");
         }
         return toAjax(result);
@@ -154,7 +155,7 @@ public class GisPipelineController extends BaseController {
         GisPipelineVo before = pipelineService.queryById(bo.getPipelineId());
         Boolean result = pipelineService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("pipeline", bo.getPipelineId(), GisChangeOperationTypeEnum.UPDATE,
+            auditLogService.recordChange(GisChangeBizTypeEnum.PIPELINE, bo.getPipelineId(), GisChangeOperationTypeEnum.UPDATE,
                 before, pipelineService.queryById(bo.getPipelineId()), "修改管网基础信息");
         }
         return toAjax(result);
@@ -172,7 +173,7 @@ public class GisPipelineController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
                 ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
-            auditLogService.recordChange("pipeline", bo.getPipelineId(), operationType,
+            auditLogService.recordChange(GisChangeBizTypeEnum.PIPELINE, bo.getPipelineId(), operationType,
                 before, pipelineService.queryById(bo.getPipelineId()), "修改管网状态");
         }
         return toAjax(result);
@@ -192,7 +193,7 @@ public class GisPipelineController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             for (GisPipelineVo before : beforeList) {
                 if (before != null) {
-                    auditLogService.recordChange("pipeline", before.getPipelineId(), GisChangeOperationTypeEnum.DELETE,
+                    auditLogService.recordChange(GisChangeBizTypeEnum.PIPELINE, before.getPipelineId(), GisChangeOperationTypeEnum.DELETE,
                         before, null, "删除管网基础信息");
                 }
             }

@@ -17,6 +17,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
@@ -117,7 +118,7 @@ public class GisDeviceBindController extends BaseController {
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisDeviceBindBo bo) {
         Boolean result = deviceBindService.insertByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("device-bind", bo.getBindId(), GisChangeOperationTypeEnum.INSERT,
+            auditLogService.recordChange(GisChangeBizTypeEnum.DEVICE_BIND, bo.getBindId(), GisChangeOperationTypeEnum.INSERT,
                 null, deviceBindService.queryById(bo.getBindId()), "新增设备点位绑定关系");
         }
         return toAjax(result);
@@ -137,7 +138,7 @@ public class GisDeviceBindController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             for (GisDeviceBindVo before : beforeList) {
                 if (before != null) {
-                    auditLogService.recordChange("device-bind", before.getBindId(), GisChangeOperationTypeEnum.DELETE,
+                    auditLogService.recordChange(GisChangeBizTypeEnum.DEVICE_BIND, before.getBindId(), GisChangeOperationTypeEnum.DELETE,
                         before, null, "删除设备点位绑定关系");
                 }
             }
@@ -155,7 +156,7 @@ public class GisDeviceBindController extends BaseController {
         GisDeviceBindVo before = deviceBindService.queryById(bo.getBindId());
         Boolean result = deviceBindService.updateStatus(bo.getBindId(), bo.getBindStatus());
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("device-bind", bo.getBindId(), GisChangeOperationTypeEnum.UPDATE,
+            auditLogService.recordChange(GisChangeBizTypeEnum.DEVICE_BIND, bo.getBindId(), GisChangeOperationTypeEnum.UPDATE,
                 before, deviceBindService.queryById(bo.getBindId()), "修改设备点位绑定状态");
         }
         return toAjax(result);

@@ -18,6 +18,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
@@ -121,7 +122,7 @@ public class GisHydraulicFacilityController extends BaseController {
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisHydraulicFacilityBo bo) {
         Boolean result = hydraulicFacilityService.insertByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("hydraulicFacility", bo.getFacilityId(), GisChangeOperationTypeEnum.INSERT,
+            auditLogService.recordChange(GisChangeBizTypeEnum.HYDRAULIC_FACILITY, bo.getFacilityId(), GisChangeOperationTypeEnum.INSERT,
                 null, hydraulicFacilityService.queryById(bo.getFacilityId()), "新增河道水利设施");
         }
         return toAjax(result);
@@ -139,7 +140,7 @@ public class GisHydraulicFacilityController extends BaseController {
         GisHydraulicFacilityVo before = hydraulicFacilityService.queryById(bo.getFacilityId());
         Boolean result = hydraulicFacilityService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("hydraulicFacility", bo.getFacilityId(), GisChangeOperationTypeEnum.UPDATE,
+            auditLogService.recordChange(GisChangeBizTypeEnum.HYDRAULIC_FACILITY, bo.getFacilityId(), GisChangeOperationTypeEnum.UPDATE,
                 before, hydraulicFacilityService.queryById(bo.getFacilityId()), "修改河道水利设施");
         }
         return toAjax(result);
@@ -157,7 +158,7 @@ public class GisHydraulicFacilityController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
                 ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
-            auditLogService.recordChange("hydraulicFacility", bo.getFacilityId(), operationType,
+            auditLogService.recordChange(GisChangeBizTypeEnum.HYDRAULIC_FACILITY, bo.getFacilityId(), operationType,
                 before, hydraulicFacilityService.queryById(bo.getFacilityId()), "修改河道水利设施状态");
         }
         return toAjax(result);
@@ -177,7 +178,7 @@ public class GisHydraulicFacilityController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             for (GisHydraulicFacilityVo before : beforeList) {
                 if (before != null) {
-                    auditLogService.recordChange("hydraulicFacility", before.getFacilityId(), GisChangeOperationTypeEnum.DELETE,
+                    auditLogService.recordChange(GisChangeBizTypeEnum.HYDRAULIC_FACILITY, before.getFacilityId(), GisChangeOperationTypeEnum.DELETE,
                         before, null, "删除河道水利设施");
                 }
             }

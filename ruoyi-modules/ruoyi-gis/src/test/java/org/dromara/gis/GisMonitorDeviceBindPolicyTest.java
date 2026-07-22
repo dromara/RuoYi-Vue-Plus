@@ -62,10 +62,10 @@ class GisMonitorDeviceBindPolicyTest {
             "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/controller/GisMonitorDeviceController.java"));
 
         assertThat(source).contains("private final GisAuditLogService auditLogService;");
-        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", bo.getDeviceId(), GisChangeOperationTypeEnum.INSERT");
-        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", bo.getDeviceId(), GisChangeOperationTypeEnum.UPDATE");
-        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", bo.getDeviceId(), operationType");
-        assertThat(source).contains("auditLogService.recordChange(\"monitor-device\", before.getDeviceId(), GisChangeOperationTypeEnum.DELETE");
+        assertThat(source).contains("auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, bo.getDeviceId(), GisChangeOperationTypeEnum.INSERT");
+        assertThat(source).contains("auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, bo.getDeviceId(), GisChangeOperationTypeEnum.UPDATE");
+        assertThat(source).contains("auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, bo.getDeviceId(), operationType");
+        assertThat(source).contains("auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, before.getDeviceId(), GisChangeOperationTypeEnum.DELETE");
     }
 
     /**

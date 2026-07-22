@@ -30,7 +30,7 @@ public class GisChangeLogBo implements Serializable {
      * 业务对象类型。
      * 枚举值：ENTERPRISE=企业，OUTFALL=排口，EMERGENCY_POOL=应急池，RIVER=河道，
      * HYDRAULIC_FACILITY=河道水利设施，PIPELINE=管网，PIPELINE_NODE=节点，
-     * MONITOR_DEVICE=监测设备，MARKER=用户标注点。
+     * MONITOR_DEVICE=监测设备，MARKER=用户标注点，DEVICE_BIND=设备点位绑定。
      */
     private String bizType;
 

@@ -18,6 +18,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisEmergencyPoolBo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
@@ -131,7 +132,7 @@ public class GisEmergencyPoolController extends BaseController {
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisEmergencyPoolBo bo) {
         Boolean result = emergencyPoolService.insertByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("emergencyPool", bo.getPoolId(), GisChangeOperationTypeEnum.INSERT,
+            auditLogService.recordChange(GisChangeBizTypeEnum.EMERGENCY_POOL, bo.getPoolId(), GisChangeOperationTypeEnum.INSERT,
                 null, emergencyPoolService.queryById(bo.getPoolId()), "新增应急池信息");
         }
         return toAjax(result);
@@ -149,7 +150,7 @@ public class GisEmergencyPoolController extends BaseController {
         GisEmergencyPoolVo before = emergencyPoolService.queryById(bo.getPoolId());
         Boolean result = emergencyPoolService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("emergencyPool", bo.getPoolId(), GisChangeOperationTypeEnum.UPDATE,
+            auditLogService.recordChange(GisChangeBizTypeEnum.EMERGENCY_POOL, bo.getPoolId(), GisChangeOperationTypeEnum.UPDATE,
                 before, emergencyPoolService.queryById(bo.getPoolId()), "修改应急池信息");
         }
         return toAjax(result);
@@ -167,7 +168,7 @@ public class GisEmergencyPoolController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
                 ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
-            auditLogService.recordChange("emergencyPool", bo.getPoolId(), operationType,
+            auditLogService.recordChange(GisChangeBizTypeEnum.EMERGENCY_POOL, bo.getPoolId(), operationType,
                 before, emergencyPoolService.queryById(bo.getPoolId()), "修改应急池状态");
         }
         return toAjax(result);
@@ -187,7 +188,7 @@ public class GisEmergencyPoolController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             for (GisEmergencyPoolVo before : beforeList) {
                 if (before != null) {
-                    auditLogService.recordChange("emergencyPool", before.getPoolId(), GisChangeOperationTypeEnum.DELETE,
+                    auditLogService.recordChange(GisChangeBizTypeEnum.EMERGENCY_POOL, before.getPoolId(), GisChangeOperationTypeEnum.DELETE,
                         before, null, "删除应急池信息");
                 }
             }

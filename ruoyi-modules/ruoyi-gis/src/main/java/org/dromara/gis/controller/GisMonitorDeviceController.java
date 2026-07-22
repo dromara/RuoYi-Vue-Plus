@@ -19,6 +19,7 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
@@ -137,7 +138,7 @@ public class GisMonitorDeviceController extends BaseController {
     public R<Void> add(@Validated(AddGroup.class) @RequestBody GisMonitorDeviceBo bo) {
         Boolean result = monitorDeviceService.insertByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("monitor-device", bo.getDeviceId(), GisChangeOperationTypeEnum.INSERT,
+            auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, bo.getDeviceId(), GisChangeOperationTypeEnum.INSERT,
                 null, monitorDeviceService.queryById(bo.getDeviceId()), "新增监测设备");
         }
         return toAjax(result);
@@ -155,7 +156,7 @@ public class GisMonitorDeviceController extends BaseController {
         GisMonitorDeviceVo before = monitorDeviceService.queryById(bo.getDeviceId());
         Boolean result = monitorDeviceService.updateByBo(bo);
         if (Boolean.TRUE.equals(result)) {
-            auditLogService.recordChange("monitor-device", bo.getDeviceId(), GisChangeOperationTypeEnum.UPDATE,
+            auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, bo.getDeviceId(), GisChangeOperationTypeEnum.UPDATE,
                 before, monitorDeviceService.queryById(bo.getDeviceId()), "修改监测设备");
         }
         return toAjax(result);
@@ -173,7 +174,7 @@ public class GisMonitorDeviceController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             GisChangeOperationTypeEnum operationType = GisCommonStatusEnum.ENABLED.getCode().equals(bo.getStatus())
                 ? GisChangeOperationTypeEnum.ENABLE : GisChangeOperationTypeEnum.DISABLE;
-            auditLogService.recordChange("monitor-device", bo.getDeviceId(), operationType,
+            auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, bo.getDeviceId(), operationType,
                 before, monitorDeviceService.queryById(bo.getDeviceId()), "修改监测设备状态");
         }
         return toAjax(result);
@@ -193,7 +194,7 @@ public class GisMonitorDeviceController extends BaseController {
         if (Boolean.TRUE.equals(result)) {
             for (GisMonitorDeviceVo before : beforeList) {
                 if (before != null) {
-                    auditLogService.recordChange("monitor-device", before.getDeviceId(), GisChangeOperationTypeEnum.DELETE,
+                    auditLogService.recordChange(GisChangeBizTypeEnum.MONITOR_DEVICE, before.getDeviceId(), GisChangeOperationTypeEnum.DELETE,
                         before, null, "删除监测设备");
                 }
             }
