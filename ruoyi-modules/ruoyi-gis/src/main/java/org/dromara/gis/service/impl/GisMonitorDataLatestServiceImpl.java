@@ -7,17 +7,21 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisDeviceMetricConfig;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -34,6 +38,7 @@ import java.util.stream.Collectors;
 public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestService {
 
     private final GisMonitorDataLatestMapper latestMapper;
+    private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisEnterpriseMapper enterpriseMapper;
 
@@ -75,10 +80,102 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
      */
     @Override
     public List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode) {
+        if (deviceId == null) {
+            return List.of();
+        }
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(deviceId);
+        if (device == null) {
+            return List.of();
+        }
+        List<GisDeviceMetricConfigVo> metrics = selectDeviceMetrics(device, metricCode);
+        if (metrics.isEmpty()) {
+            return List.of();
+        }
         GisMonitorDataLatestBo bo = new GisMonitorDataLatestBo();
         bo.setDeviceId(deviceId);
         bo.setMetricCode(metricCode);
-        return queryList(bo);
+        List<GisMonitorDataLatestVo> latestRecords = latestMapper.selectVoList(buildQueryWrapper(bo));
+        fillEnterprise(latestRecords);
+        Map<String, GisMonitorDataLatestVo> latestMap = latestRecords.stream()
+            .filter(item -> StringUtils.isNotBlank(item.getMetricCode()))
+            .collect(Collectors.toMap(GisMonitorDataLatestVo::getMetricCode, Function.identity(), (left, right) -> left));
+        return metrics.stream()
+            .map(metric -> buildDeviceLatest(device, metric, latestMap.get(metric.getMetricCode())))
+            .toList();
+    }
+
+    /**
+     * 查询设备启用指标配置。
+     *
+     * @param device 监测设备
+     * @param metricCode 指标编码
+     * @return 设备启用指标配置列表
+     */
+    private List<GisDeviceMetricConfigVo> selectDeviceMetrics(GisMonitorDeviceVo device, String metricCode) {
+        if (StringUtils.isBlank(device.getDeviceType())) {
+            return List.of();
+        }
+        List<GisDeviceMetricConfigVo> metrics = metricConfigMapper.selectVoList(Wrappers.lambdaQuery(GisDeviceMetricConfig.class)
+            .eq(GisDeviceMetricConfig::getDeviceType, device.getDeviceType())
+            .and(wrapper -> {
+                wrapper.isNull(GisDeviceMetricConfig::getDeviceId);
+                if (device.getDeviceId() != null) {
+                    wrapper.or().eq(GisDeviceMetricConfig::getDeviceId, device.getDeviceId());
+                }
+            })
+            .and(wrapper -> {
+                wrapper.isNull(GisDeviceMetricConfig::getDeviceBrand);
+                if (StringUtils.isNotBlank(device.getDeviceBrand())) {
+                    wrapper.or().eq(GisDeviceMetricConfig::getDeviceBrand, device.getDeviceBrand());
+                }
+            })
+            .and(wrapper -> {
+                wrapper.isNull(GisDeviceMetricConfig::getDeviceModel);
+                if (StringUtils.isNotBlank(device.getDeviceModel())) {
+                    wrapper.or().eq(GisDeviceMetricConfig::getDeviceModel, device.getDeviceModel());
+                }
+            })
+            .eq(GisDeviceMetricConfig::getStatus, "0")
+            .orderByAsc(GisDeviceMetricConfig::getDisplayOrder)
+            .orderByAsc(GisDeviceMetricConfig::getMetricConfigId));
+        if (metrics == null || metrics.isEmpty()) {
+            return List.of();
+        }
+        return metrics.stream()
+            .filter(metric -> StringUtils.isNotBlank(metric.getMetricCode()))
+            .filter(metric -> StringUtils.isBlank(metricCode) || metricCode.equals(metric.getMetricCode()))
+            .collect(Collectors.toMap(GisDeviceMetricConfigVo::getMetricCode, Function.identity(), (left, right) -> left, LinkedHashMap::new))
+            .values()
+            .stream()
+            .toList();
+    }
+
+    /**
+     * 构建设备最新指标响应。
+     *
+     * @param device 监测设备
+     * @param metric 指标配置
+     * @param latest 最新采集数据
+     * @return 最新指标响应对象
+     */
+    private GisMonitorDataLatestVo buildDeviceLatest(
+        GisMonitorDeviceVo device,
+        GisDeviceMetricConfigVo metric,
+        GisMonitorDataLatestVo latest) {
+        GisMonitorDataLatestVo item = latest == null ? new GisMonitorDataLatestVo() : latest;
+        item.setDeviceId(device.getDeviceId());
+        item.setDevice(device);
+        if (item.getDeptId() == null) {
+            item.setDeptId(device.getDeptId());
+        }
+        item.setMetricCode(metric.getMetricCode());
+        if (StringUtils.isBlank(item.getMetricName())) {
+            item.setMetricName(metric.getMetricName());
+        }
+        if (StringUtils.isBlank(item.getMetricUnit())) {
+            item.setMetricUnit(metric.getUnit());
+        }
+        return item;
     }
 
     /**

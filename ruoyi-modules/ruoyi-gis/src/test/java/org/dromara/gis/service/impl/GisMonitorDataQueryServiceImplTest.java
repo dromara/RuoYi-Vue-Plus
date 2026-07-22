@@ -4,14 +4,17 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
+import org.dromara.gis.domain.GisDeviceMetricConfig;
 import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
@@ -43,6 +46,7 @@ class GisMonitorDataQueryServiceImplTest {
 
     private GisMonitorDataHistoryMapper historyMapper;
     private GisMonitorDataLatestMapper latestMapper;
+    private GisDeviceMetricConfigMapper metricConfigMapper;
     private GisMonitorDeviceMapper monitorDeviceMapper;
     private GisEnterpriseMapper enterpriseMapper;
     private GisMonitorDataHistoryServiceImpl historyService;
@@ -55,13 +59,15 @@ class GisMonitorDataQueryServiceImplTest {
     void setUp() {
         GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataHistory.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataLatest.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisDeviceMetricConfig.class);
         historyMapper = mock(GisMonitorDataHistoryMapper.class);
         latestMapper = mock(GisMonitorDataLatestMapper.class);
+        metricConfigMapper = mock(GisDeviceMetricConfigMapper.class);
         monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
         enterpriseMapper = mock(GisEnterpriseMapper.class);
         historyService = new GisMonitorDataHistoryServiceImpl(historyMapper, monitorDeviceMapper, enterpriseMapper);
-        latestService = new GisMonitorDataLatestServiceImpl(latestMapper, monitorDeviceMapper, enterpriseMapper);
-        reset(historyMapper, latestMapper, monitorDeviceMapper, enterpriseMapper);
+        latestService = new GisMonitorDataLatestServiceImpl(latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper);
+        reset(historyMapper, latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper);
     }
 
     /**
@@ -117,6 +123,10 @@ class GisMonitorDataQueryServiceImplTest {
      */
     @Test
     void queryDeviceLatestFiltersByDeviceAndMetric() {
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号监测设备");
+        device.setDeviceType("WATER");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectVoList(any())).thenReturn(List.of(metric("PH", "PH值", null)));
         when(latestMapper.selectVoList(any())).thenReturn(List.of());
 
         latestService.queryDeviceLatest(10L, "PH");
@@ -129,6 +139,51 @@ class GisMonitorDataQueryServiceImplTest {
 
         assertThat(sqlSegment).contains("device_id", "metric_code", "ORDER BY");
         assertThat(params).containsValue(10L).containsValue("PH");
+    }
+
+    /**
+     * 设备最新指标以指标配置为基准补齐未采集指标。
+     */
+    @Test
+    void queryDeviceLatestPadsConfiguredMetricsWithoutCollectedData() {
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号监测设备");
+        device.setDeptId(30L);
+        device.setDeviceType("WATER");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectVoList(any())).thenReturn(List.of(
+            metric("FLOW", "流量", "m3"),
+            metric("PH", "PH值", null)
+        ));
+        GisMonitorDataLatestVo flow = new GisMonitorDataLatestVo();
+        flow.setLatestId(100L);
+        flow.setDeviceId(10L);
+        flow.setDeptId(30L);
+        flow.setMetricCode("FLOW");
+        flow.setMetricName("流量");
+        flow.setMetricValue("12.3");
+        flow.setMetricUnit("m3");
+        flow.setCollectTime(LocalDateTime.of(2026, 7, 22, 9, 30));
+        when(latestMapper.selectVoList(any())).thenReturn(List.of(flow));
+
+        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, null);
+
+        assertThat(rows).hasSize(2);
+        assertThat(rows).extracting(GisMonitorDataLatestVo::getMetricCode).containsExactly("FLOW", "PH");
+        assertThat(rows.get(0).getMetricValue()).isEqualTo("12.3");
+        assertThat(rows.get(1)).satisfies(item -> {
+            assertThat(item.getLatestId()).isNull();
+            assertThat(item.getDeviceId()).isEqualTo(10L);
+            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDeptId()).isEqualTo(30L);
+            assertThat(item.getMetricCode()).isEqualTo("PH");
+            assertThat(item.getMetricName()).isEqualTo("PH值");
+            assertThat(item.getMetricValue()).isNull();
+            assertThat(item.getMetricUnit()).isNull();
+            assertThat(item.getCollectTime()).isNull();
+        });
+        ArgumentCaptor<LambdaQueryWrapper<GisDeviceMetricConfig>> metricCaptor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(metricConfigMapper).selectVoList(metricCaptor.capture());
+        assertThat(metricCaptor.getValue().getSqlSegment()).contains("device_type").doesNotContain("access_config_id");
     }
 
     /**
@@ -236,5 +291,21 @@ class GisMonitorDataQueryServiceImplTest {
         enterprise.setEnterpriseId(enterpriseId);
         enterprise.setEnterpriseName(enterpriseName);
         return enterprise;
+    }
+
+    /**
+     * 构造指标配置响应对象。
+     *
+     * @param metricCode 指标编码
+     * @param metricName 指标名称
+     * @param unit 指标单位
+     * @return 指标配置响应对象
+     */
+    private GisDeviceMetricConfigVo metric(String metricCode, String metricName, String unit) {
+        GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
+        metric.setMetricCode(metricCode);
+        metric.setMetricName(metricName);
+        metric.setUnit(unit);
+        return metric;
     }
 }

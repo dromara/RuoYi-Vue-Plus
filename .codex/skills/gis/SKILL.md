@@ -150,6 +150,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：设备监控接口完成；新增 `/gis/monitor-device/monitor/list`、`/gis/monitor-data/device/{deviceId}/latest` 和 `/gis/monitor-data/device/{deviceId}/history`，支持实时监控设备分页、设备维度最新指标和历史趋势分页时间过滤，权限复用已有设备列表和监测数据权限。后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤。
 - 2026-07-21：监测历史数据重复上报直接入库完成；`GisMonitorDataWriteServiceImpl` 不再查询和拦截重复历史数据，`gis_monitor_data_history` 移除同设备同指标同采集时间同来源唯一键，新增 `2026-07-21-gis-monitor-history-no-dedup.sql` 供已有库删除旧索引。后端目标测试 2 个测试类 14 个通过。
 - 2026-07-22：GIS 三期预警规则收口为只按标准指标编码匹配；规则模型下线对象类型、对象 ID 和设备类型，前端指标编码通过设备指标配置弹窗选择，真实上报触发预警时由设备启用绑定补齐业务对象和企业归属。
+- 2026-07-22：设备维度最新指标接口修复完成；`/gis/monitor-data/device/{deviceId}/latest` 改为按设备配置的启用指标返回完整列表，缺采集数据的指标返回空值占位，普通 latest 列表和历史接口不改变。后端 `GisMonitorDataQueryServiceImplTest` 7 个通过。
 
 ## 已知问题
 
@@ -234,6 +235,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 前端设备指标配置的 `accessConfigId` 不能再用 `InputNumber` 手输，应通过 `GisRelationSelector` 选择 `deviceAccessConfig`；选择监测设备后通过 selector 的 `change` payload 自动带出 `deviceType/deviceBrand/deviceModel`，联动写值使用 `setFieldValue(..., false)` 避免即时校验噪音。
 - `GisRelationSelector` 资源不一定都有园区字段；新增接入配置等无 `deptField/deptSearchField` 的资源时，选择器应隐藏园区筛选和园区列，并可用 `extraField/extraLabel` 展示协议类型等扩展列。
 - GIS 三期实时监控页面需要设备维度数据时，优先使用 `/gis/monitor-data/device/{deviceId}/latest` 和 `/gis/monitor-data/device/{deviceId}/history`；不要让前端直接拼多个后台列表接口，也不要让历史趋势接口一次性返回无限历史数据。
+- `/gis/monitor-data/device/{deviceId}/latest` 是监控展示接口，应以设备启用指标配置为基准补齐空值占位；不要退回只查 `gis_monitor_data_latest`。历史接口本轮明确不补占位，仍只返回真实历史数据分页。
 - GIS 新增/编辑表单弹窗如果在 `onClosed` 中调用 `formApi.resetForm()`，必须显式设置 `destroyOnClose: false`；否则 Vben Modal 默认销毁内容后，关闭遗留的 reset 可能等待到下一次表单挂载并干扰再次打开。
 - `/gis/topology/{bizType}/{bizId}` 只读拓扑展示已改为从业务表实时推导，不再读取 `gis_topology_edge`；历史拓扑边 CRUD 和维护页面可暂留，但不能作为管网节点、管网、排口、河道上下游展示的事实来源。后续如需下线拓扑表需单独设计；如需排口到管网/节点精确连接，必须新增明确字段或关系模型，不能用坐标贴近、名称匹配或文本猜测。
 - GIS 拓扑查询返回的业务表推导边可能没有持久化 `edgeId`；前端 Table 必须使用函数型 row key 组合 `edgeId/source/target/direction/index`，不能只依赖 `row.edgeId`，否则虚拟边会出现 key 冲突或空 key。

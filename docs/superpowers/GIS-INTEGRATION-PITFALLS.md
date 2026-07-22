@@ -519,3 +519,13 @@
 **解决方案**：预警规则下线对象类型、对象 ID 和设备类型，只按启用状态、规则状态和指标编码查询规则；统一监测写入服务按设备启用绑定补齐历史数据、最新数据和预警记录的业务对象归属；前端预警规则指标编码改为设备指标配置弹窗选择。
 
 **相关文件**：`GisWarningRuleMapper.java`、`GisWarningEvaluateServiceImpl.java`、`GisMonitorDataWriteServiceImpl.java`、`script/sql/gis.sql`、`nanda-gis-web/src/views/gisControl/warning-rule/index.vue`、`nanda-gis-web/src/views/gisControl/_shared/relation-resources.ts`
+
+## 2026-07-22 设备最新指标必须按配置补齐占位
+
+**现象**：设备维度最新指标接口只查询 `gis_monitor_data_latest` 时，如果某些配置指标当天还没有采集数据，前端拿到的结果会直接少一行指标，导致监控面板无法稳定展示完整指标集合。
+
+**根因**：设备最新接口把 `latest` 表当成主表，忽略了“指标配置才是展示基准”。没有采集数据的指标在 latest 表里本来就不存在，因此单查 latest 只能得到已采集指标，不能表达“已配置但当前值为空”。
+
+**解决方案**：设备维度最新接口先按设备类型、设备 ID、品牌和型号查询启用指标配置，再按 `metricCode` 回填 latest 数据；命中不到 latest 时仍返回一条占位记录，保留设备和指标配置字段，`metricValue/collectTime/dataStatus/rawDataId` 等采集字段为空。历史接口和普通列表本轮不改，避免扩大语义变化面。
+
+**相关文件**：`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataQueryServiceImplTest.java`、`docs/superpowers/gis-phase3/README.md`
