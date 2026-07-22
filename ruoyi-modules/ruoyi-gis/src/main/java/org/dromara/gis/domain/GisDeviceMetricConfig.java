@@ -121,6 +121,5 @@ public class GisDeviceMetricConfig extends BaseEntity {
     /**
      * 删除标志。
      */
-    @TableLogic
     private String delFlag;
 }
