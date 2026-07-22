@@ -149,6 +149,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-21：设备指标配置新增/编辑表单交互调整完成；`accessConfigId` 改为 `GisRelationSelector` 选择接入配置，通用关联资源新增 `deviceAccessConfig` 并兼容无园区筛选资源。选择监测设备后自动从设备档案带出 `deviceType/deviceBrand/deviceModel`，设备已选中时锁定这三个字段，清空设备后恢复可编辑。前端 2 个聚焦测试文件 5 个通过，触达路径 typecheck 过滤无诊断。
 - 2026-07-21：设备监控接口完成；新增 `/gis/monitor-device/monitor/list`、`/gis/monitor-data/device/{deviceId}/latest` 和 `/gis/monitor-data/device/{deviceId}/history`，支持实时监控设备分页、设备维度最新指标和历史趋势分页时间过滤，权限复用已有设备列表和监测数据权限。后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤。
 - 2026-07-21：监测历史数据重复上报直接入库完成；`GisMonitorDataWriteServiceImpl` 不再查询和拦截重复历史数据，`gis_monitor_data_history` 移除同设备同指标同采集时间同来源唯一键，新增 `2026-07-21-gis-monitor-history-no-dedup.sql` 供已有库删除旧索引。后端目标测试 2 个测试类 14 个通过。
+- 2026-07-22：GIS 三期预警规则收口为只按标准指标编码匹配；规则模型下线对象类型、对象 ID 和设备类型，前端指标编码通过设备指标配置弹窗选择，真实上报触发预警时由设备启用绑定补齐业务对象和企业归属。
 
 ## 已知问题
 
@@ -160,6 +161,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-16：GIS 写入 OSS ext 的固定协议字段不能在服务层或前端上传体里直接写裸字符串；`bizType=gis_attachment`、`source=gis` 属于系统公共 OSS 服务协议，应分别走 `common-core` 的 `OssExtBizTypeEnum`、`OssExtSourceEnum` 或前端同名 TS enum，测试需扫描关键服务源码防止回退。
 - 2026-07-16：GIS 后端如需复用 system 能力，必须先补 `ruoyi-api` 窄接口和 DTO，再由 `ruoyi-system` 实现；不得在 `ruoyi-gis` 中新增 `org.dromara.system.service`、`org.dromara.system.domain` 或 `ruoyi-system` Maven 依赖。
 - 2026-07-17：预警记录按目标对象查询时，前端传 `targetType/targetId` 只是契约一半，后端 `GisWarningRecordServiceImpl` wrapper 必须显式过滤这两个字段；否则排口弹窗会混入其他目标对象预警。
+- 预警规则只按标准 `metricCode` 匹配；后续如需按设备品牌、型号、具体设备或业务对象配置差异化阈值，需要重新设计规则作用域，不能把已下线的 `targetType/targetId/deviceType` 临时加回规则表。
 - 2026-07-17：GIS 轻量服务测试新增监测最新、监测历史、预警记录、设备绑定等 wrapper 参与实体时，需要同步 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化表信息，不能把 lambda cache 问题误判为业务查询失败。
 - 2026-07-17：地图弹窗单对象详情缺展示字段时，应优先扩展 `/gis/map/feature-detail` 对应 `bizType` 的 detail VO；不要默认新增同对象聚合详情接口，否则会造成接口职责重复和前端首开时序问题。
 - 2026-07-20：地图弹窗排水节点的接入/接出管数量和列表必须由 `/gis/map/feature-detail` 返回到 `detail` VO；接入管定义为 `gis_pipeline.end_node_id == 当前节点编码`，接出管定义为 `gis_pipeline.start_node_id == 当前节点编码`。地图详情派生字段应通过业务 VO setter 显式写入，不再通过 `Map<String, Object>` 和反射合并；前端不得为了弹窗基础字段再从 `/gis/map/relations` 和管网详情反查推导。

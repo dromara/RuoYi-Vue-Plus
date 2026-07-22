@@ -62,7 +62,7 @@
 | 后台展示 | 关联名称和上报记录详情 | 指标配置、设备上报记录和监测数据列表不裸显关键关联主键，监测数据可直接查看对应上报记录详情 | [GIS-CHANGE-0095](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisDeviceConfigServiceImplTest,GisDeviceRawDataServiceImplTest` 7 个通过；前端 `device-metric-config/device-raw-data/monitor-data` schema 测试 9 个通过；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 后台展示 | 设备指标配置表单交互 | 新增和编辑指标配置时通过选择器选择接入配置；选择监测设备后自动带出设备类型、设备品牌和设备型号 | [GIS-CHANGE-0096](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 前端 `device-metric-config` 与 `_shared/relation-resources` 聚焦测试覆盖；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 实时监控 | 设备监控接口 | 分页获取监控设备列表，并按设备获取实时指标和历史趋势数据 | [设计](../specs/2026-07-21-gis-device-monitor-api-design.md) / [计划](../plans/2026-07-21-gis-device-monitor-api.md) / [GIS-CHANGE-0097](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤 | ✅ 已完成 |
-| 预警增强 | 规则按指标编码匹配 | 预警规则不再配置对象类型、对象 ID 和设备类型，指标编码通过设备指标配置弹窗选择；真实上报触发预警时仍补齐业务对象归属 | [设计](../specs/2026-07-22-gis-warning-rule-metric-only-design.md) / [计划](../plans/2026-07-22-gis-warning-rule-metric-only.md) / [GIS-CHANGE-0099](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 实施计划已创建，待执行实现 | 🔄 进行中 |
+| 预警增强 | 规则按指标编码匹配 | 预警规则不再配置对象类型、对象 ID 和设备类型，指标编码通过设备指标配置弹窗选择；真实上报触发预警时仍补齐业务对象归属 | [设计](../specs/2026-07-22-gis-warning-rule-metric-only-design.md) / [计划](../plans/2026-07-22-gis-warning-rule-metric-only.md) / [GIS-CHANGE-0099](../GIS-DESIGN-CHANGES.md) | 后端 `cd4027be3`、`113cd10cd`；前端仓库 `2b2625de7` | 后端目标测试、前端聚焦测试、类型过滤和前后端 `git diff --check` 通过 | ✅ 已完成 |
 
 ## 待确认事项
 
@@ -103,6 +103,7 @@
 | 2026-07-21 | 设备指标配置表单交互 | `pnpm exec vitest run --dom src/views/gisControl/device-metric-config/__tests__/device-metric-config-schema.test.ts src/views/gisControl/_shared/__tests__/relation-resources.test.ts`；触达路径 typecheck 过滤；双仓库 `git diff --check` | ✅ 通过 | 接入配置改为 `GisRelationSelector`，选择监测设备后自动写入 `deviceType/deviceBrand/deviceModel`；无园区字段的接入配置选择资源不展示园区筛选 |
 | 2026-07-21 | 设备监控接口 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDataQueryServiceImplTest,GisPhase3ControllerPolicyTest,GisPhase3SqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`git diff --check` | ✅ 通过 | 覆盖设备分页监控入口、设备最新指标、设备历史趋势时间过滤和权限 SQL 契约 |
 | 2026-07-21 | 监测数据重复上报直接入库 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDataWriteServiceImplTest,GisPhase3SqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | 写入服务不再查询历史数据重复；历史表移除 `(device_id, metric_code, collect_time, source_type)` 唯一键，已有库通过 `2026-07-21-gis-monitor-history-no-dedup.sql` 删除旧索引 |
+| 2026-07-22 | 预警规则按指标编码匹配 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisWarningServiceImplTest,GisMonitorDataWriteServiceImplTest,GisHttpDeviceUploadServiceImplTest,GisPhase3SqlPolicyTest,GisPhase3ControllerPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`；后端 `git diff --check` 和规则模型旧字段扫描；前端 `pnpm exec vitest run --dom src/views/gisControl/_shared/__tests__/relation-resources.test.ts src/views/gisControl/warning-rule/__tests__/warning-rule-schema.test.ts src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`；前端触达路径 typecheck 过滤；前端 `git diff --check` | ✅ 通过 | 后端 5 个测试类 35 个测试通过，17 个 reactor 模块编译通过；前端 3 个测试文件 12 个测试通过；前端触达路径 typecheck 过滤无诊断 |
 
 ## 后续维护模板
 

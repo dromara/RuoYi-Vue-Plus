@@ -509,3 +509,13 @@
 **解决方案**：统一写入服务删除历史重复判断，`GisMonitorDataHistoryMapper` 删除 `existsDuplicate` 辅助方法；全量 SQL 和三期初始化 SQL 不再创建历史唯一键，仅保留 `idx_gis_monitor_data_history_device_metric_time` 查询索引；已有库通过 `script/sql/update/2026-07-21-gis-monitor-history-no-dedup.sql` 安全删除旧唯一索引。最新表 `gis_monitor_data_latest` 的同设备同指标唯一键保留，因为它表达最新值快照，不是历史流水。
 
 **相关文件**：`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataHistoryMapper.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisPhase3SqlPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-21-gis-monitor-history-no-dedup.sql`
+
+## 2026-07-22 预警规则指标匹配与业务归属
+
+**现象**：预警规则原模型同时包含对象类型、对象 ID、设备类型和指标编码。真实设备上报已通过 `sourceField -> metricCode` 标准化，但规则配置仍暴露多余作用域，容易造成规则命中和展示归属口径混淆。
+
+**根因**：三期底座首轮为未来扩展预留了规则对象范围字段，但真实设备联调后确认当前业务只需要按标准指标编码触发规则；企业、排口等对象维度应来自设备绑定关系，而不是规则配置。
+
+**解决方案**：预警规则下线对象类型、对象 ID 和设备类型，只按启用状态、规则状态和指标编码查询规则；统一监测写入服务按设备启用绑定补齐历史数据、最新数据和预警记录的业务对象归属；前端预警规则指标编码改为设备指标配置弹窗选择。
+
+**相关文件**：`GisWarningRuleMapper.java`、`GisWarningEvaluateServiceImpl.java`、`GisMonitorDataWriteServiceImpl.java`、`script/sql/gis.sql`、`nanda-gis-web/src/views/gisControl/warning-rule/index.vue`、`nanda-gis-web/src/views/gisControl/_shared/relation-resources.ts`

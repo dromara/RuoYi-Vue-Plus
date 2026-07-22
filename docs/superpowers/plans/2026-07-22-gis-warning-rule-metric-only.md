@@ -64,7 +64,7 @@
 - Consumes: Existing `GisMonitorDataHistoryVo#getMetricCode()`.
 - Produces: `GisWarningRuleMapper.selectEnabledRules(String metricCode): List<GisWarningRuleVo>`.
 
-- [ ] **Step 1: Write failing mapper/evaluator test**
+- [x] **Step 1: Write failing mapper/evaluator test**
 
 In `GisWarningServiceImplTest`, update the threshold test to verify rule lookup no longer receives device type:
 
@@ -93,7 +93,7 @@ void evaluateCreatesWarningByMetricCodeOnly() {
 }
 ```
 
-- [ ] **Step 2: Write failing SQL contract test**
+- [x] **Step 2: Write failing SQL contract test**
 
 In `GisPhase3SqlPolicyTest`, add assertions around `gis_warning_rule`:
 
@@ -113,7 +113,7 @@ void warningRuleSqlUsesMetricOnlyScope() {
 
 Use the existing `repositoryRoot()` and `tableBlock(String sql, String table)` helpers in `GisPhase3SqlPolicyTest`.
 
-- [ ] **Step 3: Run backend tests and confirm failure**
+- [x] **Step 3: Run backend tests and confirm failure**
 
 Run:
 
@@ -123,7 +123,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisWarningService
 
 Expected: FAIL because `GisWarningRuleMapper.selectEnabledRules(String)` does not exist and SQL still contains `target_type/target_id/device_type` in `gis_warning_rule`.
 
-- [ ] **Step 4: Update warning rule Java model**
+- [x] **Step 4: Update warning rule Java model**
 
 Remove these fields from `GisWarningRule`, `GisWarningRuleBo`, and `GisWarningRuleVo`:
 
@@ -138,7 +138,7 @@ private String deviceType;
 
 Keep `metricCode` and its JavaDoc unchanged.
 
-- [ ] **Step 5: Update warning rule mapper and evaluator**
+- [x] **Step 5: Update warning rule mapper and evaluator**
 
 Change `GisWarningRuleMapper` default method to:
 
@@ -178,7 +178,7 @@ Update `GisWarningServiceImplTest.TestConfig.warningEvaluateService(...)` so it 
 return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper);
 ```
 
-- [ ] **Step 6: Update warning rule service query wrapper**
+- [x] **Step 6: Update warning rule service query wrapper**
 
 In `GisWarningRuleServiceImpl.buildQueryWrapper`, remove:
 
@@ -188,7 +188,7 @@ In `GisWarningRuleServiceImpl.buildQueryWrapper`, remove:
 
 Keep rule name, rule code, metric code, warning level and status filters.
 
-- [ ] **Step 7: Update SQL**
+- [x] **Step 7: Update SQL**
 
 In `script/sql/gis.sql`, change `gis_warning_rule` table by deleting:
 
@@ -226,7 +226,7 @@ alter table gis_warning_rule
     add key idx_gis_warning_rule_metric (metric_code);
 ```
 
-- [ ] **Step 8: Run backend tests and verify pass**
+- [x] **Step 8: Run backend tests and verify pass**
 
 Run:
 
@@ -236,7 +236,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisWarningService
 
 Expected: PASS for targeted warning and SQL tests.
 
-- [ ] **Step 9: Commit backend rule model changes**
+- [x] **Step 9: Commit backend rule model changes**
 
 ```bash
 git add script/sql/gis.sql script/sql/update/2026-07-22-gis-warning-rule-metric-only.sql ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/GisWarningRule.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/bo/GisWarningRuleBo.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisWarningRuleVo.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisWarningRuleMapper.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisWarningRuleServiceImpl.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisWarningEvaluateServiceImpl.java ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisWarningServiceImplTest.java ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPhase3SqlPolicyTest.java
@@ -256,7 +256,7 @@ git commit -m "update(gis): 收口预警规则指标匹配"
 - Consumes: `GisDeviceBindMapper.selectEnabledByDeviceId(Long deviceId): List<GisDeviceBindVo>`.
 - Produces: `GisMonitorDataHistory.enterpriseId/targetType/targetId` and `GisMonitorDataLatest.enterpriseId/targetType/targetId` are populated before warning evaluation.
 
-- [ ] **Step 1: Write failing write-service attribution test**
+- [x] **Step 1: Write failing write-service attribution test**
 
 In `GisMonitorDataWriteServiceImplTest`, add a test:
 
@@ -381,7 +381,7 @@ return new GisMonitorDataWriteServiceImpl(
 );
 ```
 
-- [ ] **Step 2: Run write-service test and confirm failure**
+- [x] **Step 2: Run write-service test and confirm failure**
 
 Run:
 
@@ -391,7 +391,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDataWri
 
 Expected: FAIL because `GisMonitorDataWriteServiceImpl` does not inject `GisDeviceBindMapper` and does not populate target fields.
 
-- [ ] **Step 3: Implement attribution helper**
+- [x] **Step 3: Implement attribution helper**
 
 In `GisMonitorDataWriteServiceImpl`, inject:
 
@@ -443,7 +443,7 @@ private Long resolveEnterpriseId(String targetType, Long targetId) {
 
 Import `List`, `GisDeviceBindVo`, `GisOutfallVo`, `GisEmergencyPoolVo`, and the mapper types.
 
-- [ ] **Step 4: Apply attribution in history construction**
+- [x] **Step 4: Apply attribution in history construction**
 
 In `write(...)`, resolve target after device and metric:
 
@@ -462,7 +462,7 @@ history.setTargetId(target.targetId());
 
 Keep `buildLatest(history)` unchanged because it already copies these fields from history.
 
-- [ ] **Step 5: Write failing HTTP upload to write-service test**
+- [x] **Step 5: Write failing HTTP upload to write-service test**
 
 In `GisHttpDeviceUploadServiceImplTest`, add a focused test that proves the HTTP adapter passes the real device ID, metric config ID, raw data ID and metric value into `IGisMonitorDataWriteService`. The warning creation and target attribution are covered by `GisMonitorDataWriteServiceImplTest` and `GisWarningServiceImplTest`.
 
@@ -517,7 +517,7 @@ void handleUploadPassesMetricWriteToUnifiedServiceForWarningEvaluation() {
 }
 ```
 
-- [ ] **Step 6: Run attribution tests and verify pass**
+- [x] **Step 6: Run attribution tests and verify pass**
 
 Run:
 
@@ -527,7 +527,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDataWri
 
 Expected: PASS for write-service, HTTP upload and warning service tests.
 
-- [ ] **Step 7: Commit write attribution changes**
+- [x] **Step 7: Commit write attribution changes**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMonitorDataWriteServiceImpl.java ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisMonitorDataWriteServiceImplTest.java ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/service/impl/GisHttpDeviceUploadServiceImplTest.java
@@ -549,7 +549,7 @@ git commit -m "update(gis): 补齐监测预警业务归属"
 - Consumes: `deviceMetricConfigList(params): Promise<PageResult<GisDeviceMetricConfigVO>>`.
 - Produces: `GisRelationTarget` includes `'deviceMetricConfig'`; warning rule form field `metricCode` uses `GisRelationSelector` with `valueField: 'metricCode'`.
 
-- [ ] **Step 1: Write failing relation resource test**
+- [x] **Step 1: Write failing relation resource test**
 
 In `relation-resources.test.ts`, add:
 
@@ -572,7 +572,7 @@ it('registers device metric config relation resource for metric code selection',
 });
 ```
 
-- [ ] **Step 2: Write failing warning-rule schema test**
+- [x] **Step 2: Write failing warning-rule schema test**
 
 Create `warning-rule-schema.test.ts`:
 
@@ -624,7 +624,7 @@ describe('warning rule schema', () => {
 });
 ```
 
-- [ ] **Step 3: Run frontend tests and confirm failure**
+- [x] **Step 3: Run frontend tests and confirm failure**
 
 Run in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -634,7 +634,7 @@ pnpm exec vitest run --dom src/views/gisControl/_shared/__tests__/relation-resou
 
 Expected: FAIL because `deviceMetricConfig` resource and warning rule schema changes do not exist.
 
-- [ ] **Step 4: Add deviceMetricConfig relation target**
+- [x] **Step 4: Add deviceMetricConfig relation target**
 
 In `relation-resources.ts`, import:
 
@@ -677,7 +677,7 @@ deviceMetricConfig: {
 },
 ```
 
-- [ ] **Step 5: Update warning rule model**
+- [x] **Step 5: Update warning rule model**
 
 In `src/api/gis/warning-rule/model.d.ts`, remove:
 
@@ -687,7 +687,7 @@ targetId?: number | string;
 deviceType?: string;
 ```
 
-- [ ] **Step 6: Update warning rule page**
+- [x] **Step 6: Update warning rule page**
 
 In `warning-rule/index.vue`:
 
@@ -729,7 +729,7 @@ Remove form fields:
 
 Remove columns and detail fields for `targetType`、`targetId`、`deviceType`.
 
-- [ ] **Step 7: Run frontend tests and verify pass**
+- [x] **Step 7: Run frontend tests and verify pass**
 
 Run:
 
@@ -739,7 +739,7 @@ pnpm exec vitest run --dom src/views/gisControl/_shared/__tests__/relation-resou
 
 Expected: PASS for relation resources, warning rule schema and phase3 contract tests.
 
-- [ ] **Step 8: Run frontend type filter**
+- [x] **Step 8: Run frontend type filter**
 
 Run:
 
@@ -749,7 +749,7 @@ pnpm exec vue-tsc --noEmit --skipLibCheck --pretty false --ignoreDeprecations 6.
 
 Expected: no output. If full typecheck fails elsewhere, record it as existing non-GIS baseline and keep the filtered output empty.
 
-- [ ] **Step 9: Commit frontend warning rule changes**
+- [x] **Step 9: Commit frontend warning rule changes**
 
 ```bash
 git add src/views/gisControl/_shared/relation-resources.ts src/views/gisControl/_shared/__tests__/relation-resources.test.ts src/views/gisControl/warning-rule/index.vue src/api/gis/warning-rule/model.d.ts src/views/gisControl/warning-rule/__tests__/warning-rule-schema.test.ts
@@ -770,7 +770,7 @@ git commit -m "update(gis): 调整预警规则指标选择"
 - Consumes: Task 1-3 commits and verification output.
 - Produces: GIS-CHANGE-0099 状态收口，三期台账记录实现提交和验证命令，复盘记录可供下一次会话继续。
 
-- [ ] **Step 1: Run combined backend verification**
+- [x] **Step 1: Run combined backend verification**
 
 Run in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -780,7 +780,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisWarningService
 
 Expected: PASS. Record number of tests run.
 
-- [ ] **Step 2: Run backend compile and static checks**
+- [x] **Step 2: Run backend compile and static checks**
 
 Run:
 
@@ -792,7 +792,7 @@ rg -n "targetType|targetId|deviceType" ruoyi-modules/ruoyi-gis/src/main/java/org
 
 Expected: compile PASS, `git diff --check` no output, final `rg` no output.
 
-- [ ] **Step 3: Run combined frontend verification**
+- [x] **Step 3: Run combined frontend verification**
 
 Run in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -804,7 +804,7 @@ git diff --check
 
 Expected: Vitest PASS, typecheck filtered output empty, `git diff --check` no output.
 
-- [ ] **Step 4: Update GIS design change record**
+- [x] **Step 4: Update GIS design change record**
 
 In `docs/superpowers/GIS-DESIGN-CHANGES.md`, change `GIS-CHANGE-0099` result and status:
 
@@ -812,7 +812,7 @@ In `docs/superpowers/GIS-DESIGN-CHANGES.md`, change `GIS-CHANGE-0099` result and
 | GIS-CHANGE-0099 | 2026-07-22 | 用户 | 三期/预警规则 | 规则口径调整 | 用户确认预警规则只按标准指标编码匹配，不再按对象类型、对象 ID 或设备类型配置规则；指标编码在前端通过设备指标配置弹窗选择 | `gis_warning_rule`、预警规则评估、监测数据写入归属补齐、预警规则前端页面、设备指标配置选择器资源、全量 SQL 和三期增量 SQL | 已完成规则模型、SQL、评估链路、写入归属补齐和前端指标配置选择器调整；真实 HTTP 上报命中阈值后可生成带设备绑定对象和企业归属的预警记录；后端与前端目标测试通过 | ✅ 已处理 |
 ```
 
-- [ ] **Step 5: Update phase3 ledger**
+- [x] **Step 5: Update phase3 ledger**
 
 In `docs/superpowers/gis-phase3/README.md`, update the `预警增强` task row:
 
@@ -822,7 +822,7 @@ In `docs/superpowers/gis-phase3/README.md`, update the `预警增强` task row:
 
 Also append one validation row under `验收记录` with the actual commands and results from Steps 1-3.
 
-- [ ] **Step 6: Append pitfall record**
+- [x] **Step 6: Append pitfall record**
 
 Append to `docs/superpowers/GIS-INTEGRATION-PITFALLS.md`:
 
@@ -842,7 +842,7 @@ Append to `docs/superpowers/GIS-INTEGRATION-PITFALLS.md`:
 `GisWarningRuleMapper`、`GisWarningEvaluateServiceImpl`、`GisMonitorDataWriteServiceImpl`、`script/sql/gis.sql`、`warning-rule/index.vue`、`relation-resources.ts`
 ```
 
-- [ ] **Step 7: Update GIS skill progress**
+- [x] **Step 7: Update GIS skill progress**
 
 In `.codex/skills/gis/SKILL.md`, append one current progress bullet:
 
@@ -856,7 +856,7 @@ Append one known issue bullet:
 - 预警规则只按标准 `metricCode` 匹配；后续如需按设备品牌、型号、具体设备或业务对象配置差异化阈值，需要重新设计规则作用域，不能把已下线的 `targetType/targetId/deviceType` 临时加回规则表。
 ```
 
-- [ ] **Step 8: Commit docs and review diff**
+- [x] **Step 8: Commit docs and review diff**
 
 Run:
 
@@ -878,13 +878,13 @@ If frontend docs are not modified in `nanda-gis-web`, no frontend docs commit is
 
 ## Final Verification Checklist
 
-- [ ] 后端规则模型不再包含 `targetType/targetId/deviceType`。
-- [ ] `GisWarningRuleMapper.selectEnabledRules` 只按 `metricCode` 查询。
-- [ ] 真实 HTTP 上报超阈值能生成预警记录。
-- [ ] 预警记录保留设备、指标、业务对象和企业归属。
-- [ ] 前端预警规则页面不再展示对象类型、对象 ID 和设备类型。
-- [ ] 前端指标编码通过设备指标配置弹窗选择，提交值为 `metricCode`。
-- [ ] 后端目标测试通过。
-- [ ] 前端聚焦 Vitest 通过。
-- [ ] 前端触达路径 typecheck 过滤无诊断。
-- [ ] 前后端 `git diff --check` 通过。
+- [x] 后端规则模型不再包含 `targetType/targetId/deviceType`。
+- [x] `GisWarningRuleMapper.selectEnabledRules` 只按 `metricCode` 查询。
+- [x] 真实 HTTP 上报超阈值能生成预警记录。
+- [x] 预警记录保留设备、指标、业务对象和企业归属。
+- [x] 前端预警规则页面不再展示对象类型、对象 ID 和设备类型。
+- [x] 前端指标编码通过设备指标配置弹窗选择，提交值为 `metricCode`。
+- [x] 后端目标测试通过。
+- [x] 前端聚焦 Vitest 通过。
+- [x] 前端触达路径 typecheck 过滤无诊断。
+- [x] 前后端 `git diff --check` 通过。
