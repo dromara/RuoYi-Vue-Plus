@@ -9,8 +9,11 @@ import org.dromara.gis.domain.GisWarningRule;
 import org.dromara.gis.domain.GisNotificationLog;
 import org.dromara.gis.domain.GisWarningProcessRecord;
 import org.dromara.gis.domain.GisWarningRecord;
+import org.dromara.gis.domain.bo.GisWarningBatchProcessBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
@@ -36,6 +39,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -151,6 +155,61 @@ class GisWarningServiceImplTest {
     }
 
     /**
+     * 批量处置预警时一次请求更新多条记录并分别写入处置记录。
+     */
+    @Test
+    void batchProcessWarningsWritesProcessRecordForEachWarning() {
+        GisWarningRecord first = new GisWarningRecord();
+        first.setWarningId(100L);
+        first.setWarningStatus("PENDING");
+        GisWarningRecord second = new GisWarningRecord();
+        second.setWarningId(101L);
+        second.setWarningStatus("PROCESSING");
+        when(recordMapper.selectById(100L)).thenReturn(first);
+        when(recordMapper.selectById(101L)).thenReturn(second);
+        when(recordMapper.updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenReturn(1);
+        when(processRecordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningProcessRecord>any())).thenReturn(1);
+        GisWarningBatchProcessBo bo = new GisWarningBatchProcessBo();
+        bo.setWarningIds(List.of(100L, 101L));
+        bo.setProcessAction("PROCESS");
+        bo.setProcessContent("批量处置");
+        bo.setAttachmentIds("1,2");
+
+        Boolean result = warningRecordService.batchProcess(bo);
+
+        assertThat(result).isTrue();
+        verify(recordMapper, times(2)).updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(update ->
+            "PROCESSED".equals(update.getWarningStatus())
+        ));
+        verify(processRecordMapper, times(2)).insert(org.mockito.ArgumentMatchers.<GisWarningProcessRecord>argThat(process ->
+            "PROCESS".equals(process.getProcessAction())
+                && "PROCESSED".equals(process.getAfterStatus())
+                && "批量处置".equals(process.getProcessContent())
+                && "1,2".equals(process.getAttachmentIds())
+        ));
+    }
+
+    /**
+     * 批量处置遇到非法状态时拒绝操作。
+     */
+    @Test
+    void batchProcessRejectsInvalidStatus() {
+        GisWarningRecord record = new GisWarningRecord();
+        record.setWarningId(100L);
+        record.setWarningStatus("CLOSED");
+        when(recordMapper.selectById(100L)).thenReturn(record);
+        GisWarningBatchProcessBo bo = new GisWarningBatchProcessBo();
+        bo.setWarningIds(List.of(100L));
+        bo.setProcessAction("ACCEPT");
+
+        assertThatThrownBy(() -> warningRecordService.batchProcess(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("预警状态不允许执行该操作");
+        verify(recordMapper, never()).updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
+        verify(processRecordMapper, never()).insert(org.mockito.ArgumentMatchers.<GisWarningProcessRecord>any());
+    }
+
+    /**
      * 已关闭预警不允许再次接收。
      */
     @Test
@@ -237,6 +296,45 @@ class GisWarningServiceImplTest {
         ));
         verify(notificationLogMapper).insert(org.mockito.ArgumentMatchers.<GisNotificationLog>argThat(log ->
             log.getContent() != null && log.getContent().contains("监测值：15大于10.0")
+        ));
+    }
+
+    /**
+     * 指标预警按上下文变量渲染设备、企业和业务对象信息。
+     */
+    @Test
+    void evaluateMetricRuleCreatesWarningContentWithDeviceAndTargetVariables() {
+        GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
+        rule.setRuleScope("METRIC_DATA");
+        rule.setContentTemplate("{enterpriseName}-{targetName}（{targetCode}）{deviceName}({deviceCode})【{metricName}】监测值：{metricValue}");
+        GisMonitorDataHistoryVo history = history("FLOW", "15", "NORMAL");
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceName("水质监测仪");
+        device.setDeviceCode("DEV-001");
+        history.setDevice(device);
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseName("南大企业");
+        history.setEnterprise(enterprise);
+        history.setTargetName("一号排口");
+        history.setTargetCode("OUT-001");
+
+        when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule));
+        when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
+            GisWarningRecord record = invocation.getArgument(0);
+            record.setWarningId(100L);
+            return 1;
+        });
+        when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
+
+        service.evaluateMonitorData(history);
+
+        verify(recordMapper).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(record ->
+            record.getWarningContent() != null
+                && record.getWarningContent().contains("南大企业")
+                && record.getWarningContent().contains("一号排口")
+                && record.getWarningContent().contains("OUT-001")
+                && record.getWarningContent().contains("水质监测仪")
+                && record.getWarningContent().contains("DEV-001")
         ));
     }
 

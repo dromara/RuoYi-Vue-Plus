@@ -10,6 +10,7 @@ import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
+import org.dromara.gis.domain.bo.GisWarningBatchProcessBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.service.IGisWarningRecordService;
@@ -77,5 +78,14 @@ public class GisWarningRecordController extends BaseController {
     @PostMapping("/{warningId}/false-positive")
     public R<Boolean> falsePositive(@PathVariable Long warningId, @RequestBody GisWarningRecordBo bo) {
         return R.ok(warningRecordService.markFalsePositive(warningId, bo.getProcessContent()));
+    }
+
+    /** 批量处置预警。 */
+    @SaCheckPermission("gis:warningRecord:process")
+    @Log(title = "预警记录", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PostMapping("/batch-process")
+    public R<Boolean> batchProcess(@Validated @RequestBody GisWarningBatchProcessBo bo) {
+        return R.ok(warningRecordService.batchProcess(bo));
     }
 }

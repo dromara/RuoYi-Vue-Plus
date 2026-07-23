@@ -2,6 +2,7 @@ package org.dromara.gis.service;
 
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.bo.GisWarningBatchProcessBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.vo.GisWarningRecordVo;
 
@@ -28,4 +29,6 @@ public interface IGisWarningRecordService {
     Boolean close(Long warningId, String processContent);
     /** 标记误报。 */
     Boolean markFalsePositive(Long warningId, String processContent);
+    /** 批量处置预警。 */
+    Boolean batchProcess(GisWarningBatchProcessBo bo);
 }

@@ -28,6 +28,8 @@
 | 设计 | [预警规则按指标编码匹配设计](../specs/2026-07-22-gis-warning-rule-metric-only-design.md) | 预警规则只按标准指标编码匹配，规则不再配置对象类型、对象 ID 或设备类型 |
 | 设计 | [设备在线离线 Spring 定时刷新设计](../specs/2026-07-22-gis-device-online-offline-scheduler-design.md) | 设备超过 1 分钟无监测数据视为离线，先用普通 Spring 定时任务批量刷新 |
 | 计划 | [设备在线离线 Spring 定时刷新实施计划](../plans/2026-07-22-gis-device-online-offline-scheduler.md) | 固定 60 秒阈值，新增批量刷新服务和 GIS 调度组件 |
+| 设计 | [预警记录批量处置与模板变量修复设计](../specs/2026-07-23-gis-warning-record-batch-process-and-template-context-design.md) | 预警记录统一批量处置接口和内容模板上下文补齐 |
+| 计划 | [预警记录批量处置与模板变量修复实施计划](../plans/2026-07-23-gis-warning-record-batch-process-and-template-context.md) | 批量处置后端接口、前端弹窗和模板变量回归验证 |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 
 ## 总体状态
@@ -68,6 +70,7 @@
 | 设备状态 | 在线离线定时刷新 | 设备超过 1 分钟无监测数据刷新为离线，最近 1 分钟有数据刷新为在线；先使用普通 Spring 定时任务自动批量处理 | [设计](../specs/2026-07-22-gis-device-online-offline-scheduler-design.md) / [计划](../plans/2026-07-22-gis-device-online-offline-scheduler.md) / [GIS-CHANGE-0101](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisDeviceStatusServiceImplTest,GisDeviceHealthSchedulerPolicyTest,GisMonitorDeviceServiceImplTest` 目标测试通过；`ruoyi-gis` 主代码编译和 `git diff --check` 通过 | ✅ 已完成 |
 | 预警增强 | 统一规则范围和内容模板 | 预警规则统一支持指标数据和设备状态，设备离线按规则持续分钟触发，预警内容按模板变量渲染，规则页面按条件动态展示阈值字段 | [设计](../specs/2026-07-22-gis-warning-rule-unified-scope-design.md) / [计划](../plans/2026-07-22-gis-warning-rule-unified-scope.md) / [GIS-CHANGE-0102](../GIS-DESIGN-CHANGES.md) | 后端 `2ab5fe435`、`adab9a921`、`8d950ec34`、`bcb06cc0c`；前端仓库 `84b5a6acb` | 后端目标测试、前端聚焦测试、类型过滤和前后端 `git diff --check` 通过 | ✅ 已完成 |
 | 设备状态 | 离线阈值调整为 20 分钟 | 设备 20 分钟未上报数据才刷新为离线，默认 30 秒扫描频率保持不变 | [设计](../specs/2026-07-23-gis-device-offline-threshold-20-minutes-design.md) / [计划](../plans/2026-07-23-gis-device-offline-threshold-20-minutes.md) / [GIS-CHANGE-0103](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端新增测试覆盖 19 分钟仍在线、21 分钟离线；目标测试、主代码编译和 `git diff --check` 通过 | ✅ 已完成 |
+| 预警记录 | 批量处置与模板变量修复 | 预警记录页支持勾选多条后选择接收、处置、关闭或误报并一次提交；指标预警内容模板补齐设备、企业和业务对象上下文 | [设计](../specs/2026-07-23-gis-warning-record-batch-process-and-template-context-design.md) / [计划](../plans/2026-07-23-gis-warning-record-batch-process-and-template-context.md) / [GIS-CHANGE-0104](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisWarningServiceImplTest,GisMonitorDataWriteServiceImplTest` 19 个测试通过；前端 `warning-record-schema.test.ts` 4 个测试通过；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 
 ## 待确认事项
 
@@ -113,6 +116,7 @@
 | 2026-07-22 | 设备在线离线 Spring 定时刷新 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisDeviceStatusServiceImplTest,GisDeviceHealthSchedulerPolicyTest,GisMonitorDeviceServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`；`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`；`git diff --check` | ✅ 通过 | 覆盖 60 秒离线阈值、批量刷新只写变化状态、独立 Spring Scheduling 配置和可关闭定时组件；主代码编译通过，静态 diff 检查无输出 |
 | 2026-07-23 | 统一预警规则范围和内容模板 | 后端 `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisPhase3SqlPolicyTest,GisWarningServiceImplTest,GisMonitorDataWriteServiceImplTest,GisDeviceStatusServiceImplTest,GisDeviceStatusWarningEvaluateServiceImplTest,GisDashboardServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`；`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`；`git diff --check`；`rg -n "selectEnabledRules\\(" ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis /dev/null`；前端 `pnpm exec vitest run --dom src/views/gisControl/warning-rule/__tests__/warning-rule-schema.test.ts src/views/gisControl/warning-record/__tests__/warning-record-schema.test.ts src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`；前端触达路径 typecheck 过滤；前端 `git diff --check` | ✅ 通过 | 后端 6 个测试类 34 个测试通过，17 个 reactor 模块编译通过，旧规则查询方法扫描无匹配；前端 3 个测试文件 11 个测试通过，触达路径 typecheck 过滤无诊断 |
 | 2026-07-23 | 设备离线阈值调整为 20 分钟 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDeviceServiceImplTest,GisDeviceHealthSchedulerPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`；`git diff --check` | ✅ 通过 | 覆盖 19 分钟未上报仍在线、21 分钟未上报离线，并确认调度默认 30 秒扫描口径未改 |
+| 2026-07-23 | 预警记录批量处置与模板变量修复 | 后端 `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisWarningServiceImplTest,GisMonitorDataWriteServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`；前端 `pnpm exec vitest run --dom src/views/gisControl/warning-record/__tests__/warning-record-schema.test.ts`；前端触达路径 typecheck 过滤 | ✅ 通过 | 后端 2 个测试类 19 个测试通过；前端 1 个测试文件 4 个测试通过；`warning-record/phase3/shared/api/gis/warning-record` 路径无类型诊断 |
 
 ## 后续维护模板
 

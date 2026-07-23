@@ -154,6 +154,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-22：设备在线离线 Spring 定时刷新完成；`ruoyi-gis` 新增独立 Spring Scheduling 配置和 `GisDeviceHealthStatusScheduler`，默认每 30 秒调用 `IGisMonitorDeviceService.refreshAllHealthStatus()`，设备超过 60 秒无 `lastCollectTime` 或无采集时间刷新为 `OFFLINE`，最近 60 秒内刷新为 `ONLINE`，状态未变化不重复写日志。
 - 2026-07-22：GIS 三期预警规则统一范围完成；`ruleScope=METRIC_DATA` 规则按标准指标编码触发，`ruleScope=DEVICE_STATUS` 规则按设备状态触发，设备离线持续分钟和预警内容模板均由规则配置决定。
 - 2026-07-23：设备离线判定阈值调整为 20 分钟；`GisMonitorDeviceServiceImpl` 离线阈值从 60 秒改为 `20 * 60` 秒，默认 30 秒扫描频率保持不变，新增测试覆盖 19 分钟未上报仍在线、21 分钟未上报离线。
+- 2026-07-23：预警记录批量处置与模板变量修复完成；新增统一 `POST /gis/warning-record/batch-process`，前端预警记录页勾选多条后弹窗选择接收、处置、关闭或误报并一次提交批量 ID；监测写入触发预警评估前补齐 `device/enterprise/targetName/targetCode`，避免 `{deviceName}` 等模板变量为空。
 
 ## 已知问题
 
@@ -262,3 +263,5 @@ description: nanda-gis AI 编码规范、关键约束等
 - `nanda-gis-web` 的 `pnpm test:unit -- <file>` 在本轮环境会触发更大的测试集合并暴露既有非三期失败；三期前端聚焦测试使用 `pnpm exec vitest run --dom <test-file>`。全量 typecheck 即使加 `--ignoreDeprecations 6.0` 仍失败于 workflow 等既有非 GIS 基线，三期验收需报告“三期路径过滤无诊断”，不能声称全量 typecheck 通过。
 - 普通 Spring `@Scheduled` GIS 任务不能依赖 SnailJob 配置类里的 `@EnableScheduling`；当前 dev/prod 配置中 `snail-job.enabled=false`，若只把调度开关放在 SnailJob 条件配置下，GIS 定时任务不会启动。需要在 `ruoyi-gis` 模块提供独立 scheduling 配置，并按业务任务自身属性提供可关闭开关。
 - 设备在线离线刷新要区分“扫描频率”和“离线判定阈值”：当前默认仍每 30 秒扫描一次，但只有设备 20 分钟未上报数据才刷新为 `OFFLINE`；不要把 `gis.device-health-scheduler.fixed-delay` 改成 20 分钟来表达离线阈值。
+- 预警内容模板变量是否为空不能只检查 `GisWarningEvaluateServiceImpl.warningVariables()`；真实监测写入链路需要在 `GisMonitorDataWriteServiceImpl.write()` 转换 history VO 后补齐设备对象、企业对象和业务对象名称/编码上下文，再传入预警评估服务。
+- 预警记录批量处置不要让前端循环调用单条接收、处置、关闭或误报接口；后端应提供统一批量接口接收 `warningIds/processAction/processContent/attachmentIds`，事务内复用单条状态机，任一失败整体回滚。

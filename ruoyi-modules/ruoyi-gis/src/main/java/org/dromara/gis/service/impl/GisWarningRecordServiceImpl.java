@@ -10,6 +10,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisWarningProcessRecord;
 import org.dromara.gis.domain.GisWarningRecord;
+import org.dromara.gis.domain.bo.GisWarningBatchProcessBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.enums.GisWarningProcessActionEnum;
@@ -100,6 +101,50 @@ public class GisWarningRecordServiceImpl implements IGisWarningRecordService {
         return transition(warningId, GisWarningProcessActionEnum.FALSE_POSITIVE.getCode(), processContent, null,
             List.of(GisWarningStatusEnum.PENDING.getCode(), GisWarningStatusEnum.PROCESSING.getCode(), GisWarningStatusEnum.PROCESSED.getCode()),
             GisWarningStatusEnum.FALSE_POSITIVE.getCode());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean batchProcess(GisWarningBatchProcessBo bo) {
+        if (bo == null || bo.getWarningIds() == null || bo.getWarningIds().isEmpty()) {
+            throw new ServiceException("预警ID不能为空");
+        }
+        String action = bo.getProcessAction();
+        if (StringUtils.isBlank(action)) {
+            throw new ServiceException("处置动作不能为空");
+        }
+        for (Long warningId : bo.getWarningIds()) {
+            if (warningId == null) {
+                throw new ServiceException("预警ID不能为空");
+            }
+            batchTransition(warningId, action, bo.getProcessContent(), bo.getAttachmentIds());
+        }
+        return true;
+    }
+
+    /**
+     * 按处置动作执行单条预警状态流转。
+     *
+     * @param warningId 预警ID
+     * @param action 处置动作
+     * @param processContent 处置内容
+     * @param attachmentIds 附件ID集合
+     */
+    private void batchTransition(Long warningId, String action, String processContent, String attachmentIds) {
+        switch (action) {
+            case "ACCEPT" -> transition(warningId, GisWarningProcessActionEnum.ACCEPT.getCode(), null, null,
+                List.of(GisWarningStatusEnum.PENDING.getCode()), GisWarningStatusEnum.PROCESSING.getCode());
+            case "PROCESS" -> transition(warningId, GisWarningProcessActionEnum.PROCESS.getCode(), processContent, attachmentIds,
+                List.of(GisWarningStatusEnum.PENDING.getCode(), GisWarningStatusEnum.PROCESSING.getCode()),
+                GisWarningStatusEnum.PROCESSED.getCode());
+            case "CLOSE" -> transition(warningId, GisWarningProcessActionEnum.CLOSE.getCode(), processContent, null,
+                List.of(GisWarningStatusEnum.PENDING.getCode(), GisWarningStatusEnum.PROCESSING.getCode(), GisWarningStatusEnum.PROCESSED.getCode()),
+                GisWarningStatusEnum.CLOSED.getCode());
+            case "FALSE_POSITIVE" -> transition(warningId, GisWarningProcessActionEnum.FALSE_POSITIVE.getCode(), processContent, null,
+                List.of(GisWarningStatusEnum.PENDING.getCode(), GisWarningStatusEnum.PROCESSING.getCode(), GisWarningStatusEnum.PROCESSED.getCode()),
+                GisWarningStatusEnum.FALSE_POSITIVE.getCode());
+            default -> throw new ServiceException("预警处置动作不合法");
+        }
     }
 
     private Boolean transition(Long warningId, String action, String content, String attachmentIds,

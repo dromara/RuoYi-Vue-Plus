@@ -36,6 +36,10 @@ public class GisMonitorDataHistoryVo implements Serializable {
     private String targetType;
     /** 绑定对象ID。 */
     private Long targetId;
+    /** 绑定对象编码。 */
+    private String targetCode;
+    /** 绑定对象名称。 */
+    private String targetName;
     /** 指标编码。 */
     private String metricCode;
     /** 指标名称。 */

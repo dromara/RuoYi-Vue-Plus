@@ -10,6 +10,7 @@ import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
@@ -70,8 +71,31 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         }
         updateDeviceLastCollectTime(device.getDeviceId(), collectTime);
         GisMonitorDataHistoryVo vo = MapstructUtils.convert(history, GisMonitorDataHistoryVo.class);
+        fillWarningEvaluateContext(vo, device, target);
         warningEvaluateService.evaluateMonitorData(vo);
         return vo;
+    }
+
+    /**
+     * 补齐预警评估需要的展示上下文。
+     *
+     * @param vo 历史数据视图对象
+     * @param device 监测设备
+     * @param target 业务归属
+     */
+    private void fillWarningEvaluateContext(GisMonitorDataHistoryVo vo, GisMonitorDeviceVo device, GisMonitorTargetContext target) {
+        if (vo == null) {
+            return;
+        }
+        vo.setDevice(device);
+        vo.setTargetCode(target.targetCode());
+        vo.setTargetName(target.targetName());
+        if (target.enterpriseId() != null || StringUtils.isNotBlank(target.enterpriseName())) {
+            GisEnterpriseVo enterprise = new GisEnterpriseVo();
+            enterprise.setEnterpriseId(target.enterpriseId());
+            enterprise.setEnterpriseName(target.enterpriseName());
+            vo.setEnterprise(enterprise);
+        }
     }
 
     /**

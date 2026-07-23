@@ -11,6 +11,7 @@ import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
@@ -163,11 +164,17 @@ class GisMonitorDataWriteServiceImplTest {
         bind.setTargetId(1001L);
         GisOutfallVo outfall = new GisOutfallVo();
         outfall.setOutfallId(1001L);
+        outfall.setOutfallCode("OUT-001");
+        outfall.setOutfallName("一号排口");
         outfall.setEnterpriseId(2001L);
+        GisEnterpriseVo enterprise = new GisEnterpriseVo();
+        enterprise.setEnterpriseId(2001L);
+        enterprise.setEnterpriseName("南大企业");
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(deviceBindMapper.selectEnabledByDeviceId(10L)).thenReturn(List.of(bind));
         when(outfallMapper.selectVoById(1001L)).thenReturn(outfall);
+        when(enterpriseMapper.selectVoById(2001L)).thenReturn(enterprise);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
             GisDeviceRawData raw = invocation.getArgument(0);
             raw.setRawDataId(3001L);
@@ -190,6 +197,14 @@ class GisMonitorDataWriteServiceImplTest {
             "OUTFALL".equals(history.getTargetType())
                 && Long.valueOf(1001L).equals(history.getTargetId())
                 && Long.valueOf(2001L).equals(history.getEnterpriseId())
+                && history.getDevice() != null
+                && "DEV-001".equals(history.getDevice().getDeviceCode())
+                && "水质监测仪".equals(history.getDevice().getDeviceName())
+                && "OUT-001".equals(history.getTargetCode())
+                && "一号排口".equals(history.getTargetName())
+                && history.getEnterprise() != null
+                && Long.valueOf(2001L).equals(history.getEnterprise().getEnterpriseId())
+                && "南大企业".equals(history.getEnterprise().getEnterpriseName())
         ));
     }
 
@@ -387,6 +402,8 @@ class GisMonitorDataWriteServiceImplTest {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(10L);
         device.setDeptId(100L);
+        device.setDeviceCode("DEV-001");
+        device.setDeviceName("水质监测仪");
         device.setDeviceType(deviceType);
         device.setDeviceBrand("SCJ");
         device.setDeviceModel("RTU01");

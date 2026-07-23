@@ -549,3 +549,13 @@
 **解决方案**：保持 `GisDeviceHealthStatusScheduler` 默认 30 秒扫描不变，只将 `GisMonitorDeviceServiceImpl` 的离线阈值改为 `20 * 60` 秒。新增服务测试覆盖 19 分钟未上报仍刷新为 `ONLINE`、21 分钟未上报刷新为 `OFFLINE`，并回归调度策略测试确认扫描配置未被误改。
 
 **相关文件**：`GisMonitorDeviceServiceImpl.java`、`GisDeviceHealthStatusScheduler.java`、`GisMonitorDeviceServiceImplTest.java`、`GisDeviceHealthSchedulerPolicyTest.java`
+
+## 2026-07-23 预警模板变量不能只看规则评估服务
+
+**现象**：预警内容模板中 `{deviceName}`、`{targetName}`、`{targetCode}`、`{enterpriseName}` 等变量在真实监测写入触发的预警记录里为空；同时预警记录批量处置如果让前端循环调用单条接口，会出现多请求和部分成功风险。
+
+**根因**：`GisWarningEvaluateServiceImpl` 只消费 `GisMonitorDataHistoryVo`，但 `GisMonitorDataWriteServiceImpl.write()` 从历史实体转换 VO 后没有把已查询到的设备对象和业务归属上下文重新挂到 VO 上；`targetName/targetCode` 也只是评估阶段写死空字符串。批量处置如果不在后端提供统一接口，就无法用同一个事务表达整批一致性。
+
+**解决方案**：监测写入服务在调用预警评估前显式补齐 `device`、`enterprise`、`targetName` 和 `targetCode`，预警变量渲染只读取这个完整 VO；测试同时覆盖写入链路传参和模板内容生成。预警记录新增 `POST /gis/warning-record/batch-process`，请求体传 `warningIds/processAction/processContent/attachmentIds`，四个动作统一走现有状态机并由后端事务保证整体回滚，前端只调用一次批量接口。
+
+**相关文件**：`GisMonitorDataWriteServiceImpl.java`、`GisWarningEvaluateServiceImpl.java`、`GisWarningRecordServiceImpl.java`、`GisWarningBatchProcessBo.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisWarningServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/warning-record/index.vue`
