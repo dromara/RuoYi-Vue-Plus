@@ -17,6 +17,7 @@ import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisWarningRecordService;
+import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -82,7 +83,7 @@ class GisWarningServiceImplTest {
     void evaluateCreatesWarningAndNotificationWhenThresholdMatched() {
         GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
         GisMonitorDataHistoryVo history = history("FLOW", "15", "NORMAL");
-        when(ruleMapper.selectEnabledRules("FLOW")).thenReturn(List.of(rule));
+        when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule));
         when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(null);
         when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
             GisWarningRecord record = invocation.getArgument(0);
@@ -113,7 +114,7 @@ class GisWarningServiceImplTest {
         GisWarningRecord open = new GisWarningRecord();
         open.setWarningId(100L);
         open.setTriggerCount(1);
-        when(ruleMapper.selectEnabledRules("FLOW")).thenReturn(List.of(rule));
+        when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule));
         when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(open);
         when(recordMapper.updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenReturn(1);
 
@@ -202,6 +203,39 @@ class GisWarningServiceImplTest {
         assertThat(statusSql).doesNotContain("metric_code");
     }
 
+    /**
+     * 指标预警按内容模板生成预警内容。
+     */
+    @Test
+    void evaluateMetricRuleCreatesWarningContentFromTemplate() {
+        GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
+        rule.setRuleScope("METRIC_DATA");
+        rule.setContentTemplate("{targetName}({deviceCode})【{metricCode}】监测值：{metricValue}大于{thresholdValue}");
+        GisMonitorDataHistoryVo history = history("FLOW", "15", "NORMAL");
+        history.setTargetType("OUTFALL");
+        history.setTargetId(1001L);
+
+        when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule));
+        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", "OUTFALL", 1001L)).thenReturn(null);
+        when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
+            GisWarningRecord record = invocation.getArgument(0);
+            record.setWarningId(100L);
+            return 1;
+        });
+        when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
+
+        service.evaluateMonitorData(history);
+
+        verify(ruleMapper).selectEnabledMetricRules("FLOW");
+        verify(recordMapper).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(record ->
+            record.getWarningContent() != null
+                && record.getWarningContent().contains("监测值：15大于10.0")
+        ));
+        verify(notificationLogMapper).insert(org.mockito.ArgumentMatchers.<GisNotificationLog>argThat(log ->
+            log.getContent() != null && log.getContent().contains("监测值：15大于10.0")
+        ));
+    }
+
     private GisWarningRuleVo warningRule(String conditionType, Double thresholdValue, Double thresholdMin,
                                          Double thresholdMax, String warningLevel, String warningType) {
         GisWarningRuleVo rule = new GisWarningRuleVo();
@@ -262,7 +296,7 @@ class GisWarningServiceImplTest {
         GisWarningEvaluateServiceImpl warningEvaluateService(GisWarningRuleMapper ruleMapper,
                                                              GisWarningRecordMapper recordMapper,
                                                              GisNotificationLogMapper notificationLogMapper) {
-            return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper);
+            return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper, new GisWarningContentTemplateRenderer());
         }
 
         @Bean

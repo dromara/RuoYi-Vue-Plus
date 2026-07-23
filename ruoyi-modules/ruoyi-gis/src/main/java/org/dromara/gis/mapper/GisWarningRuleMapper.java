@@ -44,16 +44,6 @@ public interface GisWarningRuleMapper extends BaseMapperPlus<GisWarningRule, Gis
     }
 
     /**
-     * 查询启用的指标预警规则。
-     *
-     * @param metricCode 指标编码
-     * @return 预警规则列表
-     */
-    default List<GisWarningRuleVo> selectEnabledRules(String metricCode) {
-        return selectEnabledMetricRules(metricCode);
-    }
-
-    /**
      * 构建启用设备状态预警规则查询条件。
      *
      * @param conditionType 条件类型

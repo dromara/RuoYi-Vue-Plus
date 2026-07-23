@@ -123,7 +123,7 @@ public interface GisWarningRecordMapper extends BaseMapperPlus<GisWarningRecord,
                 .orderByDesc(GisWarningRecord::getTriggerTime)
                 .last("limit 10"))
             .stream()
-            .map(record -> event("WARNING", record.getWarningTitle(), record.getThresholdDesc(),
+            .map(record -> event("WARNING", record.getWarningTitle(), StringUtils.blankToDefault(record.getWarningContent(), record.getThresholdDesc()),
                 record.getWarningLevel(), record.getTriggerTime(), record.getWarningId()))
             .toList();
     }

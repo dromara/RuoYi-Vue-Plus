@@ -1,6 +1,7 @@
 package org.dromara.gis.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisNotificationLog;
 import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
@@ -13,11 +14,14 @@ import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 /**
  * GIS预警规则计算Service业务层处理。
@@ -28,9 +32,12 @@ import java.util.List;
 @Service
 public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService {
 
+    private static final DateTimeFormatter WARNING_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     private final GisWarningRuleMapper ruleMapper;
     private final GisWarningRecordMapper recordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
+    private final GisWarningContentTemplateRenderer templateRenderer;
 
     /**
      * 根据监测数据计算预警。
@@ -43,7 +50,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         if (history == null || history.getDeviceId() == null || history.getMetricCode() == null) {
             return;
         }
-        List<GisWarningRuleVo> rules = ruleMapper.selectEnabledRules(history.getMetricCode());
+        List<GisWarningRuleVo> rules = ruleMapper.selectEnabledMetricRules(history.getMetricCode());
         for (GisWarningRuleVo rule : rules) {
             if (!matches(rule, history)) {
                 continue;
@@ -107,6 +114,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         record.setMetricCode(history.getMetricCode());
         record.setMetricValue(history.getMetricValue());
         record.setThresholdDesc(thresholdDesc(rule));
+        record.setWarningContent(warningContent(rule, history, triggerTime));
         record.setTriggerTime(triggerTime);
         record.setLatestTriggerTime(triggerTime);
         record.setTriggerCount(1);
@@ -117,7 +125,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         log.setBizType("WARNING");
         log.setBizId(record.getWarningId());
         log.setNotifyChannel(GisNotificationChannelEnum.SYSTEM.getCode());
-        log.setContent(record.getWarningTitle());
+        log.setContent(StringUtils.blankToDefault(record.getWarningContent(), record.getWarningTitle()));
         log.setSendStatus(GisNotificationSendStatusEnum.PENDING.getCode());
         notificationLogMapper.insert(log);
     }
@@ -149,6 +157,77 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
             case "LT" -> "<" + rule.getThresholdValue();
             case "OUT_OF_RANGE" -> rule.getThresholdMin() + "~" + rule.getThresholdMax();
             default -> rule.getConditionType();
+        };
+    }
+
+    /**
+     * 渲染指标预警内容。
+     *
+     * @param rule 预警规则
+     * @param history 历史监测数据
+     * @param triggerTime 触发时间
+     * @return 预警内容
+     */
+    private String warningContent(GisWarningRuleVo rule, GisMonitorDataHistoryVo history, LocalDateTime triggerTime) {
+        String template = StringUtils.blankToDefault(rule.getContentTemplate(),
+            "{targetName}({deviceCode})【{metricName}】于{triggerTime}数值异常，监测值：{metricValue}{conditionText}{thresholdDesc}");
+        return templateRenderer.render(template, warningVariables(rule, history, triggerTime));
+    }
+
+    /**
+     * 构建指标预警模板变量。
+     *
+     * @param rule 预警规则
+     * @param history 历史监测数据
+     * @param triggerTime 触发时间
+     * @return 模板变量
+     */
+    private Map<String, Object> warningVariables(GisWarningRuleVo rule, GisMonitorDataHistoryVo history, LocalDateTime triggerTime) {
+        return Map.ofEntries(
+            Map.entry("ruleName", value(rule.getRuleName())),
+            Map.entry("warningLevel", value(rule.getWarningLevel())),
+            Map.entry("warningType", value(rule.getWarningType())),
+            Map.entry("triggerTime", WARNING_TIME_FORMATTER.format(triggerTime)),
+            Map.entry("enterpriseName", history.getEnterprise() == null ? "" : value(history.getEnterprise().getEnterpriseName())),
+            Map.entry("targetType", value(history.getTargetType())),
+            Map.entry("targetName", ""),
+            Map.entry("targetCode", ""),
+            Map.entry("deviceName", history.getDevice() == null ? "" : value(history.getDevice().getDeviceName())),
+            Map.entry("deviceCode", history.getDevice() == null ? "" : value(history.getDevice().getDeviceCode())),
+            Map.entry("metricName", value(history.getMetricName())),
+            Map.entry("metricCode", value(history.getMetricCode())),
+            Map.entry("metricValue", value(history.getMetricValue())),
+            Map.entry("thresholdValue", value(rule.getThresholdValue())),
+            Map.entry("thresholdMin", value(rule.getThresholdMin())),
+            Map.entry("thresholdMax", value(rule.getThresholdMax())),
+            Map.entry("thresholdDesc", thresholdDesc(rule)),
+            Map.entry("conditionText", conditionText(rule.getConditionType()))
+        );
+    }
+
+    /**
+     * 转换变量值。
+     *
+     * @param value 变量值
+     * @return 字符串值
+     */
+    private String value(Object value) {
+        return value == null ? "" : String.valueOf(value);
+    }
+
+    /**
+     * 条件类型展示文本。
+     *
+     * @param conditionType 条件类型
+     * @return 展示文本
+     */
+    private String conditionText(String conditionType) {
+        return switch (conditionType) {
+            case "GT" -> "大于";
+            case "LT" -> "小于";
+            case "OUT_OF_RANGE" -> "区间外";
+            case "DATA_ABNORMAL" -> "数据异常";
+            default -> StringUtils.blankToDefault(conditionType, "");
         };
     }
 }
