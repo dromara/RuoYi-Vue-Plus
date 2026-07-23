@@ -9,34 +9,27 @@ import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
-import org.dromara.gis.domain.vo.GisDeviceBindVo;
-import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
-import org.dromara.gis.domain.vo.GisOutfallVo;
-import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisMonitorDataStatusEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
-import org.dromara.gis.mapper.GisEmergencyPoolMapper;
-import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
-import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.dromara.gis.service.support.GisMonitorTargetContext;
+import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * GIS监测数据统一写入Service业务层处理。
@@ -53,10 +46,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final IGisWarningEvaluateService warningEvaluateService;
-    private final GisDeviceBindMapper deviceBindMapper;
-    private final GisEnterpriseMapper enterpriseMapper;
-    private final GisOutfallMapper outfallMapper;
-    private final GisEmergencyPoolMapper emergencyPoolMapper;
+    private final GisMonitorTargetResolveService targetResolveService;
 
     /**
      * 写入监测数据。
@@ -71,7 +61,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         LocalDateTime collectTime = bo.getCollectTime() == null ? LocalDateTime.now() : bo.getCollectTime();
         GisMonitorDeviceVo device = requireDevice(bo.getDeviceId());
         GisDeviceMetricConfigVo metric = requireMetric(device, bo);
-        MonitorTarget target = resolveMonitorTarget(device.getDeviceId());
+        GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
         GisDeviceRawData raw = resolveRawData(bo, device, collectTime);
         GisMonitorDataHistory history = buildHistory(bo, device, metric, raw.getRawDataId(), collectTime, target);
         historyMapper.insert(history);
@@ -202,7 +192,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         GisDeviceMetricConfigVo metric,
         Long rawDataId,
         LocalDateTime collectTime,
-        MonitorTarget target
+        GisMonitorTargetContext target
     ) {
         GisMonitorDataHistory history = new GisMonitorDataHistory();
         history.setDeviceId(device.getDeviceId());
@@ -220,47 +210,6 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         history.setRawDataId(rawDataId);
         history.setRemark(bo.getRemark());
         return history;
-    }
-
-    /**
-     * 解析设备当前绑定的监测业务对象归属。
-     *
-     * @param deviceId 设备ID
-     * @return 监测业务对象归属
-     */
-    private MonitorTarget resolveMonitorTarget(Long deviceId) {
-        List<GisDeviceBindVo> binds = Optional.ofNullable(deviceBindMapper.selectEnabledByDeviceId(deviceId)).orElse(List.of());
-        if (binds.isEmpty()) {
-            return new MonitorTarget(null, null, null);
-        }
-        GisDeviceBindVo bind = binds.get(0);
-        Long enterpriseId = resolveEnterpriseId(bind.getTargetType(), bind.getTargetId());
-        return new MonitorTarget(bind.getTargetType(), bind.getTargetId(), enterpriseId);
-    }
-
-    /**
-     * 按绑定对象推导所属企业。
-     *
-     * @param targetType 绑定对象类型
-     * @param targetId 绑定对象ID
-     * @return 企业ID
-     */
-    private Long resolveEnterpriseId(String targetType, Long targetId) {
-        if (targetType == null || targetId == null) {
-            return null;
-        }
-        return switch (targetType) {
-            case "ENTERPRISE" -> targetId;
-            case "OUTFALL" -> {
-                GisOutfallVo outfall = outfallMapper.selectVoById(targetId);
-                yield outfall == null ? null : outfall.getEnterpriseId();
-            }
-            case "EMERGENCY_POOL" -> {
-                GisEmergencyPoolVo pool = emergencyPoolMapper.selectVoById(targetId);
-                yield pool == null ? null : pool.getEnterpriseId();
-            }
-            default -> null;
-        };
     }
 
     /**
@@ -370,13 +319,4 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         monitorDeviceMapper.updateLastCollectTimeIfNewer(deviceId, collectTime);
     }
 
-    /**
-     * 监测业务对象归属。
-     *
-     * @param targetType 绑定对象类型
-     * @param targetId 绑定对象ID
-     * @param enterpriseId 企业ID
-     */
-    private record MonitorTarget(String targetType, Long targetId, Long enterpriseId) {
-    }
 }

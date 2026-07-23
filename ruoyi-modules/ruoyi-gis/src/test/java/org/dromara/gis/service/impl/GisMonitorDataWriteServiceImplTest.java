@@ -19,11 +19,16 @@ import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineMapper;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -519,6 +524,82 @@ class GisMonitorDataWriteServiceImplTest {
         }
 
         /**
+         * 河道Mapper。
+         *
+         * @return 河道Mapper
+         */
+        @Bean
+        GisRiverMapper riverMapper() {
+            return mock(GisRiverMapper.class);
+        }
+
+        /**
+         * 水利设施Mapper。
+         *
+         * @return 水利设施Mapper
+         */
+        @Bean
+        GisHydraulicFacilityMapper hydraulicFacilityMapper() {
+            return mock(GisHydraulicFacilityMapper.class);
+        }
+
+        /**
+         * 管网Mapper。
+         *
+         * @return 管网Mapper
+         */
+        @Bean
+        GisPipelineMapper pipelineMapper() {
+            return mock(GisPipelineMapper.class);
+        }
+
+        /**
+         * 排水节点Mapper。
+         *
+         * @return 排水节点Mapper
+         */
+        @Bean
+        GisPipelineNodeMapper pipelineNodeMapper() {
+            return mock(GisPipelineNodeMapper.class);
+        }
+
+        /**
+         * 监测业务归属解析服务。
+         *
+         * @param deviceBindMapper 设备绑定Mapper
+         * @param enterpriseMapper 企业Mapper
+         * @param outfallMapper 排口Mapper
+         * @param emergencyPoolMapper 应急池Mapper
+         * @param riverMapper 河道Mapper
+         * @param hydraulicFacilityMapper 水利设施Mapper
+         * @param pipelineMapper 管网Mapper
+         * @param pipelineNodeMapper 排水节点Mapper
+         * @return 监测业务归属解析服务
+         */
+        @Bean
+        GisMonitorTargetResolveService targetResolveService(
+            GisDeviceBindMapper deviceBindMapper,
+            GisEnterpriseMapper enterpriseMapper,
+            GisOutfallMapper outfallMapper,
+            GisEmergencyPoolMapper emergencyPoolMapper,
+            GisRiverMapper riverMapper,
+            GisHydraulicFacilityMapper hydraulicFacilityMapper,
+            GisPipelineMapper pipelineMapper,
+            GisPipelineNodeMapper pipelineNodeMapper
+        ) {
+            return new GisMonitorTargetResolveService(
+                deviceBindMapper,
+                enterpriseMapper,
+                outfallMapper,
+                emergencyPoolMapper,
+                riverMapper,
+                hydraulicFacilityMapper,
+                pipelineMapper,
+                pipelineNodeMapper
+            );
+        }
+
+        /**
          * 监测数据统一写入服务。
          *
          * @param rawDataMapper 原始数据Mapper
@@ -527,10 +608,7 @@ class GisMonitorDataWriteServiceImplTest {
          * @param monitorDeviceMapper 监测设备Mapper
          * @param metricConfigMapper 指标配置Mapper
          * @param warningEvaluateService 预警计算服务
-         * @param deviceBindMapper 设备绑定Mapper
-         * @param enterpriseMapper 企业Mapper
-         * @param outfallMapper 排口Mapper
-         * @param emergencyPoolMapper 应急池Mapper
+         * @param targetResolveService 监测业务归属解析服务
          * @return 监测数据统一写入服务
          */
         @Bean
@@ -541,10 +619,7 @@ class GisMonitorDataWriteServiceImplTest {
             GisMonitorDeviceMapper monitorDeviceMapper,
             GisDeviceMetricConfigMapper metricConfigMapper,
             IGisWarningEvaluateService warningEvaluateService,
-            GisDeviceBindMapper deviceBindMapper,
-            GisEnterpriseMapper enterpriseMapper,
-            GisOutfallMapper outfallMapper,
-            GisEmergencyPoolMapper emergencyPoolMapper
+            GisMonitorTargetResolveService targetResolveService
         ) {
             return new GisMonitorDataWriteServiceImpl(
                 rawDataMapper,
@@ -553,10 +628,7 @@ class GisMonitorDataWriteServiceImplTest {
                 monitorDeviceMapper,
                 metricConfigMapper,
                 warningEvaluateService,
-                deviceBindMapper,
-                enterpriseMapper,
-                outfallMapper,
-                emergencyPoolMapper
+                targetResolveService
             );
         }
 
