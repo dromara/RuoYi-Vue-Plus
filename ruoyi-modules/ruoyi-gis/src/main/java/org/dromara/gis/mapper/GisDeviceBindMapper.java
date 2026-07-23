@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
+import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
@@ -18,7 +19,7 @@ import java.util.List;
  * @author Liu Hao
  */
 @Mapper
-public interface GisDeviceBindMapper extends GisDeptDataPermissionMapper<GisDeviceBind, GisDeviceBindVo> {
+public interface GisDeviceBindMapper extends BaseMapperPlus<GisDeviceBind, GisDeviceBindVo> {
 
     /**
      * 按主键更新设备点位绑定关系并应用部门数据权限。
