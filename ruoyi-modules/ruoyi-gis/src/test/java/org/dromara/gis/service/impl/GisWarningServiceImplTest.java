@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
+import org.dromara.gis.domain.GisWarningRule;
 import org.dromara.gis.domain.GisNotificationLog;
 import org.dromara.gis.domain.GisWarningProcessRecord;
 import org.dromara.gis.domain.GisWarningRecord;
@@ -176,6 +177,29 @@ class GisWarningServiceImplTest {
         LambdaQueryWrapper<GisWarningRecord> wrapper = captor.getValue();
         assertThat(wrapper.getSqlSegment()).contains("target_type", "target_id");
         assertThat(wrapper.getParamNameValuePairs()).containsValue("OUTFALL").containsValue(1001L);
+    }
+
+    /**
+     * 预警规则Mapper区分指标数据规则和设备状态规则。
+     */
+    @Test
+    void warningRuleMapperSeparatesMetricAndDeviceStatusRules() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisWarningRule.class);
+
+        LambdaQueryWrapper<GisWarningRule> metricWrapper = GisWarningRuleMapper.enabledMetricRulesWrapper("COD");
+        String metricSql = metricWrapper.getSqlSegment();
+
+        assertThat(metricSql).contains("rule_scope");
+        assertThat(metricSql).contains("metric_code");
+        assertThat(metricSql).contains("enabled");
+        assertThat(metricSql).contains("status");
+
+        LambdaQueryWrapper<GisWarningRule> statusWrapper = GisWarningRuleMapper.enabledDeviceStatusRulesWrapper("OFFLINE");
+        String statusSql = statusWrapper.getSqlSegment();
+
+        assertThat(statusSql).contains("rule_scope");
+        assertThat(statusSql).contains("condition_type");
+        assertThat(statusSql).doesNotContain("metric_code");
     }
 
     private GisWarningRuleVo warningRule(String conditionType, Double thresholdValue, Double thresholdMin,

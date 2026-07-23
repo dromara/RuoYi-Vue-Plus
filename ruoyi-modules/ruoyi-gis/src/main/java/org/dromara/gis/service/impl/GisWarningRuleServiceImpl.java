@@ -14,6 +14,7 @@ import org.dromara.gis.domain.bo.GisWarningRuleBo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.enums.GisWarningConditionTypeEnum;
 import org.dromara.gis.enums.GisWarningLevelEnum;
+import org.dromara.gis.enums.GisWarningRuleScopeEnum;
 import org.dromara.gis.enums.GisWarningTypeEnum;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisWarningRuleService;
@@ -54,6 +55,7 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
         return Wrappers.lambdaQuery(GisWarningRule.class)
             .like(StringUtils.isNotBlank(query.getRuleName()), GisWarningRule::getRuleName, query.getRuleName())
             .eq(StringUtils.isNotBlank(query.getRuleCode()), GisWarningRule::getRuleCode, query.getRuleCode())
+            .eq(StringUtils.isNotBlank(query.getRuleScope()), GisWarningRule::getRuleScope, query.getRuleScope())
             .eq(StringUtils.isNotBlank(query.getMetricCode()), GisWarningRule::getMetricCode, query.getMetricCode())
             .eq(StringUtils.isNotBlank(query.getWarningLevel()), GisWarningRule::getWarningLevel, query.getWarningLevel())
             .eq(StringUtils.isNotBlank(query.getStatus()), GisWarningRule::getStatus, query.getStatus())
@@ -97,6 +99,19 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
         if (StringUtils.isNotBlank(entity.getRuleCode()) && ruleMapper.existsByRuleCode(entity.getRuleCode(), entity.getRuleId())) {
             throw new ServiceException("规则编号已存在");
         }
+        if (StringUtils.isBlank(entity.getRuleScope())) {
+            entity.setRuleScope(GisWarningRuleScopeEnum.METRIC_DATA.getCode());
+        }
+        if (!GisWarningRuleScopeEnum.isValid(entity.getRuleScope())) {
+            throw new ServiceException("预警规则范围不合法");
+        }
+        if (GisWarningRuleScopeEnum.METRIC_DATA.getCode().equals(entity.getRuleScope())
+            && StringUtils.isBlank(entity.getMetricCode())) {
+            throw new ServiceException("指标数据预警规则必须选择指标编码");
+        }
+        if (GisWarningRuleScopeEnum.DEVICE_STATUS.getCode().equals(entity.getRuleScope())) {
+            entity.setMetricCode(null);
+        }
         if (!GisWarningConditionTypeEnum.isValid(entity.getConditionType())) {
             throw new ServiceException("预警条件类型不合法");
         }
@@ -106,7 +121,59 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
         if (!GisWarningTypeEnum.isValid(entity.getWarningType())) {
             throw new ServiceException("预警类型不合法");
         }
+        validConditionFields(entity);
         GisValidationSupport.validStatus(entity.getStatus());
+    }
+
+    /**
+     * 校验并清理条件类型关联字段。
+     *
+     * @param entity 预警规则
+     */
+    private void validConditionFields(GisWarningRule entity) {
+        switch (entity.getConditionType()) {
+            case "GT", "LT" -> {
+                if (entity.getThresholdValue() == null) {
+                    throw new ServiceException("当前条件类型必须填写阈值");
+                }
+                entity.setThresholdMin(null);
+                entity.setThresholdMax(null);
+                entity.setDurationMinutes(null);
+            }
+            case "OUT_OF_RANGE" -> {
+                if (entity.getThresholdMin() == null || entity.getThresholdMax() == null) {
+                    throw new ServiceException("区间外条件必须填写最小阈值和最大阈值");
+                }
+                entity.setThresholdValue(null);
+                entity.setDurationMinutes(null);
+            }
+            case "CONTINUOUS_EXCEEDED", "DURATION_EXCEEDED" -> {
+                if (entity.getThresholdValue() == null) {
+                    throw new ServiceException("当前条件类型必须填写阈值");
+                }
+                if (entity.getDurationMinutes() == null || entity.getDurationMinutes() <= 0) {
+                    throw new ServiceException("当前条件类型必须填写大于0的持续分钟");
+                }
+                entity.setThresholdMin(null);
+                entity.setThresholdMax(null);
+            }
+            case "OFFLINE" -> {
+                if (entity.getDurationMinutes() == null || entity.getDurationMinutes() <= 0) {
+                    throw new ServiceException("设备离线规则必须填写大于0的持续分钟");
+                }
+                entity.setThresholdValue(null);
+                entity.setThresholdMin(null);
+                entity.setThresholdMax(null);
+            }
+            case "FAULT", "DATA_ABNORMAL" -> {
+                entity.setThresholdValue(null);
+                entity.setThresholdMin(null);
+                entity.setThresholdMax(null);
+                entity.setDurationMinutes(null);
+            }
+            default -> {
+            }
+        }
     }
 
     @Override

@@ -29,6 +29,8 @@ public class GisWarningRule extends BaseEntity {
     private String ruleCode;
     /** 规则名称。 */
     private String ruleName;
+    /** 规则范围。 */
+    private String ruleScope;
     /** 指标编码。 */
     private String metricCode;
     /** 条件类型。 */
@@ -47,6 +49,8 @@ public class GisWarningRule extends BaseEntity {
     private String warningType;
     /** 是否启用，0启用，1停用。 */
     private String enabled;
+    /** 预警内容模板。 */
+    private String contentTemplate;
     /** 状态，0启用，1禁用。 */
     private String status;
     /** 备注。 */

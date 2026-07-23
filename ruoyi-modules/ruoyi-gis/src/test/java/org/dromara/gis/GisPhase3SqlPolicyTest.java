@@ -112,7 +112,7 @@ class GisPhase3SqlPolicyTest {
         }
         assertThat(sql).doesNotContain("uk_gis_monitor_data_history_unique");
         assertThat(sql).contains("unique key uk_gis_monitor_data_latest_device_metric (device_id, metric_code)");
-        assertThat(sql).contains("key idx_gis_device_metric_config_scope (device_type, device_id, access_config_id, device_brand, device_model)");
+        assertThat(sql).contains("key idx_gis_device_metric_config_scope (device_brand, device_model)");
         assertThat(sql).contains("unique key uk_gis_warning_rule_code (rule_code)");
         assertMetricScopeColumns(sql);
     }
@@ -131,7 +131,30 @@ class GisPhase3SqlPolicyTest {
         assertThat(table).doesNotContain("target_id");
         assertThat(table).doesNotContain("device_type");
         assertThat(table).contains("metric_code");
-        assertThat(table).contains("key idx_gis_warning_rule_metric (metric_code)");
+        assertThat(table).contains("key idx_gis_warning_rule_metric (rule_scope, metric_code)");
+    }
+
+    /**
+     * 校验预警规则支持统一规则范围和预警内容模板。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void warningRuleSqlSupportsUnifiedRuleScopeAndContentTemplate() throws Exception {
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String ruleTable = tableBlock(sql, "gis_warning_rule");
+        String recordTable = tableBlock(sql, "gis_warning_record");
+        String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-22-gis-warning-rule-unified-scope.sql"));
+
+        assertThat(ruleTable).contains("rule_scope");
+        assertThat(ruleTable).contains("content_template");
+        assertThat(ruleTable).contains("key idx_gis_warning_rule_metric (rule_scope, metric_code)");
+        assertThat(ruleTable).contains("key idx_gis_warning_rule_scope_condition (rule_scope, condition_type)");
+        assertThat(recordTable).contains("warning_content");
+        assertDictionaryInitialized(sql, "gis_warning_rule_scope");
+        assertDictionaryInitialized(updateSql, "gis_warning_rule_scope");
+        assertThat(sql).contains("'指标数据'", "'设备状态'");
+        assertThat(updateSql).contains("'指标数据'", "'设备状态'");
     }
 
     /**
@@ -309,15 +332,17 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
-     * 校验指标配置支持设备、接入配置和品牌型号作用域。
+     * 校验指标配置支持品牌型号作用域。
      *
      * @param sql SQL文本
      */
     private void assertMetricScopeColumns(String sql) {
         String block = tableBlock(sql, "gis_device_metric_config");
-        assertThat(block).contains("device_id        bigint       null comment '设备ID'");
-        assertThat(block).contains("access_config_id bigint       null comment '接入配置ID'");
-        assertThat(block).contains("device_brand     varchar(64)  null comment '设备品牌'");
-        assertThat(block).contains("device_model     varchar(64)  null comment '设备型号'");
+        assertThat(block).doesNotContain("device_id");
+        assertThat(block).doesNotContain("access_config_id");
+        assertThat(block).doesNotContain("device_type");
+        assertThat(block).contains("device_brand     varchar(64)  not null comment '设备品牌'");
+        assertThat(block).contains("device_model     varchar(64)  not null comment '设备型号'");
+        assertThat(block).contains("unique key uk_gis_device_metric_config_brand_model_metric (device_brand, device_model, metric_code)");
     }
 }

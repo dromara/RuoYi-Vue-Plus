@@ -562,6 +562,7 @@ create table gis_warning_rule
     rule_id          bigint       not null comment '规则ID',
     rule_code        varchar(64)  not null comment '规则编号',
     rule_name        varchar(128) not null comment '规则名称',
+    rule_scope       varchar(32)  not null default 'METRIC_DATA' comment '规则范围',
     metric_code      varchar(64)  null comment '指标编码',
     condition_type   varchar(32)  not null comment '条件类型',
     threshold_value  double       null comment '阈值',
@@ -571,6 +572,7 @@ create table gis_warning_rule
     warning_level    varchar(32)  not null comment '预警等级',
     warning_type     varchar(32)  not null comment '预警类型',
     enabled          char(1)      not null default '0' comment '是否启用，0启用，1停用',
+    content_template varchar(1000) null comment '预警内容模板',
     status           char(1)      not null default '0' comment '状态，0启用，1禁用',
     remark           varchar(500) null comment '备注',
     create_dept      bigint       null comment '创建部门',
@@ -581,7 +583,8 @@ create table gis_warning_rule
     del_flag         char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (rule_id),
     unique key uk_gis_warning_rule_code (rule_code),
-    key idx_gis_warning_rule_metric (metric_code),
+    key idx_gis_warning_rule_metric (rule_scope, metric_code),
+    key idx_gis_warning_rule_scope_condition (rule_scope, condition_type),
     key idx_gis_warning_rule_enabled (enabled)
 ) comment = 'GIS预警规则表';
 
@@ -594,6 +597,7 @@ create table gis_warning_record
     warning_id       bigint        not null comment '预警ID',
     warning_code     varchar(64)   not null comment '预警编号',
     warning_title    varchar(255)  not null comment '预警标题',
+    warning_content  varchar(1000) null comment '预警内容',
     warning_level    varchar(32)   not null comment '预警等级',
     warning_type     varchar(32)   not null comment '预警类型',
     rule_id          bigint        null comment '预警规则ID',
@@ -1383,6 +1387,7 @@ insert into sys_dict_type values(1762510000000000041, 'GIS预警等级', 'gis_wa
 insert into sys_dict_type values(1762510000000000042, 'GIS预警类型', 'gis_warning_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警类型');
 insert into sys_dict_type values(1762510000000000043, 'GIS预警状态', 'gis_warning_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警处置状态');
 insert into sys_dict_type values(1762510000000000044, 'GIS预警处置动作', 'gis_warning_process_action', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警处置动作');
+insert into sys_dict_type values(1762510000000000051, 'GIS预警规则范围', 'gis_warning_rule_scope', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警规则范围');
 insert into sys_dict_type values(1762510000000000045, 'GIS通知渠道', 'gis_notification_channel', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知渠道');
 insert into sys_dict_type values(1762510000000000046, 'GIS通知发送状态', 'gis_notification_send_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知发送状态');
 insert into sys_dict_type values(1762510000000000047, 'GIS视频平台类型', 'gis_video_platform_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频平台类型');
@@ -1559,6 +1564,8 @@ insert into sys_dict_data values(1762520000000000405, 5, '持续超标', 'DURATI
 insert into sys_dict_data values(1762520000000000406, 6, '离线', 'OFFLINE', 'gis_warning_condition_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '离线');
 insert into sys_dict_data values(1762520000000000407, 7, '故障', 'FAULT', 'gis_warning_condition_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '故障');
 insert into sys_dict_data values(1762520000000000408, 8, '数据异常', 'DATA_ABNORMAL', 'gis_warning_condition_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '数据异常');
+insert into sys_dict_data values(1762520000000000409, 1, '指标数据', 'METRIC_DATA', 'gis_warning_rule_scope', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '指标数据');
+insert into sys_dict_data values(1762520000000000410, 2, '设备状态', 'DEVICE_STATUS', 'gis_warning_rule_scope', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设备状态');
 insert into sys_dict_data values(1762520000000000411, 1, '一级预警', 'LEVEL_1', 'gis_warning_level', '', 'danger', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '一级预警');
 insert into sys_dict_data values(1762520000000000412, 2, '二级预警', 'LEVEL_2', 'gis_warning_level', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '二级预警');
 insert into sys_dict_data values(1762520000000000413, 3, '三级预警', 'LEVEL_3', 'gis_warning_level', '', 'processing', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三级预警');

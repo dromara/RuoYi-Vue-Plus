@@ -30,6 +30,8 @@ public class GisWarningRecord extends BaseEntity {
     private String warningCode;
     /** 预警标题。 */
     private String warningTitle;
+    /** 预警内容。 */
+    private String warningContent;
     /** 预警等级。 */
     private String warningLevel;
     /** 预警类型。 */
