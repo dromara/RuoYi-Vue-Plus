@@ -1,8 +1,8 @@
 package org.dromara.gis.service.impl;
 
 import org.dromara.gis.domain.GisNotificationLog;
+import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisWarningRecord;
-import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
@@ -25,6 +25,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -66,10 +67,10 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
     }
 
     /**
-     * 设备超过规则持续分钟未上报时创建离线预警。
+     * 设备从在线变为离线时创建一次离线预警。
      */
     @Test
-    void evaluateOfflineRulesCreatesWarningWhenDeviceExceedsRuleDuration() {
+    void handleDeviceOfflineCreatesWarningOnceForOfflineEvent() {
         LocalDateTime now = LocalDateTime.of(2026, 7, 22, 10, 0);
         GisWarningRuleVo rule = new GisWarningRuleVo();
         rule.setRuleId(9L);
@@ -80,7 +81,7 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
         rule.setWarningLevel("LEVEL_2");
         rule.setWarningType("DEVICE_OFFLINE");
         rule.setContentTemplate("设备({deviceCode})于{triggerTime}离线，最近上报时间：{lastCollectTime}");
-        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        GisMonitorDevice device = new GisMonitorDevice();
         device.setDeviceId(10L);
         device.setDeviceCode("8026030684");
         device.setDeviceName("COD监测仪");
@@ -89,9 +90,7 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
         GisMonitorTargetContext target = new GisMonitorTargetContext("OUTFALL", 1001L, "1WS68", "片区5管井编号", 2001L, "和桥镇");
 
         when(ruleMapper.selectEnabledDeviceStatusRules("OFFLINE")).thenReturn(List.of(rule));
-        when(monitorDeviceMapper.selectDevicesLastCollectBefore(now.minusMinutes(5))).thenReturn(List.of(device));
         when(targetResolveService.resolveByDeviceId(10L)).thenReturn(target);
-        when(recordMapper.selectOpenDeviceStatusWarning(9L, 10L, "DEVICE_OFFLINE", "OUTFALL", 1001L)).thenReturn(null);
         when(recordMapper.insert(ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
             GisWarningRecord record = invocation.getArgument(0);
             record.setWarningId(900L);
@@ -99,9 +98,11 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
         });
         when(notificationLogMapper.insert(ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
 
-        int created = service.evaluateOfflineRules(now);
+        int created = service.handleDeviceOffline(device, now);
 
         assertThat(created).isEqualTo(1);
+        verify(monitorDeviceMapper, never()).selectDevicesLastCollectBefore(ArgumentMatchers.any());
+        verify(recordMapper, never()).selectOpenDeviceStatusWarning(ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any(), ArgumentMatchers.any());
         verify(recordMapper).insert(ArgumentMatchers.<GisWarningRecord>argThat(record ->
             "DEVICE_OFFLINE".equals(record.getWarningType())
                 && record.getMetricCode() == null
@@ -204,7 +205,6 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
          * 设备状态预警评估服务。
          *
          * @param ruleMapper 预警规则Mapper
-         * @param monitorDeviceMapper 监测设备Mapper
          * @param recordMapper 预警记录Mapper
          * @param notificationLogMapper 通知日志Mapper
          * @param targetResolveService 设备业务归属解析服务
@@ -214,7 +214,6 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
         @Bean
         GisDeviceStatusWarningEvaluateServiceImpl service(
             GisWarningRuleMapper ruleMapper,
-            GisMonitorDeviceMapper monitorDeviceMapper,
             GisWarningRecordMapper recordMapper,
             GisNotificationLogMapper notificationLogMapper,
             GisMonitorTargetResolveService targetResolveService,
@@ -222,7 +221,6 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
         ) {
             return new GisDeviceStatusWarningEvaluateServiceImpl(
                 ruleMapper,
-                monitorDeviceMapper,
                 recordMapper,
                 notificationLogMapper,
                 targetResolveService,

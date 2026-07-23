@@ -55,13 +55,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
             if (!matches(rule, history)) {
                 continue;
             }
-            GisWarningRecord open = recordMapper.selectOpenByRuleAndDeviceMetric(
-                rule.getRuleId(), history.getDeviceId(), history.getMetricCode(), history.getTargetType(), history.getTargetId());
-            if (open == null) {
-                createWarning(rule, history);
-            } else {
-                updateOpenWarning(open, history);
-            }
+            createWarning(rule, history);
         }
     }
 
@@ -128,21 +122,6 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         log.setContent(StringUtils.blankToDefault(record.getWarningContent(), record.getWarningTitle()));
         log.setSendStatus(GisNotificationSendStatusEnum.PENDING.getCode());
         notificationLogMapper.insert(log);
-    }
-
-    /**
-     * 更新开放预警。
-     *
-     * @param open 开放预警
-     * @param history 历史监测数据
-     */
-    private void updateOpenWarning(GisWarningRecord open, GisMonitorDataHistoryVo history) {
-        GisWarningRecord update = new GisWarningRecord();
-        update.setWarningId(open.getWarningId());
-        update.setMetricValue(history.getMetricValue());
-        update.setLatestTriggerTime(history.getCollectTime() == null ? LocalDateTime.now() : history.getCollectTime());
-        update.setTriggerCount(open.getTriggerCount() == null ? 1 : open.getTriggerCount() + 1);
-        recordMapper.updateById(update);
     }
 
     /**

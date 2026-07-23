@@ -84,7 +84,6 @@ class GisWarningServiceImplTest {
         GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
         GisMonitorDataHistoryVo history = history("FLOW", "15", "NORMAL");
         when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule));
-        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(null);
         when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
             GisWarningRecord record = invocation.getArgument(0);
             record.setWarningId(100L);
@@ -99,6 +98,7 @@ class GisWarningServiceImplTest {
                 && "FLOW".equals(record.getMetricCode())
                 && "PENDING".equals(record.getWarningStatus())
         ));
+        verify(recordMapper, never()).selectOpenByRuleAndDeviceMetric(any(), any(), any(), any(), any());
         verify(notificationLogMapper).insert(org.mockito.ArgumentMatchers.<GisNotificationLog>argThat(log ->
             "WARNING".equals(log.getBizType())
                 && "PENDING".equals(log.getSendStatus())
@@ -106,22 +106,26 @@ class GisWarningServiceImplTest {
     }
 
     /**
-     * 已有开放预警时更新触发次数，不重复创建。
+     * 指标预警每次命中都新增预警记录。
      */
     @Test
-    void evaluateUpdatesOpenWarningInsteadOfCreatingDuplicate() {
+    void evaluateCreatesNewWarningForEveryMatchedMetricTrigger() {
         GisWarningRuleVo rule = warningRule("GT", 10D, null, null, "LEVEL_2", "FLOW");
-        GisWarningRecord open = new GisWarningRecord();
-        open.setWarningId(100L);
-        open.setTriggerCount(1);
         when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule));
-        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", null, null)).thenReturn(open);
-        when(recordMapper.updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenReturn(1);
+        when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
+            GisWarningRecord record = invocation.getArgument(0);
+            record.setWarningId(101L);
+            return 1;
+        });
+        when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
 
         service.evaluateMonitorData(history("FLOW", "15", "NORMAL"));
 
-        verify(recordMapper, never()).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
-        verify(recordMapper).updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(update -> update.getTriggerCount() == 2));
+        verify(recordMapper).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(record ->
+            "FLOW".equals(record.getMetricCode()) && "15".equals(record.getMetricValue())
+        ));
+        verify(recordMapper, never()).selectOpenByRuleAndDeviceMetric(any(), any(), any(), any(), any());
+        verify(recordMapper, never()).updateById(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
     }
 
     /**
@@ -216,7 +220,6 @@ class GisWarningServiceImplTest {
         history.setTargetId(1001L);
 
         when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule));
-        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "FLOW", "OUTFALL", 1001L)).thenReturn(null);
         when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
             GisWarningRecord record = invocation.getArgument(0);
             record.setWarningId(100L);
@@ -227,6 +230,7 @@ class GisWarningServiceImplTest {
         service.evaluateMonitorData(history);
 
         verify(ruleMapper).selectEnabledMetricRules("FLOW");
+        verify(recordMapper, never()).selectOpenByRuleAndDeviceMetric(any(), any(), any(), any(), any());
         verify(recordMapper).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(record ->
             record.getWarningContent() != null
                 && record.getWarningContent().contains("监测值：15大于10.0")

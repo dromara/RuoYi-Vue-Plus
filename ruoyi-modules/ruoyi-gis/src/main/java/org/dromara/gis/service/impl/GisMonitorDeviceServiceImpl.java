@@ -369,7 +369,6 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
                 changedCount++;
             }
         }
-        deviceStatusWarningEvaluateService.evaluateOfflineRules(now);
         return changedCount;
     }
 
@@ -441,6 +440,8 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             insertStatusLog(device.getDeviceId(), beforeStatus, nextStatus, reason);
             if (GisDeviceHealthStatusEnum.ONLINE.getCode().equals(nextStatus)) {
                 deviceStatusWarningEvaluateService.handleDeviceOnline(device.getDeviceId(), LocalDateTime.now());
+            } else if (GisDeviceHealthStatusEnum.OFFLINE.getCode().equals(nextStatus)) {
+                deviceStatusWarningEvaluateService.handleDeviceOffline(device, LocalDateTime.now());
             }
         }
         return updated;
@@ -464,6 +465,8 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             insertStatusLog(device.getDeviceId(), beforeStatus, nextStatus, reason);
             if (GisDeviceHealthStatusEnum.ONLINE.getCode().equals(nextStatus)) {
                 deviceStatusWarningEvaluateService.handleDeviceOnline(device.getDeviceId(), LocalDateTime.now());
+            } else if (GisDeviceHealthStatusEnum.OFFLINE.getCode().equals(nextStatus)) {
+                deviceStatusWarningEvaluateService.handleDeviceOffline(device, LocalDateTime.now());
             }
         }
         return updated;

@@ -3,13 +3,12 @@ package org.dromara.gis.service.impl;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisNotificationLog;
+import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisWarningRecord;
-import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.enums.GisNotificationChannelEnum;
 import org.dromara.gis.enums.GisNotificationSendStatusEnum;
 import org.dromara.gis.enums.GisWarningStatusEnum;
-import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
@@ -51,33 +50,32 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
     private static final DateTimeFormatter WARNING_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
     private final GisWarningRuleMapper ruleMapper;
-    private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisWarningRecordMapper recordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisMonitorTargetResolveService targetResolveService;
     private final GisWarningContentTemplateRenderer templateRenderer;
 
     /**
-     * 评估设备离线预警规则。
+     * 设备变为离线时按规则创建离线预警。
      *
-     * @param now 当前时间
-     * @return 新增或更新的预警数量
+     * @param device 监测设备
+     * @param triggerTime 触发时间
+     * @return 新增预警数量
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int evaluateOfflineRules(LocalDateTime now) {
-        LocalDateTime evaluateTime = now == null ? LocalDateTime.now() : now;
-        int affectedCount = 0;
+    public int handleDeviceOffline(GisMonitorDevice device, LocalDateTime triggerTime) {
+        if (device == null || device.getDeviceId() == null) {
+            return 0;
+        }
+        LocalDateTime eventTime = triggerTime == null ? LocalDateTime.now() : triggerTime;
+        GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
+        int createdCount = 0;
         List<GisWarningRuleVo> rules = Optional.ofNullable(ruleMapper.selectEnabledDeviceStatusRules(OFFLINE_STATUS)).orElse(List.of());
         for (GisWarningRuleVo rule : rules) {
-            int durationMinutes = rule.getDurationMinutes() == null ? 0 : rule.getDurationMinutes();
-            LocalDateTime thresholdTime = evaluateTime.minusMinutes(durationMinutes);
-            List<GisMonitorDeviceVo> devices = Optional.ofNullable(monitorDeviceMapper.selectDevicesLastCollectBefore(thresholdTime)).orElse(List.of());
-            for (GisMonitorDeviceVo device : devices) {
-                affectedCount += evaluateDevice(rule, device, evaluateTime);
-            }
+            createdCount += createWarning(rule, device, target, eventTime);
         }
-        return affectedCount;
+        return createdCount;
     }
 
     /**
@@ -111,27 +109,6 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
     }
 
     /**
-     * 评估单台设备离线预警。
-     *
-     * @param rule 预警规则
-     * @param device 监测设备
-     * @param triggerTime 触发时间
-     * @return 新增或更新数量
-     */
-    private int evaluateDevice(GisWarningRuleVo rule, GisMonitorDeviceVo device, LocalDateTime triggerTime) {
-        if (device == null || device.getDeviceId() == null) {
-            return 0;
-        }
-        GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
-        GisWarningRecord open = recordMapper.selectOpenDeviceStatusWarning(
-            rule.getRuleId(), device.getDeviceId(), DEVICE_OFFLINE_WARNING_TYPE, target.targetType(), target.targetId());
-        if (open == null) {
-            return createWarning(rule, device, target, triggerTime);
-        }
-        return updateOpenWarning(open, triggerTime);
-    }
-
-    /**
      * 创建设备离线预警记录和待发送通知。
      *
      * @param rule 预警规则
@@ -140,7 +117,7 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
      * @param triggerTime 触发时间
      * @return 新增数量
      */
-    private int createWarning(GisWarningRuleVo rule, GisMonitorDeviceVo device, GisMonitorTargetContext target, LocalDateTime triggerTime) {
+    private int createWarning(GisWarningRuleVo rule, GisMonitorDevice device, GisMonitorTargetContext target, LocalDateTime triggerTime) {
         GisWarningRecord record = new GisWarningRecord();
         record.setWarningCode("WRN-" + System.currentTimeMillis());
         record.setWarningTitle(rule.getRuleName());
@@ -165,22 +142,6 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
             return 1;
         }
         return 0;
-    }
-
-    /**
-     * 更新开放设备离线预警。
-     *
-     * @param open 开放预警
-     * @param triggerTime 触发时间
-     * @return 更新数量
-     */
-    private int updateOpenWarning(GisWarningRecord open, LocalDateTime triggerTime) {
-        GisWarningRecord update = new GisWarningRecord();
-        update.setWarningId(open.getWarningId());
-        update.setMetricValue(OFFLINE_STATUS);
-        update.setLatestTriggerTime(triggerTime);
-        update.setTriggerCount(open.getTriggerCount() == null ? 1 : open.getTriggerCount() + 1);
-        return recordMapper.updateById(update) > 0 ? 1 : 0;
     }
 
     /**
@@ -217,7 +178,7 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
      * @param triggerTime 触发时间
      * @return 预警内容
      */
-    private String warningContent(GisWarningRuleVo rule, GisMonitorDeviceVo device, GisMonitorTargetContext target, LocalDateTime triggerTime) {
+    private String warningContent(GisWarningRuleVo rule, GisMonitorDevice device, GisMonitorTargetContext target, LocalDateTime triggerTime) {
         String template = StringUtils.blankToDefault(rule.getContentTemplate(),
             "{enterpriseName}-{targetName}（{targetCode}）设备({deviceCode})于{triggerTime}离线，最近上报时间：{lastCollectTime}");
         return templateRenderer.render(template, warningVariables(rule, device, target, triggerTime));
@@ -232,7 +193,7 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
      * @param triggerTime 触发时间
      * @return 模板变量
      */
-    private Map<String, Object> warningVariables(GisWarningRuleVo rule, GisMonitorDeviceVo device, GisMonitorTargetContext target, LocalDateTime triggerTime) {
+    private Map<String, Object> warningVariables(GisWarningRuleVo rule, GisMonitorDevice device, GisMonitorTargetContext target, LocalDateTime triggerTime) {
         return Map.ofEntries(
             Map.entry("ruleName", value(rule.getRuleName())),
             Map.entry("warningLevel", value(rule.getWarningLevel())),

@@ -1,5 +1,7 @@
 package org.dromara.gis.service;
 
+import org.dromara.gis.domain.GisMonitorDevice;
+
 import java.time.LocalDateTime;
 
 /**
@@ -10,12 +12,13 @@ import java.time.LocalDateTime;
 public interface IGisDeviceStatusWarningEvaluateService {
 
     /**
-     * 评估设备离线预警规则。
+     * 设备变为离线时按规则创建离线预警。
      *
-     * @param now 当前时间
-     * @return 新增或更新的预警数量
+     * @param device 监测设备
+     * @param triggerTime 触发时间
+     * @return 新增预警数量
      */
-    int evaluateOfflineRules(LocalDateTime now);
+    int handleDeviceOffline(GisMonitorDevice device, LocalDateTime triggerTime);
 
     /**
      * 设备恢复在线后关闭未闭环离线预警。

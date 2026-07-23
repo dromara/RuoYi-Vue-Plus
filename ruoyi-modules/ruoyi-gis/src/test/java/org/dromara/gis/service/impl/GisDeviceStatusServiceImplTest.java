@@ -100,14 +100,14 @@ class GisDeviceStatusServiceImplTest {
     }
 
     /**
-     * 设备超过一分钟未上报时刷新为离线。
+     * 设备超过二十分钟未上报时刷新为离线。
      */
     @Test
-    void refreshHealthStatusMarksOfflineAfterOneMinuteWithoutMonitorData() {
+    void refreshHealthStatusMarksOfflineAfterTwentyMinutesWithoutMonitorData() {
         GisMonitorDevice device = new GisMonitorDevice();
         device.setDeviceId(10L);
         device.setHealthStatus("ONLINE");
-        device.setLastCollectTime(LocalDateTime.now().minusSeconds(61));
+        device.setLastCollectTime(LocalDateTime.now().minusMinutes(21));
         when(monitorDeviceMapper.selectById(10L)).thenReturn(device);
         when(monitorDeviceMapper.updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
         when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
@@ -116,6 +116,7 @@ class GisDeviceStatusServiceImplTest {
 
         assertThat(result).isTrue();
         verify(monitorDeviceMapper).updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>argThat(update -> "OFFLINE".equals(update.getHealthStatus())));
+        verify(deviceStatusWarningEvaluateService).handleDeviceOffline(org.mockito.ArgumentMatchers.same(device), any(LocalDateTime.class));
     }
 
     /**
@@ -126,11 +127,11 @@ class GisDeviceStatusServiceImplTest {
         GisMonitorDevice changed = new GisMonitorDevice();
         changed.setDeviceId(10L);
         changed.setHealthStatus("ONLINE");
-        changed.setLastCollectTime(LocalDateTime.now().minusSeconds(61));
+        changed.setLastCollectTime(LocalDateTime.now().minusMinutes(21));
         GisMonitorDevice unchangedOffline = new GisMonitorDevice();
         unchangedOffline.setDeviceId(11L);
         unchangedOffline.setHealthStatus("OFFLINE");
-        unchangedOffline.setLastCollectTime(LocalDateTime.now().minusMinutes(5));
+        unchangedOffline.setLastCollectTime(LocalDateTime.now().minusMinutes(21));
         GisMonitorDevice unchangedOnline = new GisMonitorDevice();
         unchangedOnline.setDeviceId(12L);
         unchangedOnline.setHealthStatus("ONLINE");
@@ -142,7 +143,8 @@ class GisDeviceStatusServiceImplTest {
         int result = service.refreshAllHealthStatus();
 
         assertThat(result).isEqualTo(1);
-        verify(deviceStatusWarningEvaluateService).evaluateOfflineRules(any(LocalDateTime.class));
+        verify(deviceStatusWarningEvaluateService).handleDeviceOffline(org.mockito.ArgumentMatchers.same(changed), any(LocalDateTime.class));
+        verify(deviceStatusWarningEvaluateService, never()).handleDeviceOffline(org.mockito.ArgumentMatchers.same(unchangedOffline), any(LocalDateTime.class));
         verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(10L, "OFFLINE");
         verify(monitorDeviceMapper, never()).updateHealthStatusByIdWithoutDataPermission(11L, "OFFLINE");
         verify(monitorDeviceMapper, never()).updateHealthStatusByIdWithoutDataPermission(12L, "ONLINE");
