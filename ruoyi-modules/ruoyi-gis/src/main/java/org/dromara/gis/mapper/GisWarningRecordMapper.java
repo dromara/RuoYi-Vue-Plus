@@ -48,6 +48,40 @@ public interface GisWarningRecordMapper extends BaseMapperPlus<GisWarningRecord,
     }
 
     /**
+     * 查询同规则、设备和状态类型下未终结的设备状态预警。
+     *
+     * @param ruleId 规则ID
+     * @param deviceId 设备ID
+     * @param warningType 预警类型
+     * @param targetType 业务对象类型
+     * @param targetId 业务对象ID
+     * @return 预警记录
+     */
+    default GisWarningRecord selectOpenDeviceStatusWarning(Long ruleId, Long deviceId, String warningType, String targetType, Long targetId) {
+        return selectOne(Wrappers.lambdaQuery(GisWarningRecord.class)
+            .eq(GisWarningRecord::getRuleId, ruleId)
+            .eq(GisWarningRecord::getDeviceId, deviceId)
+            .eq(GisWarningRecord::getWarningType, warningType)
+            .eq(targetType != null, GisWarningRecord::getTargetType, targetType)
+            .eq(targetId != null, GisWarningRecord::getTargetId, targetId)
+            .in(GisWarningRecord::getWarningStatus, List.of("PENDING", "PROCESSING", "PROCESSED"))
+            .last("limit 1"));
+    }
+
+    /**
+     * 查询设备未闭环离线预警。
+     *
+     * @param deviceId 设备ID
+     * @return 预警记录列表
+     */
+    default List<GisWarningRecord> selectOpenOfflineWarningsByDeviceId(Long deviceId) {
+        return selectList(Wrappers.lambdaQuery(GisWarningRecord.class)
+            .eq(GisWarningRecord::getDeviceId, deviceId)
+            .eq(GisWarningRecord::getWarningType, "DEVICE_OFFLINE")
+            .in(GisWarningRecord::getWarningStatus, List.of("PENDING", "PROCESSING", "PROCESSED")));
+    }
+
+    /**
      * 按看板条件统计预警总数。
      *
      * @param bo 查询条件

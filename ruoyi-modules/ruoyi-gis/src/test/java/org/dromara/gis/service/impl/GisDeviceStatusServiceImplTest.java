@@ -5,6 +5,7 @@ import org.dromara.gis.domain.GisDeviceStatusLog;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisDeviceStatusWarningEvaluateService;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -24,6 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 
 /**
  * GIS设备状态服务测试。
@@ -42,6 +44,9 @@ class GisDeviceStatusServiceImplTest {
     private GisDeviceStatusLogMapper statusLogMapper;
 
     @Autowired
+    private IGisDeviceStatusWarningEvaluateService deviceStatusWarningEvaluateService;
+
+    @Autowired
     private GisMonitorDeviceServiceImpl service;
 
     /**
@@ -49,7 +54,7 @@ class GisDeviceStatusServiceImplTest {
      */
     @BeforeEach
     void resetMock() {
-        reset(monitorDeviceMapper, statusLogMapper);
+        reset(monitorDeviceMapper, statusLogMapper, deviceStatusWarningEvaluateService);
     }
 
     /**
@@ -137,6 +142,7 @@ class GisDeviceStatusServiceImplTest {
         int result = service.refreshAllHealthStatus();
 
         assertThat(result).isEqualTo(1);
+        verify(deviceStatusWarningEvaluateService).evaluateOfflineRules(any(LocalDateTime.class));
         verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(10L, "OFFLINE");
         verify(monitorDeviceMapper, never()).updateHealthStatusByIdWithoutDataPermission(11L, "OFFLINE");
         verify(monitorDeviceMapper, never()).updateHealthStatusByIdWithoutDataPermission(12L, "ONLINE");
@@ -146,6 +152,27 @@ class GisDeviceStatusServiceImplTest {
                 && "OFFLINE".equals(log.getAfterStatus())
                 && "系统定时刷新设备健康状态".equals(log.getChangeReason())
         ));
+    }
+
+    /**
+     * 批量刷新设备恢复在线时关闭离线预警。
+     */
+    @Test
+    void refreshAllHealthStatusClosesOfflineWarningsWhenDeviceBackOnline() {
+        GisMonitorDevice recovered = new GisMonitorDevice();
+        recovered.setDeviceId(10L);
+        recovered.setHealthStatus("OFFLINE");
+        recovered.setLastCollectTime(LocalDateTime.now());
+        when(monitorDeviceMapper.selectAllForHealthStatusRefresh()).thenReturn(List.of(recovered));
+        when(monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(10L, "ONLINE")).thenReturn(1);
+        when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
+        when(deviceStatusWarningEvaluateService.handleDeviceOnline(org.mockito.ArgumentMatchers.eq(10L), any(LocalDateTime.class))).thenReturn(1);
+
+        int result = service.refreshAllHealthStatus();
+
+        assertThat(result).isEqualTo(1);
+        verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(10L, "ONLINE");
+        verify(deviceStatusWarningEvaluateService).handleDeviceOnline(org.mockito.ArgumentMatchers.eq(10L), any(LocalDateTime.class));
     }
 
     /**
@@ -205,6 +232,16 @@ class GisDeviceStatusServiceImplTest {
         }
 
         /**
+         * 设备状态预警评估服务。
+         *
+         * @return 设备状态预警评估服务
+         */
+        @Bean
+        IGisDeviceStatusWarningEvaluateService deviceStatusWarningEvaluateService() {
+            return mock(IGisDeviceStatusWarningEvaluateService.class);
+        }
+
+        /**
          * 监测设备服务。
          *
          * @param monitorDeviceMapper 监测设备Mapper
@@ -222,7 +259,8 @@ class GisDeviceStatusServiceImplTest {
             org.dromara.gis.mapper.GisDeviceAccessConfigMapper accessConfigMapper,
             BusinessCodeService businessCodeService,
             GisDeviceStatusLogMapper statusLogMapper,
-            GisRelationResponseAssembler relationResponseAssembler
+            GisRelationResponseAssembler relationResponseAssembler,
+            IGisDeviceStatusWarningEvaluateService deviceStatusWarningEvaluateService
         ) {
             return new GisMonitorDeviceServiceImpl(
                 monitorDeviceMapper,
@@ -230,7 +268,8 @@ class GisDeviceStatusServiceImplTest {
                 accessConfigMapper,
                 businessCodeService,
                 statusLogMapper,
-                relationResponseAssembler
+                relationResponseAssembler,
+                deviceStatusWarningEvaluateService
             );
         }
 

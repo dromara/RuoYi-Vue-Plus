@@ -16,6 +16,7 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapperImpl;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisDeviceStatusWarningEvaluateService;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -343,7 +344,8 @@ class GisMonitorDeviceServiceImplTest {
                 accessConfigMapper,
                 businessCodeService,
                 mock(org.dromara.gis.mapper.GisDeviceStatusLogMapper.class),
-                mock(GisRelationResponseAssembler.class)
+                mock(GisRelationResponseAssembler.class),
+                mock(IGisDeviceStatusWarningEvaluateService.class)
             );
         }
 

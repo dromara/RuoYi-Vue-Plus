@@ -26,6 +26,7 @@ import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.IGisDeviceStatusWarningEvaluateService;
 import org.dromara.gis.service.IGisMonitorDeviceService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
@@ -59,6 +60,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     private final BusinessCodeService businessCodeService;
     private final GisDeviceStatusLogMapper statusLogMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
+    private final IGisDeviceStatusWarningEvaluateService deviceStatusWarningEvaluateService;
 
     /**
      * 查询监测设备。
@@ -367,6 +369,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
                 changedCount++;
             }
         }
+        deviceStatusWarningEvaluateService.evaluateOfflineRules(now);
         return changedCount;
     }
 
@@ -436,6 +439,9 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         boolean updated = monitorDeviceMapper.updateById(update) > 0;
         if (updated) {
             insertStatusLog(device.getDeviceId(), beforeStatus, nextStatus, reason);
+            if (GisDeviceHealthStatusEnum.ONLINE.getCode().equals(nextStatus)) {
+                deviceStatusWarningEvaluateService.handleDeviceOnline(device.getDeviceId(), LocalDateTime.now());
+            }
         }
         return updated;
     }
@@ -456,6 +462,9 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         boolean updated = monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(device.getDeviceId(), nextStatus) > 0;
         if (updated) {
             insertStatusLog(device.getDeviceId(), beforeStatus, nextStatus, reason);
+            if (GisDeviceHealthStatusEnum.ONLINE.getCode().equals(nextStatus)) {
+                deviceStatusWarningEvaluateService.handleDeviceOnline(device.getDeviceId(), LocalDateTime.now());
+            }
         }
         return updated;
     }

@@ -93,6 +93,22 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
     }
 
     /**
+     * 查询超过指定采集时间的启用设备。
+     *
+     * @param thresholdTime 离线阈值时间
+     * @return 设备列表
+     */
+    default List<GisMonitorDeviceVo> selectDevicesLastCollectBefore(LocalDateTime thresholdTime) {
+        return selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .eq(GisMonitorDevice::getStatus, "0")
+            .and(wrapper -> wrapper
+                .isNull(GisMonitorDevice::getLastCollectTime)
+                .or()
+                .lt(GisMonitorDevice::getLastCollectTime, thresholdTime))
+            .orderByAsc(GisMonitorDevice::getDeviceId));
+    }
+
+    /**
      * 无数据权限上下文按设备ID更新健康状态。
      *
      * @param deviceId 设备ID
