@@ -54,9 +54,6 @@ class GisMapSummaryContractTest {
         String searchItemVo = Files.readString(root.resolve(
             "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapSearchItemVo.java"
         ));
-        String favoriteVo = Files.readString(root.resolve(
-            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisMapFavoriteVo.java"
-        ));
         String service = Files.readString(root.resolve(
             "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java"
         ));
@@ -69,10 +66,6 @@ class GisMapSummaryContractTest {
             .doesNotContain("private String pipelineNodeName")
             .doesNotContain("private Integer inletCount")
             .contains("private Object detail");
-        assertThat(favoriteVo)
-            .doesNotContain("Map<String, Object>")
-            .doesNotContain("summary")
-            .contains("extends GisMapSearchItemVo");
         assertThat(service).contains(
             "item.setDetail("
         ).doesNotContain(

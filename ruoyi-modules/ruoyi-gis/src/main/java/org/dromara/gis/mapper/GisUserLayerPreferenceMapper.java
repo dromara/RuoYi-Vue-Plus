@@ -7,6 +7,7 @@ import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 
 import java.util.List;
+import java.util.Collection;
 
 /**
  * GIS用户图层偏好Mapper接口。
@@ -38,5 +39,16 @@ public interface GisUserLayerPreferenceMapper extends BaseMapperPlus<GisUserLaye
         return selectVoOne(Wrappers.lambdaQuery(GisUserLayerPreference.class)
             .eq(GisUserLayerPreference::getUserId, userId)
             .eq(GisUserLayerPreference::getLayerCode, layerCode));
+    }
+
+    /**
+     * 按图层编码删除偏好。
+     *
+     * @param layerCodes 图层编码集合
+     * @return 删除数量
+     */
+    default int deleteByLayerCodes(Collection<String> layerCodes) {
+        return delete(Wrappers.lambdaQuery(GisUserLayerPreference.class)
+            .in(GisUserLayerPreference::getLayerCode, layerCodes));
     }
 }

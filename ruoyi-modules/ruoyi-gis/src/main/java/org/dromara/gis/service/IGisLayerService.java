@@ -3,6 +3,7 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisLayerBo;
+import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.PipelinePublishBo;
 import org.dromara.gis.domain.bo.PointPublishBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
@@ -50,6 +51,14 @@ public interface IGisLayerService {
      * @return 已发布图层列表
      */
     List<GisLayerVo> queryPublishedLayers();
+
+    /**
+     * 保存当前用户图层偏好。
+     *
+     * @param bo 图层偏好
+     * @return 是否保存成功
+     */
+    Boolean saveLayerPreference(GisMapLayerPreferenceBo bo);
 
     /**
      * 新增GIS图层发布配置。

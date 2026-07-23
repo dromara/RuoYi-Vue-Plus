@@ -7,7 +7,6 @@ import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
-import org.dromara.gis.domain.GisMapFavorite;
 import org.dromara.gis.domain.GisMarker;
 import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
@@ -16,12 +15,8 @@ import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisRiver;
-import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
-import org.dromara.gis.domain.bo.GisMapFavoriteBo;
-import org.dromara.gis.domain.bo.GisMapLayerDataBo;
-import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.GisMapNearbyBo;
 import org.dromara.gis.domain.bo.GisMapRelationBo;
 import org.dromara.gis.domain.bo.GisMapSearchBo;
@@ -29,10 +24,6 @@ import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
-import org.dromara.gis.domain.vo.GisMapFavoriteVo;
-import org.dromara.gis.domain.vo.GisMapLayerConfigVo;
-import org.dromara.gis.domain.vo.GisMapLayerDataVo;
-import org.dromara.gis.domain.vo.GisMapLayerVo;
 import org.dromara.gis.domain.vo.GisMapNearbyGroupVo;
 import org.dromara.gis.domain.vo.GisMapNearbyItemVo;
 import org.dromara.gis.domain.vo.GisMapNearbyResultVo;
@@ -50,12 +41,9 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
-import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
-import org.dromara.gis.mapper.GisMapFavoriteMapper;
-import org.dromara.gis.mapper.GisMapLayerConfigMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
@@ -64,7 +52,6 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
-import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.GisMapFeatureCodeResolver;
 import org.junit.jupiter.api.BeforeEach;
@@ -98,15 +85,6 @@ import static org.mockito.Mockito.when;
 @Tag("dev")
 @SpringJUnitConfig(GisMapServiceImplTest.TestConfig.class)
 class GisMapServiceImplTest {
-
-    @jakarta.annotation.Resource
-    private GisMapLayerConfigMapper layerConfigMapper;
-
-    @jakarta.annotation.Resource
-    private GisUserLayerPreferenceMapper preferenceMapper;
-
-    @jakarta.annotation.Resource
-    private GisMapFavoriteMapper favoriteMapper;
 
     @jakarta.annotation.Resource
     private GisDeviceBindMapper deviceBindMapper;
@@ -166,9 +144,6 @@ class GisMapServiceImplTest {
         GisTestMyBatisPlusUtils.initTableInfo(GisWarningRecord.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisDeviceBind.class);
         reset(
-            layerConfigMapper,
-            preferenceMapper,
-            favoriteMapper,
             deviceBindMapper,
             enterpriseMapper,
             outfallMapper,
@@ -183,148 +158,6 @@ class GisMapServiceImplTest {
             warningRecordMapper,
             markerMapper
         );
-    }
-
-    @Test
-    void queryLayersMergesPreferenceVisibility() {
-        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
-        GisUserLayerPreferenceVo preference = new GisUserLayerPreferenceVo();
-        preference.setLayerCode("enterprise");
-        preference.setVisible("0");
-        when(preferenceMapper.selectByUserId(0L)).thenReturn(List.of(preference));
-
-        List<GisMapLayerVo> layers = service.queryLayers();
-
-        assertThat(layers).hasSize(1);
-        assertThat(layers.getFirst().getLayerCode()).isEqualTo("enterprise");
-        assertThat(layers.getFirst().getVisible()).isEqualTo("0");
-    }
-
-    @Test
-    void saveLayerPreferenceUpdatesExistingRecord() {
-        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
-        GisUserLayerPreferenceVo existing = new GisUserLayerPreferenceVo();
-        existing.setPreferenceId(10L);
-        existing.setLayerCode("enterprise");
-        existing.setVisible("1");
-        when(preferenceMapper.selectByUserIdAndLayerCode(0L, "enterprise")).thenReturn(existing);
-        when(preferenceMapper.updateById(any(GisUserLayerPreference.class))).thenReturn(1);
-        GisMapLayerPreferenceBo bo = new GisMapLayerPreferenceBo();
-        bo.setLayerCode("enterprise");
-        bo.setVisible("0");
-
-        Boolean result = service.saveLayerPreference(bo);
-
-        assertThat(result).isTrue();
-        ArgumentCaptor<GisUserLayerPreference> captor = ArgumentCaptor.forClass(GisUserLayerPreference.class);
-        verify(preferenceMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getPreferenceId()).isEqualTo(10L);
-        assertThat(captor.getValue().getVisible()).isEqualTo("0");
-    }
-
-    @Test
-    void queryLayerDataSkipsDisabledLayerCode() {
-        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
-        GisMapLayerDataBo bo = new GisMapLayerDataBo();
-        bo.setLayerCodes(List.of("disabled"));
-
-        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
-
-        assertThat(data).isEmpty();
-        verify(enterpriseMapper, never()).selectVoList(any());
-    }
-
-    @Test
-    void queryLayerDataReturnsEnterpriseFeaturesInsideViewport() {
-        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
-        GisEnterpriseVo enterprise = new GisEnterpriseVo();
-        enterprise.setEnterpriseId(1L);
-        enterprise.setEnterpriseCode("ENT-001");
-        enterprise.setEnterpriseName("测试企业");
-        enterprise.setLongitude(118.796877D);
-        enterprise.setLatitude(32.060255D);
-        enterprise.setStatus("0");
-        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enterprise));
-        GisMapLayerDataBo bo = new GisMapLayerDataBo();
-        bo.setLayerCodes(List.of("enterprise"));
-        bo.setMinLongitude(118D);
-        bo.setMinLatitude(32D);
-        bo.setMaxLongitude(119D);
-        bo.setMaxLatitude(33D);
-
-        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
-
-        assertThat(data).hasSize(1);
-        assertThat(data.getFirst().getLayerCode()).isEqualTo("enterprise");
-        assertThat(data.getFirst().getFeatures()).hasSize(1);
-        assertThat(data.getFirst().getFeatures().getFirst().getFeatureId()).isEqualTo("ENTERPRISE:1");
-        assertThat(data.getFirst().getTotal()).isEqualTo(1L);
-        assertThat(data.getFirst().getTruncated()).isFalse();
-    }
-
-    @Test
-    void queryLayerDataFiltersEnterpriseFeaturesByStatuses() {
-        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("enterprise", "1")));
-        GisEnterpriseVo enabled = enterprise(1L, "ENT-001", "启用企业");
-        enabled.setLongitude(118.796877D);
-        enabled.setLatitude(32.060255D);
-        enabled.setStatus("0");
-        GisEnterpriseVo disabled = enterprise(2L, "ENT-002", "禁用企业");
-        disabled.setLongitude(118.796878D);
-        disabled.setLatitude(32.060256D);
-        disabled.setStatus("1");
-        when(enterpriseMapper.selectVoList(any())).thenReturn(List.of(enabled, disabled));
-        GisMapLayerDataBo bo = viewportBo("enterprise");
-        bo.setStatuses(List.of("1"));
-
-        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
-
-        assertThat(data).hasSize(1);
-        assertThat(data.getFirst().getFeatures()).extracting("featureId")
-            .containsExactly("ENTERPRISE:2");
-    }
-
-    @Test
-    void queryLayerDataFiltersOutfallFeaturesByEnterpriseIds() {
-        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("outfall", "1")));
-        GisOutfallVo matched = outfall(11L, "OF-011", "目标企业排口");
-        matched.setEnterpriseId(1L);
-        matched.setLongitude(118.796877D);
-        matched.setLatitude(32.060255D);
-        GisOutfallVo skipped = outfall(12L, "OF-012", "其他企业排口");
-        skipped.setEnterpriseId(2L);
-        skipped.setLongitude(118.796878D);
-        skipped.setLatitude(32.060256D);
-        when(outfallMapper.selectVoList(any())).thenReturn(List.of(matched, skipped));
-        GisMapLayerDataBo bo = viewportBo("outfall");
-        bo.setEnterpriseIds(List.of(1L));
-
-        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
-
-        assertThat(data).hasSize(1);
-        assertThat(data.getFirst().getFeatures()).extracting("featureId")
-            .containsExactly("OUTFALL:11");
-    }
-
-    @Test
-    void queryLayerDataReturnsMarkerFeaturesInsideViewport() {
-        when(layerConfigMapper.selectEnabledLayers()).thenReturn(List.of(layer("marker", "1")));
-        GisMarkerVo marker = markerVo(1L, "MK-001", "现场问题点", 118.796877D, 32.060255D);
-        when(markerMapper.selectVoList(any())).thenReturn(List.of(marker));
-        GisMapLayerDataBo bo = new GisMapLayerDataBo();
-        bo.setLayerCodes(List.of("marker"));
-        bo.setMinLongitude(118D);
-        bo.setMinLatitude(32D);
-        bo.setMaxLongitude(119D);
-        bo.setMaxLatitude(33D);
-
-        List<GisMapLayerDataVo> data = service.queryLayerData(bo);
-
-        assertThat(data).hasSize(1);
-        assertThat(data.getFirst().getLayerCode()).isEqualTo("marker");
-        assertThat(data.getFirst().getFeatures()).hasSize(1);
-        assertThat(data.getFirst().getFeatures().getFirst().getFeatureId()).isEqualTo("MARKER:1");
-        assertThat(data.getFirst().getFeatures().getFirst().getName()).isEqualTo("现场问题点");
     }
 
     @Test
@@ -891,104 +724,6 @@ class GisMapServiceImplTest {
     }
 
     @Test
-    void addFavoriteUsesFeatureNameWhenFavoriteNameBlank() {
-        GisEnterpriseVo enterprise = new GisEnterpriseVo();
-        enterprise.setEnterpriseId(1L);
-        enterprise.setEnterpriseCode("ENT-001");
-        enterprise.setEnterpriseName("测试企业");
-        enterprise.setLongitude(118.796877D);
-        enterprise.setLatitude(32.060255D);
-        enterprise.setStatus("0");
-        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(favoriteMapper.insert(any(GisMapFavorite.class))).thenReturn(1);
-        GisMapFavoriteBo bo = favoriteBo("ENTERPRISE", 1L, " ");
-
-        Boolean result = service.addFavorite(bo);
-
-        assertThat(result).isTrue();
-        ArgumentCaptor<GisMapFavorite> captor = ArgumentCaptor.forClass(GisMapFavorite.class);
-        verify(favoriteMapper).insert(captor.capture());
-        assertThat(captor.getValue().getUserId()).isEqualTo(0L);
-        assertThat(captor.getValue().getBizType()).isEqualTo("ENTERPRISE");
-        assertThat(captor.getValue().getBizId()).isEqualTo(1L);
-        assertThat(captor.getValue().getFavoriteName()).isEqualTo("测试企业");
-        assertThat(captor.getValue().getCreateTime()).isNotNull();
-        assertThat(captor.getValue().getUpdateTime()).isNotNull();
-    }
-
-    @Test
-    void addFavoriteRejectsDuplicateFavorite() {
-        GisEnterpriseVo enterprise = new GisEnterpriseVo();
-        enterprise.setEnterpriseId(1L);
-        enterprise.setEnterpriseName("测试企业");
-        enterprise.setLongitude(118.796877D);
-        enterprise.setLatitude(32.060255D);
-        enterprise.setStatus("0");
-        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(favoriteMapper.selectByUserIdAndBiz(0L, "ENTERPRISE", 1L)).thenReturn(favoriteRecord(10L, "ENTERPRISE", 1L, "测试企业"));
-
-        assertThatThrownBy(() -> service.addFavorite(favoriteBo("ENTERPRISE", 1L, "测试企业")))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("地图要素已收藏");
-        verify(favoriteMapper, never()).insert(any(GisMapFavorite.class));
-    }
-
-    @Test
-    void queryFavoritesEnrichesLocatedFeatureSummary() {
-        GisMapFavoriteVo favorite = favoriteRecord(10L, "ENTERPRISE", 1L, "收藏企业");
-        when(favoriteMapper.selectByUserId(0L)).thenReturn(List.of(favorite));
-        GisEnterpriseVo enterprise = new GisEnterpriseVo();
-        enterprise.setEnterpriseId(1L);
-        enterprise.setEnterpriseCode("ENT-001");
-        enterprise.setEnterpriseName("测试企业");
-        enterprise.setLongitude(118.796877D);
-        enterprise.setLatitude(32.060255D);
-        enterprise.setStatus("0");
-        when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-
-        List<GisMapFavoriteVo> favorites = service.queryFavorites();
-
-        assertThat(favorites).hasSize(1);
-        GisMapFavoriteVo result = favorites.getFirst();
-        assertThat(result.getFavoriteId()).isEqualTo(10L);
-        assertThat(result.getFeatureId()).isEqualTo("ENTERPRISE:1");
-        assertThat(result.getBizTypeName()).isEqualTo("企业");
-        assertThat(result.getLayerCode()).isEqualTo("enterprise");
-        assertThat(result.getName()).isEqualTo("测试企业");
-        assertThat(result.getCode()).isEqualTo("ENT-001");
-        assertThat(result.getLongitude()).isEqualTo(118.796877D);
-        assertThat(result.getLatitude()).isEqualTo(32.060255D);
-        assertThat(result.getLocated()).isTrue();
-        assertThat(itemDetail(result, GisEnterpriseVo.class).getEnterpriseName()).isEqualTo("测试企业");
-    }
-
-    @Test
-    void queryFavoritesKeepsMissingFeatureAsUnlocated() {
-        GisMapFavoriteVo favorite = favoriteRecord(11L, "ENTERPRISE", 404L, "历史企业");
-        when(favoriteMapper.selectByUserId(0L)).thenReturn(List.of(favorite));
-
-        List<GisMapFavoriteVo> favorites = service.queryFavorites();
-
-        assertThat(favorites).hasSize(1);
-        GisMapFavoriteVo result = favorites.getFirst();
-        assertThat(result.getFavoriteId()).isEqualTo(11L);
-        assertThat(result.getFeatureId()).isEqualTo("ENTERPRISE:404");
-        assertThat(result.getBizTypeName()).isEqualTo("企业");
-        assertThat(result.getName()).isEqualTo("历史企业");
-        assertThat(result.getLocated()).isFalse();
-    }
-
-    @Test
-    void deleteFavoritesScopesByCurrentUser() {
-        when(favoriteMapper.deleteByUserIdAndIds(0L, List.of(10L, 11L))).thenReturn(2);
-
-        Boolean result = service.deleteFavorites(new Long[]{10L, 11L});
-
-        assertThat(result).isTrue();
-        verify(favoriteMapper).deleteByUserIdAndIds(0L, List.of(10L, 11L));
-    }
-
-    @Test
     void queryRelationsReturnsEnterpriseOutfallsPoolsAndDevices() {
         GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "测试企业");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
@@ -1355,24 +1090,6 @@ class GisMapServiceImplTest {
         return bo;
     }
 
-    private GisMapFavoriteBo favoriteBo(String bizType, Long bizId, String favoriteName) {
-        GisMapFavoriteBo bo = new GisMapFavoriteBo();
-        bo.setBizType(bizType);
-        bo.setBizId(bizId);
-        bo.setFavoriteName(favoriteName);
-        return bo;
-    }
-
-    private GisMapFavoriteVo favoriteRecord(Long favoriteId, String bizType, Long bizId, String favoriteName) {
-        GisMapFavoriteVo favorite = new GisMapFavoriteVo();
-        favorite.setFavoriteId(favoriteId);
-        favorite.setUserId(0L);
-        favorite.setBizType(bizType);
-        favorite.setBizId(bizId);
-        favorite.setFavoriteName(favoriteName);
-        return favorite;
-    }
-
     private GisMapRelationBo relationBo(String bizType, Long bizId) {
         GisMapRelationBo bo = new GisMapRelationBo();
         bo.setBizType(bizType);
@@ -1384,16 +1101,6 @@ class GisMapServiceImplTest {
         GisMapNearbyBo bo = new GisMapNearbyBo();
         bo.setBizType(bizType);
         bo.setBizId(bizId);
-        return bo;
-    }
-
-    private GisMapLayerDataBo viewportBo(String layerCode) {
-        GisMapLayerDataBo bo = new GisMapLayerDataBo();
-        bo.setLayerCodes(List.of(layerCode));
-        bo.setMinLongitude(118D);
-        bo.setMinLatitude(32D);
-        bo.setMaxLongitude(119D);
-        bo.setMaxLatitude(33D);
         return bo;
     }
 
@@ -1559,41 +1266,8 @@ class GisMapServiceImplTest {
         return bind;
     }
 
-    private GisMapLayerConfigVo layer(String layerCode, String defaultVisible) {
-        GisMapLayerConfigVo layer = new GisMapLayerConfigVo();
-        layer.setLayerId(1L);
-        layer.setLayerCode(layerCode);
-        layer.setLayerName("测试图层");
-        layer.setLayerType("POINT");
-        layer.setBizType(switch (layerCode) {
-            case "marker" -> "MARKER";
-            case "outfall" -> "OUTFALL";
-            default -> "ENTERPRISE";
-        });
-        layer.setDefaultVisible(defaultVisible);
-        layer.setColor("#2f80ed");
-        layer.setSortOrder(1);
-        layer.setStatus("0");
-        return layer;
-    }
-
     @Configuration
     static class TestConfig {
-
-        @Bean
-        GisMapLayerConfigMapper layerConfigMapper() {
-            return mock(GisMapLayerConfigMapper.class);
-        }
-
-        @Bean
-        GisUserLayerPreferenceMapper preferenceMapper() {
-            return mock(GisUserLayerPreferenceMapper.class);
-        }
-
-        @Bean
-        GisMapFavoriteMapper favoriteMapper() {
-            return mock(GisMapFavoriteMapper.class);
-        }
 
         @Bean
         GisDeviceBindMapper deviceBindMapper() {
@@ -1662,9 +1336,6 @@ class GisMapServiceImplTest {
 
         @Bean
         GisMapServiceImpl gisMapService(
-            GisMapLayerConfigMapper layerConfigMapper,
-            GisUserLayerPreferenceMapper preferenceMapper,
-            GisMapFavoriteMapper favoriteMapper,
             GisDeviceBindMapper deviceBindMapper,
             GisEnterpriseMapper enterpriseMapper,
             GisOutfallMapper outfallMapper,
@@ -1681,9 +1352,6 @@ class GisMapServiceImplTest {
             GisMapFeatureCodeResolver featureCodeResolver
         ) {
             return new GisMapServiceImpl(
-                layerConfigMapper,
-                preferenceMapper,
-                favoriteMapper,
                 deviceBindMapper,
                 enterpriseMapper,
                 outfallMapper,

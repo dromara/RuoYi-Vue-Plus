@@ -125,4 +125,9 @@ public class GisLayerVo implements Serializable {
      * GeoServer WMS 预览地址。
      */
     private String previewUrl;
+
+    /**
+     * 当前用户图层偏好可见状态。
+     */
+    private String preferenceVisible;
 }

@@ -949,35 +949,6 @@ create table gis_topology_edge
 ) comment = 'GIS轻量拓扑边关系表';
 
 -- ----------------------------
--- GIS 地图图层配置表
--- ----------------------------
-drop table if exists gis_map_layer_config;
-create table gis_map_layer_config
-(
-    layer_id        bigint       not null comment '图层ID',
-    layer_code      varchar(64)  not null comment '图层编码',
-    layer_name      varchar(128) not null comment '图层名称',
-    layer_type      varchar(32)  not null comment '图层类型，POINT点，LINE线，POLYGON面',
-    biz_type        varchar(64)  not null comment '业务对象类型',
-    default_visible char(1)      not null default '1' comment '默认是否显示，0隐藏，1显示',
-    icon_url        varchar(255) null comment '图标地址',
-    color           varchar(32)  null comment '图层颜色',
-    sort_order      int          not null default 0 comment '排序',
-    status          char(1)      not null default '0' comment '状态，0启用，1禁用',
-    remark          varchar(500) null comment '备注',
-    create_dept     bigint       null comment '创建部门',
-    create_by       bigint       null comment '创建者',
-    create_time     datetime     null comment '创建时间',
-    update_by       bigint       null comment '更新者',
-    update_time     datetime     null comment '更新时间',
-    del_flag        char(1)      not null default '0' comment '删除标志，0存在，1删除',
-    primary key (layer_id),
-    unique key uk_gis_map_layer_code (layer_code),
-    key idx_gis_map_layer_biz_type (biz_type),
-    key idx_gis_map_layer_status_sort (status, sort_order)
-) comment = 'GIS地图图层配置表';
-
--- ----------------------------
 -- GIS 用户图层偏好表
 -- ----------------------------
 drop table if exists gis_user_layer_preference;
@@ -992,27 +963,6 @@ create table gis_user_layer_preference
     unique key uk_gis_user_layer_preference (user_id, layer_code),
     key idx_gis_user_layer_preference_user (user_id)
 ) comment = 'GIS用户图层偏好表';
-
--- ----------------------------
--- GIS 地图收藏表
--- ----------------------------
-drop table if exists gis_map_favorite;
-create table gis_map_favorite
-(
-    favorite_id   bigint       not null comment '收藏ID',
-    user_id       bigint       not null comment '用户ID',
-    biz_type      varchar(64)  not null comment '业务对象类型',
-    biz_id        bigint       not null comment '业务对象ID',
-    favorite_name varchar(128) not null comment '收藏名称',
-    remark        varchar(500) null comment '备注',
-    create_time   datetime     null comment '创建时间',
-    update_time   datetime     null comment '更新时间',
-    primary key (favorite_id),
-    unique key uk_gis_map_favorite_user_biz (user_id, biz_type, biz_id),
-    key idx_gis_map_favorite_user (user_id),
-    key idx_gis_map_favorite_biz (biz_type, biz_id)
-) comment = 'GIS地图收藏表';
-
 
 -- ----------------------------
 -- GIS 图层发布表
@@ -1048,39 +998,30 @@ CREATE TABLE `gis_layer`  (
 ) ENGINE = InnoDB AUTO_INCREMENT = 2070061488038490114 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'GIS 图层发布配置表' ROW_FORMAT = Dynamic;
 
 
-insert into gis_map_layer_config values(1762600000000000001, 'enterprise', '企业/排水户', 'POINT', 'ENTERPRISE', '1', '', '#2f80ed', 1, '0', '企业中心点图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000002, 'outfall', '排口', 'POINT', 'OUTFALL', '1', '', '#eb5757', 2, '0', '排口图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000003, 'emergency_pool', '应急池', 'POINT', 'EMERGENCY_POOL', '1', '', '#f2994a', 3, '0', '应急池图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000004, 'river', '河道', 'LINE', 'RIVER', '1', '', '#2d9cdb', 4, '0', '河道图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000005, 'hydraulic_facility', '河道水利设施', 'POINT', 'HYDRAULIC_FACILITY', '1', '', '#27ae60', 5, '0', '河道水利设施图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000006, 'pipeline', '管网', 'LINE', 'PIPELINE', '0', '', '#9b51e0', 6, '0', '管网图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000007, 'pipeline_node', '管网节点', 'POINT', 'PIPELINE_NODE', '0', '', '#56ccf2', 7, '0', '管网节点图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000008, 'monitor_device', '监测设备', 'POINT', 'MONITOR_DEVICE', '1', '', '#6fcf97', 8, '0', '监测设备图层', null, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_map_layer_config values(1762600000000000009, 'marker', '用户标注点', 'POINT', 'MARKER', '1', '', '#f2c94c', 9, '0', '用户标注点图层', null, 1761100000000000001, sysdate(), null, null, '0');
-
 -- ----------------------------
 -- GIS 前端菜单初始化数据
 -- 依赖 sys_menu 表已由基础脚本创建。
 -- ----------------------------
 delete from sys_role_menu where menu_id between 1762500000000000000 and 1762500000000000999;
 delete from sys_menu where menu_id between 1762500000000000000 and 1762500000000000999;
-
-insert into sys_menu values(1762500000000000010, '首页', 2065264435655626754, 1, 'map-home', 'gisControl/home/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'streamline-ultimate:house-4-bold', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS首页');
-insert into sys_menu values(1762500000000010060, '地图弹窗模拟', 2065264435655626754, 6, 'map-popup-simulator', 'gisControl/map-popup-simulator/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'material-symbols:map-outline', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS地图弹窗模拟页面');
-insert into sys_menu values(1762500000000000011, '地图查询', 1762500000000000010, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000012, '图层偏好保存', 1762500000000000010, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:preference', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000013, '地图收藏', 1762500000000000010, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:favorite', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+delete from sys_role_menu where menu_id = 1762500000000010060;
+delete from sys_menu where menu_id = 1762500000000010060;
 
 insert into sys_menu values(1762500000000000100, '基础数据', 2065264435655626754, 2, 'master-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'majesticons:data-line', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS基础数据目录');
 insert into sys_menu values(1762500000000000200, '关联数据', 2065264435655626754, 3, 'associated-data', null, '', 'N', 'Y', 'M', '0', '0', '', 'streamline:tree-3', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS关联数据目录');
 insert into sys_menu values(1762500000000000300, '设备管理', 2065264435655626754, 4, 'device', null, '', 'N', 'Y', 'M', '0', '0', '', 'material-symbols:monitor-outline', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备管理目录');
 insert into sys_menu values(1762500000000000400, '日志审计', 2065264435655626754, 5, 'audit-log', null, '', 'N', 'Y', 'M', '0', '0', '', 'icon-park-outline:log', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS日志审计目录');
 
+insert into sys_menu values(1762500000000000010, '首页', 2065264435655626754, 1, 'map-home', 'gisControl/home/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'streamline-ultimate:house-4-bold', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS首页');
+insert into sys_menu values(1762500000000000011, '地图查询', 1762500000000000010, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000110, '企业管理', 1762500000000000100, 1, 'enterprise', 'gisControl/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'mdi:company', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS企业管理菜单');
 insert into sys_menu values(1762500000000000120, '河道管理', 1762500000000000100, 2, 'river', 'gisControl/river/index', '', 'N', 'Y', 'C', '0', '0', 'gis:river:list', 'game-icons:river', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道管理菜单');
 insert into sys_menu values(1762500000000000130, '管网管理', 1762500000000000100, 3, 'pipeline', 'gisControl/pipeline/index', '', 'N', 'Y', 'C', '0', '0', 'gis:pipeline:list', 'mdi:pipe', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管理菜单');
 insert into sys_menu values(1762500000000000140, '标注点管理', 1762500000000000100, 4, 'marker', 'gisControl/marker/index', '', 'N', 'Y', 'C', '0', '0', 'gis:marker:list', 'mynaui:rhombus', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS标注点管理菜单');
 insert into sys_menu values(1762500000000000150, '拓扑关系维护', 1762500000000000100, 5, 'topology-edge', 'gisControl/topology-edge/index', '', 'N', 'Y', 'C', '0', '0', 'gis:topologyEdge:list', 'fluent-mdl2:relationship', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS拓扑关系维护菜单');
+insert into sys_menu values(1762500000000000161, '图层查询', 1762500000000000100, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:layer:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000162, '图层偏好保存', 1762500000000000100, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:layer:preference', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000164, '图层发布', 1762500000000000100, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:layer:publish', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000210, '排口管理', 1762500000000000200, 1, 'outfall', 'gisControl/outfall/index', '', 'N', 'Y', 'C', '0', '0', 'gis:outfall:list', 'material-symbols-light:all-out-outline', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口管理菜单');
 insert into sys_menu values(1762500000000000220, '应急池管理', 1762500000000000200, 2, 'emergency-pool', 'gisControl/emergency-pool/index', '', 'N', 'Y', 'C', '0', '0', 'gis:emergencyPool:list', 'hugeicons:pool-table', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池管理菜单');

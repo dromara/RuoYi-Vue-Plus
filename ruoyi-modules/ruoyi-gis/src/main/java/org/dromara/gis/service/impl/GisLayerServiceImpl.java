@@ -13,6 +13,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.excel.core.ExcelResult;
 import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.client.GeoServerRestClient;
 import org.dromara.gis.config.GeoServerProperties;
 import org.dromara.gis.domain.*;
@@ -32,8 +33,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -56,6 +59,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
     private final GisEmergencyPoolMapper gisEmergencyPoolMapper;
     private final GisHydraulicFacilityMapper gisHydraulicFacilityMapper;
     private final GisMarkerMapper markerMapper;
+    private final GisUserLayerPreferenceMapper preferenceMapper;
 
     /**
      * 查询GIS图层发布配置。
@@ -99,7 +103,39 @@ public class GisLayerServiceImpl implements IGisLayerService {
      */
     @Override
     public List<GisLayerVo> queryPublishedLayers() {
-        return layerMapper.selectPublishedLayers();
+        List<GisLayerVo> layers = layerMapper.selectPublishedLayers();
+        fillCurrentUserLayerState(layers);
+        return layers;
+    }
+
+    /**
+     * 保存当前用户图层偏好。
+     *
+     * @param bo 图层偏好
+     * @return 是否保存成功
+     */
+    @Override
+    public Boolean saveLayerPreference(GisMapLayerPreferenceBo bo) {
+        if (bo == null || StringUtils.isBlank(bo.getLayerCode())) {
+            throw new ServiceException("图层编码不能为空");
+        }
+        validVisible(bo.getVisible());
+        GisLayerVo layer = layerMapper.selectByLayerCode(bo.getLayerCode());
+        if (layer == null) {
+            throw new ServiceException("图层不存在");
+        }
+        Long userId = currentUserId();
+        GisUserLayerPreferenceVo existing = preferenceMapper.selectByUserIdAndLayerCode(userId, bo.getLayerCode());
+        GisUserLayerPreference preference = new GisUserLayerPreference();
+        preference.setUserId(userId);
+        preference.setLayerCode(bo.getLayerCode());
+        preference.setVisible(bo.getVisible());
+        preference.setUpdateTime(LocalDateTime.now());
+        if (existing != null) {
+            preference.setPreferenceId(existing.getPreferenceId());
+            return preferenceMapper.updateById(preference) > 0;
+        }
+        return preferenceMapper.insert(preference) > 0;
     }
 
     /**
@@ -260,7 +296,14 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (ids == null || ids.isEmpty()) {
             throw new ServiceException("图层ID不能为空");
         }
-        // TODO: 可添加关联校验逻辑
+        List<GisLayerVo> layers = layerMapper.selectVoByIds(ids);
+        List<String> layerCodes = layers.stream()
+            .map(GisLayerVo::getLayerCode)
+            .filter(StringUtils::isNotBlank)
+            .toList();
+        if (!layerCodes.isEmpty()) {
+            preferenceMapper.deleteByLayerCodes(layerCodes);
+        }
         return layerMapper.deleteByIds(ids) > 0;
     }
 
@@ -648,6 +691,47 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (file.getSize() > 50 * 1024 * 1024) {
             throw new ServiceException("文件大小不能超过50MB");
         }
+    }
+
+    /**
+     * 合并当前用户图层偏好。
+     *
+     * @param layers 图层列表
+     */
+    private void fillCurrentUserLayerState(List<GisLayerVo> layers) {
+        if (layers == null || layers.isEmpty()) {
+            return;
+        }
+        Long userId = currentUserId();
+        Map<String, String> preferenceMap = preferenceMapper.selectByUserId(userId).stream()
+            .collect(Collectors.toMap(GisUserLayerPreferenceVo::getLayerCode, GisUserLayerPreferenceVo::getVisible, (a, b) -> b));
+        for (GisLayerVo layer : layers) {
+            layer.setPreferenceVisible(preferenceMap.getOrDefault(layer.getLayerCode(), Boolean.FALSE.equals(layer.getVisible()) ? "0" : "1"));
+        }
+    }
+
+    /**
+     * 校验图层偏好可见状态。
+     *
+     * @param visible 可见状态
+     */
+    private void validVisible(String visible) {
+        if (!"0".equals(visible) && !"1".equals(visible)) {
+            throw new ServiceException("图层可见状态不正确");
+        }
+    }
+
+    /**
+     * 获取当前用户ID。
+     *
+     * @return 当前用户ID
+     */
+    private Long currentUserId() {
+        Long userId = LoginHelper.getUserId();
+        if (userId == null) {
+            throw new ServiceException("未获取到当前用户");
+        }
+        return userId;
     }
 
     /**

@@ -82,6 +82,13 @@
 | 联调 | ⚠️ 待确认 | 后端地图底座和检索定位接口已落地，待人工前端地图实现、目标环境 token、菜单授权和真实坐标数据联调 | 目标环境需配置 GIS 菜单、权限、地图 token、底图网络访问和业务坐标数据 |
 | 验收 | ✅ 拓扑展示已验收 | 业务表推导拓扑、详情页拓扑页签和模拟弹窗拓扑页签已完成回归 | 后端 9 个目标测试类 90 个测试通过；前端 3 个测试文件 9 个测试通过，聚焦 ESLint 通过，相关路径零新增类型错误；全量 typecheck 仍保留既有基线错误 |
 
+## 2026-07-23 接口下线补充记录
+
+| 范围 | 调整内容 | 设计/计划 | 验证记录 | 状态 |
+| --- | --- | --- | --- | --- |
+| 旧图层配置 | `GisMapLayerConfigController`、旧图层配置 Service/Mapper/Entity/BO/VO 和 `gis_map_layer_config` 已下线；`GisMapController` 只保留检索、详情、关联、周边四个模拟弹窗相关查询接口，地图配置、图层数据、偏好和收藏入口删除 | [设计](../specs/2026-07-23-gis-map-controller-layer-integration-design.md)、[计划](../plans/2026-07-23-gis-map-controller-layer-integration.md)、[GIS-CHANGE-0108](../GIS-DESIGN-CHANGES.md) | JDK 25 聚焦测试覆盖；策略测试覆盖 `gis:map:query` 保留、`gis:map:favorite` 与旧 map 偏好入口删除 | ✅ 已完成 |
+| 图层偏好 | 保留 `gis_user_layer_preference`，偏好继续按 `layer_code` 与 `gis_layer` 联动；`gis_map_favorite`、地图收藏和图层收藏全链路删除 | [设计](../specs/2026-07-23-gis-map-controller-layer-integration-design.md)、[计划](../plans/2026-07-23-gis-map-controller-layer-integration.md)、[GIS-CHANGE-0109](../GIS-DESIGN-CHANGES.md) | SQL 策略测试覆盖旧表、收藏表和收藏权限删除，服务测试覆盖偏好 upsert、发布图层偏好状态和图层删除清理偏好 | ✅ 已完成 |
+
 ## 任务台账
 
 | 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |

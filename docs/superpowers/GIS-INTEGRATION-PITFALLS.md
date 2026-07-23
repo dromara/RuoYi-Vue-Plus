@@ -569,3 +569,13 @@
 **解决方案**：监测写入服务在调用预警评估前显式补齐 `device`、`enterprise`、`targetName` 和 `targetCode`，预警变量渲染只读取这个完整 VO；测试同时覆盖写入链路传参和模板内容生成。预警记录新增 `POST /gis/warning-record/batch-process`，请求体传 `warningIds/processAction/processContent/attachmentIds`，四个动作统一走现有状态机并由后端事务保证整体回滚，前端只调用一次批量接口。
 
 **相关文件**：`GisMonitorDataWriteServiceImpl.java`、`GisWarningEvaluateServiceImpl.java`、`GisWarningRecordServiceImpl.java`、`GisWarningBatchProcessBo.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisWarningServiceImplTest.java`、`nanda-gis-web/src/views/gisControl/warning-record/index.vue`
+
+## 2026-07-23 下线旧图层配置时 GisMapController 只保留弹窗查询接口
+
+**现象**：下线 `GisMapLayerConfigController` 相关业务时，`GisMapController` 的保留范围多次变化；一度误删全部 map 聚合能力，随后又保留了地图底座、图层数据和收藏入口，均不符合最终口径。
+
+**根因**：`GisMapLayerConfigController` 是旧图层配置 CRUD，而 `GisMapController` 里同时存在底图配置、图层数据、检索、详情、关联、周边和收藏等不同能力。最终业务只需要要素检索和地图模拟弹窗相关查询；`gis_user_layer_preference` 需要继续和 `gis_layer` 图层发布业务联动，`gis_map_favorite` 则按用户最新确认全链路下线。
+
+**解决方案**：删除 `gis_map_layer_config` CRUD 全链路、旧 `/gis/map/layer-preference`、`/gis/map/config`、`/gis/map/layers`、`/gis/map/layer-data` 和 `/gis/map/favorite/**`。`GisMapController` 只保留 `/gis/map/search`、`/gis/map/feature-detail`、`/gis/map/relations`、`/gis/map/nearby`，权限统一为 `gis:map:query`；删除 `gis_map_favorite` 表、`GisMapFavorite*` 代码、`/gis/layer/favorite/**` 和 `gis:layer:favorite`。`gis_user_layer_preference` 继续按 `layer_code` 关联 `gis_layer`，图层偏好只由 `/gis/layer/**` 承接。
+
+**相关文件**：`GisMapController.java`、`IGisMapService.java`、`GisMapServiceImpl.java`、`GisLayerController.java`、`GisLayerServiceImpl.java`、`GisLayerVo.java`、`GisUserLayerPreferenceMapper.java`、`GisMapPolicyTest.java`、`GisLayerPreferencePolicyTest.java`、`GisMapServiceImplTest.java`、`GisLayerServiceImplTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-23-gis-map-layer-integration.sql`

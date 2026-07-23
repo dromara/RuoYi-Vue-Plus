@@ -15,6 +15,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisLayerBo;
+import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.PipelinePublishBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
 import org.dromara.gis.service.IGisLayerService;
@@ -60,9 +61,21 @@ public class GisLayerController extends BaseController {
     /**
      * 查询已发布的图层列表。
      */
-
+    @SaCheckPermission("gis:layer:list")
+    @GetMapping("/published")
     public R<List<GisLayerVo>> publishedLayers() {
         return R.ok(layerService.queryPublishedLayers());
+    }
+
+    /**
+     * 保存当前用户图层偏好。
+     *
+     * @param bo 图层偏好
+     */
+    @SaCheckPermission("gis:layer:preference")
+    @PostMapping("/preference")
+    public R<Void> saveLayerPreference(@RequestBody GisMapLayerPreferenceBo bo) {
+        return toAjax(layerService.saveLayerPreference(bo));
     }
 
     /**

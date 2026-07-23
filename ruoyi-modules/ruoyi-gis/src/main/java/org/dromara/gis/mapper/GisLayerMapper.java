@@ -30,6 +30,17 @@ public interface GisLayerMapper extends BaseMapperPlus<GisLayer, GisLayerVo> {
     }
 
     /**
+     * 按图层编码查询图层。
+     *
+     * @param layerCode 图层编码
+     * @return 图层
+     */
+    default GisLayerVo selectByLayerCode(String layerCode) {
+        return selectVoOne(Wrappers.lambdaQuery(GisLayer.class)
+            .eq(GisLayer::getLayerCode, layerCode));
+    }
+
+    /**
      * 查询已发布的图层列表。
      *
      * @return 已发布图层列表
