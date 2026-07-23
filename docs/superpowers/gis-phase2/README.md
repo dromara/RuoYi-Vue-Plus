@@ -86,7 +86,7 @@
 
 | 范围 | 调整内容 | 设计/计划 | 验证记录 | 状态 |
 | --- | --- | --- | --- | --- |
-| 旧图层配置 | `GisMapLayerConfigController`、旧图层配置 Service/Mapper/Entity/BO/VO 和 `gis_map_layer_config` 已下线；`GisMapController` 只保留检索、详情、关联、周边四个模拟弹窗相关查询接口，地图配置、图层数据、偏好和收藏入口删除 | [设计](../specs/2026-07-23-gis-map-controller-layer-integration-design.md)、[计划](../plans/2026-07-23-gis-map-controller-layer-integration.md)、[GIS-CHANGE-0108](../GIS-DESIGN-CHANGES.md) | JDK 25 聚焦测试覆盖；策略测试覆盖 `gis:map:query` 保留、`gis:map:favorite` 与旧 map 偏好入口删除 | ✅ 已完成 |
+| 旧图层配置 | `GisMapLayerConfigController`、旧图层配置 Service/Mapper/Entity/BO/VO 和 `gis_map_layer_config` 已下线；`GisMapController` 只保留检索、详情、关联、周边四个模拟弹窗相关查询接口，地图配置、图层数据、偏好和收藏入口删除；后台“地图弹窗模拟”菜单继续保留并复用 `gis:map:query` | [设计](../specs/2026-07-23-gis-map-controller-layer-integration-design.md)、[计划](../plans/2026-07-23-gis-map-controller-layer-integration.md)、[GIS-CHANGE-0108](../GIS-DESIGN-CHANGES.md)、[GIS-CHANGE-0110](../GIS-DESIGN-CHANGES.md) | JDK 25 聚焦测试覆盖；策略测试覆盖 `gis:map:query` 保留、“地图弹窗模拟”菜单保留、`gis:map:favorite` 与旧 map 偏好入口删除 | ✅ 已完成 |
 | 图层偏好 | 保留 `gis_user_layer_preference`，偏好继续按 `layer_code` 与 `gis_layer` 联动；`gis_map_favorite`、地图收藏和图层收藏全链路删除 | [设计](../specs/2026-07-23-gis-map-controller-layer-integration-design.md)、[计划](../plans/2026-07-23-gis-map-controller-layer-integration.md)、[GIS-CHANGE-0109](../GIS-DESIGN-CHANGES.md) | SQL 策略测试覆盖旧表、收藏表和收藏权限删除，服务测试覆盖偏好 upsert、发布图层偏好状态和图层删除清理偏好 | ✅ 已完成 |
 
 ## 任务台账

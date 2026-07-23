@@ -16,6 +16,7 @@
 - 删除 `gis_map_favorite` 表、Entity/BO/VO/Mapper、Service 方法、Controller 入口和 `gis:layer:favorite` 权限。
 - 在 `GisLayerController` 保留图层发布列表和图层偏好接口。
 - 保留 `gis:map:query` 权限，仅用于 `/gis/map/search`、`/gis/map/feature-detail`、`/gis/map/relations`、`/gis/map/nearby`。
+- 保留后台“地图弹窗模拟”菜单，组件路径为 `gisControl/map-popup-simulator/index`，权限复用 `gis:map:query`；页面内收藏入口随 `gis_map_favorite` 一起删除。
 
 ## 接口设计
 
@@ -26,7 +27,7 @@
 - `GET /gis/map/relations`
 - `GET /gis/map/nearby`
 
-查询类接口权限继续使用 `gis:map:query`。不再保留 `gis:map:favorite` 或 `gis:layer:favorite`。
+查询类接口和后台“地图弹窗模拟”菜单权限继续使用 `gis:map:query`。不再保留 `gis:map:favorite` 或 `gis:layer:favorite`。
 
 `GET /gis/layer/published`
 
@@ -50,7 +51,7 @@
 
 ## 测试策略
 
-- SQL 策略测试确认 `gis_map_layer_config` 与 `gis_map_favorite` 已下线，`gis_user_layer_preference` 仍存在并按图层字段建模。
+- SQL 策略测试确认 `gis_map_layer_config` 与 `gis_map_favorite` 已下线，`gis_user_layer_preference` 仍存在并按图层字段建模，同时“地图弹窗模拟”菜单仍初始化。
 - Controller 策略测试确认 `GisLayerController` 暴露图层发布和偏好接口，不暴露收藏接口。
 - Controller 策略测试确认 `GisMapController` 仅暴露 `search`、`featureDetail`、`relations`、`nearby`，且不再暴露 map 配置、图层数据、偏好和收藏入口。
 - Service 单测覆盖保存偏好、发布图层返回偏好状态、删除图层清理偏好。

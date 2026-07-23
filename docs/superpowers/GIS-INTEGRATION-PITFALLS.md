@@ -579,3 +579,13 @@
 **解决方案**：删除 `gis_map_layer_config` CRUD 全链路、旧 `/gis/map/layer-preference`、`/gis/map/config`、`/gis/map/layers`、`/gis/map/layer-data` 和 `/gis/map/favorite/**`。`GisMapController` 只保留 `/gis/map/search`、`/gis/map/feature-detail`、`/gis/map/relations`、`/gis/map/nearby`，权限统一为 `gis:map:query`；删除 `gis_map_favorite` 表、`GisMapFavorite*` 代码、`/gis/layer/favorite/**` 和 `gis:layer:favorite`。`gis_user_layer_preference` 继续按 `layer_code` 关联 `gis_layer`，图层偏好只由 `/gis/layer/**` 承接。
 
 **相关文件**：`GisMapController.java`、`IGisMapService.java`、`GisMapServiceImpl.java`、`GisLayerController.java`、`GisLayerServiceImpl.java`、`GisLayerVo.java`、`GisUserLayerPreferenceMapper.java`、`GisMapPolicyTest.java`、`GisLayerPreferencePolicyTest.java`、`GisMapServiceImplTest.java`、`GisLayerServiceImplTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-23-gis-map-layer-integration.sql`
+
+## 2026-07-23 地图弹窗模拟菜单不能随收藏一起删除
+
+**现象**：下线旧地图配置和收藏业务后，全量 SQL 与增量 SQL 同时删除了 `1762500000000010060` 菜单，导致后台“地图弹窗模拟”页面入口消失。
+
+**根因**：误把“删除地图收藏入口”和“删除地图弹窗模拟页面入口”混在同一批菜单清理里。地图弹窗模拟页面依赖的是保留的 `/gis/map/search`、`/gis/map/feature-detail`、`/gis/map/relations`、`/gis/map/nearby` 查询接口，不依赖收藏表。
+
+**解决方案**：恢复 `gisControl/map-popup-simulator/index` 菜单，权限复用 `gis:map:query`；增量 SQL 不再删除该菜单，并对已执行旧脚本的环境追加幂等插入。收藏表、收藏 API、收藏按钮权限仍保持删除。
+
+**相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-07-23-gis-map-layer-integration.sql`、`GisMapPolicyTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/index.vue`

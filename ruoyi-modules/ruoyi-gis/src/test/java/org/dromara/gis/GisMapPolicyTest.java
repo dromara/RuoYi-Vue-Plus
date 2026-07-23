@@ -41,7 +41,8 @@ class GisMapPolicyTest {
         String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
 
         assertThat(sql).contains("gisControl/home/index");
-        assertThat(sql).doesNotContain("gisControl/map-popup-simulator/index");
+        assertThat(sql).contains("gisControl/map-popup-simulator/index");
+        assertThat(sql).contains("地图弹窗模拟");
         assertThat(sql).contains("gis:map:query");
         assertThat(sql).doesNotContain("gis:map:preference");
         assertThat(sql).doesNotContain("gis:map:favorite");
