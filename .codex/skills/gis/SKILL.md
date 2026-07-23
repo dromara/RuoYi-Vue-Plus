@@ -152,6 +152,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-22：GIS 三期预警规则收口为只按标准指标编码匹配；规则模型下线对象类型、对象 ID 和设备类型，前端指标编码通过设备指标配置弹窗选择，真实上报触发预警时由设备启用绑定补齐业务对象和企业归属。
 - 2026-07-22：设备维度最新指标接口修复完成；`/gis/monitor-data/device/{deviceId}/latest` 改为按设备配置的启用指标返回完整列表，同一指标编码优先使用设备 ID 专属配置，其次使用品牌+型号配置，最后使用设备类型默认配置；缺采集数据的指标返回空值占位，普通 latest 列表和历史接口不改变。后端 `GisMonitorDataQueryServiceImplTest` 8 个通过。
 - 2026-07-22：设备在线离线 Spring 定时刷新完成；`ruoyi-gis` 新增独立 Spring Scheduling 配置和 `GisDeviceHealthStatusScheduler`，默认每 30 秒调用 `IGisMonitorDeviceService.refreshAllHealthStatus()`，设备超过 60 秒无 `lastCollectTime` 或无采集时间刷新为 `OFFLINE`，最近 60 秒内刷新为 `ONLINE`，状态未变化不重复写日志。
+- 2026-07-22：GIS 三期预警规则统一范围完成；`ruleScope=METRIC_DATA` 规则按标准指标编码触发，`ruleScope=DEVICE_STATUS` 规则按设备状态触发，设备离线持续分钟和预警内容模板均由规则配置决定。
 
 ## 已知问题
 
@@ -164,6 +165,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-16：GIS 后端如需复用 system 能力，必须先补 `ruoyi-api` 窄接口和 DTO，再由 `ruoyi-system` 实现；不得在 `ruoyi-gis` 中新增 `org.dromara.system.service`、`org.dromara.system.domain` 或 `ruoyi-system` Maven 依赖。
 - 2026-07-17：预警记录按目标对象查询时，前端传 `targetType/targetId` 只是契约一半，后端 `GisWarningRecordServiceImpl` wrapper 必须显式过滤这两个字段；否则排口弹窗会混入其他目标对象预警。
 - 预警规则只按标准 `metricCode` 匹配；后续如需按设备品牌、型号、具体设备或业务对象配置差异化阈值，需要重新设计规则作用域，不能把已下线的 `targetType/targetId/deviceType` 临时加回规则表。
+- 设备离线、故障等设备本身预警不能伪造成指标规则；必须通过 `DEVICE_STATUS` 规则范围评估，指标规则仍只按 `METRIC_DATA + metricCode` 匹配。
 - 2026-07-17：GIS 轻量服务测试新增监测最新、监测历史、预警记录、设备绑定等 wrapper 参与实体时，需要同步 `GisTestMyBatisPlusUtils.initTableInfo(...)` 初始化表信息，不能把 lambda cache 问题误判为业务查询失败。
 - 2026-07-17：地图弹窗单对象详情缺展示字段时，应优先扩展 `/gis/map/feature-detail` 对应 `bizType` 的 detail VO；不要默认新增同对象聚合详情接口，否则会造成接口职责重复和前端首开时序问题。
 - 2026-07-20：地图弹窗排水节点的接入/接出管数量和列表必须由 `/gis/map/feature-detail` 返回到 `detail` VO；接入管定义为 `gis_pipeline.end_node_id == 当前节点编码`，接出管定义为 `gis_pipeline.start_node_id == 当前节点编码`。地图详情派生字段应通过业务 VO setter 显式写入，不再通过 `Map<String, Object>` 和反射合并；前端不得为了弹窗基础字段再从 `/gis/map/relations` 和管网详情反查推导。

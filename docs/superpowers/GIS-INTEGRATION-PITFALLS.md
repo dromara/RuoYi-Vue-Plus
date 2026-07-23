@@ -529,3 +529,13 @@
 **解决方案**：设备维度最新接口先按设备类型、设备 ID、品牌和型号查询启用指标配置；同一 `metricCode` 命中多条配置时，优先使用设备 ID 专属配置，其次使用品牌+型号配置，最后使用设备类型默认配置。随后按 `metricCode` 回填 latest 数据；命中不到 latest 时仍返回一条占位记录，保留设备和指标配置字段，`metricValue/collectTime/dataStatus/rawDataId` 等采集字段为空。历史接口和普通列表本轮不改，避免扩大语义变化面。
 
 **相关文件**：`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataQueryServiceImplTest.java`、`docs/superpowers/gis-phase3/README.md`
+
+## 2026-07-22 设备状态预警不能伪造成指标预警
+
+**现象**：设备离线由定时任务根据 `lastCollectTime` 判断，和具体指标编码无关。如果强行把离线塞进指标规则，会导致规则页面展示指标编码和阈值等无关字段，且离线持续时间无法按规则配置。
+
+**根因**：预警规则最初只围绕监测数据写入后的指标评估设计，设备健康状态刷新链路只写状态日志，没有进入规则评估模型。
+
+**解决方案**：预警规则增加 `ruleScope` 区分指标数据和设备状态。指标数据规则继续按 `metricCode` 匹配；设备离线按 `DEVICE_STATUS + OFFLINE` 规则和 `durationMinutes` 判断。两类规则共用预警记录、内容模板、通知和处置闭环。
+
+**相关文件**：`GisWarningRuleMapper.java`、`GisWarningEvaluateServiceImpl.java`、`GisDeviceStatusWarningEvaluateServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`warning-rule/index.vue`

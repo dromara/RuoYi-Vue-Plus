@@ -1,6 +1,6 @@
 # GIS Warning Rule Unified Scope Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** 将 GIS 预警规则扩展为统一支持指标数据预警和设备状态预警，并支持动态阈值字段与内容模板渲染。
 
@@ -84,7 +84,7 @@
 - Produces: `GisWarningRuleMapper.selectEnabledDeviceStatusRules(String conditionType): List<GisWarningRuleVo>`
 - Produces: `GisWarningRecord.warningContent`
 
-- [ ] **Step 1: Write failing SQL contract test**
+- [x] **Step 1: Write failing SQL contract test**
 
 In `GisPhase3SqlPolicyTest`, add:
 
@@ -106,7 +106,7 @@ void warningRuleSqlSupportsUnifiedRuleScopeAndContentTemplate() throws IOExcepti
 }
 ```
 
-- [ ] **Step 2: Write failing mapper scope test**
+- [x] **Step 2: Write failing mapper scope test**
 
 In `GisWarningServiceImplTest`, add a mapper-focused wrapper test:
 
@@ -134,7 +134,7 @@ void warningRuleMapperSeparatesMetricAndDeviceStatusRules() {
 
 This test fails until Step 6 adds `enabledMetricRulesWrapper(...)` and `enabledDeviceStatusRulesWrapper(...)`.
 
-- [ ] **Step 3: Run backend tests and confirm failure**
+- [x] **Step 3: Run backend tests and confirm failure**
 
 Run:
 
@@ -144,7 +144,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisPhase3SqlPolic
 
 Expected: FAIL because SQL fields, enum, mapper methods and wrapper helpers do not exist.
 
-- [ ] **Step 4: Add rule scope enum**
+- [x] **Step 4: Add rule scope enum**
 
 Create `GisWarningRuleScopeEnum.java`:
 
@@ -192,7 +192,7 @@ public enum GisWarningRuleScopeEnum {
 }
 ```
 
-- [ ] **Step 5: Update Java models**
+- [x] **Step 5: Update Java models**
 
 Add to `GisWarningRule`, `GisWarningRuleBo`, and `GisWarningRuleVo` after `ruleName`:
 
@@ -215,7 +215,7 @@ Add to `GisWarningRecord`, `GisWarningRecordBo`, and `GisWarningRecordVo` after 
 private String warningContent;
 ```
 
-- [ ] **Step 6: Update warning rule mapper**
+- [x] **Step 6: Update warning rule mapper**
 
 In `GisWarningRuleMapper`, replace the existing enabled rule method with:
 
@@ -278,7 +278,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.gis.enums.GisWarningRuleScopeEnum;
 ```
 
-- [ ] **Step 7: Update warning rule service validation and query wrapper**
+- [x] **Step 7: Update warning rule service validation and query wrapper**
 
 In `GisWarningRuleServiceImpl`, update `validEntityBeforeSave(...)`:
 
@@ -347,7 +347,7 @@ In `buildQueryWrapper(...)`, add:
 .eq(StringUtils.isNotBlank(query.getRuleScope()), GisWarningRule::getRuleScope, query.getRuleScope())
 ```
 
-- [ ] **Step 8: Update SQL**
+- [x] **Step 8: Update SQL**
 
 In `script/sql/gis.sql`, add to `gis_warning_rule`:
 
@@ -404,7 +404,7 @@ insert into sys_dict_data values(1762520000000000441, 1, '指标数据', 'METRIC
 insert into sys_dict_data values(1762520000000000442, 2, '设备状态', 'DEVICE_STATUS', 'gis_warning_rule_scope', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设备状态');
 ```
 
-- [ ] **Step 9: Run backend tests and verify pass**
+- [x] **Step 9: Run backend tests and verify pass**
 
 Run:
 
@@ -414,7 +414,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisPhase3SqlPolic
 
 Expected: PASS for SQL and rule mapper/service focused tests.
 
-- [ ] **Step 10: Commit backend model changes**
+- [x] **Step 10: Commit backend model changes**
 
 ```bash
 git add script/sql/gis.sql script/sql/update/2026-07-22-gis-warning-rule-unified-scope.sql \
@@ -450,7 +450,7 @@ git commit -m "update(gis): 扩展预警规则范围模型"
 - Produces: `GisMonitorTargetResolveService.resolveByDeviceId(Long deviceId): GisMonitorTargetContext`
 - Produces: `GisWarningContentTemplateRenderer.render(String template, Map<String, ?> variables): String`
 
-- [ ] **Step 1: Write failing target resolve test**
+- [x] **Step 1: Write failing target resolve test**
 
 Create `GisMonitorTargetResolveServiceTest.java`:
 
@@ -484,7 +484,7 @@ void resolveByDeviceIdReturnsOutfallTargetAndEnterprise() {
 }
 ```
 
-- [ ] **Step 2: Write failing template renderer test**
+- [x] **Step 2: Write failing template renderer test**
 
 Create `GisWarningContentTemplateRendererTest.java`:
 
@@ -511,7 +511,7 @@ void renderReplacesKnownVariablesAndKeepsMissingVariablesEmpty() {
 }
 ```
 
-- [ ] **Step 3: Run support tests and confirm failure**
+- [x] **Step 3: Run support tests and confirm failure**
 
 Run:
 
@@ -521,7 +521,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorTargetR
 
 Expected: FAIL because support classes do not exist.
 
-- [ ] **Step 4: Create target context record**
+- [x] **Step 4: Create target context record**
 
 Create `GisMonitorTargetContext.java`:
 
@@ -558,7 +558,7 @@ public record GisMonitorTargetContext(
 }
 ```
 
-- [ ] **Step 5: Create target resolve service**
+- [x] **Step 5: Create target resolve service**
 
 Create `GisMonitorTargetResolveService.java` with constructor-injected mappers and these methods:
 
@@ -663,7 +663,7 @@ private GisMonitorTargetContext pipelineNodeTarget(Long nodeId) {
 }
 ```
 
-- [ ] **Step 6: Create template renderer**
+- [x] **Step 6: Create template renderer**
 
 Create `GisWarningContentTemplateRenderer.java`:
 
@@ -709,7 +709,7 @@ public class GisWarningContentTemplateRenderer {
 }
 ```
 
-- [ ] **Step 7: Refactor monitor data write service to use shared resolver**
+- [x] **Step 7: Refactor monitor data write service to use shared resolver**
 
 In `GisMonitorDataWriteServiceImpl`, replace direct mapper dependencies for bind/enterprise/outfall/emergency pool with:
 
@@ -734,7 +734,7 @@ history.setTargetId(target.targetId());
 
 Delete the private `MonitorTarget` record and private target resolver methods from this service.
 
-- [ ] **Step 8: Run support and write-service tests**
+- [x] **Step 8: Run support and write-service tests**
 
 Run:
 
@@ -744,7 +744,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorTargetR
 
 Expected: PASS.
 
-- [ ] **Step 9: Commit support services**
+- [x] **Step 9: Commit support services**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/support/GisMonitorTargetContext.java \
@@ -771,7 +771,7 @@ git commit -m "update(gis): 抽取预警归属和内容模板能力"
 - Consumes: `GisWarningContentTemplateRenderer.render(String template, Map<String, ?> variables)`
 - Produces: Metric warning records with `warningContent`
 
-- [ ] **Step 1: Write failing metric content test**
+- [x] **Step 1: Write failing metric content test**
 
 In `GisWarningServiceImplTest`, add:
 
@@ -807,7 +807,7 @@ void evaluateMetricRuleCreatesWarningContentFromTemplate() {
 }
 ```
 
-- [ ] **Step 2: Run test and confirm failure**
+- [x] **Step 2: Run test and confirm failure**
 
 Run:
 
@@ -817,7 +817,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisWarningService
 
 Expected: FAIL because evaluator still calls old mapper method or does not write `warningContent`.
 
-- [ ] **Step 3: Inject template renderer**
+- [x] **Step 3: Inject template renderer**
 
 Change constructor dependencies in `GisWarningEvaluateServiceImpl`:
 
@@ -839,7 +839,7 @@ Update test `TestConfig` constructor call accordingly:
 return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper, new GisWarningContentTemplateRenderer());
 ```
 
-- [ ] **Step 4: Use metric rule query**
+- [x] **Step 4: Use metric rule query**
 
 In `evaluateMonitorData(...)`, replace:
 
@@ -853,7 +853,7 @@ with:
 List<GisWarningRuleVo> rules = ruleMapper.selectEnabledMetricRules(history.getMetricCode());
 ```
 
-- [ ] **Step 5: Render warning content**
+- [x] **Step 5: Render warning content**
 
 In `createWarning(...)`, build variables and set content:
 
@@ -923,7 +923,7 @@ Use `record.getWarningContent()` for notification log:
 log.setContent(StringUtils.blankToDefault(record.getWarningContent(), record.getWarningTitle()));
 ```
 
-- [ ] **Step 6: Update open warning dashboard event content**
+- [x] **Step 6: Update open warning dashboard event content**
 
 In `GisWarningRecordMapper.selectRecentEvents(...)`, replace the content argument:
 
@@ -938,7 +938,7 @@ Use:
     record.getWarningLevel(), record.getTriggerTime(), record.getWarningId()))
 ```
 
-- [ ] **Step 7: Run metric warning tests**
+- [x] **Step 7: Run metric warning tests**
 
 Run:
 
@@ -948,7 +948,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisWarningService
 
 Expected: PASS.
 
-- [ ] **Step 8: Commit metric evaluator changes**
+- [x] **Step 8: Commit metric evaluator changes**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisWarningEvaluateServiceImpl.java \
@@ -976,7 +976,7 @@ git commit -m "update(gis): 指标预警接入内容模板"
 - Produces: `IGisDeviceStatusWarningEvaluateService.evaluateOfflineRules(LocalDateTime now): int`
 - Produces: `IGisDeviceStatusWarningEvaluateService.handleDeviceOnline(Long deviceId, LocalDateTime recoverTime): int`
 
-- [ ] **Step 1: Write failing offline rule evaluation test**
+- [x] **Step 1: Write failing offline rule evaluation test**
 
 Create `GisDeviceStatusWarningEvaluateServiceImplTest.java`:
 
@@ -1025,7 +1025,7 @@ void evaluateOfflineRulesCreatesWarningWhenDeviceExceedsRuleDuration() {
 }
 ```
 
-- [ ] **Step 2: Write failing online recovery close test**
+- [x] **Step 2: Write failing online recovery close test**
 
 In the same test class:
 
@@ -1051,7 +1051,7 @@ void handleDeviceOnlineClosesOpenOfflineWarnings() {
 }
 ```
 
-- [ ] **Step 3: Run device status warning tests and confirm failure**
+- [x] **Step 3: Run device status warning tests and confirm failure**
 
 Run:
 
@@ -1061,7 +1061,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisDeviceStatusWa
 
 Expected: FAIL because service and mapper methods do not exist.
 
-- [ ] **Step 4: Add service interface**
+- [x] **Step 4: Add service interface**
 
 Create `IGisDeviceStatusWarningEvaluateService.java`:
 
@@ -1096,7 +1096,7 @@ public interface IGisDeviceStatusWarningEvaluateService {
 }
 ```
 
-- [ ] **Step 5: Add mapper methods**
+- [x] **Step 5: Add mapper methods**
 
 In `GisMonitorDeviceMapper`, add:
 
@@ -1146,7 +1146,7 @@ default List<GisWarningRecord> selectOpenOfflineWarningsByDeviceId(Long deviceId
 }
 ```
 
-- [ ] **Step 6: Implement device status warning service**
+- [x] **Step 6: Implement device status warning service**
 
 Create `GisDeviceStatusWarningEvaluateServiceImpl.java` with dependencies:
 
@@ -1308,7 +1308,7 @@ public int handleDeviceOnline(Long deviceId, LocalDateTime recoverTime) {
 }
 ```
 
-- [ ] **Step 7: Wire monitor device status refresh**
+- [x] **Step 7: Wire monitor device status refresh**
 
 In `GisMonitorDeviceServiceImpl`, inject:
 
@@ -1330,7 +1330,7 @@ deviceStatusWarningEvaluateService.handleDeviceOnline(device.getDeviceId(), Loca
 
 Keep status log writing unchanged.
 
-- [ ] **Step 8: Run device status tests**
+- [x] **Step 8: Run device status tests**
 
 Run:
 
@@ -1340,7 +1340,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisDeviceStatusWa
 
 Expected: PASS.
 
-- [ ] **Step 9: Commit device status warning changes**
+- [x] **Step 9: Commit device status warning changes**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisDeviceStatusWarningEvaluateService.java \
@@ -1371,7 +1371,7 @@ git commit -m "update(gis): 增加设备状态规则预警"
 - Consumes: `GisWarningRecordVO.warningContent`
 - Produces: Warning rule form with dynamic fields by `ruleScope` and `conditionType`
 
-- [ ] **Step 1: Write failing warning rule schema test**
+- [x] **Step 1: Write failing warning rule schema test**
 
 In `warning-rule-schema.test.ts`, add:
 
@@ -1401,7 +1401,7 @@ expect(source).toContain("valueField: 'metricCode'");
 expect(source).toContain("ruleScope: 'METRIC_DATA'");
 ```
 
-- [ ] **Step 2: Write failing warning record schema test**
+- [x] **Step 2: Write failing warning record schema test**
 
 Create or update `warning-record-schema.test.ts`:
 
@@ -1426,7 +1426,7 @@ describe('warning record schema', () => {
 });
 ```
 
-- [ ] **Step 3: Run frontend tests and confirm failure**
+- [x] **Step 3: Run frontend tests and confirm failure**
 
 Run in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -1436,7 +1436,7 @@ pnpm exec vitest run --dom src/views/gisControl/warning-rule/__tests__/warning-r
 
 Expected: FAIL because fields and dynamic dependencies do not exist.
 
-- [ ] **Step 4: Add frontend types and dict enum**
+- [x] **Step 4: Add frontend types and dict enum**
 
 In `src/constants/dict-enum.ts`, add:
 
@@ -1457,7 +1457,7 @@ In `src/api/gis/warning-record/model.d.ts`, add:
 warningContent?: string;
 ```
 
-- [ ] **Step 5: Update warning rule page imports and options**
+- [x] **Step 5: Update warning rule page imports and options**
 
 In `src/views/gisControl/_shared/options.ts`, add:
 
@@ -1471,7 +1471,7 @@ In `warning-rule/index.vue`, import rule scope options from `_shared/options`:
 gisWarningRuleScopeOptions,
 ```
 
-- [ ] **Step 6: Add dynamic dependency helpers**
+- [x] **Step 6: Add dynamic dependency helpers**
 
 In `warning-rule/index.vue`, add:
 
@@ -1511,7 +1511,7 @@ const durationMinutesDependencies = {
 };
 ```
 
-- [ ] **Step 7: Update warning rule form schema**
+- [x] **Step 7: Update warning rule form schema**
 
 Add rule scope field before metric code:
 
@@ -1561,7 +1561,7 @@ Add content template textarea before remark:
 },
 ```
 
-- [ ] **Step 8: Update columns and detail fields**
+- [x] **Step 8: Update columns and detail fields**
 
 Add columns:
 
@@ -1578,7 +1578,7 @@ Add detail fields:
 
 Keep the existing `metricCode` detail item unchanged; device status rules display it as an empty value.
 
-- [ ] **Step 9: Update warning record page**
+- [x] **Step 9: Update warning record page**
 
 In `warning-record/index.vue`, add `warningContent` to the detail fields:
 
@@ -1588,7 +1588,7 @@ In `warning-record/index.vue`, add `warningContent` to the detail fields:
 
 Keep the existing `warningTitle` list column unchanged and do not add a wide `warningContent` list column.
 
-- [ ] **Step 10: Run frontend tests and type filter**
+- [x] **Step 10: Run frontend tests and type filter**
 
 Run:
 
@@ -1605,7 +1605,7 @@ git diff --check
 
 Expected: Vitest PASS, type filter empty, `git diff --check` no output.
 
-- [ ] **Step 11: Commit frontend changes**
+- [x] **Step 11: Commit frontend changes**
 
 ```bash
 git add src/constants/dict-enum.ts \
@@ -1634,7 +1634,7 @@ git commit -m "update(gis): 优化预警规则动态配置"
 - Consumes: Task 1-5 commits and verification output.
 - Produces: `GIS-CHANGE-0102` 状态收口，三期台账记录实现提交和验证命令。
 
-- [ ] **Step 1: Run combined backend verification**
+- [x] **Step 1: Run combined backend verification**
 
 Run in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis`:
 
@@ -1644,7 +1644,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisPhase3SqlPolic
 
 Expected: PASS. Record number of tests run.
 
-- [ ] **Step 2: Run backend compile and static checks**
+- [x] **Step 2: Run backend compile and static checks**
 
 Run:
 
@@ -1656,7 +1656,7 @@ rg -n "selectEnabledRules\\(" ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/
 
 Expected: compile PASS, `git diff --check` no output, old mapper method scan no output.
 
-- [ ] **Step 3: Run combined frontend verification**
+- [x] **Step 3: Run combined frontend verification**
 
 Run in `/Users/ahao/workspace/muniu-workspace/project/nanda-gis-web`:
 
@@ -1673,7 +1673,7 @@ git diff --check
 
 Expected: Vitest PASS, typecheck filtered output empty, `git diff --check` no output.
 
-- [ ] **Step 4: Update GIS design change record**
+- [x] **Step 4: Update GIS design change record**
 
 In `docs/superpowers/GIS-DESIGN-CHANGES.md`, change `GIS-CHANGE-0102` result and status to:
 
@@ -1683,7 +1683,7 @@ In `docs/superpowers/GIS-DESIGN-CHANGES.md`, change `GIS-CHANGE-0102` result and
 
 Status: `✅ 已处理`.
 
-- [ ] **Step 5: Update phase3 ledger**
+- [x] **Step 5: Update phase3 ledger**
 
 In `docs/superpowers/gis-phase3/README.md`, update or add a `预警增强` row:
 
@@ -1693,7 +1693,7 @@ In `docs/superpowers/gis-phase3/README.md`, update or add a `预警增强` row:
 
 Append one validation row under `验收记录` with commands and results from Steps 1-3.
 
-- [ ] **Step 6: Append pitfall record**
+- [x] **Step 6: Append pitfall record**
 
 Append to `docs/superpowers/GIS-INTEGRATION-PITFALLS.md`:
 
@@ -1709,7 +1709,7 @@ Append to `docs/superpowers/GIS-INTEGRATION-PITFALLS.md`:
 **相关文件**：`GisWarningRuleMapper.java`、`GisWarningEvaluateServiceImpl.java`、`GisDeviceStatusWarningEvaluateServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`warning-rule/index.vue`
 ```
 
-- [ ] **Step 7: Update GIS skill progress**
+- [x] **Step 7: Update GIS skill progress**
 
 In `.codex/skills/gis/SKILL.md`, append current progress:
 
@@ -1723,7 +1723,7 @@ Append known issue:
 - 设备离线、故障等设备本身预警不能伪造成指标规则；必须通过 `DEVICE_STATUS` 规则范围评估，指标规则仍只按 `METRIC_DATA + metricCode` 匹配。
 ```
 
-- [ ] **Step 8: Mark plan checklist complete and commit docs**
+- [x] **Step 8: Mark plan checklist complete and commit docs**
 
 Mark all plan checkboxes complete after verification. Then run:
 
@@ -1738,16 +1738,16 @@ git commit -m "docs(gis): 收口统一预警规则范围台账"
 
 ## Final Verification Checklist
 
-- [ ] `gis_warning_rule` 包含 `rule_scope/content_template`。
-- [ ] `gis_warning_record` 包含 `warning_content`。
-- [ ] 指标规则查询只匹配 `METRIC_DATA + metricCode`。
-- [ ] 设备状态规则查询只匹配 `DEVICE_STATUS + conditionType`。
-- [ ] 设备离线按规则 `durationMinutes` 触发预警。
-- [ ] 设备恢复在线会关闭未闭环离线预警。
-- [ ] 指标预警和设备状态预警都渲染 `warningContent`。
-- [ ] 前端规则页按规则范围和条件类型动态展示字段。
-- [ ] 前端预警记录详情展示预警内容。
-- [ ] 后端目标测试通过。
-- [ ] 前端聚焦 Vitest 通过。
-- [ ] 前端触达路径 typecheck 过滤无诊断。
-- [ ] 前后端 `git diff --check` 通过。
+- [x] `gis_warning_rule` 包含 `rule_scope/content_template`。
+- [x] `gis_warning_record` 包含 `warning_content`。
+- [x] 指标规则查询只匹配 `METRIC_DATA + metricCode`。
+- [x] 设备状态规则查询只匹配 `DEVICE_STATUS + conditionType`。
+- [x] 设备离线按规则 `durationMinutes` 触发预警。
+- [x] 设备恢复在线会关闭未闭环离线预警。
+- [x] 指标预警和设备状态预警都渲染 `warningContent`。
+- [x] 前端规则页按规则范围和条件类型动态展示字段。
+- [x] 前端预警记录详情展示预警内容。
+- [x] 后端目标测试通过。
+- [x] 前端聚焦 Vitest 通过。
+- [x] 前端触达路径 typecheck 过滤无诊断。
+- [x] 前后端 `git diff --check` 通过。
