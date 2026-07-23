@@ -42,5 +42,31 @@ public interface IGisMonitorDataHistoryService {
      * @param pageQuery  分页参数
      * @return 历史指标数据分页列表
      */
-    PageResult<GisMonitorDataHistoryVo> queryDeviceHistory(Long deviceId, String metricCode, LocalDateTime beginTime, LocalDateTime endTime, PageQuery pageQuery);
+    default PageResult<GisMonitorDataHistoryVo> queryDeviceHistory(
+        Long deviceId,
+        String metricCode,
+        LocalDateTime beginTime,
+        LocalDateTime endTime,
+        PageQuery pageQuery) {
+        return queryDeviceHistory(deviceId, metricCode, null, beginTime, endTime, pageQuery);
+    }
+
+    /**
+     * 分页查询某台设备指定时间粒度的历史指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param type       时间粒度
+     * @param beginTime  采集开始时间
+     * @param endTime    采集结束时间
+     * @param pageQuery  分页参数
+     * @return 历史指标数据分页列表
+     */
+    PageResult<GisMonitorDataHistoryVo> queryDeviceHistory(
+        Long deviceId,
+        String metricCode,
+        String type,
+        LocalDateTime beginTime,
+        LocalDateTime endTime,
+        PageQuery pageQuery);
 }

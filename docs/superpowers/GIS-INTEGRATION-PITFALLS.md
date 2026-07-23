@@ -589,3 +589,13 @@
 **解决方案**：恢复 `gisControl/map-popup-simulator/index` 菜单，权限复用 `gis:map:query`；增量 SQL 不再删除该菜单，并对已执行旧脚本的环境追加幂等插入。收藏表、收藏 API、收藏按钮权限仍保持删除。
 
 **相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-07-23-gis-map-layer-integration.sql`、`GisMapPolicyTest.java`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/index.vue`
+
+## 2026-07-23 监测数据时间粒度不能让前端自行聚合
+
+**现象**：实时监控页面需要在同一设备维度接口切换分钟值、小时值和日均值。如果继续只提供原始 latest/history 数据，前端要么拉大量历史记录自行平均，要么无法保持 latest 指标占位和 history 趋势分页口径一致。
+
+**根因**：`/gis/monitor-data/device/{deviceId}/latest` 已经以设备启用指标配置为展示基准补齐空值占位，而 `/history` 是真实历史分页接口。小时值和日均值属于历史数据聚合视图，直接在前端聚合会绕过后端数据权限、逻辑删除、数值过滤和分页边界。
+
+**解决方案**：两个设备维度接口新增可选 `type` 参数，`MINUTE` 或不传保持旧行为；`HOUR/DAY` 在 `GisMonitorDataHistoryMapper` 中按小时/日期数据库侧分组求平均。latest 聚合查询每个指标最近有数据的小时或日期平均值，并继续按设备启用指标配置补齐空值占位；history 聚合查询保留分页和 `metricCode/beginTime/endTime` 过滤。
+
+**相关文件**：`GisMonitorDataController.java`、`GisMonitorDataTimeTypeEnum.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataHistoryMapper.java`、`GisMonitorDataQueryServiceImplTest.java`

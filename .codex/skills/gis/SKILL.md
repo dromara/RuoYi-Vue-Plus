@@ -157,6 +157,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-23：预警记录批量处置与模板变量修复完成；新增统一 `POST /gis/warning-record/batch-process`，前端预警记录页勾选多条后弹窗选择接收、处置、关闭或误报并一次提交批量 ID；监测写入触发预警评估前补齐 `device/enterprise/targetName/targetCode`，避免 `{deviceName}` 等模板变量为空。
 - 2026-07-23：`/system/user/deptTree` 增加 GIS 专用权限码 `gis:dept:tree`；接口与原 `system:user:list` 按 OR 校验，GIS 角色可单独授权园区树查询能力，`script/sql/gis.sql` 和增量 SQL 已同步初始化隐藏按钮权限。
 - 2026-07-23：旧地图图层配置 CRUD 下线；删除 `GisMapLayerConfigController` 及其 Service/Mapper/Entity/BO/VO，`GisMapController` 最终只保留 `/gis/map/search`、`/gis/map/feature-detail`、`/gis/map/relations`、`/gis/map/nearby` 四个要素检索和地图模拟弹窗相关查询接口。`gis_user_layer_preference` 保留并由图层发布业务维护；`gis_map_favorite`、`GisMapFavorite*`、地图收藏和图层收藏入口全链路删除，不再保留 `gis:map:favorite` 或 `gis:layer:favorite`。后台“地图弹窗模拟”菜单 `gisControl/map-popup-simulator/index` 必须保留，权限复用 `gis:map:query`。
+- 2026-07-23：监测数据设备维度接口支持时间粒度参数；`/gis/monitor-data/device/{deviceId}/latest` 和 `/history` 新增可选 `type=MINUTE/HOUR/DAY`，分钟值保持旧行为，小时值和日均值由历史表按小时/日期数据库侧平均聚合。latest 聚合仍按设备启用指标配置补齐空值占位，history 聚合保留分页和 `metricCode/beginTime/endTime` 过滤。
 
 ## 已知问题
 
@@ -269,3 +270,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - 设备在线离线刷新要区分“扫描频率”和“离线判定阈值”：当前默认仍每 30 秒扫描一次，但只有设备 20 分钟未上报数据才刷新为 `OFFLINE`；不要把 `gis.device-health-scheduler.fixed-delay` 改成 20 分钟来表达离线阈值。
 - 预警内容模板变量是否为空不能只检查 `GisWarningEvaluateServiceImpl.warningVariables()`；真实监测写入链路需要在 `GisMonitorDataWriteServiceImpl.write()` 转换 history VO 后补齐设备对象、企业对象和业务对象名称/编码上下文，再传入预警评估服务。
 - 预警记录批量处置不要让前端循环调用单条接收、处置、关闭或误报接口；后端应提供统一批量接口接收 `warningIds/processAction/processContent/attachmentIds`，事务内复用单条状态机，任一失败整体回滚。
+- 监测数据 `type=HOUR/DAY` 聚合只能在后端按历史表数据库侧查询，不能让前端拉原始历史自行平均；latest 聚合也必须继续以设备启用指标配置为展示基准补齐空值占位。聚合平均只纳入数值型 `metricValue`，非数值采集值不参与平均。

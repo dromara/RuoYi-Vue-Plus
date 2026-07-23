@@ -38,5 +38,17 @@ public interface IGisMonitorDataLatestService {
      * @param metricCode 指标编码
      * @return 最新指标数据列表
      */
-    List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode);
+    default List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode) {
+        return queryDeviceLatest(deviceId, metricCode, null);
+    }
+
+    /**
+     * 查询某台设备指定时间粒度的指标数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param type       时间粒度
+     * @return 指标数据列表
+     */
+    List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode, String type);
 }

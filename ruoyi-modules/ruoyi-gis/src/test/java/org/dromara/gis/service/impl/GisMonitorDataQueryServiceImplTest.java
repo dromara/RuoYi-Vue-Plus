@@ -66,7 +66,7 @@ class GisMonitorDataQueryServiceImplTest {
         monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
         enterpriseMapper = mock(GisEnterpriseMapper.class);
         historyService = new GisMonitorDataHistoryServiceImpl(historyMapper, monitorDeviceMapper, enterpriseMapper);
-        latestService = new GisMonitorDataLatestServiceImpl(latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper);
+        latestService = new GisMonitorDataLatestServiceImpl(latestMapper, historyMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper);
         reset(historyMapper, latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper);
     }
 
@@ -130,7 +130,7 @@ class GisMonitorDataQueryServiceImplTest {
         when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
         when(latestMapper.selectVoList(any())).thenReturn(List.of());
 
-        latestService.queryDeviceLatest(10L, "PH");
+        latestService.queryDeviceLatest(10L, "PH", "MINUTE");
 
         ArgumentCaptor<LambdaQueryWrapper<GisMonitorDataLatest>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(latestMapper).selectVoList(captor.capture());
@@ -167,7 +167,7 @@ class GisMonitorDataQueryServiceImplTest {
         flow.setCollectTime(LocalDateTime.of(2026, 7, 22, 9, 30));
         when(latestMapper.selectVoList(any())).thenReturn(List.of(flow));
 
-        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, null);
+        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, null, "MINUTE");
 
         assertThat(rows).hasSize(2);
         assertThat(rows).extracting(GisMonitorDataLatestVo::getMetricCode).containsExactly("FLOW", "PH");
@@ -202,11 +202,28 @@ class GisMonitorDataQueryServiceImplTest {
         ));
         when(latestMapper.selectVoList(any())).thenReturn(List.of());
 
-        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, null);
+        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, null, "MINUTE");
 
         assertThat(rows).extracting(GisMonitorDataLatestVo::getMetricCode).containsExactly("PH", "COD", "FLOW");
         assertThat(rows).extracting(GisMonitorDataLatestVo::getMetricName)
             .containsExactly("品牌型号PH", "品牌型号COD", "类型默认流量");
+    }
+
+    /**
+     * 设备最新指标小时值查询最近小时平均值。
+     */
+    @Test
+    void queryDeviceLatestHourUsesLatestAverage() {
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号监测设备");
+        device.setDeviceBrand("SCJ");
+        device.setDeviceModel("RTU01");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
+        when(historyMapper.selectDeviceLatestAverage(any(), any(), any())).thenReturn(List.of());
+
+        latestService.queryDeviceLatest(10L, "PH", "HOUR");
+
+        verify(historyMapper).selectDeviceLatestAverage(any(), any(), any());
     }
 
     /**
@@ -218,7 +235,7 @@ class GisMonitorDataQueryServiceImplTest {
         LocalDateTime endTime = LocalDateTime.of(2026, 7, 21, 23, 59);
         when(historyMapper.selectVoPage(any(), any())).thenReturn(new Page<>());
 
-        historyService.queryDeviceHistory(10L, "PH", beginTime, endTime, new PageQuery());
+        historyService.queryDeviceHistory(10L, "PH", "MINUTE", beginTime, endTime, new PageQuery());
 
         ArgumentCaptor<LambdaQueryWrapper<GisMonitorDataHistory>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(historyMapper).selectVoPage(any(), captor.capture());
@@ -228,6 +245,32 @@ class GisMonitorDataQueryServiceImplTest {
 
         assertThat(sqlSegment).contains("device_id", "metric_code", "collect_time", "ORDER BY");
         assertThat(params).containsValue(10L).containsValue("PH").containsValue(beginTime).containsValue(endTime);
+    }
+
+    /**
+     * 设备历史趋势小时值按小时平均值分页查询。
+     */
+    @Test
+    void queryDeviceHistoryHourUsesAveragePage() {
+        LocalDateTime beginTime = LocalDateTime.of(2026, 7, 21, 0, 0);
+        LocalDateTime endTime = LocalDateTime.of(2026, 7, 21, 23, 59);
+        when(historyMapper.selectDeviceAveragePage(any(), any(), any(), any(), any(), any())).thenReturn(new Page<>());
+
+        historyService.queryDeviceHistory(10L, "PH", "HOUR", beginTime, endTime, new PageQuery());
+
+        verify(historyMapper).selectDeviceAveragePage(any(), any(), any(), any(), any(), any());
+    }
+
+    /**
+     * 设备历史趋势日均值按日期平均值分页查询。
+     */
+    @Test
+    void queryDeviceHistoryDayUsesAveragePage() {
+        when(historyMapper.selectDeviceAveragePage(any(), any(), any(), any(), any(), any())).thenReturn(new Page<>());
+
+        historyService.queryDeviceHistory(10L, null, "DAY", null, null, new PageQuery());
+
+        verify(historyMapper).selectDeviceAveragePage(any(), any(), any(), any(), any(), any());
     }
 
     /**

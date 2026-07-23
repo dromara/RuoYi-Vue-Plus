@@ -105,12 +105,12 @@ class GisPhase3ControllerPolicyTest {
         assertThat(simulate.getAnnotation(PostMapping.class).value()).containsExactly("/simulate");
         assertThat(simulate.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:simulate");
 
-        Method deviceLatest = GisMonitorDataController.class.getDeclaredMethod("deviceLatest", Long.class, String.class);
+        Method deviceLatest = GisMonitorDataController.class.getDeclaredMethod("deviceLatest", Long.class, String.class, String.class);
         assertThat(deviceLatest.getAnnotation(GetMapping.class).value()).containsExactly("/device/{deviceId}/latest");
         assertThat(deviceLatest.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:latest");
 
         Method deviceHistory = GisMonitorDataController.class.getDeclaredMethod(
-            "deviceHistory", Long.class, String.class, LocalDateTime.class, LocalDateTime.class, PageQuery.class);
+            "deviceHistory", Long.class, String.class, String.class, LocalDateTime.class, LocalDateTime.class, PageQuery.class);
         assertThat(deviceHistory.getAnnotation(GetMapping.class).value()).containsExactly("/device/{deviceId}/history");
         assertThat(deviceHistory.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:history");
     }

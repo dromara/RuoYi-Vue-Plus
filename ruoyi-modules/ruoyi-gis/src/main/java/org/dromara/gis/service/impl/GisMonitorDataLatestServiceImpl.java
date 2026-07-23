@@ -11,10 +11,13 @@ import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
@@ -36,6 +39,7 @@ import java.util.stream.Collectors;
 public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestService {
 
     private final GisMonitorDataLatestMapper latestMapper;
+    private final GisMonitorDataHistoryMapper historyMapper;
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisEnterpriseMapper enterpriseMapper;
@@ -74,10 +78,11 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
+     * @param type       时间粒度
      * @return 最新指标数据列表
      */
     @Override
-    public List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode) {
+    public List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode, String type) {
         if (deviceId == null) {
             return List.of();
         }
@@ -88,6 +93,10 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         List<GisDeviceMetricConfigVo> metrics = selectDeviceMetrics(device, metricCode);
         if (metrics.isEmpty()) {
             return List.of();
+        }
+        GisMonitorDataTimeTypeEnum timeType = GisMonitorDataTimeTypeEnum.parse(type);
+        if (timeType != GisMonitorDataTimeTypeEnum.MINUTE) {
+            return queryDeviceLatestAverage(device, metrics, metricCode, timeType);
         }
         GisMonitorDataLatestBo bo = new GisMonitorDataLatestBo();
         bo.setDeviceId(deviceId);
@@ -100,6 +109,31 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         return metrics.stream()
             .map(metric -> buildDeviceLatest(device, metric, latestMap.get(metric.getMetricCode())))
             .toList();
+    }
+
+    /**
+     * 查询设备最新小时或日均指标。
+     *
+     * @param device     监测设备
+     * @param metrics    指标配置列表
+     * @param metricCode 指标编码
+     * @param type       时间粒度
+     * @return 最新聚合指标数据列表
+     */
+    private List<GisMonitorDataLatestVo> queryDeviceLatestAverage(
+        GisMonitorDeviceVo device,
+        List<GisDeviceMetricConfigVo> metrics,
+        String metricCode,
+        GisMonitorDataTimeTypeEnum type) {
+        List<GisMonitorDataHistoryVo> averages = historyMapper.selectDeviceLatestAverage(device.getDeviceId(), metricCode, type.getCode());
+        Map<String, GisMonitorDataHistoryVo> averageMap = (averages == null ? List.<GisMonitorDataHistoryVo>of() : averages).stream()
+            .filter(item -> StringUtils.isNotBlank(item.getMetricCode()))
+            .collect(Collectors.toMap(GisMonitorDataHistoryVo::getMetricCode, Function.identity(), (left, right) -> left));
+        List<GisMonitorDataLatestVo> rows = metrics.stream()
+            .map(metric -> buildDeviceAverageLatest(device, metric, averageMap.get(metric.getMetricCode())))
+            .toList();
+        fillEnterprise(rows);
+        return rows;
     }
 
     /**
@@ -148,6 +182,36 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         if (StringUtils.isBlank(item.getMetricUnit())) {
             item.setMetricUnit(metric.getUnit());
         }
+        return item;
+    }
+
+    /**
+     * 构建设备聚合指标响应。
+     *
+     * @param device  监测设备
+     * @param metric  指标配置
+     * @param average 聚合监测数据
+     * @return 聚合指标响应对象
+     */
+    private GisMonitorDataLatestVo buildDeviceAverageLatest(
+        GisMonitorDeviceVo device,
+        GisDeviceMetricConfigVo metric,
+        GisMonitorDataHistoryVo average) {
+        GisMonitorDataLatestVo item = new GisMonitorDataLatestVo();
+        item.setDeviceId(device.getDeviceId());
+        item.setDevice(device);
+        item.setDeptId(average == null || average.getDeptId() == null ? device.getDeptId() : average.getDeptId());
+        item.setEnterpriseId(average == null ? null : average.getEnterpriseId());
+        item.setTargetType(average == null ? null : average.getTargetType());
+        item.setTargetId(average == null ? null : average.getTargetId());
+        item.setMetricCode(metric.getMetricCode());
+        item.setMetricName(average == null || StringUtils.isBlank(average.getMetricName()) ? metric.getMetricName() : average.getMetricName());
+        item.setMetricValue(average == null ? null : average.getMetricValue());
+        item.setMetricUnit(average == null || StringUtils.isBlank(average.getMetricUnit()) ? metric.getUnit() : average.getMetricUnit());
+        item.setCollectTime(average == null ? null : average.getCollectTime());
+        item.setDataStatus(average == null ? null : average.getDataStatus());
+        item.setSourceType(average == null ? null : average.getSourceType());
+        item.setRemark(average == null ? null : average.getRemark());
         return item;
     }
 

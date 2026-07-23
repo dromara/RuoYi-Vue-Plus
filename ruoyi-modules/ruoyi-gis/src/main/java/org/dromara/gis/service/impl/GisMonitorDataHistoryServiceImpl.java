@@ -1,6 +1,7 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
@@ -72,6 +74,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
+     * @param type       时间粒度
      * @param beginTime  采集开始时间
      * @param endTime    采集结束时间
      * @param pageQuery  分页参数
@@ -81,9 +84,18 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     public PageResult<GisMonitorDataHistoryVo> queryDeviceHistory(
         Long deviceId,
         String metricCode,
+        String type,
         LocalDateTime beginTime,
         LocalDateTime endTime,
         PageQuery pageQuery) {
+        GisMonitorDataTimeTypeEnum timeType = GisMonitorDataTimeTypeEnum.parse(type);
+        if (timeType != GisMonitorDataTimeTypeEnum.MINUTE) {
+            IPage<GisMonitorDataHistoryVo> result = historyMapper.selectDeviceAveragePage(
+                pageQuery.build(), deviceId, metricCode, timeType.getCode(), beginTime, endTime);
+            fillDevice(result.getRecords());
+            fillEnterprise(result.getRecords());
+            return PageResult.build(result.getRecords(), result.getTotal());
+        }
         GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
         bo.setDeviceId(deviceId);
         bo.setMetricCode(metricCode);

@@ -60,14 +60,16 @@ public class GisMonitorDataController extends BaseController {
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
+     * @param type       时间粒度
      * @return 最新指标数据列表
      */
     @SaCheckPermission("gis:monitorData:latest")
     @GetMapping("/device/{deviceId}/latest")
     public R<List<GisMonitorDataLatestVo>> deviceLatest(
         @NotNull(message = "设备ID不能为空") @PathVariable Long deviceId,
-        @RequestParam(required = false) String metricCode) {
-        return R.ok(latestService.queryDeviceLatest(deviceId, metricCode));
+        @RequestParam(required = false) String metricCode,
+        @RequestParam(required = false) String type) {
+        return R.ok(latestService.queryDeviceLatest(deviceId, metricCode, type));
     }
 
     /**
@@ -88,6 +90,7 @@ public class GisMonitorDataController extends BaseController {
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
+     * @param type       时间粒度
      * @param beginTime  采集开始时间
      * @param endTime    采集结束时间
      * @param pageQuery  分页参数
@@ -98,10 +101,11 @@ public class GisMonitorDataController extends BaseController {
     public R<PageResult<GisMonitorDataHistoryVo>> deviceHistory(
         @NotNull(message = "设备ID不能为空") @PathVariable Long deviceId,
         @RequestParam(required = false) String metricCode,
+        @RequestParam(required = false) String type,
         @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) LocalDateTime beginTime,
         @DateTimeFormat(pattern = "yyyy-MM-dd HH:mm:ss") @RequestParam(required = false) LocalDateTime endTime,
         PageQuery pageQuery) {
-        return R.ok(historyService.queryDeviceHistory(deviceId, metricCode, beginTime, endTime, pageQuery));
+        return R.ok(historyService.queryDeviceHistory(deviceId, metricCode, type, beginTime, endTime, pageQuery));
     }
 
     /**
