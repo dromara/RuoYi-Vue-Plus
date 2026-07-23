@@ -153,6 +153,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-22：设备维度最新指标接口修复完成；`/gis/monitor-data/device/{deviceId}/latest` 改为按设备配置的启用指标返回完整列表，同一指标编码优先使用设备 ID 专属配置，其次使用品牌+型号配置，最后使用设备类型默认配置；缺采集数据的指标返回空值占位，普通 latest 列表和历史接口不改变。后端 `GisMonitorDataQueryServiceImplTest` 8 个通过。
 - 2026-07-22：设备在线离线 Spring 定时刷新完成；`ruoyi-gis` 新增独立 Spring Scheduling 配置和 `GisDeviceHealthStatusScheduler`，默认每 30 秒调用 `IGisMonitorDeviceService.refreshAllHealthStatus()`，设备超过 60 秒无 `lastCollectTime` 或无采集时间刷新为 `OFFLINE`，最近 60 秒内刷新为 `ONLINE`，状态未变化不重复写日志。
 - 2026-07-22：GIS 三期预警规则统一范围完成；`ruleScope=METRIC_DATA` 规则按标准指标编码触发，`ruleScope=DEVICE_STATUS` 规则按设备状态触发，设备离线持续分钟和预警内容模板均由规则配置决定。
+- 2026-07-23：设备离线判定阈值调整为 20 分钟；`GisMonitorDeviceServiceImpl` 离线阈值从 60 秒改为 `20 * 60` 秒，默认 30 秒扫描频率保持不变，新增测试覆盖 19 分钟未上报仍在线、21 分钟未上报离线。
 
 ## 已知问题
 
@@ -260,3 +261,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 新前端 `DatePicker/RangePicker` 默认使用 dayjs 值；后端返回的日期字符串不能直接写入表单模型，提交给后端前也不能把 dayjs 对象原样传出。共享 `GisNativeForm` 已在 `setValues/setFieldValue/getValues` 统一转换，后续新增自定义日期控件时需要保持同一边界协议。
 - `nanda-gis-web` 的 `pnpm test:unit -- <file>` 在本轮环境会触发更大的测试集合并暴露既有非三期失败；三期前端聚焦测试使用 `pnpm exec vitest run --dom <test-file>`。全量 typecheck 即使加 `--ignoreDeprecations 6.0` 仍失败于 workflow 等既有非 GIS 基线，三期验收需报告“三期路径过滤无诊断”，不能声称全量 typecheck 通过。
 - 普通 Spring `@Scheduled` GIS 任务不能依赖 SnailJob 配置类里的 `@EnableScheduling`；当前 dev/prod 配置中 `snail-job.enabled=false`，若只把调度开关放在 SnailJob 条件配置下，GIS 定时任务不会启动。需要在 `ruoyi-gis` 模块提供独立 scheduling 配置，并按业务任务自身属性提供可关闭开关。
+- 设备在线离线刷新要区分“扫描频率”和“离线判定阈值”：当前默认仍每 30 秒扫描一次，但只有设备 20 分钟未上报数据才刷新为 `OFFLINE`；不要把 `gis.device-health-scheduler.fixed-delay` 改成 20 分钟来表达离线阈值。

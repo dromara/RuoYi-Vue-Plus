@@ -539,3 +539,13 @@
 **解决方案**：预警规则增加 `ruleScope` 区分指标数据和设备状态。指标数据规则继续按 `metricCode` 匹配；设备离线按 `DEVICE_STATUS + OFFLINE` 规则和 `durationMinutes` 判断。两类规则共用预警记录、内容模板、通知和处置闭环。
 
 **相关文件**：`GisWarningRuleMapper.java`、`GisWarningEvaluateServiceImpl.java`、`GisDeviceStatusWarningEvaluateServiceImpl.java`、`GisMonitorDeviceServiceImpl.java`、`warning-rule/index.vue`
+
+## 2026-07-23 设备离线阈值和扫描频率不要混为一谈
+
+**现象**：用户要求“设备离线状态刷新修改为 20 分钟，如果 20 分钟还没有上报数据则修改为离线状态”。如果把调度扫描频率也改成 20 分钟，设备满 20 分钟未上报后可能还要等待下一轮 20 分钟扫描才落离线。
+
+**根因**：设备健康状态刷新包含两个不同参数：调度器多久扫描一次，以及服务按 `lastCollectTime` 判定离线的阈值。业务要求表达的是离线判定阈值，不是扫描间隔。
+
+**解决方案**：保持 `GisDeviceHealthStatusScheduler` 默认 30 秒扫描不变，只将 `GisMonitorDeviceServiceImpl` 的离线阈值改为 `20 * 60` 秒。新增服务测试覆盖 19 分钟未上报仍刷新为 `ONLINE`、21 分钟未上报刷新为 `OFFLINE`，并回归调度策略测试确认扫描配置未被误改。
+
+**相关文件**：`GisMonitorDeviceServiceImpl.java`、`GisDeviceHealthStatusScheduler.java`、`GisMonitorDeviceServiceImplTest.java`、`GisDeviceHealthSchedulerPolicyTest.java`

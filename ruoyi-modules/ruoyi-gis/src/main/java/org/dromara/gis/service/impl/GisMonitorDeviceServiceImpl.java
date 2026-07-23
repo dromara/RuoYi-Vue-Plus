@@ -52,7 +52,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 设备离线阈值秒数。
      */
-    private static final long DEVICE_OFFLINE_THRESHOLD_SECONDS = 60L;
+    private static final long DEVICE_OFFLINE_THRESHOLD_SECONDS = 20 * 60L;
 
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceBindMapper deviceBindMapper;

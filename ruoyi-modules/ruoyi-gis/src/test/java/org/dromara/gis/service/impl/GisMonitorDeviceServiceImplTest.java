@@ -28,6 +28,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.mockito.ArgumentCaptor.forClass;
@@ -294,6 +295,28 @@ class GisMonitorDeviceServiceImplTest {
             .hasMessage("设备存在有效绑定，不允许删除");
 
         verify(monitorDeviceMapper, never()).deleteByIds(any());
+    }
+
+    @Test
+    void refreshAllHealthStatusMarksDeviceOfflineOnlyAfterTwentyMinutesWithoutData() {
+        LocalDateTime now = LocalDateTime.now();
+        GisMonitorDevice recent = new GisMonitorDevice();
+        recent.setDeviceId(21L);
+        recent.setHealthStatus("OFFLINE");
+        recent.setLastCollectTime(now.minusMinutes(19));
+        GisMonitorDevice expired = new GisMonitorDevice();
+        expired.setDeviceId(22L);
+        expired.setHealthStatus("ONLINE");
+        expired.setLastCollectTime(now.minusMinutes(21));
+        when(monitorDeviceMapper.selectAllForHealthStatusRefresh()).thenReturn(List.of(recent, expired));
+        when(monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(21L, "ONLINE")).thenReturn(1);
+        when(monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(22L, "OFFLINE")).thenReturn(1);
+
+        int changedCount = service.refreshAllHealthStatus();
+
+        assertThat(changedCount).isEqualTo(2);
+        verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(21L, "ONLINE");
+        verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(22L, "OFFLINE");
     }
 
     private GisMonitorDeviceBo buildBo() {
