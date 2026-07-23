@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-07-23 GIS复用系统部门树接口不能要求系统用户列表权限
+
+**现象**：GIS 所属园区下拉复用 `/system/user/deptTree?deptCategory=region` 获取园区部门选项，但该接口只校验 `system:user:list`。业务角色如果只分配 GIS 菜单权限，进入 GIS 表单或查询栏时会因缺少系统用户列表权限无法加载园区选项。
+
+**根因**：`deptTree` 是系统用户管理页的筛选辅助接口，历史上挂在 `system:user:list` 下；GIS 后续复用该只读接口作为园区选项来源后，没有同步补充 GIS 专用权限码和菜单初始化项，导致 GIS 角色必须被额外授予过宽的系统用户管理权限。
+
+**解决方案**：`SysUserController.deptTree` 增加 `gis:dept:tree` 并与 `system:user:list` 按 `SaMode.OR` 校验；`script/sql/gis.sql` 和增量 SQL 同步初始化 `GIS园区树查询` 隐藏按钮权限；系统侧新增策略测试约束注解和 SQL 权限项，避免接口回退为单一系统权限。
+
+**相关文件**：`SysUserController.java`、`SysUserPermissionPolicyTest.java`、`script/sql/gis.sql`、`script/sql/update/2026-07-23-gis-dept-tree-permission.sql`
+
 ## 2026-07-15 监测最新值不能被乱序数据回退
 
 **现象**：GIS 三期监测数据统一写入已能落原始数据、历史数据和最新数据，但评审发现乱序补传的旧采集时间数据会覆盖 `gis_monitor_data_latest`，同时设备 `last_collect_time` 也会被旧时间回退；首条最新数据并发插入唯一键冲突时，还可能让 raw/history 与 latest 一起回滚。

@@ -1,6 +1,7 @@
 package org.dromara.system.controller.system;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import cn.dev33.satoken.annotation.SaMode;
 import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.util.ArrayUtil;
 import cn.hutool.core.util.ObjectUtil;
@@ -337,7 +338,7 @@ public class SysUserController extends BaseController {
      * @param dept 部门查询条件
      * @return 部门树列表
      */
-    @SaCheckPermission("system:user:list")
+    @SaCheckPermission(value = {"system:user:list", "gis:dept:tree"}, mode = SaMode.OR)
     @GetMapping("/deptTree")
     public R<List<Tree<Long>>> deptTree(SysDeptBo dept) {
         return R.ok(deptService.selectDeptTreeList(dept));

@@ -155,6 +155,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-22：GIS 三期预警规则统一范围完成；`ruleScope=METRIC_DATA` 规则按标准指标编码触发，`ruleScope=DEVICE_STATUS` 规则按设备状态触发，设备离线持续分钟和预警内容模板均由规则配置决定。
 - 2026-07-23：设备离线判定阈值调整为 20 分钟；`GisMonitorDeviceServiceImpl` 离线阈值从 60 秒改为 `20 * 60` 秒，默认 30 秒扫描频率保持不变，新增测试覆盖 19 分钟未上报仍在线、21 分钟未上报离线。
 - 2026-07-23：预警记录批量处置与模板变量修复完成；新增统一 `POST /gis/warning-record/batch-process`，前端预警记录页勾选多条后弹窗选择接收、处置、关闭或误报并一次提交批量 ID；监测写入触发预警评估前补齐 `device/enterprise/targetName/targetCode`，避免 `{deviceName}` 等模板变量为空。
+- 2026-07-23：`/system/user/deptTree` 增加 GIS 专用权限码 `gis:dept:tree`；接口与原 `system:user:list` 按 OR 校验，GIS 角色可单独授权园区树查询能力，`script/sql/gis.sql` 和增量 SQL 已同步初始化隐藏按钮权限。
 
 ## 已知问题
 
@@ -259,6 +260,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 前端表单通过 `GisRelationSelector` 选择单个企业时，如页面同时有 `deptId` 所属园区字段，应复用 `enterpriseParkFillComponentProps(formApi)` 和 `enterpriseParkFillFormFieldProps`；选择企业要无校验写回园区，清空企业要同步清空园区，避免旧 `deptId` 残留和选择时触发表单即时校验。多选 `enterpriseIds` 查询栏不要推导单个园区，schema 测试需要先解析函数型 `componentProps` 再断言。
 - GIS 前端企业带出园区只允许用于新增/编辑表单，不允许接入查询栏；联动写值应使用 `formApi.setFieldValue('deptId', value, false)` 单字段无校验写入，不要用 `setValues` 合并整张表单，避免扩大字段变更面。
 - GIS 前端弹窗表单的 `commonConfig.componentProps.class = 'w-full'` 会传给所有字段；Switch 这类短控件不能继承整行宽度，应在字段 schema 上用固定短宽度覆盖，例如 `componentProps: { class: 'w-[44px]' }`。
+- GIS 复用系统接口时不能让业务角色被迫授予过宽系统菜单权限；`/system/user/deptTree` 作为所属园区选项来源时，应同时接受 `gis:dept:tree` 和原系统权限，并同步 `script/sql/gis.sql`、对应 update SQL 与系统侧策略测试。
 - GIS 新前端 `DatePicker/RangePicker` 默认使用 dayjs 值；后端返回的日期字符串不能直接写入表单模型，提交给后端前也不能把 dayjs 对象原样传出。共享 `GisNativeForm` 已在 `setValues/setFieldValue/getValues` 统一转换，后续新增自定义日期控件时需要保持同一边界协议。
 - `nanda-gis-web` 的 `pnpm test:unit -- <file>` 在本轮环境会触发更大的测试集合并暴露既有非三期失败；三期前端聚焦测试使用 `pnpm exec vitest run --dom <test-file>`。全量 typecheck 即使加 `--ignoreDeprecations 6.0` 仍失败于 workflow 等既有非 GIS 基线，三期验收需报告“三期路径过滤无诊断”，不能声称全量 typecheck 通过。
 - 普通 Spring `@Scheduled` GIS 任务不能依赖 SnailJob 配置类里的 `@EnableScheduling`；当前 dev/prod 配置中 `snail-job.enabled=false`，若只把调度开关放在 SnailJob 条件配置下，GIS 定时任务不会启动。需要在 `ruoyi-gis` 模块提供独立 scheduling 配置，并按业务任务自身属性提供可关闭开关。
