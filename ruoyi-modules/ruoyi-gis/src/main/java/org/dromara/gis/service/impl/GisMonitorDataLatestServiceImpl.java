@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
@@ -21,8 +22,11 @@ import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
+import org.dromara.gis.service.support.GisMonitorDataTimeAggregationSupport;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -97,7 +101,7 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         }
         GisMonitorDataTimeTypeEnum timeType = GisMonitorDataTimeTypeEnum.parse(type);
         if (timeType != GisMonitorDataTimeTypeEnum.MINUTE) {
-            return queryDeviceLatestAverage(device, metrics, metricCode, timeType);
+            return queryDeviceLatestAverage(device, metrics, timeType);
         }
         GisMonitorDataLatestBo bo = new GisMonitorDataLatestBo();
         bo.setDeviceId(deviceId);
@@ -117,24 +121,111 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
      *
      * @param device     监测设备
      * @param metrics    指标配置列表
-     * @param metricCode 指标编码
      * @param type       时间粒度，可选值：HOUR（小时值，返回最近小时聚合平均值）、DAY（日均值，返回最近日期聚合平均值）
      * @return 最新聚合指标数据列表
      */
     private List<GisMonitorDataLatestVo> queryDeviceLatestAverage(
         GisMonitorDeviceVo device,
         List<GisDeviceMetricConfigVo> metrics,
-        String metricCode,
         GisMonitorDataTimeTypeEnum type) {
-        List<GisMonitorDataHistoryVo> averages = historyMapper.selectDeviceLatestAverage(device.getDeviceId(), metricCode, type.getCode());
-        Map<String, GisMonitorDataHistoryVo> averageMap = (averages == null ? List.<GisMonitorDataHistoryVo>of() : averages).stream()
-            .filter(item -> StringUtils.isNotBlank(item.getMetricCode()))
-            .collect(Collectors.toMap(GisMonitorDataHistoryVo::getMetricCode, Function.identity(), (left, right) -> left));
         List<GisMonitorDataLatestVo> rows = metrics.stream()
-            .map(metric -> buildDeviceAverageLatest(device, metric, averageMap.get(metric.getMetricCode())))
+            .map(metric -> buildDeviceAverageLatest(device, metric, queryLatestMetricAverage(device.getDeviceId(), metric.getMetricCode(), type)))
             .toList();
         fillEnterprise(rows);
         return rows;
+    }
+
+    /**
+     * 查询指定指标最近时间桶聚合监测数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param type       时间粒度
+     * @return 聚合监测数据
+     */
+    private GisMonitorDataHistoryVo queryLatestMetricAverage(Long deviceId, String metricCode, GisMonitorDataTimeTypeEnum type) {
+        GisMonitorDataLatestVo latest = queryLatestMetricRecord(deviceId, metricCode);
+        if (latest == null || latest.getCollectTime() == null) {
+            return null;
+        }
+        LocalDateTime beginTime = bucketBeginTime(latest.getCollectTime(), type);
+        LocalDateTime endTime = bucketEndTime(beginTime, type);
+        List<GisMonitorDataHistoryVo> averages = GisMonitorDataTimeAggregationSupport.aggregate(
+            queryMetricBucketRecords(deviceId, metricCode, beginTime, endTime), type);
+        return averages.isEmpty() ? null : averages.getFirst();
+    }
+
+    /**
+     * 查询指定指标最新监测快照。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @return 最新监测快照
+     */
+    private GisMonitorDataLatestVo queryLatestMetricRecord(Long deviceId, String metricCode) {
+        List<GisMonitorDataLatestVo> records = latestMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataLatest.class)
+            .eq(GisMonitorDataLatest::getDeviceId, deviceId)
+            .eq(GisMonitorDataLatest::getMetricCode, metricCode)
+            .orderByDesc(GisMonitorDataLatest::getCollectTime)
+            .orderByDesc(GisMonitorDataLatest::getLatestId));
+        if (records == null || records.isEmpty()) {
+            return null;
+        }
+        return records.stream()
+            .filter(item -> GisMonitorDataTimeAggregationSupport.isNumericMetricValue(item.getMetricValue()))
+            .findFirst()
+            .orElse(null);
+    }
+
+    /**
+     * 查询指定指标时间桶内历史监测数据。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param beginTime  开始时间，包含
+     * @param endTime    结束时间，不包含
+     * @return 时间桶内历史监测数据列表
+     */
+    private List<GisMonitorDataHistoryVo> queryMetricBucketRecords(
+        Long deviceId,
+        String metricCode,
+        LocalDateTime beginTime,
+        LocalDateTime endTime) {
+        return historyMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
+            .eq(GisMonitorDataHistory::getDeviceId, deviceId)
+            .eq(GisMonitorDataHistory::getMetricCode, metricCode)
+            .ge(GisMonitorDataHistory::getCollectTime, beginTime)
+            .lt(GisMonitorDataHistory::getCollectTime, endTime)
+            .orderByDesc(GisMonitorDataHistory::getCollectTime)
+            .orderByDesc(GisMonitorDataHistory::getHistoryId));
+    }
+
+    /**
+     * 计算时间桶开始时间。
+     *
+     * @param collectTime 采集时间
+     * @param type        时间粒度
+     * @return 时间桶开始时间
+     */
+    private LocalDateTime bucketBeginTime(LocalDateTime collectTime, GisMonitorDataTimeTypeEnum type) {
+        if (type == GisMonitorDataTimeTypeEnum.DAY) {
+            return collectTime.toLocalDate().atStartOfDay();
+        }
+        return collectTime.truncatedTo(ChronoUnit.HOURS);
+    }
+
+    /**
+     * 计算时间桶结束时间。
+     *
+     * @param beginTime 时间桶开始时间
+     * @param type      时间粒度
+     * @return 时间桶结束时间
+     */
+    private LocalDateTime bucketEndTime(LocalDateTime beginTime, GisMonitorDataTimeTypeEnum type) {
+        if (type == GisMonitorDataTimeTypeEnum.DAY) {
+            return beginTime.plusDays(1);
+        }
+        return beginTime.plusHours(1);
     }
 
     /**

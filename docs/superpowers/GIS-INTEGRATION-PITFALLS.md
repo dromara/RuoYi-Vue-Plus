@@ -619,3 +619,23 @@
 **解决方案**：新增 `GisCacheListValue<T>`，所有 GIS 列表型 Spring Cache 方法返回包装对象，业务 Service 对外继续拆出 `items` 返回原 `List` 协议。列表型缓存名升级为 v2，避免部署后读取旧的根数组缓存值；策略测试补充 Redisson mapper 口径下包装对象可按 `Object.class` 反序列化的断言。后续新增列表型 Redis/Spring Cache 时不能直接返回裸 `List`。
 
 **相关文件**：`GisCacheListValue.java`、`GisCacheNames.java`、`GisDashboardCacheService.java`、`GisDeviceMetricConfigCacheService.java`、`GisWarningRuleCacheService.java`、`GisLayerCacheService.java`、`GisMapNearbyCandidateCacheService.java`、`GisCachePolicyTest.java`
+
+## 2026-07-24 监测数据时间粒度聚合不要堆复杂手写 SQL
+
+**现象**：`/gis/monitor-data/device/{deviceId}/latest` 和 `/gis/monitor-data/device/{deviceId}/history` 支持 `type=HOUR/DAY` 后，聚合逻辑集中在 `GisMonitorDataHistoryMapper` 的两个 `@Select` 中，包含日期格式化、正则过滤、分组平均和最近周期子查询，后续维护和数据库兼容成本高。
+
+**根因**：时间粒度聚合最初为了保留分页和最近周期查询，直接在 Mapper SQL 中完成计算。但该逻辑属于业务视图计算，且本项目 GIS 代码约定优先使用 MyBatis-Plus wrapper 和 Service 编排，复杂 SQL 会让测试只能验证“调用了 SQL 方法”，难以覆盖分桶、过滤和分页细节。
+
+**解决方案**：删除 `selectDeviceAveragePage` 和 `selectDeviceLatestAverage` 两个复杂 SQL 方法；Service 通过普通 `selectVoList` 查询已受数据权限保护的历史记录，再由 `GisMonitorDataTimeAggregationSupport` 完成数值过滤、小时/日期分桶、平均值格式化、排序、分页和 latest 最近周期选择。测试改为直接验证聚合结果，而不是验证调用聚合 Mapper。
+
+**相关文件**：`GisMonitorDataTimeAggregationSupport.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryMapper.java`、`GisMonitorDataQueryServiceImplTest.java`
+
+## 2026-07-24 实时 latest 聚合不能加载设备全量历史
+
+**现象**：将 `HOUR/DAY` 从 SQL 聚合改成 Service 代码聚合后，`/gis/monitor-data/device/{deviceId}/latest` 在不传时间范围时会读取设备全部历史记录，再按指标取最近时间桶平均值。实时监控页面频繁请求时，历史数据越多接口越慢。
+
+**根因**：latest 只需要每个指标最近小时或最近日期的平均值，不需要完整趋势序列。直接复用 history 的全量代码聚合路径，虽然避免了复杂 SQL，但没有按 latest 的“最近桶”语义收窄查询范围。
+
+**解决方案**：latest 的 `HOUR/DAY` 分支按设备启用指标逐个处理：先从 `gis_monitor_data_latest` 查询该指标最新监测快照，找到最新数值型采集值并计算小时/日期桶，再只查询历史表该桶 `[beginTime, endTime)` 范围内历史记录用于 Java 平均。history 趋势接口暂保持原聚合口径，后续如需优化应增加默认时间窗口或聚合表。
+
+**相关文件**：`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataTimeAggregationSupport.java`、`GisMonitorDataQueryServiceImplTest.java`

@@ -1,7 +1,6 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +17,7 @@ import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
+import org.dromara.gis.service.support.GisMonitorDataTimeAggregationSupport;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -91,11 +91,12 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         PageQuery pageQuery) {
         GisMonitorDataTimeTypeEnum timeType = GisMonitorDataTimeTypeEnum.parse(type);
         if (timeType != GisMonitorDataTimeTypeEnum.MINUTE) {
-            IPage<GisMonitorDataHistoryVo> result = historyMapper.selectDeviceAveragePage(
-                pageQuery.build(), deviceId, metricCode, timeType.getCode(), beginTime, endTime);
-            fillDevice(result.getRecords());
-            fillEnterprise(result.getRecords());
-            return PageResult.build(result.getRecords(), result.getTotal());
+            List<GisMonitorDataHistoryVo> averages = queryDeviceAverageList(deviceId, metricCode, timeType, beginTime, endTime);
+            PageResult<GisMonitorDataHistoryVo> result = GisMonitorDataTimeAggregationSupport.page(averages, pageQuery);
+            List<GisMonitorDataHistoryVo> rows = result.getRows().stream().toList();
+            fillDevice(rows);
+            fillEnterprise(rows);
+            return result;
         }
         GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
         bo.setDeviceId(deviceId);
@@ -107,6 +108,34 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
             bo.getParams().put("endTime", endTime);
         }
         return queryPageList(bo, pageQuery);
+    }
+
+    /**
+     * 查询设备小时或日均聚合监测数据列表。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param timeType   时间粒度
+     * @param beginTime  采集开始时间
+     * @param endTime    采集结束时间
+     * @return 聚合监测数据列表
+     */
+    public List<GisMonitorDataHistoryVo> queryDeviceAverageList(
+        Long deviceId,
+        String metricCode,
+        GisMonitorDataTimeTypeEnum timeType,
+        LocalDateTime beginTime,
+        LocalDateTime endTime) {
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(deviceId);
+        bo.setMetricCode(metricCode);
+        if (beginTime != null) {
+            bo.getParams().put("beginTime", beginTime);
+        }
+        if (endTime != null) {
+            bo.getParams().put("endTime", endTime);
+        }
+        return GisMonitorDataTimeAggregationSupport.aggregate(historyMapper.selectVoList(buildQueryWrapper(bo)), timeType);
     }
 
     /**
