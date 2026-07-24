@@ -10,6 +10,7 @@ import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -38,6 +39,7 @@ class GisGenericHttpJsonUploadAdapterTest {
 
     private GisMonitorDeviceMapper monitorDeviceMapper;
     private GisDeviceMetricConfigMapper metricConfigMapper;
+    private GisDeviceMetricConfigCacheService metricConfigCacheService;
     private GisDeviceRawDataMapper rawDataMapper;
     private IGisMonitorDataWriteService monitorDataWriteService;
     private GisHttpDeviceAccessConfigResolver accessConfigResolver;
@@ -50,12 +52,13 @@ class GisGenericHttpJsonUploadAdapterTest {
     void setUp() {
         monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
         metricConfigMapper = mock(GisDeviceMetricConfigMapper.class);
+        metricConfigCacheService = new GisDeviceMetricConfigCacheService(metricConfigMapper);
         rawDataMapper = mock(GisDeviceRawDataMapper.class);
         monitorDataWriteService = mock(IGisMonitorDataWriteService.class);
         accessConfigResolver = mock(GisHttpDeviceAccessConfigResolver.class);
         adapter = new GisGenericHttpJsonUploadAdapter(
             monitorDeviceMapper,
-            metricConfigMapper,
+            metricConfigCacheService,
             rawDataMapper,
             monitorDataWriteService,
             accessConfigResolver

@@ -23,6 +23,7 @@ import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.support.GisMonitorTargetContext;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.springframework.dao.DuplicateKeyException;
@@ -46,6 +47,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
     private final GisMonitorDataLatestMapper latestMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceMetricConfigMapper metricConfigMapper;
+    private final GisDeviceMetricConfigCacheService metricConfigCacheService;
     private final IGisWarningEvaluateService warningEvaluateService;
     private final GisMonitorTargetResolveService targetResolveService;
 
@@ -147,7 +149,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
      */
     private GisDeviceMetricConfigVo requireMetric(GisMonitorDeviceVo device, GisMonitorDataWriteBo bo) {
         GisDeviceMetricConfigVo metric = bo.getMetricConfigId() == null
-            ? metricConfigMapper.selectEnabledByBrandModelAndMetricCode(device.getDeviceBrand(), device.getDeviceModel(), bo.getMetricCode())
+            ? metricConfigCacheService.selectEnabledByBrandModelAndMetricCode(device.getDeviceBrand(), device.getDeviceModel(), bo.getMetricCode())
             : metricConfigMapper.selectVoById(bo.getMetricConfigId());
         if (metric == null) {
             throw new ServiceException("设备指标配置不存在或未启用");

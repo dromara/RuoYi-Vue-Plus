@@ -11,8 +11,8 @@ import org.dromara.gis.enums.GisNotificationSendStatusEnum;
 import org.dromara.gis.enums.GisWarningStatusEnum;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
-import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisDeviceStatusWarningEvaluateService;
+import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.dromara.gis.service.support.GisMonitorTargetContext;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
@@ -23,7 +23,6 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 /**
  * GIS设备状态预警评估Service业务层处理。
@@ -49,7 +48,7 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
      */
     private static final DateTimeFormatter WARNING_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final GisWarningRuleMapper ruleMapper;
+    private final GisWarningRuleCacheService ruleCacheService;
     private final GisWarningRecordMapper recordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisMonitorTargetResolveService targetResolveService;
@@ -71,7 +70,7 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
         LocalDateTime eventTime = triggerTime == null ? LocalDateTime.now() : triggerTime;
         GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
         int createdCount = 0;
-        List<GisWarningRuleVo> rules = Optional.ofNullable(ruleMapper.selectEnabledDeviceStatusRules(OFFLINE_STATUS)).orElse(List.of());
+        List<GisWarningRuleVo> rules = ruleCacheService.selectEnabledDeviceStatusRules(OFFLINE_STATUS);
         for (GisWarningRuleVo rule : rules) {
             createdCount += createWarning(rule, device, target, eventTime);
         }
@@ -93,7 +92,7 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
         }
         LocalDateTime closeTime = recoverTime == null ? LocalDateTime.now() : recoverTime;
         int closedCount = 0;
-        List<GisWarningRecord> openWarnings = Optional.ofNullable(recordMapper.selectOpenOfflineWarningsByDeviceId(deviceId)).orElse(List.of());
+        List<GisWarningRecord> openWarnings = java.util.Optional.ofNullable(recordMapper.selectOpenOfflineWarningsByDeviceId(deviceId)).orElse(List.of());
         for (GisWarningRecord open : openWarnings) {
             GisWarningRecord update = new GisWarningRecord();
             update.setWarningId(open.getWarningId());

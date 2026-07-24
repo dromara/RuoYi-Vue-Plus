@@ -12,6 +12,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.lang.reflect.Method;
 import java.util.List;
 
@@ -62,5 +65,15 @@ class GisMapNearbyPolicyTest {
         Method method = IGisMapService.class.getDeclaredMethod("queryNearby", GisMapNearbyBo.class);
 
         assertThat(method.getReturnType()).isEqualTo(GisMapNearbyResultVo.class);
+    }
+
+    @Test
+    void nearbyCandidateCacheKeyContainsUserIdAndMapServiceKeepsRealtimeApisUncached() throws IOException {
+        String cacheService = Files.readString(Path.of("src/main/java/org/dromara/gis/service/cache/GisMapNearbyCandidateCacheService.java"));
+        String mapService = Files.readString(Path.of("src/main/java/org/dromara/gis/service/impl/GisMapServiceImpl.java"));
+
+        assertThat(cacheService).contains("GisCacheNames.GIS_MAP_NEARBY_CANDIDATE");
+        assertThat(cacheService).contains("userId");
+        assertThat(mapService).doesNotContain("@Cacheable");
     }
 }

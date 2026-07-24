@@ -599,3 +599,13 @@
 **解决方案**：两个设备维度接口新增可选 `type` 参数，`MINUTE` 或不传保持旧行为；`HOUR/DAY` 在 `GisMonitorDataHistoryMapper` 中按小时/日期数据库侧分组求平均。latest 聚合查询每个指标最近有数据的小时或日期平均值，并继续按设备启用指标配置补齐空值占位；history 聚合查询保留分页和 `metricCode/beginTime/endTime` 过滤。
 
 **相关文件**：`GisMonitorDataController.java`、`GisMonitorDataTimeTypeEnum.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataHistoryMapper.java`、`GisMonitorDataQueryServiceImplTest.java`
+
+## 2026-07-23 GIS缓存不能忽略 Spring 代理和数据权限边界
+
+**现象**：如果直接在 `GisDashboardServiceImpl.mapStatus()` 调用的同类 `summary()` 上加 `@Cacheable`，实际调用会绕过 Spring Cache 代理；如果给普通 `queryPageList/queryById` 或地图周边候选池使用不含用户维度的全局 key，不同数据权限用户可能复用同一份结果。
+
+**根因**：Spring Cache 注解只有通过 Spring 代理从其他 Bean 调用 public 方法时才生效，同类 self-invocation 不会进入缓存切面。GIS 多数业务列表和详情受部门数据权限、当前用户标注可见范围或用户图层偏好影响，不能用全局 ID/page key 直接缓存；短 TTL 也不能替代权限隔离。
+
+**解决方案**：把可缓存读取拆到专用 `service.cache` Bean：接入配置、指标配置、预警规则、已发布基础图层、看板统计和周边候选池均由其他 Service 调用 public 缓存方法。图层只缓存基础发布列表，返回前复制 VO 后再合并当前用户偏好；看板拆 `GisDashboardCacheService`，实时动态不缓存；地图周边只缓存候选池，key 包含 `userId/includeDisabled/normalizedBizTypes`，搜索、详情和关联接口保持实时。普通 CRUD 分页和数据权限敏感详情不加 `@Cacheable`，写操作成功后显式 `CacheUtils.clear(...)`。
+
+**相关文件**：`GisCacheNames.java`、`GisDashboardCacheService.java`、`GisMapNearbyCandidateCacheService.java`、`GisLayerCacheService.java`、`GisCachePolicyTest.java`、`GisMapNearbyPolicyTest.java`、`GisLayerServiceImplTest.java`

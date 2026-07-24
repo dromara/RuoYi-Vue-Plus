@@ -24,8 +24,10 @@ import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.*;
 import org.dromara.gis.service.IGisLayerService;
+import org.dromara.gis.service.cache.GisLayerCacheService;
 import org.dromara.gis.util.MercatorToLonLatUtil;
 import org.dromara.gis.util.ShapefileGeneratorUtil;
+import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -50,6 +52,7 @@ import java.util.stream.Collectors;
 public class GisLayerServiceImpl implements IGisLayerService {
 
     private final GisLayerMapper layerMapper;
+    private final GisLayerCacheService layerCacheService;
     private final GeoServerRestClient geoServerClient;
     private final GeoServerProperties geoServerProperties;
     private final GisPipelineMapper gisPipelineMapper;
@@ -103,7 +106,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
      */
     @Override
     public List<GisLayerVo> queryPublishedLayers() {
-        List<GisLayerVo> layers = layerMapper.selectPublishedLayers();
+        List<GisLayerVo> layers = layerCacheService.selectPublishedBaseLayers().stream()
+            .map(this::copyLayer)
+            .toList();
         fillCurrentUserLayerState(layers);
         return layers;
     }
@@ -186,7 +191,11 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (StringUtils.isBlank(add.getSrs())) {
             add.setSrs("EPSG:4326");
         }
-        return layerMapper.insert(add) > 0;
+        boolean flag = layerMapper.insert(add) > 0;
+        if (flag) {
+            layerCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -199,7 +208,11 @@ public class GisLayerServiceImpl implements IGisLayerService {
     public Boolean updateByBo(GisLayerBo bo) {
         GisLayer update = MapstructUtils.convert(bo, GisLayer.class);
         validEntityBeforeSave(update);
-        return layerMapper.updateById(update) > 0;
+        boolean flag = layerMapper.updateById(update) > 0;
+        if (flag) {
+            layerCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -211,10 +224,14 @@ public class GisLayerServiceImpl implements IGisLayerService {
      */
     @Override
     public Boolean updateVisible(Long id, Boolean visible) {
-        return layerMapper.lambda()
+        boolean flag = layerMapper.lambda()
             .set(GisLayer::getVisible, visible)
             .eq(GisLayer::getId, id)
             .update();
+        if (flag) {
+            layerCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -226,10 +243,14 @@ public class GisLayerServiceImpl implements IGisLayerService {
      */
     @Override
     public Boolean updatePublished(Long id, Boolean published) {
-        return layerMapper.lambda()
+        boolean flag = layerMapper.lambda()
             .set(GisLayer::getPublished, published)
             .eq(GisLayer::getId, id)
             .update();
+        if (flag) {
+            layerCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -304,7 +325,11 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (!layerCodes.isEmpty()) {
             preferenceMapper.deleteByLayerCodes(layerCodes);
         }
-        return layerMapper.deleteByIds(ids) > 0;
+        boolean flag = layerMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            layerCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -373,7 +398,10 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setSortOrder(bo.getSortOrder() != null ? bo.getSortOrder() : 0);
             layer.setPreviewUrl(previewUrl);
             layer.setRemark(bo.getRemark());
-            layerMapper.insert(layer);
+            int inserted = layerMapper.insert(layer);
+            if (inserted > 0) {
+                layerCacheService.clearAll();
+            }
 
             log.info("管线数据发布成功: layerName={}, workspace={}, previewUrl={}",
                 layerName, workspace, previewUrl);
@@ -657,7 +685,10 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setSortOrder(bo.getSortOrder() != null ? bo.getSortOrder() : 0);
             layer.setPreviewUrl(previewUrl);
             layer.setRemark(bo.getRemark());
-            layerMapper.insert(layer);
+            int inserted = layerMapper.insert(layer);
+            if (inserted > 0) {
+                layerCacheService.clearAll();
+            }
 
             log.info("管点数据发布成功: layerName={}, workspace={}, previewUrl={}",
                 layerName, workspace, previewUrl);
@@ -708,6 +739,18 @@ public class GisLayerServiceImpl implements IGisLayerService {
         for (GisLayerVo layer : layers) {
             layer.setPreferenceVisible(preferenceMap.getOrDefault(layer.getLayerCode(), Boolean.FALSE.equals(layer.getVisible()) ? "0" : "1"));
         }
+    }
+
+    /**
+     * 复制图层响应对象，避免用户偏好覆盖污染缓存对象。
+     *
+     * @param source 基础图层
+     * @return 图层副本
+     */
+    private GisLayerVo copyLayer(GisLayerVo source) {
+        GisLayerVo target = new GisLayerVo();
+        BeanUtils.copyProperties(source, target);
+        return target;
     }
 
     /**

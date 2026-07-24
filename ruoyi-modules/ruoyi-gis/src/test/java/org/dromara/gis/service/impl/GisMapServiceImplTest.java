@@ -54,6 +54,7 @@ import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.GisMapFeatureCodeResolver;
+import org.dromara.gis.service.cache.GisMapNearbyCandidateCacheService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -1349,8 +1350,17 @@ class GisMapServiceImplTest {
             GisMonitorDataHistoryMapper monitorDataHistoryMapper,
             GisWarningRecordMapper warningRecordMapper,
             GisMarkerMapper markerMapper,
-            GisMapFeatureCodeResolver featureCodeResolver
+        GisMapFeatureCodeResolver featureCodeResolver
         ) {
+            GisMapNearbyCandidateCacheService nearbyCandidateCacheService = new GisMapNearbyCandidateCacheService(
+                enterpriseMapper,
+                outfallMapper,
+                emergencyPoolMapper,
+                hydraulicFacilityMapper,
+                pipelineMapper,
+                pipelineNodeMapper,
+                monitorDeviceMapper
+            );
             return new GisMapServiceImpl(
                 deviceBindMapper,
                 enterpriseMapper,
@@ -1365,6 +1375,7 @@ class GisMapServiceImplTest {
                 monitorDataHistoryMapper,
                 warningRecordMapper,
                 markerMapper,
+                nearbyCandidateCacheService,
                 featureCodeResolver
             );
         }

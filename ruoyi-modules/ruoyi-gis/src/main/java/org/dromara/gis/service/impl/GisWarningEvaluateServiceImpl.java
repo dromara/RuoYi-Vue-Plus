@@ -12,8 +12,8 @@ import org.dromara.gis.enums.GisWarningConditionTypeEnum;
 import org.dromara.gis.enums.GisWarningStatusEnum;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
-import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,7 +34,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
 
     private static final DateTimeFormatter WARNING_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
-    private final GisWarningRuleMapper ruleMapper;
+    private final GisWarningRuleCacheService ruleCacheService;
     private final GisWarningRecordMapper recordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisWarningContentTemplateRenderer templateRenderer;
@@ -50,7 +50,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         if (history == null || history.getDeviceId() == null || history.getMetricCode() == null) {
             return;
         }
-        List<GisWarningRuleVo> rules = ruleMapper.selectEnabledMetricRules(history.getMetricCode());
+        List<GisWarningRuleVo> rules = ruleCacheService.selectEnabledMetricRules(history.getMetricCode());
         for (GisWarningRuleVo rule : rules) {
             if (!matches(rule, history)) {
                 continue;

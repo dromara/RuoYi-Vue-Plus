@@ -20,6 +20,7 @@ import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisWarningRecordService;
+import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -398,7 +399,12 @@ class GisWarningServiceImplTest {
         GisWarningEvaluateServiceImpl warningEvaluateService(GisWarningRuleMapper ruleMapper,
                                                              GisWarningRecordMapper recordMapper,
                                                              GisNotificationLogMapper notificationLogMapper) {
-            return new GisWarningEvaluateServiceImpl(ruleMapper, recordMapper, notificationLogMapper, new GisWarningContentTemplateRenderer());
+            return new GisWarningEvaluateServiceImpl(
+                new GisWarningRuleCacheService(ruleMapper),
+                recordMapper,
+                notificationLogMapper,
+                new GisWarningContentTemplateRenderer()
+            );
         }
 
         @Bean

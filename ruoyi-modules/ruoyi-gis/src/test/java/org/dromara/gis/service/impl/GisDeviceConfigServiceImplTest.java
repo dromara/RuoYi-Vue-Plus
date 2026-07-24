@@ -17,6 +17,8 @@ import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.service.cache.GisDeviceAccessConfigCacheService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -218,25 +220,53 @@ class GisDeviceConfigServiceImplTest {
         }
 
         /**
+         * 接入配置缓存服务。
+         *
+         * @return 接入配置缓存服务
+         */
+        @Bean
+        GisDeviceAccessConfigCacheService accessConfigCacheService() {
+            return mock(GisDeviceAccessConfigCacheService.class);
+        }
+
+        /**
+         * 指标配置缓存服务。
+         *
+         * @return 指标配置缓存服务
+         */
+        @Bean
+        GisDeviceMetricConfigCacheService metricConfigCacheService() {
+            return mock(GisDeviceMetricConfigCacheService.class);
+        }
+
+        /**
          * 接入配置服务。
          *
          * @param accessConfigMapper 接入配置Mapper
+         * @param accessConfigCacheService 接入配置缓存服务
          * @return 接入配置服务
          */
         @Bean
-        GisDeviceAccessConfigServiceImpl accessConfigService(GisDeviceAccessConfigMapper accessConfigMapper) {
-            return new GisDeviceAccessConfigServiceImpl(accessConfigMapper);
+        GisDeviceAccessConfigServiceImpl accessConfigService(
+            GisDeviceAccessConfigMapper accessConfigMapper,
+            GisDeviceAccessConfigCacheService accessConfigCacheService
+        ) {
+            return new GisDeviceAccessConfigServiceImpl(accessConfigMapper, accessConfigCacheService);
         }
 
         /**
          * 指标配置服务。
          *
          * @param metricConfigMapper 指标配置Mapper
+         * @param metricConfigCacheService 指标配置缓存服务
          * @return 指标配置服务
          */
         @Bean
-        GisDeviceMetricConfigServiceImpl metricConfigService(GisDeviceMetricConfigMapper metricConfigMapper) {
-            return new GisDeviceMetricConfigServiceImpl(metricConfigMapper);
+        GisDeviceMetricConfigServiceImpl metricConfigService(
+            GisDeviceMetricConfigMapper metricConfigMapper,
+            GisDeviceMetricConfigCacheService metricConfigCacheService
+        ) {
+            return new GisDeviceMetricConfigServiceImpl(metricConfigMapper, metricConfigCacheService);
         }
 
         /**

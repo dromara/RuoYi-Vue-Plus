@@ -18,6 +18,7 @@ import org.dromara.gis.enums.GisWarningRuleScopeEnum;
 import org.dromara.gis.enums.GisWarningTypeEnum;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
 import org.dromara.gis.service.IGisWarningRuleService;
+import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -33,6 +34,7 @@ import java.util.List;
 public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
 
     private final GisWarningRuleMapper ruleMapper;
+    private final GisWarningRuleCacheService ruleCacheService;
 
     @Override
     public GisWarningRuleVo queryById(Long ruleId) {
@@ -69,6 +71,7 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
         boolean flag = ruleMapper.insert(add) > 0;
         if (flag) {
             bo.setRuleId(add.getRuleId());
+            ruleCacheService.clearAll();
         }
         return flag;
     }
@@ -77,7 +80,11 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
     public Boolean updateByBo(GisWarningRuleBo bo) {
         GisWarningRule update = MapstructUtils.convert(bo, GisWarningRule.class);
         validEntityBeforeSave(update);
-        return ruleMapper.updateById(update) > 0;
+        boolean flag = ruleMapper.updateById(update) > 0;
+        if (flag) {
+            ruleCacheService.clearAll();
+        }
+        return flag;
     }
 
     @Override
@@ -86,7 +93,11 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
         GisWarningRule update = new GisWarningRule();
         update.setRuleId(ruleId);
         update.setStatus(status);
-        return ruleMapper.updateById(update) > 0;
+        boolean flag = ruleMapper.updateById(update) > 0;
+        if (flag) {
+            ruleCacheService.clearAll();
+        }
+        return flag;
     }
 
     private void validEntityBeforeSave(GisWarningRule entity) {
@@ -178,6 +189,10 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
 
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return ruleMapper.deleteByIds(ids) > 0;
+        boolean flag = ruleMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            ruleCacheService.clearAll();
+        }
+        return flag;
     }
 }

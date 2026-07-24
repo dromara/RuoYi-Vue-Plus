@@ -8,6 +8,7 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWarningRuleMapper;
+import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.dromara.gis.service.support.GisMonitorTargetContext;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
@@ -220,7 +221,7 @@ class GisDeviceStatusWarningEvaluateServiceImplTest {
             GisWarningContentTemplateRenderer templateRenderer
         ) {
             return new GisDeviceStatusWarningEvaluateServiceImpl(
-                ruleMapper,
+                new GisWarningRuleCacheService(ruleMapper),
                 recordMapper,
                 notificationLogMapper,
                 targetResolveService,

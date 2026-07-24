@@ -73,6 +73,7 @@ import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.GisMapFeatureAssembler;
 import org.dromara.gis.service.GisMapFeatureCodeResolver;
 import org.dromara.gis.service.IGisMapService;
+import org.dromara.gis.service.cache.GisMapNearbyCandidateCacheService;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -153,6 +154,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisMonitorDataHistoryMapper monitorDataHistoryMapper;
     private final GisWarningRecordMapper warningRecordMapper;
     private final GisMarkerMapper markerMapper;
+    private final GisMapNearbyCandidateCacheService nearbyCandidateCacheService;
     private final GisMapFeatureCodeResolver featureCodeResolver;
 
     /**
@@ -262,7 +264,7 @@ public class GisMapServiceImpl implements IGisMapService {
         int radiusMeters = normalizeNearbyRadius(query.getRadiusMeters());
         int limit = normalizeNearbyLimit(query.getLimit());
         boolean includeDisabled = Boolean.TRUE.equals(query.getIncludeDisabled());
-        List<GisMapNearbyItemVo> items = queryNearbyCandidates(query.getBizTypes(), includeDisabled).stream()
+        List<GisMapNearbyItemVo> items = nearbyCandidateCacheService.queryCandidates(query.getBizTypes(), includeDisabled, currentUserId()).stream()
             .filter(item -> item.getLocated() != null && item.getLocated())
             .filter(item -> includeDisabled || GisCommonStatusEnum.ENABLED.getCode().equals(item.getStatus()))
             .filter(item -> !sameFeature(source, item))
@@ -340,107 +342,6 @@ public class GisMapServiceImpl implements IGisMapService {
         if (node != null) {
             anchors.add(new NearbyAnchor(node.getLongitude(), node.getLatitude()));
         }
-    }
-
-    /**
-     * 查询周边候选点要素。
-     */
-    private List<GisMapSearchItemVo> queryNearbyCandidates(List<String> bizTypes, boolean includeDisabled) {
-        List<GisMapSearchItemVo> items = new ArrayList<>();
-        for (GisMapBizTypeEnum bizType : nearbyBizTypes(bizTypes)) {
-            items.addAll(queryNearbyCandidates(bizType, includeDisabled));
-        }
-        return items;
-    }
-
-    /**
-     * 按业务类型查询周边候选点要素。
-     */
-    private List<GisMapSearchItemVo> queryNearbyCandidates(GisMapBizTypeEnum bizType, boolean includeDisabled) {
-        return switch (bizType) {
-            case ENTERPRISE -> safeList(enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
-                .eq(!includeDisabled, GisEnterprise::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                .map(this::enterpriseSearchItem)
-                .toList();
-            case OUTFALL -> safeList(outfallMapper.selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
-                .eq(!includeDisabled, GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                .map(this::outfallSearchItem)
-                .toList();
-            case EMERGENCY_POOL ->
-                safeList(emergencyPoolMapper.selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
-                    .eq(!includeDisabled, GisEmergencyPool::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                    .map(this::emergencyPoolSearchItem)
-                    .toList();
-            case HYDRAULIC_FACILITY ->
-                safeList(hydraulicFacilityMapper.selectVoList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
-                    .eq(!includeDisabled, GisHydraulicFacility::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                    .map(this::hydraulicFacilitySearchItem)
-                    .toList();
-            case PIPELINE_NODE -> safeList(pipelineNodeMapper.selectVoList(Wrappers.lambdaQuery(GisPipelineNode.class)
-                .eq(!includeDisabled, GisPipelineNode::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                .map(this::pipelineNodeSearchItem)
-                .toList();
-            case MONITOR_DEVICE ->
-                safeList(monitorDeviceMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
-                    .eq(!includeDisabled, GisMonitorDevice::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-                    .map(this::monitorDeviceSearchItem)
-                    .toList();
-            case PIPELINE -> nearbyPipelineCandidates(includeDisabled);
-            case RIVER, MARKER -> List.of();
-        };
-    }
-
-    /**
-     * 查询周边管网候选要素。
-     */
-    private List<GisMapSearchItemVo> nearbyPipelineCandidates(boolean includeDisabled) {
-        return safeList(pipelineMapper.selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
-            .eq(!includeDisabled, GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode()))).stream()
-            .peek(this::enrichPipelineEndpoints)
-            .map(this::nearbyPipelineSearchItem)
-            .filter(Objects::nonNull)
-            .toList();
-    }
-
-    /**
-     * 将管网转换为可参与周边距离计算的摘要。
-     */
-    private GisMapSearchItemVo nearbyPipelineSearchItem(GisPipelineVo pipeline) {
-        List<NearbyAnchor> anchors = pipelineNearbyAnchors(pipeline).stream()
-            .filter(this::isValidNearbyAnchor)
-            .toList();
-        if (anchors.isEmpty()) {
-            return null;
-        }
-        GisMapSearchItemVo item = pipelineSearchItem(pipeline);
-        item.setLongitude(anchors.getFirst().longitude());
-        item.setLatitude(anchors.getFirst().latitude());
-        item.setLocated(true);
-        return item;
-    }
-
-    /**
-     * 解析周边查询支持的点要素类型。
-     */
-    private List<GisMapBizTypeEnum> nearbyBizTypes(List<String> bizTypes) {
-        List<GisMapBizTypeEnum> supported = List.of(
-            GisMapBizTypeEnum.ENTERPRISE,
-            GisMapBizTypeEnum.OUTFALL,
-            GisMapBizTypeEnum.EMERGENCY_POOL,
-            GisMapBizTypeEnum.HYDRAULIC_FACILITY,
-            GisMapBizTypeEnum.PIPELINE,
-            GisMapBizTypeEnum.PIPELINE_NODE,
-            GisMapBizTypeEnum.MONITOR_DEVICE
-        );
-        if (bizTypes == null || bizTypes.isEmpty()) {
-            return supported;
-        }
-        Set<String> requested = bizTypes.stream()
-            .filter(StringUtils::isNotBlank)
-            .collect(Collectors.toSet());
-        return supported.stream()
-            .filter(item -> requested.contains(item.getCode()))
-            .toList();
     }
 
     /**
@@ -2259,8 +2160,12 @@ public class GisMapServiceImpl implements IGisMapService {
      * 获取当前用户ID，测试上下文无登录时使用0。
      */
     private Long currentUserId() {
-        Long userId = LoginHelper.getUserId();
-        return userId == null ? 0L : userId;
+        try {
+            Long userId = LoginHelper.getUserId();
+            return userId == null ? 0L : userId;
+        } catch (RuntimeException e) {
+            return 0L;
+        }
     }
 
 }

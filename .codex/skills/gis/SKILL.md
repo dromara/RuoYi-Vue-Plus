@@ -158,6 +158,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-23：`/system/user/deptTree` 增加 GIS 专用权限码 `gis:dept:tree`；接口与原 `system:user:list` 按 OR 校验，GIS 角色可单独授权园区树查询能力，`script/sql/gis.sql` 和增量 SQL 已同步初始化隐藏按钮权限。
 - 2026-07-23：旧地图图层配置 CRUD 下线；删除 `GisMapLayerConfigController` 及其 Service/Mapper/Entity/BO/VO，`GisMapController` 最终只保留 `/gis/map/search`、`/gis/map/feature-detail`、`/gis/map/relations`、`/gis/map/nearby` 四个要素检索和地图模拟弹窗相关查询接口。`gis_user_layer_preference` 保留并由图层发布业务维护；`gis_map_favorite`、`GisMapFavorite*`、地图收藏和图层收藏入口全链路删除，不再保留 `gis:map:favorite` 或 `gis:layer:favorite`。后台“地图弹窗模拟”菜单 `gisControl/map-popup-simulator/index` 必须保留，权限复用 `gis:map:query`。
 - 2026-07-23：监测数据设备维度接口支持时间粒度参数；`/gis/monitor-data/device/{deviceId}/latest` 和 `/history` 新增可选 `type=MINUTE/HOUR/DAY`，分钟值保持旧行为，小时值和日均值由历史表按小时/日期数据库侧平均聚合。latest 聚合仍按设备启用指标配置补齐空值占位，history 聚合保留分页和 `metricCode/beginTime/endTime` 过滤。
+- 2026-07-23：GIS 后端缓存优化完成；接入配置、指标配置、预警规则、已发布基础图层使用可失效 Spring Cache，看板稳定统计和地图周边候选池使用短 TTL。缓存注解均放在 `service.cache` 专用 Bean 的 public 方法上，图层偏好合并前复制基础 VO，周边候选 key 包含 `userId/includeDisabled/normalizedBizTypes`，`search/feature-detail/relations` 和普通 CRUD 分页不加缓存。
 
 ## 已知问题
 
@@ -165,6 +166,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。
 - 2026-07-13：本机 Maven 仓库曾只有 `imagen-core:0.9.0`、`utilities:0.9.0`、`jgridshift-core:1.3` 的 JAR 而缺少对应 POM，Reactor 仍会按依赖描述符缺失处理并阻塞测试；已使用 `mvn install:install-file -DgeneratePom=true` 补齐本地元数据。其他环境若复现，应先检查 JAR 与 POM 是否同时存在，再按依赖来源补齐，不能仅凭 JAR 文件判断依赖可用。
 - 2026-07-14：只用 `mvn -pl ruoyi-modules/ruoyi-gis` 跑 GIS 测试时可能解析到本地仓库旧版 `ruoyi-system`，导致当前源码已有的方法签名在编译时被误报不存在；涉及当前 reactor 依赖源码的 GIS 测试应使用 `-am`，并在指定单测试类时加 `-Dsurefire.failIfNoSpecifiedTests=false`。
+- 2026-07-23：当前环境使用 `-am` 跑 GIS test phase 时会先拉起部分 common 子模块并在 Surefire 侧报 `groups/excludedGroups require TestNG, JUnit48+ or JUnit 5`；本轮 GIS 缓存优化目标测试使用不带 `-am` 的 `mvn -pl ruoyi-modules/ruoyi-gis ... test`，主代码编译仍可按需要使用 `-am -DskipTests compile`。
 - 2026-07-16：管网运维记录现场图片上传阶段没有记录主键，前端不得预填 `ossExt.refId`；新增记录后必须由后端在同一业务事务中反写 OSS ext 并建立 `gis_attachment` 关联。后续类似“先上传文件、后创建业务”的 GIS 子资源，应优先复用系统 OSS ext 更新能力，避免前端猜测临时业务 ID。
 - 2026-07-16：GIS 写入 OSS ext 的固定协议字段不能在服务层或前端上传体里直接写裸字符串；`bizType=gis_attachment`、`source=gis` 属于系统公共 OSS 服务协议，应分别走 `common-core` 的 `OssExtBizTypeEnum`、`OssExtSourceEnum` 或前端同名 TS enum，测试需扫描关键服务源码防止回退。
 - 2026-07-16：GIS 后端如需复用 system 能力，必须先补 `ruoyi-api` 窄接口和 DTO，再由 `ruoyi-system` 实现；不得在 `ruoyi-gis` 中新增 `org.dromara.system.service`、`org.dromara.system.domain` 或 `ruoyi-system` Maven 依赖。
@@ -271,3 +273,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - 预警内容模板变量是否为空不能只检查 `GisWarningEvaluateServiceImpl.warningVariables()`；真实监测写入链路需要在 `GisMonitorDataWriteServiceImpl.write()` 转换 history VO 后补齐设备对象、企业对象和业务对象名称/编码上下文，再传入预警评估服务。
 - 预警记录批量处置不要让前端循环调用单条接收、处置、关闭或误报接口；后端应提供统一批量接口接收 `warningIds/processAction/processContent/attachmentIds`，事务内复用单条状态机，任一失败整体回滚。
 - 监测数据 `type=HOUR/DAY` 聚合只能在后端按历史表数据库侧查询，不能让前端拉原始历史自行平均；latest 聚合也必须继续以设备启用指标配置为展示基准补齐空值占位。聚合平均只纳入数值型 `metricValue`，非数值采集值不参与平均。
+- GIS 缓存必须区分静态配置、短 TTL 聚合和数据权限敏感查询：普通 `queryPageList/queryById` 不做全局缓存；涉及当前用户、部门数据权限或偏好的结果，缓存 key 必须包含用户/权限范围，或只缓存不含用户语义的基础配置数据。Spring Cache 注解需放在其他 Bean 调用的 public 方法上，避免 self-invocation 失效。

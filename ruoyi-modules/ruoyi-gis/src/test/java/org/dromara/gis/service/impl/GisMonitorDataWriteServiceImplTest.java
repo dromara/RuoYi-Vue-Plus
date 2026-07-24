@@ -29,6 +29,7 @@ import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -617,6 +618,17 @@ class GisMonitorDataWriteServiceImplTest {
         }
 
         /**
+         * 指标配置缓存服务。
+         *
+         * @param metricConfigMapper 指标配置Mapper
+         * @return 指标配置缓存服务
+         */
+        @Bean
+        GisDeviceMetricConfigCacheService metricConfigCacheService(GisDeviceMetricConfigMapper metricConfigMapper) {
+            return new GisDeviceMetricConfigCacheService(metricConfigMapper);
+        }
+
+        /**
          * 监测数据统一写入服务。
          *
          * @param rawDataMapper 原始数据Mapper
@@ -624,6 +636,7 @@ class GisMonitorDataWriteServiceImplTest {
          * @param latestMapper 最新数据Mapper
          * @param monitorDeviceMapper 监测设备Mapper
          * @param metricConfigMapper 指标配置Mapper
+         * @param metricConfigCacheService 指标配置缓存服务
          * @param warningEvaluateService 预警计算服务
          * @param targetResolveService 监测业务归属解析服务
          * @return 监测数据统一写入服务
@@ -635,6 +648,7 @@ class GisMonitorDataWriteServiceImplTest {
             GisMonitorDataLatestMapper latestMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
             GisDeviceMetricConfigMapper metricConfigMapper,
+            GisDeviceMetricConfigCacheService metricConfigCacheService,
             IGisWarningEvaluateService warningEvaluateService,
             GisMonitorTargetResolveService targetResolveService
         ) {
@@ -644,6 +658,7 @@ class GisMonitorDataWriteServiceImplTest {
                 latestMapper,
                 monitorDeviceMapper,
                 metricConfigMapper,
+                metricConfigCacheService,
                 warningEvaluateService,
                 targetResolveService
             );

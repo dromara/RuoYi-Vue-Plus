@@ -18,6 +18,7 @@ import org.dromara.gis.enums.GisDeviceAuthTypeEnum;
 import org.dromara.gis.enums.GisDeviceCollectResultStatusEnum;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.service.IGisDeviceAccessConfigService;
+import org.dromara.gis.service.cache.GisDeviceAccessConfigCacheService;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -34,6 +35,7 @@ import java.util.List;
 public class GisDeviceAccessConfigServiceImpl implements IGisDeviceAccessConfigService {
 
     private final GisDeviceAccessConfigMapper accessConfigMapper;
+    private final GisDeviceAccessConfigCacheService accessConfigCacheService;
 
     /**
      * 查询设备接入配置。
@@ -100,6 +102,7 @@ public class GisDeviceAccessConfigServiceImpl implements IGisDeviceAccessConfigS
         boolean flag = accessConfigMapper.insert(add) > 0;
         if (flag) {
             bo.setConfigId(add.getConfigId());
+            accessConfigCacheService.clearAll();
         }
         return flag;
     }
@@ -114,7 +117,11 @@ public class GisDeviceAccessConfigServiceImpl implements IGisDeviceAccessConfigS
     public Boolean updateByBo(GisDeviceAccessConfigBo bo) {
         GisDeviceAccessConfig update = MapstructUtils.convert(bo, GisDeviceAccessConfig.class);
         validEntityBeforeSave(update);
-        return accessConfigMapper.updateById(update) > 0;
+        boolean flag = accessConfigMapper.updateById(update) > 0;
+        if (flag) {
+            accessConfigCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -126,7 +133,11 @@ public class GisDeviceAccessConfigServiceImpl implements IGisDeviceAccessConfigS
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return accessConfigMapper.deleteByIds(ids) > 0;
+        boolean flag = accessConfigMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            accessConfigCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**

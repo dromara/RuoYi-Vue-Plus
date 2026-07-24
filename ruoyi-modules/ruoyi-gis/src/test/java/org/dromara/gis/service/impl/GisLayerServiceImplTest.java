@@ -16,6 +16,7 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
+import org.dromara.gis.service.cache.GisLayerCacheService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -42,14 +43,17 @@ class GisLayerServiceImplTest {
 
     private GisLayerMapper layerMapper;
     private GisUserLayerPreferenceMapper preferenceMapper;
+    private GisLayerCacheService layerCacheService;
     private GisLayerServiceImpl service;
 
     @BeforeEach
     void setUp() {
         layerMapper = mock(GisLayerMapper.class);
         preferenceMapper = mock(GisUserLayerPreferenceMapper.class);
+        layerCacheService = mock(GisLayerCacheService.class);
         service = new GisLayerServiceImpl(
             layerMapper,
+            layerCacheService,
             mock(GeoServerRestClient.class),
             mock(GeoServerProperties.class),
             mock(GisPipelineMapper.class),
@@ -61,7 +65,7 @@ class GisLayerServiceImplTest {
             mock(GisMarkerMapper.class),
             preferenceMapper
         );
-        reset(layerMapper, preferenceMapper);
+        reset(layerMapper, layerCacheService, preferenceMapper);
     }
 
     @Test
@@ -71,7 +75,7 @@ class GisLayerServiceImplTest {
         preference.setLayerCode("pipe_main");
         preference.setVisible("0");
 
-        when(layerMapper.selectPublishedLayers()).thenReturn(List.of(layer));
+        when(layerCacheService.selectPublishedBaseLayers()).thenReturn(List.of(layer));
         when(preferenceMapper.selectByUserId(1001L)).thenReturn(List.of(preference));
 
         try (MockedStatic<LoginHelper> login = mockStatic(LoginHelper.class)) {
@@ -81,6 +85,7 @@ class GisLayerServiceImplTest {
 
             assertThat(result).hasSize(1);
             assertThat(result.getFirst().getPreferenceVisible()).isEqualTo("0");
+            assertThat(layer.getPreferenceVisible()).isNull();
         }
     }
 

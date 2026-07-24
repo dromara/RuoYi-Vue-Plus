@@ -15,6 +15,7 @@ import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.enums.GisMetricDataTypeEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.service.IGisDeviceMetricConfigService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -30,6 +31,7 @@ import java.util.List;
 public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigService {
 
     private final GisDeviceMetricConfigMapper metricConfigMapper;
+    private final GisDeviceMetricConfigCacheService metricConfigCacheService;
 
     /**
      * 查询设备指标配置。
@@ -97,6 +99,7 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
         boolean flag = metricConfigMapper.insert(add) > 0;
         if (flag) {
             bo.setMetricConfigId(add.getMetricConfigId());
+            metricConfigCacheService.clearAll();
         }
         return flag;
     }
@@ -111,7 +114,11 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
     public Boolean updateByBo(GisDeviceMetricConfigBo bo) {
         GisDeviceMetricConfig update = MapstructUtils.convert(bo, GisDeviceMetricConfig.class);
         validEntityBeforeSave(update);
-        return metricConfigMapper.updateById(update) > 0;
+        boolean flag = metricConfigMapper.updateById(update) > 0;
+        if (flag) {
+            metricConfigCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -123,7 +130,11 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return metricConfigMapper.deleteByIds(ids) > 0;
+        boolean flag = metricConfigMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            metricConfigCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**

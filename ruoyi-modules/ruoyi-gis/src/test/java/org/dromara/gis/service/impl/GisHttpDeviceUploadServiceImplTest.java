@@ -9,6 +9,7 @@ import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.dromara.gis.service.http.IGisHttpDeviceUploadAdapter;
 import org.junit.jupiter.api.Tag;
@@ -134,7 +135,7 @@ class GisHttpDeviceUploadServiceImplTest {
         GisHttpDeviceAccessConfigResolver accessConfigResolver = accessConfigResolver();
         GisGenericHttpJsonUploadAdapter adapter = new GisGenericHttpJsonUploadAdapter(
             monitorDeviceMapper,
-            metricConfigMapper,
+            new GisDeviceMetricConfigCacheService(metricConfigMapper),
             rawDataMapper,
             monitorDataWriteService,
             accessConfigResolver
@@ -216,7 +217,7 @@ class GisHttpDeviceUploadServiceImplTest {
         GisHttpDeviceAccessConfigResolver accessConfigResolver = accessConfigResolver();
         GisGenericHttpJsonUploadAdapter adapter = new GisGenericHttpJsonUploadAdapter(
             monitorDeviceMapper,
-            metricConfigMapper,
+            new GisDeviceMetricConfigCacheService(metricConfigMapper),
             rawDataMapper,
             monitorDataWriteService,
             accessConfigResolver

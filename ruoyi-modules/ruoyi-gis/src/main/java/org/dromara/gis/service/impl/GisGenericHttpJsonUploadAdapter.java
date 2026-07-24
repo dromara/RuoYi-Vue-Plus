@@ -9,10 +9,10 @@ import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
-import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.dromara.gis.service.http.IGisHttpDeviceUploadAdapter;
 import org.springframework.core.annotation.Order;
@@ -46,7 +46,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
     private static final String[] COLLECT_TIME_FIELDS = {"TT"};
 
     private final GisMonitorDeviceMapper monitorDeviceMapper;
-    private final GisDeviceMetricConfigMapper metricConfigMapper;
+    private final GisDeviceMetricConfigCacheService metricConfigCacheService;
     private final GisDeviceRawDataMapper rawDataMapper;
     private final IGisMonitorDataWriteService monitorDataWriteService;
     private final GisHttpDeviceAccessConfigResolver accessConfigResolver;
@@ -98,7 +98,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      */
     private void writeConfiguredMetrics(GisMonitorDeviceVo device, GisHttpDeviceUploadContext context, Long accessConfigId) {
         List<GisDeviceMetricConfigVo> metrics = Optional.ofNullable(
-            metricConfigMapper.selectEnabledByDeviceBrandModel(device)
+            metricConfigCacheService.selectEnabledByDeviceBrandModel(device)
         ).orElse(List.of());
         Map<String, GisDeviceMetricConfigVo> metricMap = selectBestMetricBySourceField(metrics);
         LocalDateTime collectTime = parseCollectTime(context);

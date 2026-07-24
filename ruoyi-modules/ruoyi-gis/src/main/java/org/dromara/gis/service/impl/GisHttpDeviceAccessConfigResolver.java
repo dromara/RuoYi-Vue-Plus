@@ -1,8 +1,7 @@
 package org.dromara.gis.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
-import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
+import org.dromara.gis.service.cache.GisDeviceAccessConfigCacheService;
 import org.springframework.stereotype.Component;
 
 /**
@@ -14,7 +13,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class GisHttpDeviceAccessConfigResolver {
 
-    private final GisDeviceAccessConfigMapper accessConfigMapper;
+    private final GisDeviceAccessConfigCacheService accessConfigCacheService;
 
     /**
      * 按配置编号解析接入配置ID。
@@ -23,7 +22,6 @@ public class GisHttpDeviceAccessConfigResolver {
      * @return 接入配置ID
      */
     public Long resolveId(String configCode) {
-        GisDeviceAccessConfigVo config = accessConfigMapper.selectEnabledByConfigCode(configCode);
-        return config == null ? null : config.getConfigId();
+        return accessConfigCacheService.resolveEnabledHttpConfigId(configCode);
     }
 }

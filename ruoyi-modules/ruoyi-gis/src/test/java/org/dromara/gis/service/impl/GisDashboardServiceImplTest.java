@@ -10,6 +10,7 @@ import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.IGisDashboardService;
+import org.dromara.gis.service.cache.GisDashboardCacheService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -145,8 +146,15 @@ class GisDashboardServiceImplTest {
                                               GisEmergencyPoolMapper emergencyPoolMapper,
                                               GisDeviceStatusLogMapper statusLogMapper,
                                               GisControlCommandMapper controlCommandMapper) {
-            return new GisDashboardServiceImpl(monitorDeviceMapper, warningRecordMapper, historyMapper,
-                emergencyPoolMapper, statusLogMapper, controlCommandMapper);
+            GisDashboardCacheService cacheService = new GisDashboardCacheService(
+                monitorDeviceMapper,
+                warningRecordMapper,
+                historyMapper,
+                emergencyPoolMapper,
+                statusLogMapper,
+                controlCommandMapper
+            );
+            return new GisDashboardServiceImpl(cacheService);
         }
     }
 }
