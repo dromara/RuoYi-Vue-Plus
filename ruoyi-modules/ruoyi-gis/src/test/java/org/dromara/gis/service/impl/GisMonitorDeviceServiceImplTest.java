@@ -342,16 +342,16 @@ class GisMonitorDeviceServiceImplTest {
     }
 
     @Test
-    void refreshAllHealthStatusMarksDeviceOfflineOnlyAfterTwentyMinutesWithoutData() {
+    void refreshAllHealthStatusMarksDeviceOfflineOnlyAfterSixtyMinutesWithoutData() {
         LocalDateTime now = LocalDateTime.now();
         GisMonitorDevice recent = new GisMonitorDevice();
         recent.setDeviceId(21L);
         recent.setHealthStatus("OFFLINE");
-        recent.setLastCollectTime(now.minusMinutes(19));
+        recent.setLastCollectTime(now.minusMinutes(59));
         GisMonitorDevice expired = new GisMonitorDevice();
         expired.setDeviceId(22L);
         expired.setHealthStatus("ONLINE");
-        expired.setLastCollectTime(now.minusMinutes(21));
+        expired.setLastCollectTime(now.minusMinutes(61));
         when(monitorDeviceMapper.selectAllForHealthStatusRefresh()).thenReturn(List.of(recent, expired));
         when(monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(21L, "ONLINE")).thenReturn(1);
         when(monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(22L, "OFFLINE")).thenReturn(1);

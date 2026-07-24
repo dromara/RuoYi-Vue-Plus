@@ -276,7 +276,7 @@ mvn -pl ruoyi-modules/ruoyi-gis \
 
 预期：两个测试类全部通过，失败数为 0。
 
-执行记录：修改前完整 `GisMonitorDeviceServiceImplTest` 因既有离线阈值 60/20 分钟断言不一致存在 1 个失败，经用户确认不扩大范围；最终改用绑定相关方法过滤并完整运行 `GisDeviceBindServiceImplTest`，共 26 个测试通过、失败数为 0。
+执行记录：绑定修复首次收口时，完整 `GisMonitorDeviceServiceImplTest` 因生产代码 60 分钟阈值与旧测试 20 分钟断言不一致存在 1 个失败，曾改用绑定相关方法过滤验证。2026-07-24 经用户确认将测试对齐为 59 分钟仍在线、61 分钟离线后，完整运行 `GisMonitorDeviceServiceImplTest,GisDeviceBindServiceImplTest` 共 27 个测试通过、失败数为 0。
 
 - [x] **Step 2：运行主代码编译**
 

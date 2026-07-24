@@ -153,7 +153,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-22：设备维度最新指标接口修复完成；`/gis/monitor-data/device/{deviceId}/latest` 改为按设备配置的启用指标返回完整列表，同一指标编码优先使用设备 ID 专属配置，其次使用品牌+型号配置，最后使用设备类型默认配置；缺采集数据的指标返回空值占位，普通 latest 列表和历史接口不改变。后端 `GisMonitorDataQueryServiceImplTest` 8 个通过。
 - 2026-07-22：设备在线离线 Spring 定时刷新完成；`ruoyi-gis` 新增独立 Spring Scheduling 配置和 `GisDeviceHealthStatusScheduler`，默认每 30 秒调用 `IGisMonitorDeviceService.refreshAllHealthStatus()`，设备超过 60 秒无 `lastCollectTime` 或无采集时间刷新为 `OFFLINE`，最近 60 秒内刷新为 `ONLINE`，状态未变化不重复写日志。
 - 2026-07-22：GIS 三期预警规则统一范围完成；`ruleScope=METRIC_DATA` 规则按标准指标编码触发，`ruleScope=DEVICE_STATUS` 规则按设备状态触发，设备离线持续分钟和预警内容模板均由规则配置决定。
-- 2026-07-23：设备离线判定阈值调整为 20 分钟；`GisMonitorDeviceServiceImpl` 离线阈值从 60 秒改为 `20 * 60` 秒，默认 30 秒扫描频率保持不变，新增测试覆盖 19 分钟未上报仍在线、21 分钟未上报离线。
+- 2026-07-23：设备离线判定阈值曾从 60 秒调整为 20 分钟，随后提交 `60cf694ac` 将生产阈值调整为 60 分钟；默认 30 秒扫描频率保持不变，现行测试边界已在 2026-07-24 对齐为 59 分钟仍在线、61 分钟离线。
 - 2026-07-23：预警记录批量处置与模板变量修复完成；新增统一 `POST /gis/warning-record/batch-process`，前端预警记录页勾选多条后弹窗选择接收、处置、关闭或误报并一次提交批量 ID；监测写入触发预警评估前补齐 `device/enterprise/targetName/targetCode`，避免 `{deviceName}` 等模板变量为空。
 - 2026-07-23：`/system/user/deptTree` 增加 GIS 专用权限码 `gis:dept:tree`；接口与原 `system:user:list` 按 OR 校验，GIS 角色可单独授权园区树查询能力，`script/sql/gis.sql` 和增量 SQL 已同步初始化隐藏按钮权限。
 - 2026-07-23：旧地图图层配置 CRUD 下线；删除 `GisMapLayerConfigController` 及其 Service/Mapper/Entity/BO/VO，`GisMapController` 最终只保留 `/gis/map/search`、`/gis/map/feature-detail`、`/gis/map/relations`、`/gis/map/nearby` 四个要素检索和地图模拟弹窗相关查询接口。`gis_user_layer_preference` 保留并由图层发布业务维护；`gis_map_favorite`、`GisMapFavorite*`、地图收藏和图层收藏入口全链路删除，不再保留 `gis:map:favorite` 或 `gis:layer:favorite`。后台“地图弹窗模拟”菜单 `gisControl/map-popup-simulator/index` 必须保留，权限复用 `gis:map:query`。
@@ -163,6 +163,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-24：监测数据设备维度 `HOUR/DAY` 聚合从复杂手写 SQL 改为 Service 代码实现；`GisMonitorDataHistoryMapper` 删除两个 `@Select` 聚合方法，普通 `selectVoList` 继续保留部门数据权限，`GisMonitorDataTimeAggregationSupport` 负责数值过滤、小时/日期分桶、平均值、排序、分页和 latest 最近周期选择。
 - 2026-07-24：监测数据设备维度 latest 的 `HOUR/DAY` 聚合完成最近桶优化；实时 latest 不再读取设备全部历史，也不再从历史表定位最新记录，而是按启用指标从最新监测表读取快照，再只查询该小时/日期桶范围内历史数据做 Java 平均。
 - 2026-07-24：修复监测设备编辑安装位置的绑定更新语义；当前启用绑定按 `bind_time/bind_id` 倒序确定，目标变化时保留原 `bindId` 并直接更新目标类型、目标 ID、启用状态和绑定时间，不再停用原记录后新增；无当前绑定时仍新增。绑定范围目标测试 26 个通过，17 个 Reactor 模块主代码编译通过。
+- 2026-07-24：监测设备离线阈值测试已与生产代码的 60 分钟口径对齐；边界用例改为 59 分钟仍在线、61 分钟离线，`GisMonitorDeviceServiceImplTest` 与 `GisDeviceBindServiceImplTest` 共 27 个测试通过。
 
 ## 已知问题
 
@@ -174,7 +175,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-24：GIS Spring Cache 使用当前 Redisson/Jackson3 `Object.class` codec 时，缓存 value 根节点不能直接是 `List`；否则 Redis 命中反序列化会报 `Unexpected token START_ARRAY, expected VALUE_STRING`。列表型缓存必须包进普通 Serializable 对象，例如 `GisCacheListValue<T>`，并在变更格式时升级缓存名版本或清理旧 key。
 - 2026-07-24：监测数据设备维度 `HOUR/DAY` 时间粒度聚合不要再退回复杂手写 SQL；优先通过 `GisDeptDataPermissionMapper.selectVoList` 获取历史记录，再在 Service/Support 代码里完成数值过滤、分桶、平均、分页和 latest 最近周期选择。测试应断言聚合结果，不要只断言调用某个聚合 Mapper 方法。
 - 2026-07-24：实时 latest 与 history 趋势的聚合查询不能混用同一取数范围；latest 只需要最近小时/日期桶，应先查询最新监测表定位最新数值型采集记录，再查历史表桶内数据，避免高频实时接口加载设备全量历史。history 趋势若不传时间范围仍可能扫描较多历史，后续优化应单独设计默认窗口或聚合表。
-- 2026-07-24：监测设备表单编辑安装位置时不得恢复“停用当前绑定后新增”的实现；应按最新启用绑定的原 `bindId` 更新目标。当前 `GisMonitorDeviceServiceImplTest` 完整测试类还存在一个与本修复无关的基线失败：生产代码离线阈值已改为 60 分钟，但 `refreshAllHealthStatusMarksDeviceOfflineOnlyAfterTwentyMinutesWithoutData` 仍按 20 分钟断言。本轮只验证绑定范围，不修改该离线阈值口径。
+- 2026-07-24：监测设备表单编辑安装位置时不得恢复“停用当前绑定后新增”的实现；应按最新启用绑定的原 `bindId` 更新目标。设备健康状态测试必须同步生产代码的 60 分钟离线阈值，边界使用 59 分钟仍在线、61 分钟离线，不能继续沿用旧 20 分钟断言。
 - 2026-07-16：管网运维记录现场图片上传阶段没有记录主键，前端不得预填 `ossExt.refId`；新增记录后必须由后端在同一业务事务中反写 OSS ext 并建立 `gis_attachment` 关联。后续类似“先上传文件、后创建业务”的 GIS 子资源，应优先复用系统 OSS ext 更新能力，避免前端猜测临时业务 ID。
 - 2026-07-16：GIS 写入 OSS ext 的固定协议字段不能在服务层或前端上传体里直接写裸字符串；`bizType=gis_attachment`、`source=gis` 属于系统公共 OSS 服务协议，应分别走 `common-core` 的 `OssExtBizTypeEnum`、`OssExtSourceEnum` 或前端同名 TS enum，测试需扫描关键服务源码防止回退。
 - 2026-07-16：GIS 后端如需复用 system 能力，必须先补 `ruoyi-api` 窄接口和 DTO，再由 `ruoyi-system` 实现；不得在 `ruoyi-gis` 中新增 `org.dromara.system.service`、`org.dromara.system.domain` 或 `ruoyi-system` Maven 依赖。
@@ -277,7 +278,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 新前端 `DatePicker/RangePicker` 默认使用 dayjs 值；后端返回的日期字符串不能直接写入表单模型，提交给后端前也不能把 dayjs 对象原样传出。共享 `GisNativeForm` 已在 `setValues/setFieldValue/getValues` 统一转换，后续新增自定义日期控件时需要保持同一边界协议。
 - `nanda-gis-web` 的 `pnpm test:unit -- <file>` 在本轮环境会触发更大的测试集合并暴露既有非三期失败；三期前端聚焦测试使用 `pnpm exec vitest run --dom <test-file>`。全量 typecheck 即使加 `--ignoreDeprecations 6.0` 仍失败于 workflow 等既有非 GIS 基线，三期验收需报告“三期路径过滤无诊断”，不能声称全量 typecheck 通过。
 - 普通 Spring `@Scheduled` GIS 任务不能依赖 SnailJob 配置类里的 `@EnableScheduling`；当前 dev/prod 配置中 `snail-job.enabled=false`，若只把调度开关放在 SnailJob 条件配置下，GIS 定时任务不会启动。需要在 `ruoyi-gis` 模块提供独立 scheduling 配置，并按业务任务自身属性提供可关闭开关。
-- 设备在线离线刷新要区分“扫描频率”和“离线判定阈值”：当前默认仍每 30 秒扫描一次，但只有设备 20 分钟未上报数据才刷新为 `OFFLINE`；不要把 `gis.device-health-scheduler.fixed-delay` 改成 20 分钟来表达离线阈值。
+- 设备在线离线刷新要区分“扫描频率”和“离线判定阈值”：当前默认仍每 30 秒扫描一次，但只有设备 60 分钟未上报数据才刷新为 `OFFLINE`；不要通过修改 `gis.device-health-scheduler.fixed-delay` 表达离线阈值。
 - 预警内容模板变量是否为空不能只检查 `GisWarningEvaluateServiceImpl.warningVariables()`；真实监测写入链路需要在 `GisMonitorDataWriteServiceImpl.write()` 转换 history VO 后补齐设备对象、企业对象和业务对象名称/编码上下文，再传入预警评估服务。
 - 预警记录批量处置不要让前端循环调用单条接收、处置、关闭或误报接口；后端应提供统一批量接口接收 `warningIds/processAction/processContent/attachmentIds`，事务内复用单条状态机，任一失败整体回滚。
 - 监测数据 `type=HOUR/DAY` 聚合只能在后端按历史表数据库侧查询，不能让前端拉原始历史自行平均；latest 聚合也必须继续以设备启用指标配置为展示基准补齐空值占位。聚合平均只纳入数值型 `metricValue`，非数值采集值不参与平均。

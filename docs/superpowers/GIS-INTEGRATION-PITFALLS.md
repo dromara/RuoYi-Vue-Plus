@@ -556,7 +556,7 @@
 
 **根因**：设备健康状态刷新包含两个不同参数：调度器多久扫描一次，以及服务按 `lastCollectTime` 判定离线的阈值。业务要求表达的是离线判定阈值，不是扫描间隔。
 
-**解决方案**：保持 `GisDeviceHealthStatusScheduler` 默认 30 秒扫描不变，只将 `GisMonitorDeviceServiceImpl` 的离线阈值改为 `20 * 60` 秒。新增服务测试覆盖 19 分钟未上报仍刷新为 `ONLINE`、21 分钟未上报刷新为 `OFFLINE`，并回归调度策略测试确认扫描配置未被误改。
+**解决方案**：保持 `GisDeviceHealthStatusScheduler` 默认 30 秒扫描不变，当时只将 `GisMonitorDeviceServiceImpl` 的离线阈值改为 `20 * 60` 秒。该阈值后续由提交 `60cf694ac` 调整为现行 60 分钟，当前测试必须覆盖 59 分钟仍刷新为 `ONLINE`、61 分钟未上报刷新为 `OFFLINE`，调度扫描频率仍保持 30 秒。
 
 **相关文件**：`GisMonitorDeviceServiceImpl.java`、`GisDeviceHealthStatusScheduler.java`、`GisMonitorDeviceServiceImplTest.java`、`GisDeviceHealthSchedulerPolicyTest.java`
 
@@ -649,3 +649,13 @@
 **解决方案**：启用绑定查询按绑定时间和主键倒序确定当前记录；目标变化时直接按原 `bindId` 更新目标类型、目标 ID、启用状态和绑定时间，只有没有当前启用绑定时才新增。测试通过 RED/GREEN 明确断言不调用新增、不写解除状态，并补充无当前绑定和目标未变化场景。
 
 **相关文件**：`GisMonitorDeviceServiceImpl.java`、`GisDeviceBindMapper.java`、`GisMonitorDeviceServiceImplTest.java`、`GisDeviceBindServiceImplTest.java`
+
+## 2026-07-24 设备离线阈值测试必须同步生产常量
+
+**现象**：生产代码已按 60 分钟判定设备离线，但 `GisMonitorDeviceServiceImplTest` 仍使用 19 分钟和 21 分钟作为在线、离线边界，导致完整监测设备测试预期变更 2 台、实际只变更 1 台。
+
+**根因**：离线阈值调整后只更新了生产常量，旧测试的方法名和边界数据没有同步，测试继续表达已经过时的 20 分钟业务口径。
+
+**解决方案**：保留生产代码 60 分钟阈值不变，将测试方法名改为 60 分钟语义，并用 59 分钟仍在线、61 分钟离线覆盖阈值两侧。修改前确认 27 个测试中该用例单独失败，修改后两个相关测试类 27 个测试全部通过。
+
+**相关文件**：`GisMonitorDeviceServiceImpl.java`、`GisMonitorDeviceServiceImplTest.java`、`GisDeviceBindServiceImplTest.java`
