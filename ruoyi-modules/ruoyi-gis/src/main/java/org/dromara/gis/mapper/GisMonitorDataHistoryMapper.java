@@ -36,7 +36,7 @@ public interface GisMonitorDataHistoryMapper extends GisDeptDataPermissionMapper
      * @param page       分页参数
      * @param deviceId   设备ID
      * @param metricCode 指标编码
-     * @param type       时间粒度
+     * @param type       聚合粒度，可选值：HOUR（小时值，按小时聚合平均值）、DAY（日均值，按天聚合平均值）
      * @param beginTime  采集开始时间
      * @param endTime    采集结束时间
      * @return 聚合监测数据分页列表
@@ -107,7 +107,7 @@ public interface GisMonitorDataHistoryMapper extends GisDeptDataPermissionMapper
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
-     * @param type       时间粒度
+     * @param type       聚合粒度，可选值：HOUR（小时值，返回最近小时聚合平均值）、DAY（日均值，返回最近日期聚合平均值）
      * @return 聚合监测数据列表
      */
     @DataPermission({

@@ -47,7 +47,8 @@ public interface IGisMonitorDataLatestService {
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
-     * @param type       时间粒度
+     * @param type       时间粒度，可选值：MINUTE（分钟值，默认，返回设备最新原始值）、HOUR（小时值，返回最近小时聚合平均值）、
+     *                   DAY（日均值，返回最近日期聚合平均值）；为空或未知值时按 MINUTE 处理
      * @return 指标数据列表
      */
     List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode, String type);

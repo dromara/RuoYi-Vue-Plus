@@ -60,7 +60,8 @@ public class GisMonitorDataController extends BaseController {
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
-     * @param type       时间粒度
+     * @param type       时间粒度，可选值：MINUTE（分钟值，默认，返回设备最新原始值）、HOUR（小时值，返回最近小时聚合平均值）、
+     *                   DAY（日均值，返回最近日期聚合平均值）；为空或未知值时按 MINUTE 处理
      * @return 最新指标数据列表
      */
     @SaCheckPermission("gis:monitorData:latest")
@@ -90,7 +91,8 @@ public class GisMonitorDataController extends BaseController {
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
-     * @param type       时间粒度
+     * @param type       时间粒度，可选值：MINUTE（分钟值，默认，返回原始历史数据）、HOUR（小时值，按小时聚合平均值）、
+     *                   DAY（日均值，按天聚合平均值）；为空或未知值时按 MINUTE 处理
      * @param beginTime  采集开始时间
      * @param endTime    采集结束时间
      * @param pageQuery  分页参数

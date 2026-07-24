@@ -78,7 +78,8 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
      *
      * @param deviceId   设备ID
      * @param metricCode 指标编码
-     * @param type       时间粒度
+     * @param type       时间粒度，可选值：MINUTE（分钟值，默认，返回设备最新原始值）、HOUR（小时值，返回最近小时聚合平均值）、
+     *                   DAY（日均值，返回最近日期聚合平均值）；为空或未知值时按 MINUTE 处理
      * @return 最新指标数据列表
      */
     @Override
@@ -117,7 +118,7 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
      * @param device     监测设备
      * @param metrics    指标配置列表
      * @param metricCode 指标编码
-     * @param type       时间粒度
+     * @param type       时间粒度，可选值：HOUR（小时值，返回最近小时聚合平均值）、DAY（日均值，返回最近日期聚合平均值）
      * @return 最新聚合指标数据列表
      */
     private List<GisMonitorDataLatestVo> queryDeviceLatestAverage(
