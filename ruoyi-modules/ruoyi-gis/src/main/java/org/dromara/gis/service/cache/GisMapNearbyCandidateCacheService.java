@@ -66,12 +66,12 @@ public class GisMapNearbyCandidateCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_MAP_NEARBY_CANDIDATE,
         key = "T(org.dromara.gis.service.cache.GisMapNearbyCandidateCacheService).cacheKey(#bizTypes, #includeDisabled, #userId)")
-    public List<GisMapSearchItemVo> queryCandidates(List<String> bizTypes, boolean includeDisabled, Long userId) {
+    public GisCacheListValue<GisMapSearchItemVo> queryCandidates(List<String> bizTypes, boolean includeDisabled, Long userId) {
         List<GisMapSearchItemVo> items = new ArrayList<>();
         for (GisMapBizTypeEnum bizType : nearbyBizTypes(bizTypes)) {
             items.addAll(queryCandidates(bizType, includeDisabled));
         }
-        return items;
+        return GisCacheListValue.of(items);
     }
 
     /**

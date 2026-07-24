@@ -98,7 +98,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      */
     private void writeConfiguredMetrics(GisMonitorDeviceVo device, GisHttpDeviceUploadContext context, Long accessConfigId) {
         List<GisDeviceMetricConfigVo> metrics = Optional.ofNullable(
-            metricConfigCacheService.selectEnabledByDeviceBrandModel(device)
+            metricConfigCacheService.selectEnabledByDeviceBrandModel(device).getItems()
         ).orElse(List.of());
         Map<String, GisDeviceMetricConfigVo> metricMap = selectBestMetricBySourceField(metrics);
         LocalDateTime collectTime = parseCollectTime(context);

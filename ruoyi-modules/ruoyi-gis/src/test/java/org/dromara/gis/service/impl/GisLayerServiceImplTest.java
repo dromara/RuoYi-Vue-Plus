@@ -16,6 +16,7 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
+import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisLayerCacheService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -75,7 +76,7 @@ class GisLayerServiceImplTest {
         preference.setLayerCode("pipe_main");
         preference.setVisible("0");
 
-        when(layerCacheService.selectPublishedBaseLayers()).thenReturn(List.of(layer));
+        when(layerCacheService.selectPublishedBaseLayers()).thenReturn(GisCacheListValue.of(List.of(layer)));
         when(preferenceMapper.selectByUserId(1001L)).thenReturn(List.of(preference));
 
         try (MockedStatic<LoginHelper> login = mockStatic(LoginHelper.class)) {

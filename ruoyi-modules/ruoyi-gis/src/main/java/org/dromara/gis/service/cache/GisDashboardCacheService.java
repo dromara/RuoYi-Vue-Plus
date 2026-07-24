@@ -58,8 +58,8 @@ public class GisDashboardCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_DASHBOARD_SHORT,
         key = "T(org.dromara.gis.service.cache.GisDashboardCacheService).cacheKey('warningLevel', #bo)")
-    public List<GisDashboardChartItemVo> warningLevel(GisDashboardQueryBo bo) {
-        return warningRecordMapper.selectWarningLevel(bo);
+    public GisCacheListValue<GisDashboardChartItemVo> warningLevel(GisDashboardQueryBo bo) {
+        return GisCacheListValue.of(warningRecordMapper.selectWarningLevel(bo));
     }
 
     /**
@@ -70,8 +70,8 @@ public class GisDashboardCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_DASHBOARD_SHORT,
         key = "T(org.dromara.gis.service.cache.GisDashboardCacheService).cacheKey('warningTrend', #bo)")
-    public List<GisDashboardTrendPointVo> warningTrend(GisDashboardQueryBo bo) {
-        return warningRecordMapper.selectWarningTrend(bo);
+    public GisCacheListValue<GisDashboardTrendPointVo> warningTrend(GisDashboardQueryBo bo) {
+        return GisCacheListValue.of(warningRecordMapper.selectWarningTrend(bo));
     }
 
     /**
@@ -82,12 +82,12 @@ public class GisDashboardCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_DASHBOARD_SHORT,
         key = "T(org.dromara.gis.service.cache.GisDashboardCacheService).cacheKey('deviceStatus', #bo)")
-    public List<GisDashboardChartItemVo> deviceStatus(GisDashboardQueryBo bo) {
-        return List.of(
+    public GisCacheListValue<GisDashboardChartItemVo> deviceStatus(GisDashboardQueryBo bo) {
+        return GisCacheListValue.of(List.of(
             chart("ONLINE", "在线", countValue(monitorDeviceMapper.countByHealthStatus("ONLINE", bo)), "台"),
             chart("OFFLINE", "离线", countValue(monitorDeviceMapper.countByHealthStatus("OFFLINE", bo)), "台"),
             chart("FAULT", "故障", countValue(monitorDeviceMapper.countByHealthStatus("FAULT", bo)), "台")
-        );
+        ));
     }
 
     /**
@@ -98,8 +98,8 @@ public class GisDashboardCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_DASHBOARD_SHORT,
         key = "T(org.dromara.gis.service.cache.GisDashboardCacheService).cacheKey('drainageRank', #bo)")
-    public List<GisDashboardChartItemVo> drainageRank(GisDashboardQueryBo bo) {
-        return historyMapper.selectDrainageRank(bo);
+    public GisCacheListValue<GisDashboardChartItemVo> drainageRank(GisDashboardQueryBo bo) {
+        return GisCacheListValue.of(historyMapper.selectDrainageRank(bo));
     }
 
     /**
@@ -129,13 +129,13 @@ public class GisDashboardCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_DASHBOARD_SHORT,
         key = "T(org.dromara.gis.service.cache.GisDashboardCacheService).cacheKey('mapStatus', #bo)")
-    public List<GisDashboardChartItemVo> mapStatus(GisDashboardQueryBo bo) {
+    public GisCacheListValue<GisDashboardChartItemVo> mapStatus(GisDashboardQueryBo bo) {
         GisDashboardSummaryVo summary = buildSummary(bo);
-        return List.of(
+        return GisCacheListValue.of(List.of(
             chart("DEVICE_TOTAL", "监测设备", summary.getDeviceTotal(), "台"),
             chart("WARNING_UNHANDLED", "未处置预警", summary.getWarningUnhandled(), "条"),
             chart("TODAY_EXCEEDED", "今日超标", summary.getTodayExceededCount(), "次")
-        );
+        ));
     }
 
     /**
@@ -215,4 +215,5 @@ public class GisDashboardCacheService {
         item.setUnit(unit);
         return item;
     }
+
 }

@@ -28,8 +28,8 @@ public class GisLayerCacheService {
      * @return 已发布基础图层列表
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_LAYER_BASE, key = "'published'")
-    public List<GisLayerVo> selectPublishedBaseLayers() {
-        return Optional.ofNullable(layerMapper.selectPublishedLayers()).orElse(List.of());
+    public GisCacheListValue<GisLayerVo> selectPublishedBaseLayers() {
+        return GisCacheListValue.of(Optional.ofNullable(layerMapper.selectPublishedLayers()).orElse(List.of()));
     }
 
     /**

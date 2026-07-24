@@ -28,7 +28,7 @@ class GisWarningRuleCacheServiceTest {
         GisWarningRuleCacheService cacheService = new GisWarningRuleCacheService(ruleMapper);
         when(ruleMapper.selectEnabledMetricRules("FLOW")).thenReturn(List.of(rule("FLOW")));
 
-        List<GisWarningRuleVo> rules = cacheService.selectEnabledMetricRules("FLOW");
+        List<GisWarningRuleVo> rules = cacheService.selectEnabledMetricRules("FLOW").getItems();
 
         assertThat(rules).extracting(GisWarningRuleVo::getMetricCode).containsExactly("FLOW");
         verify(ruleMapper).selectEnabledMetricRules("FLOW");
@@ -40,7 +40,7 @@ class GisWarningRuleCacheServiceTest {
         GisWarningRuleCacheService cacheService = new GisWarningRuleCacheService(ruleMapper);
         when(ruleMapper.selectEnabledDeviceStatusRules("OFFLINE")).thenReturn(null);
 
-        List<GisWarningRuleVo> rules = cacheService.selectEnabledDeviceStatusRules("OFFLINE");
+        List<GisWarningRuleVo> rules = cacheService.selectEnabledDeviceStatusRules("OFFLINE").getItems();
 
         assertThat(rules).isEmpty();
         verify(ruleMapper).selectEnabledDeviceStatusRules("OFFLINE");
@@ -51,7 +51,7 @@ class GisWarningRuleCacheServiceTest {
         GisWarningRuleMapper ruleMapper = mock(GisWarningRuleMapper.class);
         GisWarningRuleCacheService cacheService = new GisWarningRuleCacheService(ruleMapper);
 
-        List<GisWarningRuleVo> rules = cacheService.selectEnabledMetricRules(" ");
+        List<GisWarningRuleVo> rules = cacheService.selectEnabledMetricRules(" ").getItems();
 
         assertThat(rules).isEmpty();
         verify(ruleMapper, never()).selectEnabledMetricRules(" ");

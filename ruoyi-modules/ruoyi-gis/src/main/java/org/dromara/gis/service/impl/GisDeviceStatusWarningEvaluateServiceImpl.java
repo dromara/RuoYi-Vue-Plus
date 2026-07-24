@@ -70,7 +70,7 @@ public class GisDeviceStatusWarningEvaluateServiceImpl implements IGisDeviceStat
         LocalDateTime eventTime = triggerTime == null ? LocalDateTime.now() : triggerTime;
         GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
         int createdCount = 0;
-        List<GisWarningRuleVo> rules = ruleCacheService.selectEnabledDeviceStatusRules(OFFLINE_STATUS);
+        List<GisWarningRuleVo> rules = ruleCacheService.selectEnabledDeviceStatusRules(OFFLINE_STATUS).getItems();
         for (GisWarningRuleVo rule : rules) {
             createdCount += createWarning(rule, device, target, eventTime);
         }

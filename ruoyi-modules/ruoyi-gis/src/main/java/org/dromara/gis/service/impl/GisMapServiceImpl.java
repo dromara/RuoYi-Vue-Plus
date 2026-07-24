@@ -264,7 +264,7 @@ public class GisMapServiceImpl implements IGisMapService {
         int radiusMeters = normalizeNearbyRadius(query.getRadiusMeters());
         int limit = normalizeNearbyLimit(query.getLimit());
         boolean includeDisabled = Boolean.TRUE.equals(query.getIncludeDisabled());
-        List<GisMapNearbyItemVo> items = nearbyCandidateCacheService.queryCandidates(query.getBizTypes(), includeDisabled, currentUserId()).stream()
+        List<GisMapNearbyItemVo> items = nearbyCandidateCacheService.queryCandidates(query.getBizTypes(), includeDisabled, currentUserId()).getItems().stream()
             .filter(item -> item.getLocated() != null && item.getLocated())
             .filter(item -> includeDisabled || GisCommonStatusEnum.ENABLED.getCode().equals(item.getStatus()))
             .filter(item -> !sameFeature(source, item))

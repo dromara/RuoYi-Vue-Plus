@@ -33,8 +33,8 @@ public class GisDeviceMetricConfigCacheService {
     @Cacheable(cacheNames = GisCacheNames.GIS_DEVICE_METRIC_CONFIG,
         key = "'brandModel:' + #device.deviceBrand + ':' + #device.deviceModel",
         condition = "#device != null && T(org.dromara.common.core.utils.StringUtils).isNotBlank(#device.deviceBrand) && T(org.dromara.common.core.utils.StringUtils).isNotBlank(#device.deviceModel)")
-    public List<GisDeviceMetricConfigVo> selectEnabledByDeviceBrandModel(GisMonitorDeviceVo device) {
-        return Optional.ofNullable(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).orElse(List.of());
+    public GisCacheListValue<GisDeviceMetricConfigVo> selectEnabledByDeviceBrandModel(GisMonitorDeviceVo device) {
+        return GisCacheListValue.of(Optional.ofNullable(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).orElse(List.of()));
     }
 
     /**

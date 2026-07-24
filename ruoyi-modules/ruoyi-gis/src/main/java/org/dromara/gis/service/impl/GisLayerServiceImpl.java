@@ -106,7 +106,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
      */
     @Override
     public List<GisLayerVo> queryPublishedLayers() {
-        List<GisLayerVo> layers = layerCacheService.selectPublishedBaseLayers().stream()
+        List<GisLayerVo> layers = layerCacheService.selectPublishedBaseLayers().getItems().stream()
             .map(this::copyLayer)
             .toList();
         fillCurrentUserLayerState(layers);

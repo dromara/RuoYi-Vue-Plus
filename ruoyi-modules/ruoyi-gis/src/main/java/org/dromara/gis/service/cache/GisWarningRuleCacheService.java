@@ -31,11 +31,11 @@ public class GisWarningRuleCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_WARNING_RULE, key = "'metric:' + #metricCode",
         condition = "T(org.dromara.common.core.utils.StringUtils).isNotBlank(#metricCode)")
-    public List<GisWarningRuleVo> selectEnabledMetricRules(String metricCode) {
+    public GisCacheListValue<GisWarningRuleVo> selectEnabledMetricRules(String metricCode) {
         if (StringUtils.isBlank(metricCode)) {
-            return List.of();
+            return GisCacheListValue.of(List.of());
         }
-        return Optional.ofNullable(ruleMapper.selectEnabledMetricRules(metricCode)).orElse(List.of());
+        return GisCacheListValue.of(Optional.ofNullable(ruleMapper.selectEnabledMetricRules(metricCode)).orElse(List.of()));
     }
 
     /**
@@ -46,11 +46,11 @@ public class GisWarningRuleCacheService {
      */
     @Cacheable(cacheNames = GisCacheNames.GIS_WARNING_RULE, key = "'deviceStatus:' + #conditionType",
         condition = "T(org.dromara.common.core.utils.StringUtils).isNotBlank(#conditionType)")
-    public List<GisWarningRuleVo> selectEnabledDeviceStatusRules(String conditionType) {
+    public GisCacheListValue<GisWarningRuleVo> selectEnabledDeviceStatusRules(String conditionType) {
         if (StringUtils.isBlank(conditionType)) {
-            return List.of();
+            return GisCacheListValue.of(List.of());
         }
-        return Optional.ofNullable(ruleMapper.selectEnabledDeviceStatusRules(conditionType)).orElse(List.of());
+        return GisCacheListValue.of(Optional.ofNullable(ruleMapper.selectEnabledDeviceStatusRules(conditionType)).orElse(List.of()));
     }
 
     /**

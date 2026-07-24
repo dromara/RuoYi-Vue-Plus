@@ -32,7 +32,7 @@ class GisDeviceMetricConfigCacheServiceTest {
         when(metricConfigMapper.selectEnabledByDeviceBrandModel(any(GisMonitorDeviceVo.class)))
             .thenReturn(List.of(metric("FLOW")));
 
-        List<GisDeviceMetricConfigVo> metrics = cacheService.selectEnabledByDeviceBrandModel(device);
+        List<GisDeviceMetricConfigVo> metrics = cacheService.selectEnabledByDeviceBrandModel(device).getItems();
 
         assertThat(metrics).extracting(GisDeviceMetricConfigVo::getMetricCode).containsExactly("FLOW");
         verify(metricConfigMapper).selectEnabledByDeviceBrandModel(any(GisMonitorDeviceVo.class));
@@ -45,7 +45,7 @@ class GisDeviceMetricConfigCacheServiceTest {
         GisMonitorDeviceVo device = device("SCJ", "RTU01");
         when(metricConfigMapper.selectEnabledByDeviceBrandModel(any(GisMonitorDeviceVo.class))).thenReturn(null);
 
-        List<GisDeviceMetricConfigVo> metrics = cacheService.selectEnabledByDeviceBrandModel(device);
+        List<GisDeviceMetricConfigVo> metrics = cacheService.selectEnabledByDeviceBrandModel(device).getItems();
 
         assertThat(metrics).isEmpty();
     }

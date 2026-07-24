@@ -42,7 +42,7 @@ public class GisDashboardServiceImpl implements IGisDashboardService {
      */
     @Override
     public List<GisDashboardChartItemVo> warningLevel(GisDashboardQueryBo bo) {
-        return dashboardCacheService.warningLevel(bo);
+        return dashboardCacheService.warningLevel(bo).getItems();
     }
 
     /**
@@ -53,7 +53,7 @@ public class GisDashboardServiceImpl implements IGisDashboardService {
      */
     @Override
     public List<GisDashboardTrendPointVo> warningTrend(GisDashboardQueryBo bo) {
-        return dashboardCacheService.warningTrend(bo);
+        return dashboardCacheService.warningTrend(bo).getItems();
     }
 
     /**
@@ -64,7 +64,7 @@ public class GisDashboardServiceImpl implements IGisDashboardService {
      */
     @Override
     public List<GisDashboardChartItemVo> deviceStatus(GisDashboardQueryBo bo) {
-        return dashboardCacheService.deviceStatus(bo);
+        return dashboardCacheService.deviceStatus(bo).getItems();
     }
 
     /**
@@ -75,7 +75,7 @@ public class GisDashboardServiceImpl implements IGisDashboardService {
      */
     @Override
     public List<GisDashboardChartItemVo> drainageRank(GisDashboardQueryBo bo) {
-        return dashboardCacheService.drainageRank(bo);
+        return dashboardCacheService.drainageRank(bo).getItems();
     }
 
     /**
@@ -97,6 +97,6 @@ public class GisDashboardServiceImpl implements IGisDashboardService {
      */
     @Override
     public List<GisDashboardChartItemVo> mapStatus(GisDashboardQueryBo bo) {
-        return dashboardCacheService.mapStatus(bo);
+        return dashboardCacheService.mapStatus(bo).getItems();
     }
 }

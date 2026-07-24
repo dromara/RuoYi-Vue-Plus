@@ -609,3 +609,13 @@
 **解决方案**：把可缓存读取拆到专用 `service.cache` Bean：接入配置、指标配置、预警规则、已发布基础图层、看板统计和周边候选池均由其他 Service 调用 public 缓存方法。图层只缓存基础发布列表，返回前复制 VO 后再合并当前用户偏好；看板拆 `GisDashboardCacheService`，实时动态不缓存；地图周边只缓存候选池，key 包含 `userId/includeDisabled/normalizedBizTypes`，搜索、详情和关联接口保持实时。普通 CRUD 分页和数据权限敏感详情不加 `@Cacheable`，写操作成功后显式 `CacheUtils.clear(...)`。
 
 **相关文件**：`GisCacheNames.java`、`GisDashboardCacheService.java`、`GisMapNearbyCandidateCacheService.java`、`GisLayerCacheService.java`、`GisCachePolicyTest.java`、`GisMapNearbyPolicyTest.java`、`GisLayerServiceImplTest.java`
+
+## 2026-07-24 GIS列表型缓存不能直接把 List 作为 Redis value 根节点
+
+**现象**：`/gis/dashboard/map-status` 首次查询可正常返回，第二次命中 Redis 缓存时报 `Unexpected token (JsonToken.START_ARRAY), expected JsonToken.VALUE_STRING: need String, Number of Boolean value that contains type id`。同批新增的图层、预警规则、指标配置和地图周边候选池列表缓存也存在同类风险。
+
+**根因**：当前 Redisson 使用 `TypedJsonJackson3Codec(Object.class, jsonMapper)`，并在 mapper 上启用 Jackson 默认类型信息。普通对象作为根节点时可以带类型 id 正常读回；但 `List` 作为缓存 value 根节点时会写成 JSON 数组，按 `Object.class` 读取时 Jackson 期望数组第一个元素是类型 id 字符串，实际读到的是列表元素数组或对象，导致反序列化失败。
+
+**解决方案**：新增 `GisCacheListValue<T>`，所有 GIS 列表型 Spring Cache 方法返回包装对象，业务 Service 对外继续拆出 `items` 返回原 `List` 协议。列表型缓存名升级为 v2，避免部署后读取旧的根数组缓存值；策略测试补充 Redisson mapper 口径下包装对象可按 `Object.class` 反序列化的断言。后续新增列表型 Redis/Spring Cache 时不能直接返回裸 `List`。
+
+**相关文件**：`GisCacheListValue.java`、`GisCacheNames.java`、`GisDashboardCacheService.java`、`GisDeviceMetricConfigCacheService.java`、`GisWarningRuleCacheService.java`、`GisLayerCacheService.java`、`GisMapNearbyCandidateCacheService.java`、`GisCachePolicyTest.java`

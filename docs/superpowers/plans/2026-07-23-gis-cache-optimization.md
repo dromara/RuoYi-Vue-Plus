@@ -64,11 +64,11 @@ Add `GisCachePolicyTest` assertions:
 
 ```java
 assertThat(GisCacheNames.GIS_DEVICE_ACCESS_CONFIG).isEqualTo("gis:device_access_config#30m#10m#200");
-assertThat(GisCacheNames.GIS_DEVICE_METRIC_CONFIG).isEqualTo("gis:device_metric_config#30m#10m#1000");
-assertThat(GisCacheNames.GIS_WARNING_RULE).isEqualTo("gis:warning_rule#10m#5m#1000");
-assertThat(GisCacheNames.GIS_LAYER_BASE).isEqualTo("gis:layer_base#10m#5m#100");
-assertThat(GisCacheNames.GIS_DASHBOARD_SHORT).isEqualTo("gis:dashboard_short#30s#0#500#0");
-assertThat(GisCacheNames.GIS_MAP_NEARBY_CANDIDATE).isEqualTo("gis:map_nearby_candidate#2m#0#500#0");
+assertThat(GisCacheNames.GIS_DEVICE_METRIC_CONFIG).isEqualTo("gis:device_metric_config_v2#30m#10m#1000");
+assertThat(GisCacheNames.GIS_WARNING_RULE).isEqualTo("gis:warning_rule_v2#10m#5m#1000");
+assertThat(GisCacheNames.GIS_LAYER_BASE).isEqualTo("gis:layer_base_v2#10m#5m#100");
+assertThat(GisCacheNames.GIS_DASHBOARD_SHORT).isEqualTo("gis:dashboard_short_v2#30s#0#500#0");
+assertThat(GisCacheNames.GIS_MAP_NEARBY_CANDIDATE).isEqualTo("gis:map_nearby_candidate_v2#2m#0#500#0");
 ```
 
 - [ ] **Step 2: Run test to verify failure**
@@ -264,7 +264,7 @@ Run the same Maven command. Expected: PASS.
 
 **Interfaces:**
 - Produces cache keys built from `deptId`、`deviceType` and dashboard method name.
-- Keeps TTL at `30s` and local cache disabled via `GIS_DASHBOARD_SHORT = "gis:dashboard_short#30s#0#500#0"`。
+- Keeps TTL at `30s` and local cache disabled via `GIS_DASHBOARD_SHORT = "gis:dashboard_short_v2#30s#0#500#0"`；列表型缓存值必须通过 `GisCacheListValue<T>` 包装，不能直接把 `List` 作为 Redis value 根节点。
 
 - [ ] **Step 1: Add policy test for short TTL**
 

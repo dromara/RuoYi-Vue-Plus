@@ -50,7 +50,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         if (history == null || history.getDeviceId() == null || history.getMetricCode() == null) {
             return;
         }
-        List<GisWarningRuleVo> rules = ruleCacheService.selectEnabledMetricRules(history.getMetricCode());
+        List<GisWarningRuleVo> rules = ruleCacheService.selectEnabledMetricRules(history.getMetricCode()).getItems();
         for (GisWarningRuleVo rule : rules) {
             if (!matches(rule, history)) {
                 continue;
