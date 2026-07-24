@@ -162,6 +162,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-24：修复 GIS 列表型 Spring Cache 命中 Redis 后 Jackson 反序列化失败；新增 `GisCacheListValue<T>` 包装所有列表型缓存值，看板、指标配置、预警规则、图层基础列表和地图周边候选池缓存名升级为 v2，避免读取旧的根数组缓存格式。
 - 2026-07-24：监测数据设备维度 `HOUR/DAY` 聚合从复杂手写 SQL 改为 Service 代码实现；`GisMonitorDataHistoryMapper` 删除两个 `@Select` 聚合方法，普通 `selectVoList` 继续保留部门数据权限，`GisMonitorDataTimeAggregationSupport` 负责数值过滤、小时/日期分桶、平均值、排序、分页和 latest 最近周期选择。
 - 2026-07-24：监测数据设备维度 latest 的 `HOUR/DAY` 聚合完成最近桶优化；实时 latest 不再读取设备全部历史，也不再从历史表定位最新记录，而是按启用指标从最新监测表读取快照，再只查询该小时/日期桶范围内历史数据做 Java 平均。
+- 2026-07-24：修复监测设备编辑安装位置的绑定更新语义；当前启用绑定按 `bind_time/bind_id` 倒序确定，目标变化时保留原 `bindId` 并直接更新目标类型、目标 ID、启用状态和绑定时间，不再停用原记录后新增；无当前绑定时仍新增。绑定范围目标测试 26 个通过，17 个 Reactor 模块主代码编译通过。
 
 ## 已知问题
 
@@ -173,6 +174,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-24：GIS Spring Cache 使用当前 Redisson/Jackson3 `Object.class` codec 时，缓存 value 根节点不能直接是 `List`；否则 Redis 命中反序列化会报 `Unexpected token START_ARRAY, expected VALUE_STRING`。列表型缓存必须包进普通 Serializable 对象，例如 `GisCacheListValue<T>`，并在变更格式时升级缓存名版本或清理旧 key。
 - 2026-07-24：监测数据设备维度 `HOUR/DAY` 时间粒度聚合不要再退回复杂手写 SQL；优先通过 `GisDeptDataPermissionMapper.selectVoList` 获取历史记录，再在 Service/Support 代码里完成数值过滤、分桶、平均、分页和 latest 最近周期选择。测试应断言聚合结果，不要只断言调用某个聚合 Mapper 方法。
 - 2026-07-24：实时 latest 与 history 趋势的聚合查询不能混用同一取数范围；latest 只需要最近小时/日期桶，应先查询最新监测表定位最新数值型采集记录，再查历史表桶内数据，避免高频实时接口加载设备全量历史。history 趋势若不传时间范围仍可能扫描较多历史，后续优化应单独设计默认窗口或聚合表。
+- 2026-07-24：监测设备表单编辑安装位置时不得恢复“停用当前绑定后新增”的实现；应按最新启用绑定的原 `bindId` 更新目标。当前 `GisMonitorDeviceServiceImplTest` 完整测试类还存在一个与本修复无关的基线失败：生产代码离线阈值已改为 60 分钟，但 `refreshAllHealthStatusMarksDeviceOfflineOnlyAfterTwentyMinutesWithoutData` 仍按 20 分钟断言。本轮只验证绑定范围，不修改该离线阈值口径。
 - 2026-07-16：管网运维记录现场图片上传阶段没有记录主键，前端不得预填 `ossExt.refId`；新增记录后必须由后端在同一业务事务中反写 OSS ext 并建立 `gis_attachment` 关联。后续类似“先上传文件、后创建业务”的 GIS 子资源，应优先复用系统 OSS ext 更新能力，避免前端猜测临时业务 ID。
 - 2026-07-16：GIS 写入 OSS ext 的固定协议字段不能在服务层或前端上传体里直接写裸字符串；`bizType=gis_attachment`、`source=gis` 属于系统公共 OSS 服务协议，应分别走 `common-core` 的 `OssExtBizTypeEnum`、`OssExtSourceEnum` 或前端同名 TS enum，测试需扫描关键服务源码防止回退。
 - 2026-07-16：GIS 后端如需复用 system 能力，必须先补 `ruoyi-api` 窄接口和 DTO，再由 `ruoyi-system` 实现；不得在 `ruoyi-gis` 中新增 `org.dromara.system.service`、`org.dromara.system.domain` 或 `ruoyi-system` Maven 依赖。

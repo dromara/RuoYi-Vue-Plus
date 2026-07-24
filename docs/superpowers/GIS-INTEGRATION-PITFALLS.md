@@ -639,3 +639,13 @@
 **解决方案**：latest 的 `HOUR/DAY` 分支按设备启用指标逐个处理：先从 `gis_monitor_data_latest` 查询该指标最新监测快照，找到最新数值型采集值并计算小时/日期桶，再只查询历史表该桶 `[beginTime, endTime)` 范围内历史记录用于 Java 平均。history 趋势接口暂保持原聚合口径，后续如需优化应增加默认时间窗口或聚合表。
 
 **相关文件**：`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataTimeAggregationSupport.java`、`GisMonitorDataQueryServiceImplTest.java`
+
+## 2026-07-24 监测设备编辑安装位置不应停用原绑定后新增
+
+**现象**：编辑监测设备更换安装位置后，原绑定被置为解除，同时新增一条启用绑定，一次普通编辑产生两条关系记录。
+
+**根因**：`syncOptionalDeviceBind` 把安装位置变更实现为“解除所有启用绑定再新增”，测试也把替换记录作为预期行为，没有约束保留当前绑定主键；启用绑定查询也没有稳定排序，无法保证更新记录与页面回显的当前绑定一致。
+
+**解决方案**：启用绑定查询按绑定时间和主键倒序确定当前记录；目标变化时直接按原 `bindId` 更新目标类型、目标 ID、启用状态和绑定时间，只有没有当前启用绑定时才新增。测试通过 RED/GREEN 明确断言不调用新增、不写解除状态，并补充无当前绑定和目标未变化场景。
+
+**相关文件**：`GisMonitorDeviceServiceImpl.java`、`GisDeviceBindMapper.java`、`GisMonitorDeviceServiceImplTest.java`、`GisDeviceBindServiceImplTest.java`

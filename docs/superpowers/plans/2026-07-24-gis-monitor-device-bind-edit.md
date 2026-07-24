@@ -1,6 +1,6 @@
 # 监测设备编辑安装位置绑定更新实施计划
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **目标：** 修复监测设备编辑时更换安装位置会停用原绑定并新增记录的问题，改为保留原 `bindId` 并直接更新当前绑定记录。
 
@@ -22,7 +22,7 @@
 
 ### Task 1：用失败测试固定原绑定更新语义
 
-**状态：❌ 未完成**
+**状态：✅ 已完成**
 
 **文件：**
 
@@ -34,7 +34,7 @@
 - 约束：`GisDeviceBindMapper.selectEnabledByDeviceId(Long)` 返回的第一条记录是当前绑定。
 - 产出：测试 `updateByBoUpdatesExistingBindInsteadOfReplacingIt`，固定保留绑定主键、更新目标且不新增记录的行为。
 
-- [ ] **Step 1：把现有替换绑定测试改成更新原绑定测试**
+- [x] **Step 1：把现有替换绑定测试改成更新原绑定测试**
 
 将 `updateByBoReplacesDifferentEnabledBindWhenOptionalBindProvided` 改名为 `updateByBoUpdatesExistingBindInsteadOfReplacingIt`，保留设备和当前绑定准备数据，并将断言调整为：
 
@@ -72,7 +72,7 @@ void updateByBoUpdatesExistingBindInsteadOfReplacingIt() {
 }
 ```
 
-- [ ] **Step 2：运行聚焦测试并确认 RED**
+- [x] **Step 2：运行聚焦测试并确认 RED**
 
 运行：
 
@@ -89,7 +89,7 @@ mvn -pl ruoyi-modules/ruoyi-gis \
 
 预期：测试失败，失败原因是当前实现传给 `updateById` 的实体只包含解除状态和解绑时间，并且仍调用了 `deviceBindMapper.insert`。
 
-- [ ] **Step 3：增加编辑时无当前绑定则新增的回归测试**
+- [x] **Step 3：增加编辑时无当前绑定则新增的回归测试**
 
 在同一测试类增加：
 
@@ -120,7 +120,7 @@ void updateByBoCreatesEnabledBindWhenCurrentBindMissing() {
 }
 ```
 
-- [ ] **Step 4：增加目标未变化时不写绑定的回归测试**
+- [x] **Step 4：增加目标未变化时不写绑定的回归测试**
 
 在同一测试类增加：
 
@@ -153,7 +153,7 @@ void updateByBoKeepsExistingBindWhenTargetUnchanged() {
 
 ### Task 2：最小化实现原绑定更新
 
-**状态：❌ 未完成**
+**状态：✅ 已完成**
 
 **文件：**
 
@@ -166,7 +166,7 @@ void updateByBoKeepsExistingBindWhenTargetUnchanged() {
 - 消费：`GisDeviceBindMapper.selectEnabledByDeviceId(Long)`。
 - 产出：`syncOptionalDeviceBind(Long, GisMonitorDeviceBo)` 采用“无记录则新增、有记录且目标变化则更新第一条当前记录”的语义。
 
-- [ ] **Step 1：让启用绑定查询顺序与设备回显一致**
+- [x] **Step 1：让启用绑定查询顺序与设备回显一致**
 
 在 `GisDeviceBindMapper.selectEnabledByDeviceId` 的 wrapper 末尾增加：
 
@@ -177,7 +177,7 @@ void updateByBoKeepsExistingBindWhenTargetUnchanged() {
 
 完整查询仍只返回启用绑定，不改变公开方法签名。
 
-- [ ] **Step 2：修改可选绑定同步逻辑**
+- [x] **Step 2：修改可选绑定同步逻辑**
 
 将 `syncOptionalDeviceBind` 的核心逻辑替换为：
 
@@ -210,13 +210,13 @@ deviceBindMapper.updateById(update);
 
 删除不再使用的 `unbindDeviceBind(GisDeviceBindVo, LocalDateTime)` 私有方法。不要修改 `updateByBo` 的事务注解和调用顺序。
 
-- [ ] **Step 3：运行聚焦测试并确认 GREEN**
+- [x] **Step 3：运行聚焦测试并确认 GREEN**
 
 运行 Task 1 Step 2 的同一 Maven 命令。
 
 预期：`GisMonitorDeviceServiceImplTest` 全部通过，Maven 输出 `BUILD SUCCESS`，失败数为 0。
 
-- [ ] **Step 4：检查实现差异**
+- [x] **Step 4：检查实现差异**
 
 运行：
 
@@ -230,7 +230,7 @@ git diff -- \
 
 预期：空白检查无输出；差异只包含确定性排序、绑定同步更新和对应测试。
 
-- [ ] **Step 5：提交业务修复**
+- [x] **Step 5：提交业务修复**
 
 ```bash
 git add \
@@ -244,7 +244,7 @@ git commit -m "fix(gis): 修复设备安装位置绑定更新逻辑"
 
 ### Task 3：完整验证与 GIS 复盘收口
 
-**状态：❌ 未完成**
+**状态：✅ 已完成**
 
 **文件：**
 
@@ -259,7 +259,7 @@ git commit -m "fix(gis): 修复设备安装位置绑定更新逻辑"
 - 消费：Task 2 已通过的实现和测试结果。
 - 产出：可追溯的根因、解决方案、验证命令、提交号和完成状态。
 
-- [ ] **Step 1：运行聚焦测试**
+- [x] **Step 1：运行聚焦测试**
 
 运行：
 
@@ -276,7 +276,9 @@ mvn -pl ruoyi-modules/ruoyi-gis \
 
 预期：两个测试类全部通过，失败数为 0。
 
-- [ ] **Step 2：运行主代码编译**
+执行记录：修改前完整 `GisMonitorDeviceServiceImplTest` 因既有离线阈值 60/20 分钟断言不一致存在 1 个失败，经用户确认不扩大范围；最终改用绑定相关方法过滤并完整运行 `GisDeviceBindServiceImplTest`，共 26 个测试通过、失败数为 0。
+
+- [x] **Step 2：运行主代码编译**
 
 运行：
 
@@ -288,7 +290,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
 
 预期：Reactor 输出 `BUILD SUCCESS`。
 
-- [ ] **Step 3：更新 GIS 复盘文档**
+- [x] **Step 3：更新 GIS 复盘文档**
 
 在 `GIS-INTEGRATION-PITFALLS.md` 追加四段式记录：
 
@@ -306,13 +308,13 @@ mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
 
 在 `.codex/skills/gis/SKILL.md` 的“当前进度”和“已知问题”补充同一口径，提醒后续不要恢复“停用+新增”。
 
-- [ ] **Step 4：更新设计变更和一期台账**
+- [x] **Step 4：更新设计变更和一期台账**
 
 - 将 `GIS-CHANGE-0115` 状态改为 `✅ 已处理`，补充测试数量、编译和差异检查结果。
 - 将一期台账“编辑安装位置更新原绑定”状态改为 `✅ 已完成`，回填业务修复提交号和验证记录。
 - 将本计划三个 Task 的状态改为 `✅ 已完成`，并勾选全部已执行步骤。
 
-- [ ] **Step 5：执行最终静态检查**
+- [x] **Step 5：执行最终静态检查**
 
 运行：
 
@@ -326,7 +328,7 @@ git status --short
 
 预期：`git diff --check` 无输出；旧私有方法和旧测试名扫描无匹配；状态只包含本次复盘文档。
 
-- [ ] **Step 6：提交复盘文档**
+- [x] **Step 6：提交复盘文档**
 
 ```bash
 git add \
@@ -337,4 +339,3 @@ git add \
   docs/superpowers/plans/2026-07-24-gis-monitor-device-bind-edit.md
 git commit -m "docs(gis): 记录设备绑定更新修复复盘"
 ```
-
