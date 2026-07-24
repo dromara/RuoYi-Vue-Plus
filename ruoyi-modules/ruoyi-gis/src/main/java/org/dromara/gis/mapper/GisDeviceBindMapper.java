@@ -106,7 +106,9 @@ public interface GisDeviceBindMapper extends BaseMapperPlus<GisDeviceBind, GisDe
         }
         return selectVoList(Wrappers.lambdaQuery(GisDeviceBind.class)
             .eq(GisDeviceBind::getDeviceId, deviceId)
-            .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode()));
+            .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode())
+            .orderByDesc(GisDeviceBind::getBindTime)
+            .orderByDesc(GisDeviceBind::getBindId));
     }
 
 }

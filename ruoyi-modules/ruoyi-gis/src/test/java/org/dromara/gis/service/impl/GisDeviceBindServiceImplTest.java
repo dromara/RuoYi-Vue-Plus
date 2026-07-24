@@ -1,8 +1,10 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.bo.GisDeviceBindBo;
 import org.dromara.gis.domain.bo.GisDeviceBindBoToGisDeviceBindMapper;
@@ -27,6 +29,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -54,7 +58,22 @@ class GisDeviceBindServiceImplTest {
 
     @BeforeEach
     void resetMock() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisDeviceBind.class);
         reset(deviceBindMapper, relationResponseAssembler);
+    }
+
+    @Test
+    void selectEnabledByDeviceIdOrdersCurrentBindByTimeAndIdDescending() {
+        GisDeviceBindMapper mapper = mock(GisDeviceBindMapper.class, CALLS_REAL_METHODS);
+        doReturn(List.of()).when(mapper).selectVoList(any());
+
+        mapper.selectEnabledByDeviceId(21L);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaQueryWrapper<GisDeviceBind>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(mapper).selectVoList(captor.capture());
+        String sqlSegment = captor.getValue().getSqlSegment();
+        assertThat(sqlSegment).contains("ORDER BY bind_time DESC,bind_id DESC");
     }
 
     @Test

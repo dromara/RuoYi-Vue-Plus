@@ -277,33 +277,28 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             return;
         }
         List<GisDeviceBindVo> enabledBinds = deviceBindMapper.selectEnabledByDeviceId(deviceId);
-        boolean alreadyBound = enabledBinds.stream().anyMatch(item ->
-            bo.getBindTargetType().equals(item.getTargetType()) && bo.getBindTargetId().equals(item.getTargetId()));
-        if (alreadyBound) {
+        LocalDateTime now = LocalDateTime.now();
+        if (enabledBinds.isEmpty()) {
+            GisDeviceBind bind = new GisDeviceBind();
+            bind.setDeviceId(deviceId);
+            bind.setTargetType(bo.getBindTargetType());
+            bind.setTargetId(bo.getBindTargetId());
+            bind.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
+            bind.setBindTime(now);
+            deviceBindMapper.insert(bind);
             return;
         }
-        LocalDateTime now = LocalDateTime.now();
-        enabledBinds.forEach(item -> unbindDeviceBind(item, now));
-        GisDeviceBind bind = new GisDeviceBind();
-        bind.setDeviceId(deviceId);
-        bind.setTargetType(bo.getBindTargetType());
-        bind.setTargetId(bo.getBindTargetId());
-        bind.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
-        bind.setBindTime(now);
-        deviceBindMapper.insert(bind);
-    }
-
-    /**
-     * 将启用绑定置为解除状态。
-     *
-     * @param bind       当前启用绑定
-     * @param unbindTime 解绑时间
-     */
-    private void unbindDeviceBind(GisDeviceBindVo bind, LocalDateTime unbindTime) {
+        GisDeviceBindVo current = enabledBinds.getFirst();
+        if (bo.getBindTargetType().equals(current.getTargetType())
+            && bo.getBindTargetId().equals(current.getTargetId())) {
+            return;
+        }
         GisDeviceBind update = new GisDeviceBind();
-        update.setBindId(bind.getBindId());
-        update.setBindStatus(GisDeviceBindStatusEnum.UNBOUND.getCode());
-        update.setUnbindTime(unbindTime);
+        update.setBindId(current.getBindId());
+        update.setTargetType(bo.getBindTargetType());
+        update.setTargetId(bo.getBindTargetId());
+        update.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
+        update.setBindTime(now);
         deviceBindMapper.updateById(update);
     }
 
