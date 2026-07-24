@@ -20,6 +20,7 @@
 | 后端设计 | [基础主数据设计](../specs/2026-06-16-gis-phase1-basic-master-data-design.md) | 企业、河道、管网 |
 | 后端设计 | [关联数据设计](../specs/2026-06-16-gis-phase1-associated-data-design.md) | 排口、应急池、水利设施、排水节点 |
 | 后端设计 | [设备与绑定设计](../specs/2026-06-16-gis-phase1-monitor-device-bind-design.md) | 监测设备、设备绑定 |
+| 后端设计 | [监测设备编辑安装位置绑定更新设计](../specs/2026-07-24-gis-monitor-device-bind-edit-design.md) | 编辑设备更换安装位置时直接更新原绑定并保留绑定 ID |
 | 前端设计 | [前端后台管理界面设计](../specs/2026-06-17-gis-phase1-frontend-design.md) | 一期后台管理前端 |
 | 前后端设计 | [关联选择器扩展设计](../specs/2026-06-18-gis-relation-selector-expanded-design.md) | 关联选择器资源配置拆分、管网/设备/排口/应急池/水利设施/排水节点选择器、查询多选后端支持 |
 | 后端设计 | [关联对象返回设计](../specs/2026-06-18-gis-relation-object-response-design.md) | 关联 ID 响应额外返回实际业务对象字段 |
@@ -65,6 +66,7 @@
 | 设备与绑定 | 业务规则与删除保护 | 设备唯一性、坐标、枚举校验，绑定重复校验，解除绑定，删除保护 | [计划 Task 3](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-3业务规则与删除保护) | `b1c19e03f` | `GisMonitorDeviceServiceImplTest`、`GisDeviceBindServiceImplTest` | ✅ 已完成 |
 | 设备与绑定 | 第 3 步交付复盘 | 目标测试、主模块编译、diff 和 SQL 类型检查、GIS 复盘更新 | [计划 Task 4](../plans/2026-06-16-gis-phase1-monitor-device-bind.md#task-4验证与复盘) | `b1c19e03f` | 目标测试、主模块编译 | ✅ 已完成 |
 | 设备与绑定 | 监测设备表单内绑定 | 新增/修改监测设备时可选填写 `bindTargetType/bindTargetId` 维护当前启用绑定；不传不影响已有绑定，只传一项报错；设备查询响应返回当前启用绑定用于编辑回显 | [GIS-CHANGE-0089](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisMonitorDeviceServiceImplTest,GisDeviceStatusServiceImplTest` 共 13 个测试通过；`mvn -pl ruoyi-modules/ruoyi-gis -DskipTests compile` 通过；`git diff --check` 通过 | ✅ 已完成 |
+| 设备与绑定 | 编辑安装位置更新原绑定 | 编辑监测设备更换安装位置时保留当前绑定 `bindId`，直接修改目标类型、目标 ID 和绑定时间，不再停用原记录后新增 | [设计](../specs/2026-07-24-gis-monitor-device-bind-edit-design.md) / [GIS-CHANGE-0115](../GIS-DESIGN-CHANGES.md) | 待实施 | 设计已确认，实施后补充聚焦测试、主代码编译和 diff 检查记录 | 🔄 进行中 |
 | 导入导出 | 9 类要素导出接口 | 9 个 Controller 增加 `POST /export` | [计划 Task 1](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-1补齐-9-类要素导出接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
 | 导入导出 | 9 类模板下载接口 | 9 个 Controller 增加 `GET /template`，BO 补 Excel 表头 | [计划 Task 2](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-2补齐-9-类要素模板下载接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
 | 导入导出 | 9 类导入接口 | 9 个 Controller 增加 `POST /import`，统一调用导入服务 | [计划 Task 3](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-3补齐-9-类要素导入接口) | `cf366b15d` | 路由静态核对返回 9 条 | ✅ 已完成 |
