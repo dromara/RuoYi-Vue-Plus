@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.common.core.enums.OssExtBizTypeEnum;
 import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.common.core.exception.ServiceException;
@@ -7,7 +8,9 @@ import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisAttachment;
+import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.mapper.GisAttachmentMapper;
 import org.dromara.gis.service.GisAttachmentBizContext;
@@ -15,6 +18,7 @@ import org.dromara.gis.service.GisAttachmentBizResolver;
 import org.dromara.system.api.OssService;
 import org.dromara.system.api.domain.OssDTO;
 import org.dromara.system.api.domain.OssExtDTO;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -27,6 +31,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -59,6 +65,14 @@ class GisAttachmentServiceImplTest {
 
     @jakarta.annotation.Resource
     private GisAttachmentServiceImpl service;
+
+    /**
+     * 初始化附件实体表信息缓存。
+     */
+    @BeforeAll
+    static void initMyBatisPlusTableInfo() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisAttachment.class);
+    }
 
     /**
      * 重置Mock对象。
@@ -180,19 +194,112 @@ class GisAttachmentServiceImplTest {
     }
 
     /**
-     * 校验附件列表只返回业务附件并校验访问权限。
+     * 校验同时传入业务类型和业务标识时仍执行业务权限校验。
      */
     @Test
-    void queryListChecksBusinessAndReturnsAttachments() {
+    void queryListChecksBusinessWhenBizTypeAndBizIdBothPresent() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
         GisAttachmentVo attachment = attachmentVo(10L, "ENTERPRISE", "ENT-001", 99L);
         when(attachmentMapper.selectVoList(any())).thenReturn(List.of(attachment));
 
-        List<GisAttachmentVo> result = service.queryList("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL");
+        List<GisAttachmentVo> result = service.queryList(
+            queryBo("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL"));
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getAttachmentId()).isEqualTo(10L);
         verify(bizResolver).resolve("ENTERPRISE", "ENT-001");
+    }
+
+    /**
+     * 校验只传业务类型时不执行业务权限校验。
+     */
+    @Test
+    void queryListSkipsBusinessCheckWhenBizIdAbsent() {
+        when(attachmentMapper.selectVoList(any())).thenReturn(List.of(
+            attachmentVo(10L, "ENTERPRISE", "ENT-001", 99L)));
+
+        List<GisAttachmentVo> result = service.queryList(queryBo("ENTERPRISE", null, null));
+
+        assertThat(result).hasSize(1);
+        verify(bizResolver, never()).resolve(any(), any());
+    }
+
+    /**
+     * 校验入参全为空时不执行业务权限校验并返回全量列表。
+     */
+    @Test
+    void queryListSkipsBusinessCheckWhenAllConditionsAbsent() {
+        when(attachmentMapper.selectVoList(any())).thenReturn(List.of(
+            attachmentVo(10L, "ENTERPRISE", "ENT-001", 99L),
+            attachmentVo(11L, "MARKER", "MARKER-001", 100L)));
+
+        List<GisAttachmentVo> result = service.queryList(new GisAttachmentQueryBo());
+
+        assertThat(result).hasSize(2);
+        verify(bizResolver, never()).resolve(any(), any());
+    }
+
+    /**
+     * 校验只传非法业务类型时抛出业务类型错误。
+     */
+    @Test
+    void queryListRejectsInvalidBizTypeWhenBizIdAbsent() {
+        assertThatThrownBy(() -> service.queryList(queryBo("UNKNOWN", null, null)))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("附件业务类型不正确");
+
+        verify(bizResolver, never()).resolve(any(), any());
+    }
+
+    /**
+     * 校验非法附件类型被拒绝。
+     */
+    @Test
+    void queryListRejectsInvalidAttachmentType() {
+        assertThatThrownBy(() -> service.queryList(queryBo(null, null, "UNKNOWN")))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("附件类型不正确");
+    }
+
+    /**
+     * 校验创建时间范围条件进入查询。
+     */
+    @Test
+    void queryListAppliesCreateTimeRangeCondition() {
+        LocalDateTime begin = LocalDateTime.of(2026, 8, 1, 0, 0, 0);
+        LocalDateTime end = LocalDateTime.of(2026, 8, 6, 23, 59, 59);
+        GisAttachmentQueryBo bo = new GisAttachmentQueryBo();
+        bo.setBeginCreateTime(begin);
+        bo.setEndCreateTime(end);
+        ArgumentCaptor<LambdaQueryWrapper<GisAttachment>> captor =
+            ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        when(attachmentMapper.selectVoList(captor.capture())).thenReturn(List.of());
+
+        service.queryList(bo);
+
+        LambdaQueryWrapper<GisAttachment> wrapper = captor.getValue();
+        assertThat(wrapper.getSqlSegment()).contains("create_time", ">=", "<=");
+        assertThat(wrapper.getParamNameValuePairs()).containsValue(begin).containsValue(end);
+    }
+
+    /**
+     * 校验只传开始时间时仍生成单边范围条件。
+     */
+    @Test
+    void queryListAppliesCreateTimeLowerBoundOnly() {
+        LocalDateTime begin = LocalDateTime.of(2026, 8, 1, 0, 0, 0);
+        GisAttachmentQueryBo bo = new GisAttachmentQueryBo();
+        bo.setBeginCreateTime(begin);
+        ArgumentCaptor<LambdaQueryWrapper<GisAttachment>> captor =
+            ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        when(attachmentMapper.selectVoList(captor.capture())).thenReturn(List.of());
+
+        service.queryList(bo);
+
+        LambdaQueryWrapper<GisAttachment> wrapper = captor.getValue();
+        assertThat(wrapper.getSqlSegment()).contains("create_time", ">=");
+        assertThat(wrapper.getSqlSegment()).doesNotContain("<=");
+        assertThat(wrapper.getParamNameValuePairs()).containsValue(begin);
     }
 
     /**
@@ -264,6 +371,22 @@ class GisAttachmentServiceImplTest {
     private MockMultipartFile file(String fileName, String contentType, int size) {
         byte[] content = "x".repeat(size).getBytes(StandardCharsets.UTF_8);
         return new MockMultipartFile("file", fileName, contentType, content);
+    }
+
+    /**
+     * 构造附件查询对象。
+     *
+     * @param bizType        关联业务类型
+     * @param bizId          关联业务标识
+     * @param attachmentType 附件业务类型
+     * @return 附件查询对象
+     */
+    private GisAttachmentQueryBo queryBo(String bizType, String bizId, String attachmentType) {
+        GisAttachmentQueryBo bo = new GisAttachmentQueryBo();
+        bo.setBizType(bizType);
+        bo.setBizId(bizId);
+        bo.setAttachmentType(attachmentType);
+        return bo;
     }
 
     /**
