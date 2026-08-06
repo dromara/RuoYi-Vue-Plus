@@ -6,6 +6,7 @@ import org.dromara.common.core.enums.OssExtBizTypeEnum;
 import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.gis.controller.GisAttachmentController;
 import org.dromara.gis.domain.GisAttachment;
+import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,6 +26,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -75,7 +78,7 @@ class GisAttachmentPolicyTest {
         assertThat(GisAttachmentController.class.getAnnotation(RequestMapping.class).value())
             .containsExactly("/gis/attachment");
 
-        Method list = GisAttachmentController.class.getDeclaredMethod("list", String.class, String.class, String.class);
+        Method list = GisAttachmentController.class.getDeclaredMethod("list", GisAttachmentQueryBo.class);
         assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:list");
         assertThat(list.getAnnotation(GetMapping.class).value()).containsExactly("/list");
 
@@ -104,12 +107,24 @@ class GisAttachmentPolicyTest {
     void attachmentServiceAndMapperExposeGeneralContracts() throws Exception {
         assertThat(GisAttachmentMapper.class.getInterfaces()[0].getSimpleName()).isEqualTo("BaseMapperPlus");
         assertThat(IGisAttachmentService.class.getDeclaredMethod(
-            "queryList", String.class, String.class, String.class).getReturnType()).isEqualTo(List.class);
+            "queryList", GisAttachmentQueryBo.class).getReturnType()).isEqualTo(List.class);
         assertThat(IGisAttachmentService.class.getDeclaredMethod(
             "upload", String.class, String.class, String.class, String.class, MultipartFile.class).getReturnType())
             .isEqualTo(GisAttachmentVo.class);
         assertThat(IGisAttachmentService.class.getDeclaredMethod("download", Long.class).getReturnType())
             .isEqualTo(ResponseEntity.class);
+        assertThat(GisAttachmentQueryBo.class.getDeclaredField("bizType").getType()).isEqualTo(String.class);
+        assertThat(GisAttachmentQueryBo.class.getDeclaredField("bizId").getType()).isEqualTo(String.class);
+        assertThat(GisAttachmentQueryBo.class.getDeclaredField("attachmentType").getType())
+            .isEqualTo(String.class);
+        assertThat(GisAttachmentQueryBo.class.getDeclaredField("beginCreateTime").getType())
+            .isEqualTo(LocalDateTime.class);
+        assertThat(GisAttachmentQueryBo.class.getDeclaredField("endCreateTime").getType())
+            .isEqualTo(LocalDateTime.class);
+        assertThat(GisAttachmentQueryBo.class.getDeclaredField("beginCreateTime")
+            .getAnnotation(DateTimeFormat.class).pattern()).isEqualTo("yyyy-MM-dd HH:mm:ss");
+        assertThat(GisAttachmentQueryBo.class.getDeclaredField("endCreateTime")
+            .getAnnotation(DateTimeFormat.class).pattern()).isEqualTo("yyyy-MM-dd HH:mm:ss");
     }
 
     /**
