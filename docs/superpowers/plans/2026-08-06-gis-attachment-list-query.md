@@ -21,8 +21,14 @@
 - 不修改 `GisAttachmentBo`、`GisAttachment`、`GisAttachmentVo`、`GisAttachmentMapper`、`GisAttachmentBizResolver`。
 - 不为 `/list` 引入分页。
 - 排序维持 `sortOrder ASC, attachmentId ASC` 不变。
-- 测试命令使用**不带 `-am`** 的形式（`-am` 会拉起 common 子模块并在 Surefire 侧报 `groups/excludedGroups require TestNG, JUnit48+ or JUnit 5`）：
-  `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=<类名> -Dsurefire.failIfNoSpecifiedTests=false test`
+- 测试命令必须同时带 `-Plocal` 和 `-Dmaven.test.skip=false`：
+  `mvn -pl ruoyi-modules/ruoyi-gis -Plocal -Dmaven.test.skip=false -Dtest=<类名> -Dsurefire.failIfNoSpecifiedTests=false test`
+
+  **两个参数缺一不可，否则会拿到"假绿"。** 根 `pom.xml:79` 设了 `<maven.test.skip>true</maven.test.skip>`（打包默认跳过测试），不覆盖它 Maven 会输出 `Not compiling test sources` / `Tests are skipped` 然后照样报 `BUILD SUCCESS`。而 surefire 配的是 `<groups>${profiles.active}</groups>`（`pom.xml:575`），本模块测试打的是 `@Tag("local")`，不带 `-Plocal` 则匹配不到任何测试。看到 `BUILD SUCCESS` 时务必确认输出里有 `Tests run: N`，N 不为 0。
+
+- 若 `-pl` 单独执行报 `Could not find artifact org.dromara:ruoyi-common-*:jar:6.0.0`，说明本地仓库缺少当前 `revision` 版本的依赖，先执行一次
+  `mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests install` 装好依赖，之后 `-pl` 即可独立跑测试。不要改用 `-am` 跑 test phase（会在 common 子模块侧报 `groups/excludedGroups require TestNG, JUnit48+ or JUnit 5`）。
+
 - 主代码编译验证使用：`mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`
 - Maven 命令需在沙箱外、已批准的 JDK 环境执行（MapStruct Plus 会写 `~/.msp/incrementMark`）。
 - 每个任务结束前执行 `git diff --check`，必须无输出。
@@ -348,7 +354,7 @@ import static org.mockito.Mockito.never;
 
 - [ ] **Step 2b: 运行测试确认失败**
 
-Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisAttachmentServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`
+Run: `mvn -pl ruoyi-modules/ruoyi-gis -Plocal -Dmaven.test.skip=false -Dtest=GisAttachmentServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`
 Expected: 编译失败，报 `queryList(GisAttachmentQueryBo)` 方法不存在 —— 服务接口尚未改造。
 
 - [ ] **Step 3: 修改服务接口签名**
@@ -439,7 +445,7 @@ JavaDoc 与多余 import 的清理在 Task 3 完成，本步只求可编译。
 
 - [ ] **Step 6: 运行测试确认通过**
 
-Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisAttachmentServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`
+Run: `mvn -pl ruoyi-modules/ruoyi-gis -Plocal -Dmaven.test.skip=false -Dtest=GisAttachmentServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`
 Expected: PASS，`GisAttachmentServiceImplTest` 全部用例通过（原 9 个，其中 1 个被改造重命名，另新增 6 个，共 15 个）
 
 若 `queryListAppliesCreateTimeRangeCondition` 因 `getSqlSegment()` 中比较符渲染形式不同而失败，先打印实际 `getSqlSegment()` 内容，再据实调整断言的字符串片段；`create_time` 与 `getParamNameValuePairs()` 的值断言必须保留。
@@ -520,7 +526,7 @@ import java.time.LocalDateTime;
 
 - [ ] **Step 3: 运行策略测试确认通过**
 
-Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisAttachmentPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`
+Run: `mvn -pl ruoyi-modules/ruoyi-gis -Plocal -Dmaven.test.skip=false -Dtest=GisAttachmentPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`
 Expected: PASS。
 
 本步与常规 TDD 的"先红后绿"不同：Task 2 已经改完生产代码，本步是把**滞后的测试断言**追上生产契约，因此断言从一开始就应当是绿的。若 FAIL，按报错定位是 Task 2 的实现遗漏，还是本任务 Step 1/2 的 import 缺失，修正后重跑。
@@ -547,7 +553,7 @@ Expected: PASS。
 
 - [ ] **Step 5: 运行附件相关全部测试**
 
-Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest='GisAttachment*Test' -Dsurefire.failIfNoSpecifiedTests=false test`
+Run: `mvn -pl ruoyi-modules/ruoyi-gis -Plocal -Dmaven.test.skip=false -Dtest='GisAttachment*Test' -Dsurefire.failIfNoSpecifiedTests=false test`
 Expected: PASS，`GisAttachmentPolicyTest`、`GisAttachmentTypePolicyTest`、`GisAttachmentServiceImplTest` 全部通过
 
 - [ ] **Step 6: 编译验证主代码**
