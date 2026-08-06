@@ -1,5 +1,6 @@
 package org.dromara.gis.service;
 
+import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,12 +18,10 @@ public interface IGisAttachmentService {
     /**
      * 查询业务对象附件列表。
      *
-     * @param bizType        关联业务类型
-     * @param bizId          关联业务标识
-     * @param attachmentType 附件业务类型，可为空
+     * @param bo 附件查询条件，全部字段可为空
      * @return 附件列表
      */
-    List<GisAttachmentVo> queryList(String bizType, String bizId, String attachmentType);
+    List<GisAttachmentVo> queryList(GisAttachmentQueryBo bo);
 
     /**
      * 上传业务对象附件。

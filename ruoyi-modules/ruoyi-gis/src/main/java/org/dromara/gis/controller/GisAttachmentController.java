@@ -10,6 +10,7 @@ import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
+import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.dromara.gis.service.IGisAttachmentService;
 import org.springframework.http.MediaType;
@@ -43,18 +44,13 @@ public class GisAttachmentController extends BaseController {
     /**
      * 查询业务对象附件列表。
      *
-     * @param bizType        关联业务类型
-     * @param bizId          关联业务标识
-     * @param attachmentType 附件业务类型
+     * @param bo 附件查询条件，支持按关联业务类型、关联业务标识、附件业务类型和创建时间范围过滤
      * @return 附件列表
      */
     @SaCheckPermission("gis:attachment:list")
     @GetMapping("/list")
-    public R<List<GisAttachmentVo>> list(
-        @NotBlank(message = "业务类型不能为空") @RequestParam String bizType,
-        @NotBlank(message = "业务标识不能为空") @RequestParam String bizId,
-        @RequestParam(required = false) String attachmentType) {
-        return R.ok(attachmentService.queryList(bizType, bizId, attachmentType));
+    public R<List<GisAttachmentVo>> list(GisAttachmentQueryBo bo) {
+        return R.ok(attachmentService.queryList(bo));
     }
 
     /**

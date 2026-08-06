@@ -9,7 +9,9 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisAttachment;
+import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
+import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
@@ -67,25 +69,33 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
 
     /**
      * 查询业务对象附件列表。
+     * 仅当关联业务类型和关联业务标识同时非空时才执行业务归属与数据权限校验。
      *
-     * @param bizType        关联业务类型
-     * @param bizId          关联业务标识
-     * @param attachmentType 附件业务类型，可为空
+     * @param bo 附件查询条件，全部字段可为空
      * @return 附件列表
      */
     @Override
-    public List<GisAttachmentVo> queryList(String bizType, String bizId, String attachmentType) {
-        bizResolver.resolve(bizType, bizId);
-        if (StringUtils.isNotBlank(attachmentType) && !GisAttachmentTypeEnum.isValid(attachmentType)) {
+    public List<GisAttachmentVo> queryList(GisAttachmentQueryBo bo) {
+        boolean hasBizType = StringUtils.isNotBlank(bo.getBizType());
+        boolean hasBizId = StringUtils.isNotBlank(bo.getBizId());
+        if (hasBizType && hasBizId) {
+            bizResolver.resolve(bo.getBizType(), bo.getBizId());
+        } else if (hasBizType && GisAttachmentBizTypeEnum.fromCode(bo.getBizType()).isEmpty()) {
+            throw new ServiceException("附件业务类型不正确");
+        }
+        if (StringUtils.isNotBlank(bo.getAttachmentType())
+            && !GisAttachmentTypeEnum.isValid(bo.getAttachmentType())) {
             throw new ServiceException("附件类型不正确");
         }
-        List<GisAttachmentVo> list = attachmentMapper.selectVoList(Wrappers.lambdaQuery(GisAttachment.class)
-            .eq(GisAttachment::getBizType, bizType)
-            .eq(GisAttachment::getBizId, bizId)
-            .eq(StringUtils.isNotBlank(attachmentType), GisAttachment::getAttachmentType, attachmentType)
+        return attachmentMapper.selectVoList(Wrappers.lambdaQuery(GisAttachment.class)
+            .eq(hasBizType, GisAttachment::getBizType, bo.getBizType())
+            .eq(hasBizId, GisAttachment::getBizId, bo.getBizId())
+            .eq(StringUtils.isNotBlank(bo.getAttachmentType()),
+                GisAttachment::getAttachmentType, bo.getAttachmentType())
+            .ge(bo.getBeginCreateTime() != null, GisAttachment::getCreateTime, bo.getBeginCreateTime())
+            .le(bo.getEndCreateTime() != null, GisAttachment::getCreateTime, bo.getEndCreateTime())
             .orderByAsc(GisAttachment::getSortOrder)
             .orderByAsc(GisAttachment::getAttachmentId));
-        return list;
     }
 
     /**
