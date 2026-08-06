@@ -113,8 +113,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             cleanupOss(oss.getOssId());
             throw new ServiceException("附件保存失败");
         }
-        GisAttachmentVo vo = MapstructUtils.convert(add, GisAttachmentVo.class);
-        return vo;
+        return MapstructUtils.convert(add, GisAttachmentVo.class);
     }
 
     /**
