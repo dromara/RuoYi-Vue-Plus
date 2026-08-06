@@ -264,7 +264,7 @@ export interface GisAttachmentUploadParams {
 4. 传 `beginCreateTime` / `endCreateTime`：日期条件进入查询。
 5. 全空入参：不调用 `bizResolver`，正常返回列表。
 
-用例 4 的断言方式需注意：现有测试以 `when(attachmentMapper.selectVoList(any()))` 打桩，`any()` 会吞掉 wrapper 内容，无法验证条件。需改用 `ArgumentCaptor` 捕获 wrapper，断言其 `getTargetSql()` 包含 `create_time`。断言 SQL 片段而非完整 SQL 文本，避免因 MyBatis-Plus 占位符命名变化导致测试脆弱。
+用例 4 的断言方式需注意：现有测试以 `when(attachmentMapper.selectVoList(any()))` 打桩，`any()` 会吞掉 wrapper 内容，无法验证条件。需改用 `ArgumentCaptor<LambdaQueryWrapper<GisAttachment>>` 捕获 wrapper，断言 `getSqlSegment()` 包含 `create_time`，并用 `getParamNameValuePairs()` 校验绑定的时间值。这与 `GisTopologyEdgePolicyTest:165` 已有的 wrapper 断言写法一致；不使用 `getTargetSql()`，避免因占位符命名变化导致测试脆弱。
 
 ## 12. 验收标准
 
