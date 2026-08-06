@@ -26,6 +26,8 @@ import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * GIS附件关联业务对象解析器。
@@ -87,10 +89,10 @@ public class GisAttachmentBizResolver {
     private final IGisPipelineOperationRecordService pipelineOperationRecordService;
 
     /**
-     * 按业务类型和业务编码解析可访问对象。
+     * 按业务类型和业务编码或主键解析可访问对象。
      *
      * @param bizType 关联业务类型
-     * @param bizId   关联业务编码
+     * @param bizId   关联业务编码或主键
      * @return 已通过权限校验的业务上下文
      */
     public GisAttachmentBizContext resolve(String bizType, String bizId) {
@@ -116,117 +118,137 @@ public class GisAttachmentBizResolver {
     /**
      * 解析企业。
      *
-     * @param bizId 企业编号
+     * @param bizId 企业主键或编号
      * @return 企业上下文
      */
     private GisAttachmentBizContext resolveEnterprise(String bizId) {
         GisEnterpriseBo bo = new GisEnterpriseBo();
         bo.setEnterpriseCode(bizId);
-        GisEnterpriseVo vo = firstAccessible(enterpriseService.queryList(bo));
+        GisEnterpriseVo vo = resolveByCodeOrId(
+            bizId,
+            () -> enterpriseService.queryList(bo),
+            enterpriseService::queryById
+        );
         return context(GisAttachmentBizTypeEnum.ENTERPRISE, bizId, vo.getEnterpriseName(), null, null);
     }
 
     /**
      * 解析排口。
      *
-     * @param bizId 排口编号
+     * @param bizId 排口主键或编号
      * @return 排口上下文
      */
     private GisAttachmentBizContext resolveOutfall(String bizId) {
         GisOutfallBo bo = new GisOutfallBo();
         bo.setOutfallCode(bizId);
-        GisOutfallVo vo = firstAccessible(outfallService.queryList(bo));
+        GisOutfallVo vo = resolveByCodeOrId(bizId, () -> outfallService.queryList(bo), outfallService::queryById);
         return context(GisAttachmentBizTypeEnum.OUTFALL, bizId, vo.getOutfallName(), null, null);
     }
 
     /**
      * 解析应急池。
      *
-     * @param bizId 应急池编号
+     * @param bizId 应急池主键或编号
      * @return 应急池上下文
      */
     private GisAttachmentBizContext resolveEmergencyPool(String bizId) {
         GisEmergencyPoolBo bo = new GisEmergencyPoolBo();
         bo.setPoolCode(bizId);
-        GisEmergencyPoolVo vo = firstAccessible(emergencyPoolService.queryList(bo));
+        GisEmergencyPoolVo vo = resolveByCodeOrId(
+            bizId,
+            () -> emergencyPoolService.queryList(bo),
+            emergencyPoolService::queryById
+        );
         return context(GisAttachmentBizTypeEnum.EMERGENCY_POOL, bizId, vo.getPoolName(), null, null);
     }
 
     /**
      * 解析河道。
      *
-     * @param bizId 河道编号
+     * @param bizId 河道主键或编号
      * @return 河道上下文
      */
     private GisAttachmentBizContext resolveRiver(String bizId) {
         GisRiverBo bo = new GisRiverBo();
         bo.setRiverCode(bizId);
-        GisRiverVo vo = firstAccessible(riverService.queryList(bo));
+        GisRiverVo vo = resolveByCodeOrId(bizId, () -> riverService.queryList(bo), riverService::queryById);
         return context(GisAttachmentBizTypeEnum.RIVER, bizId, vo.getRiverName(), null, null);
     }
 
     /**
      * 解析水利设施。
      *
-     * @param bizId 水利设施编号
+     * @param bizId 水利设施主键或编号
      * @return 水利设施上下文
      */
     private GisAttachmentBizContext resolveHydraulicFacility(String bizId) {
         GisHydraulicFacilityBo bo = new GisHydraulicFacilityBo();
         bo.setFacilityCode(bizId);
-        GisHydraulicFacilityVo vo = firstAccessible(hydraulicFacilityService.queryList(bo));
+        GisHydraulicFacilityVo vo = resolveByCodeOrId(
+            bizId,
+            () -> hydraulicFacilityService.queryList(bo),
+            hydraulicFacilityService::queryById
+        );
         return context(GisAttachmentBizTypeEnum.HYDRAULIC_FACILITY, bizId, vo.getFacilityName(), null, null);
     }
 
     /**
      * 解析管网。
      *
-     * @param bizId 管网编号
+     * @param bizId 管网主键或编号
      * @return 管网上下文
      */
     private GisAttachmentBizContext resolvePipeline(String bizId) {
         GisPipelineBo bo = new GisPipelineBo();
         bo.setPipelineCode(bizId);
-        GisPipelineVo vo = firstAccessible(pipelineService.queryList(bo));
+        GisPipelineVo vo = resolveByCodeOrId(bizId, () -> pipelineService.queryList(bo), pipelineService::queryById);
         return context(GisAttachmentBizTypeEnum.PIPELINE, bizId, vo.getPipelineName(), null, null);
     }
 
     /**
      * 解析管网节点。
      *
-     * @param bizId 节点编号
+     * @param bizId 节点主键或编号
      * @return 节点上下文
      */
     private GisAttachmentBizContext resolvePipelineNode(String bizId) {
         GisPipelineNodeBo bo = new GisPipelineNodeBo();
         bo.setNodeCode(bizId);
-        GisPipelineNodeVo vo = firstAccessible(pipelineNodeService.queryList(bo));
+        GisPipelineNodeVo vo = resolveByCodeOrId(
+            bizId,
+            () -> pipelineNodeService.queryList(bo),
+            pipelineNodeService::queryById
+        );
         return context(GisAttachmentBizTypeEnum.PIPELINE_NODE, bizId, vo.getPipelineNodeName(), null, null);
     }
 
     /**
      * 解析监测设备。
      *
-     * @param bizId 设备编号
+     * @param bizId 设备主键或编号
      * @return 设备上下文
      */
     private GisAttachmentBizContext resolveMonitorDevice(String bizId) {
         GisMonitorDeviceBo bo = new GisMonitorDeviceBo();
         bo.setDeviceCode(bizId);
-        GisMonitorDeviceVo vo = firstAccessible(monitorDeviceService.queryList(bo));
+        GisMonitorDeviceVo vo = resolveByCodeOrId(
+            bizId,
+            () -> monitorDeviceService.queryList(bo),
+            monitorDeviceService::queryById
+        );
         return context(GisAttachmentBizTypeEnum.MONITOR_DEVICE, bizId, vo.getDeviceName(), null, null);
     }
 
     /**
      * 解析用户标注点。
      *
-     * @param bizId 标注编号
+     * @param bizId 标注主键或编号
      * @return 标注上下文
      */
     private GisAttachmentBizContext resolveMarker(String bizId) {
         GisMarkerBo bo = new GisMarkerBo();
         bo.setMarkerCode(bizId);
-        GisMarkerVo vo = firstAccessible(markerService.queryList(bo));
+        GisMarkerVo vo = resolveByCodeOrId(bizId, () -> markerService.queryList(bo), markerService::queryById);
         return context(GisAttachmentBizTypeEnum.MARKER, bizId, vo.getMarkerName(), vo.getLongitude(), vo.getLatitude());
     }
 
@@ -246,17 +268,41 @@ public class GisAttachmentBizResolver {
     }
 
     /**
-     * 获取第一条可访问业务对象。
+     * 按业务编码优先、主键兜底解析可访问业务对象。
      *
-     * @param records 业务对象列表
-     * @param <T>     业务对象类型
-     * @return 第一条业务对象
+     * @param bizId     业务主键或编码
+     * @param codeQuery 编码查询
+     * @param idQuery   主键查询
+     * @param <T>       业务对象类型
+     * @return 可访问业务对象
      */
-    private <T> T firstAccessible(List<T> records) {
-        if (records == null || records.isEmpty()) {
-            throw new ServiceException("业务对象不存在或无权访问");
+    private <T> T resolveByCodeOrId(String bizId, Supplier<List<T>> codeQuery, Function<Long, T> idQuery) {
+        List<T> records = codeQuery.get();
+        if (records != null && !records.isEmpty()) {
+            return records.getFirst();
         }
-        return records.getFirst();
+        Long primaryKey = tryParseLongBizId(bizId);
+        if (primaryKey != null) {
+            T record = idQuery.apply(primaryKey);
+            if (record != null) {
+                return record;
+            }
+        }
+        throw new ServiceException("业务对象不存在或无权访问");
+    }
+
+    /**
+     * 尝试解析长整型业务ID。
+     *
+     * @param bizId 业务ID文本
+     * @return 业务ID，无法解析时返回null
+     */
+    private Long tryParseLongBizId(String bizId) {
+        try {
+            return Long.valueOf(bizId);
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     /**
