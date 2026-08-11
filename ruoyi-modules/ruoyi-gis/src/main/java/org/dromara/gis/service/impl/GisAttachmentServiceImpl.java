@@ -94,7 +94,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
                 GisAttachment::getAttachmentType, bo.getAttachmentType())
             .ge(bo.getBeginCreateTime() != null, GisAttachment::getCreateTime, bo.getBeginCreateTime())
             .le(bo.getEndCreateTime() != null, GisAttachment::getCreateTime, bo.getEndCreateTime())
-            .orderByAsc(GisAttachment::getSortOrder)
+            .orderByDesc(GisAttachment::getCreateTime)
             .orderByAsc(GisAttachment::getAttachmentId));
     }
 
