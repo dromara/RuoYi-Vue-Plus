@@ -1442,9 +1442,11 @@ insert into sys_dict_data values(1762520000000000232, 2, '企业附件', 'ENTERP
 insert into sys_dict_data values(1762520000000000233, 3, '设计图纸', 'DESIGN_DRAWING', 'gis_attachment_type', '', 'processing', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网或设施设计图纸');
 insert into sys_dict_data values(1762520000000000234, 4, '验收报告', 'ACCEPTANCE_REPORT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '工程验收报告');
 insert into sys_dict_data values(1762520000000000235, 5, '现场图片', 'SITE_IMAGE', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '现场图片');
-insert into sys_dict_data values(1762520000000000236, 6, '内部资料', 'INTERNAL_MATERIAL', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '内部使用资料');
-insert into sys_dict_data values(1762520000000000237, 7, '对外文件', 'EXTERNAL_FILE', 'gis_attachment_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '对外提供文件');
-insert into sys_dict_data values(1762520000000000238, 8, '其他附件', 'OTHER', 'gis_attachment_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他附件');
+insert into sys_dict_data values(1762520000000000522, 6, '检测视频', 'DETECTION_VIDEO', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '检测视频');
+insert into sys_dict_data values(1762520000000000523, 7, '检测图片', 'DETECTION_IMAGE', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '检测图片');
+insert into sys_dict_data values(1762520000000000524, 8, '检测报告', 'DETECTION_REPORT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '检测报告');
+insert into sys_dict_data values(1762520000000000239, 9, '对外文件', 'EXTERNAL_FILE', 'gis_attachment_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '对外提供文件');
+insert into sys_dict_data values(1762520000000000240, 10, '其他附件', 'OTHER', 'gis_attachment_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他附件');
 insert into sys_dict_data values(1762520000000000241, 1, '企业', 'ENTERPRISE', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业');
 insert into sys_dict_data values(1762520000000000242, 2, '排口', 'OUTFALL', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
 insert into sys_dict_data values(1762520000000000243, 3, '应急池', 'EMERGENCY_POOL', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池');

@@ -152,6 +152,10 @@ class GisAttachmentPolicyTest {
         assertThat(initSql).contains("设计图纸", "DESIGN_DRAWING");
         assertThat(initSql).contains("验收报告", "ACCEPTANCE_REPORT");
         assertThat(initSql).contains("现场图片", "SITE_IMAGE");
+        assertThat(initSql).contains("检测视频", "DETECTION_VIDEO");
+        assertThat(initSql).contains("检测图片", "DETECTION_IMAGE");
+        assertThat(initSql).contains("检测报告", "DETECTION_REPORT");
+        assertThat(initSql).doesNotContain("'内部资料', 'INTERNAL_MATERIAL', 'gis_attachment_type'");
         assertThat(initSql).contains("运维", "OPERATION_RECORD");
         assertThat(updateSql).contains("设计图纸", "DESIGN_DRAWING");
         assertThat(updateSql).contains("验收报告", "ACCEPTANCE_REPORT");
@@ -178,6 +182,10 @@ class GisAttachmentPolicyTest {
         assertThat(GisAttachmentTypeEnum.isValid("DESIGN_DRAWING")).isTrue();
         assertThat(GisAttachmentTypeEnum.isValid("ACCEPTANCE_REPORT")).isTrue();
         assertThat(GisAttachmentTypeEnum.isValid("SITE_IMAGE")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("DETECTION_VIDEO")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("DETECTION_IMAGE")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("DETECTION_REPORT")).isTrue();
+        assertThat(GisAttachmentTypeEnum.isValid("INTERNAL_MATERIAL")).isFalse();
         assertThat(GisAttachmentTypeEnum.isValid("OPERATION_RECORD")).isFalse();
     }
 

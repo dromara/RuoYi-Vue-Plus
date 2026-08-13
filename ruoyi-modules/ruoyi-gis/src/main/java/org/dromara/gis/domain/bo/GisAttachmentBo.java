@@ -45,7 +45,8 @@ public class GisAttachmentBo implements Serializable {
      * 附件业务类型。
      * 枚举值：MARKER_IMAGE=标注图片，ENTERPRISE_ATTACHMENT=企业附件，
      * DESIGN_DRAWING=设计图纸，ACCEPTANCE_REPORT=验收报告，
-     * SITE_IMAGE=现场图片，INTERNAL_MATERIAL=内部资料，
+     * SITE_IMAGE=现场图片，DETECTION_VIDEO=检测视频，DETECTION_IMAGE=检测图片，
+     * DETECTION_REPORT=检测报告，
      * EXTERNAL_FILE=对外文件，OTHER=其他附件。
      */
     @ExcelProperty(value = "附件业务类型")

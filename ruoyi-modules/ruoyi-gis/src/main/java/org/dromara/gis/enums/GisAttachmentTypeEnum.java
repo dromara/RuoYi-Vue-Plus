@@ -40,9 +40,19 @@ public enum GisAttachmentTypeEnum {
     SITE_IMAGE("SITE_IMAGE", "现场图片"),
 
     /**
-     * 内部资料。
+     * 检测视频。
      */
-    INTERNAL_MATERIAL("INTERNAL_MATERIAL", "内部资料"),
+    DETECTION_VIDEO("DETECTION_VIDEO", "检测视频"),
+
+    /**
+     * 检测图片。
+     */
+    DETECTION_IMAGE("DETECTION_IMAGE", "检测图片"),
+
+    /**
+     * 检测报告。
+     */
+    DETECTION_REPORT("DETECTION_REPORT", "检测报告"),
 
     /**
      * 对外文件。

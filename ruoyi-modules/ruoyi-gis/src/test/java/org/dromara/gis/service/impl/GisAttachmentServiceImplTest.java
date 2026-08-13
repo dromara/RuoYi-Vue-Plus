@@ -88,7 +88,7 @@ class GisAttachmentServiceImplTest {
     @Test
     void uploadPersistsGeneralAttachmentMetadata() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
-        when(attachmentMapper.countByBiz("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL")).thenReturn(0L);
+        when(attachmentMapper.countByBiz("ENTERPRISE", "ENT-001", "DETECTION_REPORT")).thenReturn(0L);
         when(ossService.upload(any(MultipartFile.class), any(OssExtDTO.class))).thenReturn(ossDto("report.pdf", ".pdf"));
         when(attachmentMapper.insert(any(GisAttachment.class))).thenAnswer(invocation -> {
             GisAttachment attachment = invocation.getArgument(0);
@@ -97,12 +97,12 @@ class GisAttachmentServiceImplTest {
         });
 
         GisAttachmentVo result = service.upload(
-            "ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL", "年度巡检材料", file("report.pdf", "application/pdf", 128));
+            "ENTERPRISE", "ENT-001", "DETECTION_REPORT", "年度巡检材料", file("report.pdf", "application/pdf", 128));
 
         assertThat(result.getAttachmentId()).isEqualTo(10L);
         assertThat(result.getBizType()).isEqualTo("ENTERPRISE");
         assertThat(result.getBizId()).isEqualTo("ENT-001");
-        assertThat(result.getAttachmentType()).isEqualTo("INTERNAL_MATERIAL");
+        assertThat(result.getAttachmentType()).isEqualTo("DETECTION_REPORT");
         assertThat(result.getOssId()).isEqualTo(99L);
         assertThat(result.getFileName()).isEqualTo("report.pdf");
         assertThat(result.getFileExtension()).isEqualTo(".pdf");
@@ -168,12 +168,12 @@ class GisAttachmentServiceImplTest {
     @Test
     void nonMarkerAttachmentDoesNotUseImageWhitelist() {
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
-        when(attachmentMapper.countByBiz("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL")).thenReturn(0L);
+        when(attachmentMapper.countByBiz("ENTERPRISE", "ENT-001", "DETECTION_REPORT")).thenReturn(0L);
         when(ossService.upload(any(MultipartFile.class), any(OssExtDTO.class))).thenReturn(ossDto("archive.zip", ".zip"));
         when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(1);
 
         assertThatCode(() -> service.upload(
-            "ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL", null, file("archive.zip", "application/zip", 128)))
+            "ENTERPRISE", "ENT-001", "DETECTION_REPORT", null, file("archive.zip", "application/zip", 128)))
             .doesNotThrowAnyException();
     }
 
@@ -203,7 +203,7 @@ class GisAttachmentServiceImplTest {
         when(attachmentMapper.selectVoList(any())).thenReturn(List.of(attachment));
 
         List<GisAttachmentVo> result = service.queryList(
-            queryBo("ENTERPRISE", "ENT-001", "INTERNAL_MATERIAL"));
+            queryBo("ENTERPRISE", "ENT-001", "DETECTION_REPORT"));
 
         assertThat(result).hasSize(1);
         assertThat(result.getFirst().getAttachmentId()).isEqualTo(10L);
