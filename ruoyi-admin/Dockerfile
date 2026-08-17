@@ -15,9 +15,10 @@ WORKDIR /ruoyi/server
 ENV SERVER_PORT=8080 SNAIL_JOB_PORT=28080 SNAIL_AI_PORT=38080 LANG=C.UTF-8 LC_ALL=C.UTF-8 JAVA_OPTS=""
 
 EXPOSE ${SERVER_PORT}
-# 暴露 snail 客户端端口 用于定时任务调度中心通信
+# 暴露 snail 客户端端口 用于定时任务调度中心通信 netty 服务
 EXPOSE ${SNAIL_JOB_PORT}
 EXPOSE ${SNAIL_AI_PORT}
+EXPOSE 9021
 
 ADD ./target/ruoyi-admin.jar ./app.jar
 
