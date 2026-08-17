@@ -879,3 +879,13 @@
 **解决方案**：在 `ruoyi-gis` 模块新增独立 `GisSchedulingConfig` 并标注 `@EnableScheduling`；具体任务类单独使用 `gis.device-health-scheduler.enabled` 控制是否启用，默认开启，调度频率通过 `gis.device-health-scheduler.fixed-delay/initial-delay` 配置覆盖。
 
 **相关文件**：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/config/GisSchedulingConfig.java`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/scheduler/GisDeviceHealthStatusScheduler.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisDeviceHealthSchedulerPolicyTest.java`
+
+## 2026-08-17 HJ212 TCP 半包拆帧与业务线程隔离
+
+**现象**：TCP 半包/粘包和数据库写入若混在 EventLoop，会造成报文边界错误或拖慢其他连接。
+
+**根因**：TCP 无消息边界，Netty IO 线程也不适合执行阻塞数据库操作。
+
+**解决方案**：按 HJ212 长度字段拆帧，并通过 `DefaultEventExecutorGroup` 将业务 Handler 移出 IO EventLoop；一帧先落一条 raw，再逐指标统一写入。
+
+**相关文件**：`GisHj212FrameDecoder.java`、`GisHj212ChannelInitializer.java`、`GisHj212ServerHandler.java`、`GisHj212TcpServer.java`、`GisHj212UploadServiceImpl.java`、`GisHj212FrameDecoderTest.java`、`GisHj212TcpLoopbackTest.java`。
