@@ -160,7 +160,7 @@ w01018-Avg=7.18,w01018-Min=7.01,w01018-Max=7.35,w01018-Flag=N
 
 - 从字段名中提取基础污染物编码，例如 `w01018-Rtd`、`w01018-Avg` 均归一为 `w01018`。
 - 基础污染物编码匹配 `gis_device_metric_config.source_field`。
-- 指标配置仍使用既有作用域优先级：设备、接入配置、品牌和型号、设备类型默认。
+- 指标配置复用当前分支已有的品牌 + 型号作用域，通过 `GisDeviceMetricConfigCacheService.selectEnabledByDeviceBrandModel(...)` 获取启用配置；本次不扩展设备 ID、接入配置 ID 或设备类型作用域模型。
 - 命中的 `metricConfigId`、标准 `metricCode`、指标名称和单位传入统一写入服务。
 - `DataTime` 使用 `yyyyMMddHHmmss` 解析为 `LocalDateTime`；无法解析时该帧按失败处理，不使用服务端时间冒充采集时间。
 - `Flag`、`Min`、`Max`、`Cou` 等扩展值首期保留在原始报文，不单独建监测指标；实际写入值为实时 `Rtd` 或统计数据 `Avg`。

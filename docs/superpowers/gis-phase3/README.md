@@ -24,6 +24,7 @@
 | 前端计划 | [三期前端后台管理实施计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) | 按字典/API、配置类页面、监测数据、预警处置、后台看板和文档验收拆分 |
 | 真实设备接入设计 | [SCJ-RTU01 HTTP 设备接入设计](../specs/2026-07-20-gis-scj-rtu01-http-adapter-design.md) | 真实设备文档确认 `/data/upload`、ACK、设备编号和指标字段映射；当前 SCJ 已收口为通用 HTTP JSON 上报链路 |
 | 真实设备接入设计 | [HJ 212-2017 TCP 设备接入设计](../specs/2026-08-17-gis-hj212-2017-tcp-access-design.md) | 标准 TCP 长连接，使用 Netty、properties 监听配置、可选 PW 校验，首期接收实时/分钟/小时/日数据 |
+| 计划 | [HJ 212-2017 TCP 设备接入实施计划](../plans/2026-08-17-gis-hj212-2017-tcp-access.md) | 按配置与 SQL、协议编解码、Netty 拆包、业务写入、服务生命周期、TCP 回环和文档验收分步实施 |
 | 计划 | [设备上报异常记录实施计划](../plans/2026-07-21-gis-device-raw-data-exception-records.md) | 复用 `gis_device_raw_data` 记录 HTTP 上报早期异常，并新增后台只读展示页面 |
 | 计划 | [多品牌指标作用域映射实施计划](../plans/2026-07-21-gis-device-metric-scope-mapping.md) | 指标配置支持设备、接入配置、品牌和型号作用域，解决不同品牌字段含义冲突 |
 | 设计 | [预警规则按指标编码匹配设计](../specs/2026-07-22-gis-warning-rule-metric-only-design.md) | 预警规则只按标准指标编码匹配，规则不再配置对象类型、对象 ID 或设备类型 |
@@ -65,7 +66,7 @@
 | 真实设备接入 | 来源字段路径和指标编码标准化 | 设备原始字段或 JSON 点路径通过 `sourceField` 取值，最终统一写入系统标准 `metricCode` | [GIS-CHANGE-0093](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端覆盖 `DATA.A -> VT` 点路径映射，并通过门面服务模拟 A/B/SCJ 三类 JSON 上报；前端三期契约覆盖“来源字段/路径”配置口径 | ✅ 已完成 |
 | 真实设备接入 | 多品牌真实库联调 | 模拟 A/B/C 三台 HTTP JSON 设备，设备编码和采集时间字段统一为顶层 `ST/TT`，上报指标字段和嵌套结构不同但统一落 17 个标准指标 | [GIS-CHANGE-0094](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 真实 MySQL 复核三台设备各 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS`；后端目标测试 `GisGenericHttpJsonUploadAdapterTest,GisHttpDeviceUploadServiceImplTest` 11 个通过 | ✅ 已完成 |
 | 真实设备接入 | HJ 212-2017 TCP 接入设计 | 标准 TCP 长连接接收实时、分钟、小时和日数据，完成 Netty 拆包、CRC、MN/PW 认证、污染物映射、一帧一条 raw、统一监测写入和协议应答设计 | [设计](../specs/2026-08-17-gis-hj212-2017-tcp-access-design.md) / [GIS-CHANGE-0117](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 用户已分节确认架构、协议映射、运行配置、认证、异常处理和测试验收范围；占位、矛盾、范围和歧义自检通过 | ✅ 已完成 |
-| 真实设备接入 | HJ 212-2017 TCP 接入实施 | 按设计新增 properties、Netty TCP 服务、协议解析与应答、业务适配、枚举字典、SQL 和测试 | 待实施计划 | 待实施 | 待验证 | ❌ 未开始 |
+| 真实设备接入 | HJ 212-2017 TCP 接入实施 | 按设计新增 properties、Netty TCP 服务、协议解析与应答、业务适配、枚举字典、SQL 和测试 | [计划](../plans/2026-08-17-gis-hj212-2017-tcp-access.md) | 待实施 | 计划已拆为 7 个 TDD 任务，待逐项执行 | ❌ 未开始 |
 | 后台展示 | 关联名称和上报记录详情 | 指标配置、设备上报记录和监测数据列表不裸显关键关联主键，监测数据可直接查看对应上报记录详情 | [GIS-CHANGE-0095](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisDeviceConfigServiceImplTest,GisDeviceRawDataServiceImplTest` 7 个通过；前端 `device-metric-config/device-raw-data/monitor-data` schema 测试 9 个通过；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 后台展示 | 设备指标配置表单交互 | 新增和编辑指标配置时通过选择器选择接入配置；选择监测设备后自动带出设备类型、设备品牌和设备型号 | [GIS-CHANGE-0096](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 前端 `device-metric-config` 与 `_shared/relation-resources` 聚焦测试覆盖；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 实时监控 | 设备监控接口 | 分页获取监控设备列表，并按设备获取实时指标和历史趋势数据 | [设计](../specs/2026-07-21-gis-device-monitor-api-design.md) / [计划](../plans/2026-07-21-gis-device-monitor-api.md) / [GIS-CHANGE-0097](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤 | ✅ 已完成 |
