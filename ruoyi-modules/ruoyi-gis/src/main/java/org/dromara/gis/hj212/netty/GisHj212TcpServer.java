@@ -14,6 +14,8 @@ import org.dromara.gis.config.GisHj212Properties;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 
+import java.net.InetSocketAddress;
+
 /**
  * HJ212 TCP监听服务。
  *
@@ -116,6 +118,16 @@ public class GisHj212TcpServer implements SmartLifecycle {
     @Override
     public boolean isRunning() {
         return running;
+    }
+
+    /**
+     * 获取监听通道实际绑定端口。
+     *
+     * @return 实际绑定端口，未绑定时返回-1
+     */
+    public int getBoundPort() {
+        Channel channel = serverChannel;
+        return channel == null ? -1 : ((InetSocketAddress) channel.localAddress()).getPort();
     }
 
     /**

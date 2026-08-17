@@ -29,6 +29,7 @@ class GisHj212TcpServerPolicyTest {
         assertThat(SmartLifecycle.class).isAssignableFrom(GisHj212TcpServer.class);
         assertThat(Modifier.isPublic(GisHj212TcpServer.class.getDeclaredMethod("start").getModifiers())).isTrue();
         assertThat(Modifier.isPublic(GisHj212TcpServer.class.getDeclaredMethod("stop").getModifiers())).isTrue();
+        assertThat(Modifier.isPublic(GisHj212TcpServer.class.getDeclaredMethod("getBoundPort").getModifiers())).isTrue();
     }
 
     @Test
@@ -40,6 +41,7 @@ class GisHj212TcpServerPolicyTest {
         server.start();
 
         assertThat(server.isRunning()).isFalse();
+        assertThat(server.getBoundPort()).isEqualTo(-1);
         assertThat(ReflectionTestUtils.getField(server, "serverChannel")).isNull();
     }
 
