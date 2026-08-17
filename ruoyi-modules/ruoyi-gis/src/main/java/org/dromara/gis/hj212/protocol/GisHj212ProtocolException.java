@@ -1,10 +1,13 @@
 package org.dromara.gis.hj212.protocol;
 
+import lombok.Getter;
+
 /**
  * HJ212协议解析异常。
  *
  * @author Liu Hao
  */
+@Getter
 public class GisHj212ProtocolException extends RuntimeException {
 
     /**
@@ -73,50 +76,5 @@ public class GisHj212ProtocolException extends RuntimeException {
         this.mn = mn;
         this.pw = pw;
         this.closeConnection = closeConnection;
-    }
-
-    /**
-     * 获取协议结果码。
-     *
-     * @return 协议结果码
-     */
-    public int getResultCode() {
-        return resultCode;
-    }
-
-    /**
-     * 获取请求编号。
-     *
-     * @return 请求编号
-     */
-    public String getQn() {
-        return qn;
-    }
-
-    /**
-     * 获取设备编号。
-     *
-     * @return 设备编号
-     */
-    public String getMn() {
-        return mn;
-    }
-
-    /**
-     * 获取访问密码。
-     *
-     * @return 访问密码
-     */
-    public String getPw() {
-        return pw;
-    }
-
-    /**
-     * 判断是否关闭连接。
-     *
-     * @return true表示关闭连接
-     */
-    public boolean isCloseConnection() {
-        return closeConnection;
     }
 }
