@@ -1,19 +1,27 @@
 package org.dromara.gis.hj212.netty;
 
 import io.netty.handler.codec.DecoderException;
+import lombok.Getter;
+
+import java.io.Serial;
 
 /**
  * HJ212 TCP帧边界解析异常。
  *
  * @author Liu Hao
  */
+@Getter
 public class GisHj212FrameDecodeException extends DecoderException {
 
-    /** 序列化版本号。 */
+    /**
+     * 序列化版本号。
+     */
+    @Serial
     private static final long serialVersionUID = 1L;
 
     /**
      * 发生异常时已经收集到的原始内容。
+     *
      */
     private final String rawContent;
 
@@ -25,8 +33,8 @@ public class GisHj212FrameDecodeException extends DecoderException {
     /**
      * 创建帧解析异常。
      *
-     * @param rawContent 原始内容
-     * @param errorMessage 错误描述
+     * @param rawContent      原始内容
+     * @param errorMessage    错误描述
      * @param closeConnection 是否关闭连接
      */
     public GisHj212FrameDecodeException(String rawContent, String errorMessage, boolean closeConnection) {
@@ -35,21 +43,4 @@ public class GisHj212FrameDecodeException extends DecoderException {
         this.closeConnection = closeConnection;
     }
 
-    /**
-     * 获取原始内容。
-     *
-     * @return 原始内容
-     */
-    public String getRawContent() {
-        return rawContent;
-    }
-
-    /**
-     * 判断是否应关闭连接。
-     *
-     * @return true表示关闭连接
-     */
-    public boolean isCloseConnection() {
-        return closeConnection;
-    }
 }

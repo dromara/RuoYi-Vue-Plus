@@ -1,6 +1,7 @@
 package org.dromara.gis.hj212.protocol;
 
 import org.dromara.common.core.utils.StringUtils;
+import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -18,6 +19,7 @@ import java.util.Set;
  *
  * @author Liu Hao
  */
+@Component
 public class GisHj212ProtocolCodec {
 
     private static final String CP_PREFIX = "CP=&&";
