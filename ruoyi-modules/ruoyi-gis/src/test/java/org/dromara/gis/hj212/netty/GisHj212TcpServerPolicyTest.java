@@ -1,5 +1,6 @@
 package org.dromara.gis.hj212.netty;
 
+import io.netty.channel.MultiThreadIoEventLoopGroup;
 import io.netty.util.concurrent.EventExecutorGroup;
 import org.dromara.gis.config.GisHj212Properties;
 import org.junit.jupiter.api.Tag;
@@ -66,6 +67,27 @@ class GisHj212TcpServerPolicyTest {
             assertThat(group(server, "bossGroup").isShuttingDown()).isTrue();
             assertThat(group(server, "workerGroup").isShuttingDown()).isTrue();
             assertThat(group(server, "businessGroup").isShuttingDown()).isTrue();
+        }
+    }
+
+    @Test
+    void usesNetty42NioIoEventLoopGroups() {
+        GisHj212Properties properties = new GisHj212Properties();
+        properties.setEnabled(true);
+        properties.setBindAddress("127.0.0.1");
+        properties.setPort(0);
+        properties.setBossThreads(1);
+        properties.setWorkerThreads(1);
+        properties.setBusinessThreads(1);
+        GisHj212TcpServer server = new GisHj212TcpServer(properties, mock(GisHj212ServerHandler.class));
+
+        try {
+            server.start();
+
+            assertThat(group(server, "bossGroup")).isExactlyInstanceOf(MultiThreadIoEventLoopGroup.class);
+            assertThat(group(server, "workerGroup")).isExactlyInstanceOf(MultiThreadIoEventLoopGroup.class);
+        } finally {
+            server.stop();
         }
     }
 

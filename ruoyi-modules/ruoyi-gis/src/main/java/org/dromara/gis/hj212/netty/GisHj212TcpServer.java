@@ -5,7 +5,8 @@ import io.netty.channel.Channel;
 import io.netty.channel.ChannelFuture;
 import io.netty.channel.ChannelOption;
 import io.netty.channel.EventLoopGroup;
-import io.netty.channel.nio.NioEventLoopGroup;
+import io.netty.channel.MultiThreadIoEventLoopGroup;
+import io.netty.channel.nio.NioIoHandler;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
 import io.netty.util.concurrent.DefaultEventExecutorGroup;
 import lombok.RequiredArgsConstructor;
@@ -58,8 +59,8 @@ public class GisHj212TcpServer implements SmartLifecycle {
         if (running || !properties.isEnabled()) {
             return;
         }
-        bossGroup = new NioEventLoopGroup(properties.getBossThreads());
-        workerGroup = new NioEventLoopGroup(properties.resolveWorkerThreads());
+        bossGroup = new MultiThreadIoEventLoopGroup(properties.getBossThreads(), NioIoHandler.newFactory());
+        workerGroup = new MultiThreadIoEventLoopGroup(properties.resolveWorkerThreads(), NioIoHandler.newFactory());
         businessGroup = new DefaultEventExecutorGroup(properties.resolveBusinessThreads());
         try {
             GisHj212ChannelInitializer initializer = new GisHj212ChannelInitializer(
