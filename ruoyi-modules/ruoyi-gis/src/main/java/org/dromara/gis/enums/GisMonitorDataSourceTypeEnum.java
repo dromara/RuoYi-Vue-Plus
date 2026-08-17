@@ -33,6 +33,11 @@ public enum GisMonitorDataSourceTypeEnum {
     MODBUS("MODBUS", "Modbus"),
 
     /**
+     * HJ 212-2017采集。
+     */
+    HJ212("HJ212", "HJ 212-2017"),
+
+    /**
      * 手工录入。
      */
     MANUAL("MANUAL", "手工录入"),

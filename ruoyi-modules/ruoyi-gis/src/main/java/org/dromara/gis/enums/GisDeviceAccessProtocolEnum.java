@@ -48,6 +48,11 @@ public enum GisDeviceAccessProtocolEnum {
     GB28181("GB28181", "GB28181"),
 
     /**
+     * HJ 212-2017协议。
+     */
+    HJ212("HJ212", "HJ 212-2017"),
+
+    /**
      * 其他协议。
      */
     OTHER("OTHER", "其他");

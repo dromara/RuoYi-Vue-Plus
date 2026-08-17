@@ -28,6 +28,11 @@ public enum GisDeviceAuthTypeEnum {
     BASIC("BASIC", "Basic"),
 
     /**
+     * 密码认证。
+     */
+    PASSWORD("PASSWORD", "密码"),
+
+    /**
      * 签名认证。
      */
     SIGN("SIGN", "签名"),

@@ -372,6 +372,7 @@ create table gis_device_access_config
 ) comment = 'GIS设备接入配置表';
 
 insert into gis_device_access_config values(1762530000000000602, 'HTTP_GENERIC_JSON', '通用HTTP JSON主动上报', 'DIRECT', 'HTTP', '/data/upload', 'NONE', null, null, 10, 0, null, null, '0', '0', '字段扁平的HTTP JSON设备可通过通用适配器写入监测数据。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_device_access_config values(1762530000000000603, 'HJ212_2017_TCP', 'HJ 212-2017 TCP主动上报', 'DIRECT', 'HJ212', 'tcp://0.0.0.0:9021', 'NONE', null, null, 30, 0, null, null, '0', '0', 'HJ 212-2017标准TCP长连接设备主动上报。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
 
 -- ----------------------------
 -- GIS 设备指标配置表
@@ -1391,6 +1392,7 @@ insert into sys_dict_data values(1762520000000000103, 3, 'Modbus', 'MODBUS', 'gi
 insert into sys_dict_data values(1762520000000000104, 4, 'WebSocket', 'WEBSOCKET', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'WebSocket协议');
 insert into sys_dict_data values(1762520000000000105, 5, 'GB28181', 'GB28181', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GB28181协议');
 insert into sys_dict_data values(1762520000000000106, 6, '其他', 'OTHER', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他协议');
+insert into sys_dict_data values(1762520000000000107, 7, 'HJ 212-2017', 'HJ212', 'gis_device_protocol_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HJ 212-2017协议');
 insert into sys_dict_data values(1762520000000000111, 1, '在线', 'ONLINE', 'gis_device_health_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '在线');
 insert into sys_dict_data values(1762520000000000112, 2, '离线', 'OFFLINE', 'gis_device_health_status', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '离线');
 insert into sys_dict_data values(1762520000000000113, 3, '异常', 'ABNORMAL', 'gis_device_health_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '异常');
@@ -1467,11 +1469,13 @@ insert into sys_dict_data values(1762520000000000325, 5, 'Modbus TCP', 'ModbusTC
 insert into sys_dict_data values(1762520000000000326, 6, 'Modbus RTU', 'ModbusRTU', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus RTU协议');
 insert into sys_dict_data values(1762520000000000327, 7, 'GB28181', 'GB28181', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GB28181协议');
 insert into sys_dict_data values(1762520000000000328, 8, '其他', 'OTHER', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他协议');
+insert into sys_dict_data values(1762520000000000329, 9, 'HJ 212-2017', 'HJ212', 'gis_device_access_protocol', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HJ 212-2017协议');
 insert into sys_dict_data values(1762520000000000331, 1, '无认证', 'NONE', 'gis_device_auth_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '无认证');
 insert into sys_dict_data values(1762520000000000332, 2, 'Token', 'TOKEN', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Token认证');
 insert into sys_dict_data values(1762520000000000333, 3, 'Basic', 'BASIC', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Basic认证');
 insert into sys_dict_data values(1762520000000000334, 4, '签名', 'SIGN', 'gis_device_auth_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '签名认证');
 insert into sys_dict_data values(1762520000000000335, 5, '证书', 'CERT', 'gis_device_auth_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '证书认证');
+insert into sys_dict_data values(1762520000000000336, 6, '密码', 'PASSWORD', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '密码认证');
 insert into sys_dict_data values(1762520000000000341, 1, '主动拉取', 'PULL', 'gis_device_collect_mode', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '主动拉取');
 insert into sys_dict_data values(1762520000000000342, 2, '被动订阅', 'SUBSCRIBE', 'gis_device_collect_mode', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '被动订阅');
 insert into sys_dict_data values(1762520000000000343, 3, '手工录入', 'MANUAL', 'gis_device_collect_mode', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '手工录入');
@@ -1496,6 +1500,7 @@ insert into sys_dict_data values(1762520000000000384, 4, 'Modbus', 'MODBUS', 'gi
 insert into sys_dict_data values(1762520000000000385, 5, '手工录入', 'MANUAL', 'gis_monitor_data_source_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '手工录入');
 insert into sys_dict_data values(1762520000000000386, 6, 'Excel导入', 'IMPORT', 'gis_monitor_data_source_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Excel导入');
 insert into sys_dict_data values(1762520000000000387, 7, '模拟数据', 'SIMULATE', 'gis_monitor_data_source_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '模拟数据');
+insert into sys_dict_data values(1762520000000000388, 8, 'HJ 212-2017', 'HJ212', 'gis_monitor_data_source_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HJ 212-2017采集');
 insert into sys_dict_data values(1762520000000000391, 1, '成功', 'SUCCESS', 'gis_raw_data_parse_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解析成功');
 insert into sys_dict_data values(1762520000000000392, 2, '失败', 'FAILED', 'gis_raw_data_parse_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解析失败');
 insert into sys_dict_data values(1762520000000000393, 3, '部分成功', 'PARTIAL_SUCCESS', 'gis_raw_data_parse_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '部分成功');

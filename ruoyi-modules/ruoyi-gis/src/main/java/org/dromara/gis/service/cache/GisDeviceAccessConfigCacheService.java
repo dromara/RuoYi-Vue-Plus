@@ -21,18 +21,33 @@ public class GisDeviceAccessConfigCacheService {
     private final GisDeviceAccessConfigMapper accessConfigMapper;
 
     /**
+     * 按配置编号和协议查询启用的接入配置。
+     *
+     * @param configCode 配置编号
+     * @param protocolType 协议类型
+     * @return 接入配置
+     */
+    @Cacheable(cacheNames = GisCacheNames.GIS_DEVICE_ACCESS_CONFIG, key = "#protocolType + ':' + #configCode",
+        condition = "T(org.dromara.common.core.utils.StringUtils).isNotBlank(#configCode) && "
+            + "T(org.dromara.common.core.utils.StringUtils).isNotBlank(#protocolType)")
+    public GisDeviceAccessConfigVo selectEnabledByConfigCodeAndProtocol(String configCode, String protocolType) {
+        if (StringUtils.isBlank(configCode) || StringUtils.isBlank(protocolType)) {
+            return null;
+        }
+        return accessConfigMapper.selectEnabledByConfigCodeAndProtocol(configCode, protocolType);
+    }
+
+    /**
      * 按配置编号解析启用的HTTP接入配置ID。
      *
      * @param configCode 配置编号
      * @return 接入配置ID
      */
-    @Cacheable(cacheNames = GisCacheNames.GIS_DEVICE_ACCESS_CONFIG, key = "#configCode",
-        condition = "T(org.dromara.common.core.utils.StringUtils).isNotBlank(#configCode)")
     public Long resolveEnabledHttpConfigId(String configCode) {
         if (StringUtils.isBlank(configCode)) {
             return null;
         }
-        GisDeviceAccessConfigVo config = accessConfigMapper.selectEnabledByConfigCode(configCode);
+        GisDeviceAccessConfigVo config = selectEnabledByConfigCodeAndProtocol(configCode, "HTTP");
         return config == null ? null : config.getConfigId();
     }
 
