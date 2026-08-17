@@ -42,7 +42,7 @@
 | 前端 | ✅ 已完成 | 已完成三期后台管理页、三期 API、字典接入和后台式监测看板；不建设大屏，不修改真实 GIS 一张图 | 全量 typecheck 仍受非 GIS/workflow 既有基线阻塞，三期验收使用聚焦测试、聚焦 ESLint、三期路径 typecheck 过滤和静态边界扫描 |
 | 联调 | ⚠️ 待确认 | 设备到场前通过手工/模拟数据入口验证业务逻辑 | 真实协议、采集频率、认证方式和设备字段映射需设备到场后确认 |
 | 验收 | ✅ 通过 | JDK 25 三期 9 个目标测试类 29 个测试通过，`ruoyi-gis` 主代码编译和静态检查通过 | 本轮验收不包含真实设备、真实视频平台、通知渠道或控制网关联调 |
-| 真实设备接入 | 🔄 进行中 | HTTP JSON 接入已完成；HJ 212-2017 标准 TCP 长连接的设计已确认，待编写实施计划并开发 | 本期 HJ 212 只接收实时、分钟、小时、日数据，不实现平台主动反控；真实设备兼容差异仍需现场联调 |
+| 真实设备接入 | ✅ 已完成 | HTTP JSON 与 HJ 212-2017 标准 TCP 长连接均已完成，并提供独立 HJ212 设备模拟器用于持续上报联调 | 本期 HJ 212 只接收实时、分钟、小时、日数据，不实现平台主动反控；真实设备兼容差异仍需现场联调 |
 
 ## 任务台账
 
@@ -67,6 +67,7 @@
 | 真实设备接入 | 多品牌真实库联调 | 模拟 A/B/C 三台 HTTP JSON 设备，设备编码和采集时间字段统一为顶层 `ST/TT`，上报指标字段和嵌套结构不同但统一落 17 个标准指标 | [GIS-CHANGE-0094](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 真实 MySQL 复核三台设备各 `raw=1/history=17/latest=17`，raw 状态均为 `SUCCESS`；后端目标测试 `GisGenericHttpJsonUploadAdapterTest,GisHttpDeviceUploadServiceImplTest` 11 个通过 | ✅ 已完成 |
 | 真实设备接入 | HJ 212-2017 TCP 接入设计 | 标准 TCP 长连接接收实时、分钟、小时和日数据，完成 Netty 拆包、CRC、MN/PW 认证、污染物映射、一帧一条 raw、统一监测写入和协议应答设计 | [设计](../specs/2026-08-17-gis-hj212-2017-tcp-access-design.md) / [GIS-CHANGE-0117](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 用户已分节确认架构、协议映射、运行配置、认证、异常处理和测试验收范围；占位、矛盾、范围和歧义自检通过 | ✅ 已完成 |
 | 真实设备接入 | HJ 212-2017 TCP 接入实施 | 按设计新增 properties、Netty TCP 服务、协议解析与应答、业务适配、枚举字典、SQL 和测试 | [计划](../plans/2026-08-17-gis-hj212-2017-tcp-access.md) | `0cdd2a3a1`、`afb9c09aa`、`caa30ec96`、`61c5c394e`、`7134c3900`、`ea1f83712` | 13 个目标测试类共 90 个测试通过；JDK 25 模块编译和范围扫描通过 | ✅ 已完成 |
+| 真实设备接入 | HJ212 独立设备模拟器 | 从 IDE 运行独立 `main`，通过 TCP 长连接按间隔发送有效实时数据并打印脱敏后的 `CN=9014/QnRtn` 应答 | [设计](../specs/2026-08-17-hj212-device-simulator-design.md) / [计划](../plans/2026-08-17-hj212-device-simulator.md) / [GIS-CHANGE-0118](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 模拟器、协议、TCP 回环和生命周期 4 个测试类共 34 个测试通过；`git diff --check` 通过 | ✅ 已完成 |
 | 后台展示 | 关联名称和上报记录详情 | 指标配置、设备上报记录和监测数据列表不裸显关键关联主键，监测数据可直接查看对应上报记录详情 | [GIS-CHANGE-0095](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisDeviceConfigServiceImplTest,GisDeviceRawDataServiceImplTest` 7 个通过；前端 `device-metric-config/device-raw-data/monitor-data` schema 测试 9 个通过；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 后台展示 | 设备指标配置表单交互 | 新增和编辑指标配置时通过选择器选择接入配置；选择监测设备后自动带出设备类型、设备品牌和设备型号 | [GIS-CHANGE-0096](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 前端 `device-metric-config` 与 `_shared/relation-resources` 聚焦测试覆盖；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 实时监控 | 设备监控接口 | 分页获取监控设备列表，并按设备获取实时指标和历史趋势数据 | [设计](../specs/2026-07-21-gis-device-monitor-api-design.md) / [计划](../plans/2026-07-21-gis-device-monitor-api.md) / [GIS-CHANGE-0097](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤 | ✅ 已完成 |
@@ -131,6 +132,7 @@
 | 2026-07-24 | 监测数据时间粒度代码聚合 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDataQueryServiceImplTest,GisPhase3ControllerPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`；`git diff --check` | ✅ 通过 | 后端 2 个测试类 19 个测试通过；17 个 reactor 模块主代码编译通过；设备维度 HOUR/DAY 聚合已从复杂手写 SQL 改为 Service 代码聚合 |
 | 2026-07-24 | latest 时间粒度最近桶优化 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDataQueryServiceImplTest,GisPhase3ControllerPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`；`git diff --check` | ✅ 通过 | 后端 2 个测试类 20 个测试通过；17 个 reactor 模块主代码编译通过；latest 的 `HOUR/DAY` 聚合改为先查最新监测表定位时间桶，再查桶内历史数据 |
 | 2026-07-24 | 60 分钟离线阈值测试对齐 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -DskipTests=false -Dmaven.test.skip=false -Dtest=GisMonitorDeviceServiceImplTest,GisDeviceBindServiceImplTest -Dgroups=dev test`；`git diff --check` | ✅ 通过 | 修改前 27 个测试中旧 20 分钟断言失败 1 个；改为 59/61 分钟边界后 27 个测试全部通过 |
+| 2026-08-17 | HJ212 独立设备模拟器 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisHj212DeviceSimulatorTest,GisHj212ProtocolCodecTest,GisHj212TcpLoopbackTest,GisHj212TcpServerPolicyTest test`；`git diff --check` | ✅ 通过 | 4 个测试类、34 个测试通过，覆盖参数、动态报文、CRC、应答解析、Socket 半包读取、真实 TCP 回环和 Netty 生命周期 |
 
 ## 后续维护模板
 

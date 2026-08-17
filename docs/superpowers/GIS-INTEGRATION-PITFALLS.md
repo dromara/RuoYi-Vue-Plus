@@ -659,3 +659,13 @@
 **解决方案**：保留生产代码 60 分钟阈值不变，将测试方法名改为 60 分钟语义，并用 59 分钟仍在线、61 分钟离线覆盖阈值两侧。修改前确认 27 个测试中该用例单独失败，修改后两个相关测试类 27 个测试全部通过。
 
 **相关文件**：`GisMonitorDeviceServiceImpl.java`、`GisMonitorDeviceServiceImplTest.java`、`GisDeviceBindServiceImplTest.java`
+
+## 2026-08-17 GIS Maven 测试必须覆盖 maven.test.skip
+
+**现象**：运行 `mvn ... -DskipTests=false test` 时构建显示成功，但 Surefire 输出 `Tests are skipped`，新增 HJ212 测试实际没有执行。
+
+**根因**：根 POM 使用 `maven.test.skip=true` 作为默认属性；`skipTests=false` 只控制 Surefire 跳过执行，不能覆盖 Maven 编译和测试阶段使用的 `maven.test.skip`。
+
+**解决方案**：GIS 聚焦测试显式传入 `-Dmaven.test.skip=false`，并以 Surefire 的实际测试数量、失败数和错误数作为通过证据，不能只看 `BUILD SUCCESS`。
+
+**相关文件**：`pom.xml`、`GisHj212DeviceSimulatorTest.java`、`GisHj212TcpServerPolicyTest.java`
