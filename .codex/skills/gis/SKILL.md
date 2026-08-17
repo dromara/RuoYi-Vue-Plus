@@ -166,6 +166,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-24：监测设备离线阈值测试已与生产代码的 60 分钟口径对齐；边界用例改为 59 分钟仍在线、61 分钟离线，`GisMonitorDeviceServiceImplTest` 与 `GisDeviceBindServiceImplTest` 共 27 个测试通过。
 - 2026-08-17：HJ 212-2017 TCP 接入完成；使用 `gis.hj212.*` 配置控制 Netty 监听，支持 `CN=2011/2051/2061/2031` 四类上报、长度拆帧、CRC、MN/PW 认证、污染物 `source_field` 映射、一帧一条 raw 和统一监测写入。Task 1-6 提交已落地，JDK 25 聚焦回归 90 个测试通过。
 - 2026-08-17：HJ212 独立设备模拟器完成；测试源码提供可直接运行的 `main`，默认连接 `127.0.0.1:9021`，每 5 秒持续上报两项实时指标，支持连接和设备参数覆盖，读取 `CN=9014/QnRtn` 应答并脱敏输出密码。HJ212 组合回归 34 个测试通过。
+- 2026-08-17：HJ212 未配置污染物编码状态口径完成调整；未匹配 `source_field` 的污染物只记录平台配置提示，raw 保持 `SUCCESS` 且应答继续为 `QnRtn=1`，已配置指标真实写入异常仍按 `PARTIAL_SUCCESS/FAILED` 处理。JDK 25 业务测试 16 个、HJ212 非模拟器聚焦回归 61 个通过。
 
 ## 已知问题
 
@@ -179,6 +180,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-07-24：实时 latest 与 history 趋势的聚合查询不能混用同一取数范围；latest 只需要最近小时/日期桶，应先查询最新监测表定位最新数值型采集记录，再查历史表桶内数据，避免高频实时接口加载设备全量历史。history 趋势若不传时间范围仍可能扫描较多历史，后续优化应单独设计默认窗口或聚合表。
 - 2026-07-24：监测设备表单编辑安装位置时不得恢复“停用当前绑定后新增”的实现；应按最新启用绑定的原 `bindId` 更新目标。设备健康状态测试必须同步生产代码的 60 分钟离线阈值，边界使用 59 分钟仍在线、61 分钟离线，不能继续沿用旧 20 分钟断言。
 - HJ 212 当前只支持 `CN=2011/2051/2061/2031` 四类上报数据，平台主动反控未实现；真实厂商的 `Flag`/CRC 兼容性、断线重连与现场设备行为仍需联调确认。启用前必须配置 TCP 防火墙/安全组和必要的四层转发，并确认设备 `MN`、协议类型、污染物 `source_field` 映射及可选密码 JSON。
+- HJ212 raw 为 `SUCCESS` 时 `error_message` 可能包含“未配置污染物编码”平台配置提示；查询和展示层不能仅凭 `error_message` 非空将其判定为设备上报失败，应以 `parse_status` 为准。
+- HJ212 模拟器已有提交将默认密码调整为 `123456789`，但 `GisHj212DeviceSimulatorTest.usesLocalDevelopmentDefaults` 仍断言空密码；包含模拟器的聚焦回归当前会因此出现 1 个既有失败，修正该默认值契约需单独确认。
 - GIS Maven 聚焦测试必须显式使用 `-Dmaven.test.skip=false`；根 POM 默认 `maven.test.skip=true`，仅传 `-DskipTests=false` 仍可能得到 `BUILD SUCCESS` 但实际显示 `Tests are skipped`。
 - 2026-07-16：管网运维记录现场图片上传阶段没有记录主键，前端不得预填 `ossExt.refId`；新增记录后必须由后端在同一业务事务中反写 OSS ext 并建立 `gis_attachment` 关联。后续类似“先上传文件、后创建业务”的 GIS 子资源，应优先复用系统 OSS ext 更新能力，避免前端猜测临时业务 ID。
 - 2026-07-16：GIS 写入 OSS ext 的固定协议字段不能在服务层或前端上传体里直接写裸字符串；`bizType=gis_attachment`、`source=gis` 属于系统公共 OSS 服务协议，应分别走 `common-core` 的 `OssExtBizTypeEnum`、`OssExtSourceEnum` 或前端同名 TS enum，测试需扫描关键服务源码防止回退。

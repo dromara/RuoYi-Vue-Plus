@@ -159,11 +159,12 @@ public class GisHj212UploadServiceImpl implements IGisHj212UploadService {
             ));
 
         int successCount = 0;
+        List<String> notices = new ArrayList<>();
         List<String> failures = new ArrayList<>();
         for (GisHj212MetricValue value : message.metrics()) {
             GisDeviceMetricConfigVo metric = bySourceField.get(value.pollutantCode().toLowerCase(Locale.ROOT));
             if (metric == null) {
-                failures.add("未配置污染物编码:" + value.pollutantCode());
+                notices.add("未配置污染物编码:" + value.pollutantCode());
                 continue;
             }
             try {
@@ -179,13 +180,19 @@ public class GisHj212UploadServiceImpl implements IGisHj212UploadService {
             failures.add("未解析到可写入污染物指标");
         }
 
-        if (failures.isEmpty()) {
+        if (failures.isEmpty() && notices.isEmpty()) {
             return;
         }
-        raw.setParseStatus(successCount > 0
-            ? GisRawDataParseStatusEnum.PARTIAL_SUCCESS.getCode()
-            : GisRawDataParseStatusEnum.FAILED.getCode());
-        raw.setErrorMessage(truncate(String.join("；", failures)));
+        List<String> messages = new ArrayList<>(failures);
+        messages.addAll(notices);
+        if (failures.isEmpty()) {
+            raw.setParseStatus(GisRawDataParseStatusEnum.SUCCESS.getCode());
+        } else {
+            raw.setParseStatus(successCount > 0
+                ? GisRawDataParseStatusEnum.PARTIAL_SUCCESS.getCode()
+                : GisRawDataParseStatusEnum.FAILED.getCode());
+        }
+        raw.setErrorMessage(truncate(String.join("；", messages)));
         rawDataMapper.updateById(raw);
     }
 

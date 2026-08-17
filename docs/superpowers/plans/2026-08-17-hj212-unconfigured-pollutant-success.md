@@ -30,7 +30,7 @@
 - Consumes: `GisHj212Message.metrics()`、设备指标缓存、`IGisMonitorDataWriteService.write(...)`。
 - Produces: 保持 `handle(...)` 返回的 `CN=9014/QnRtn` 协议结果不变；raw 的 `parse_status/error_message` 按新状态矩阵更新。
 
-- [ ] **Step 1: 写全部未配置映射的失败测试**
+- [x] **Step 1: 写全部未配置映射的失败测试**
 
 将现有 `marksRawFailedWhenNoPollutantMappingExists` 改名为 `keepsRawSuccessfulWithNoticeWhenNoPollutantMappingExists`，保留无匹配 `source_field` 和零次监测写入断言，将 raw 断言改为：
 
@@ -43,15 +43,15 @@ verify(rawDataMapper).updateById(ArgumentMatchers.<GisDeviceRawData>argThat(raw 
 
 同时断言 `result.response()` 包含 `QnRtn=1`。该测试在当前实现下应因 raw 为 `FAILED` 而失败。
 
-- [ ] **Step 2: 写部分未配置映射的失败测试**
+- [x] **Step 2: 写部分未配置映射的失败测试**
 
 新增 `keepsRawSuccessfulWithNoticeWhenSomePollutantsAreUnconfigured`：缓存只配置 `w01018`，报文同时上报 `w01018-Rtd=7.23` 和 `w21003-Rtd=1.25`；断言只调用一次 `monitorDataWriteService.write(...)`，raw 更新为 `SUCCESS`，提示包含 `w21003` 且不包含写入失败字样，响应包含 `QnRtn=1`。
 
-- [ ] **Step 3: 写未解析指标的保留行为测试**
+- [x] **Step 3: 写未解析指标的保留行为测试**
 
 新增 `keepsRawFailedWhenNoRealtimeMetricCanBeParsed`：使用 `CN=2011` 且 CP 只有 `DataTime`，断言不调用监测写入服务，raw 为 `FAILED`，错误提示包含 `未解析到可写入污染物指标`。该测试固定“不存在 Rtd/Avg”和“存在 Rtd 但无平台映射”的边界。
 
-- [ ] **Step 4: 运行测试确认红灯**
+- [x] **Step 4: 运行测试确认红灯**
 
 运行：
 
@@ -64,7 +64,7 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false \
 
 预期：新增的“全部未配置”和“部分未配置”测试失败，原因是当前代码把未配置编码放入 `failures`；测试编译成功且不是测试数据错误。
 
-- [ ] **Step 5: 实现最小状态分类改动**
+- [x] **Step 5: 实现最小状态分类改动**
 
 在 `writeMetrics(...)` 中新增 `notices` 和 `failures` 两个集合。无映射分支只写入 `notices`；真实写入异常继续写入 `failures`。循环结束后按以下规则处理：
 
@@ -90,11 +90,11 @@ rawDataMapper.updateById(raw);
 
 必须保证失败信息和配置提示都保留，且只有 `failures` 影响状态。
 
-- [ ] **Step 6: 运行 HJ212 业务测试确认绿灯**
+- [x] **Step 6: 运行 HJ212 业务测试确认绿灯**
 
 使用 Step 4 的 Maven 命令。预期 `GisHj212UploadServiceImplTest` 全部通过，特别确认既有“单指标写入失败为部分成功”测试仍通过。
 
-- [ ] **Step 7: 运行 HJ212 聚焦回归**
+- [x] **Step 7: 运行 HJ212 聚焦回归**
 
 运行：
 
@@ -108,7 +108,9 @@ mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false \
 
 预期：HJ212 聚焦测试全部通过；若全量 `ruoyi-gis` 测试仍出现既有失败，只记录实际失败，不将其归因于本次逻辑。
 
-- [ ] **Step 8: 更新验收台账并检查差异**
+实际结果：包含模拟器的 8 个测试类共运行 67 个测试，其中 1 个既有失败来自 `GisHj212DeviceSimulatorTest.usesLocalDevelopmentDefaults`，原因是已有提交将默认密码改为 `123456789` 但测试仍断言空密码；排除该无关模拟器契约后，7 个 HJ212 服务端测试类共 61 个测试全部通过。
+
+- [x] **Step 8: 更新验收台账并检查差异**
 
 将 `GIS-CHANGE-0119` 和三期台账从“待实施”改为“已完成”，写入实际测试数量；执行：
 
@@ -120,7 +122,7 @@ git diff --stat
 
 确认生产代码、测试和文档均属于本次范围，未包含用户本地配置文件。
 
-- [ ] **Step 9: 提交实现**
+- [x] **Step 9: 提交实现**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/hj212/service/impl/GisHj212UploadServiceImpl.java \

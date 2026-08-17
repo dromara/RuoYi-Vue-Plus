@@ -889,3 +889,13 @@
 **解决方案**：按 HJ212 长度字段拆帧，并通过 `DefaultEventExecutorGroup` 将业务 Handler 移出 IO EventLoop；一帧先落一条 raw，再逐指标统一写入。
 
 **相关文件**：`GisHj212FrameDecoder.java`、`GisHj212ChannelInitializer.java`、`GisHj212ServerHandler.java`、`GisHj212TcpServer.java`、`GisHj212UploadServiceImpl.java`、`GisHj212FrameDecoderTest.java`、`GisHj212TcpLoopbackTest.java`。
+
+## 2026-08-17 HJ212 平台未配置污染物不能判定设备上报失败
+
+**现象**：合法 HJ212 报文包含平台尚未配置 `source_field` 的污染物编码时，服务端虽然返回 `QnRtn=1`，但 raw 会被标记为 `FAILED`；同帧存在其他已配置指标时则被标记为 `PARTIAL_SUCCESS`。
+
+**根因**：指标写入逻辑把“平台未配置污染物编码”和“已配置指标写入服务异常”都加入同一个 `failures` 集合，最终 raw 状态无法区分设备上报质量与平台配置完整性。
+
+**解决方案**：将未配置编码记录到独立提示集合，只跳过对应监测数据写入；raw 状态仅由真实写入失败和成功数量决定。只有配置提示时 raw 保持 `SUCCESS`，`error_message` 保留提示；真实写入异常继续按 `PARTIAL_SUCCESS/FAILED` 处理，未解析出 `Rtd/Avg` 仍为失败。
+
+**相关文件**：`GisHj212UploadServiceImpl.java`、`GisHj212UploadServiceImplTest.java`、`2026-08-17-hj212-unconfigured-pollutant-success-design.md`、`2026-08-17-hj212-unconfigured-pollutant-success.md`

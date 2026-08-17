@@ -212,19 +212,58 @@ class GisHj212UploadServiceImplTest {
     }
 
     /**
-     * 无污染物映射时不写监测数据并将raw标记为失败。
+     * 全部污染物未配置映射时上报仍成功并保留平台配置提示。
      */
     @Test
-    void marksRawFailedWhenNoPollutantMappingExists() {
+    void keepsRawSuccessfulWithNoticeWhenNoPollutantMappingExists() {
         when(metricConfigCacheService.selectEnabledByDeviceBrandModel(ArgumentMatchers.any()))
             .thenReturn(GisCacheListValue.of(List.of(metric(301L, "PH", "pH", "w00000", null))));
 
-        service.handle(frame(uploadData("2011", "DataTime=20260817122930;w01018-Rtd=7.23")));
+        GisHj212HandleResult result = service.handle(
+            frame(uploadData("2011", "DataTime=20260817122930;w01018-Rtd=7.23")));
+
+        verify(monitorDataWriteService, never()).write(ArgumentMatchers.any());
+        verify(rawDataMapper).updateById(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
+            "SUCCESS".equals(raw.getParseStatus())
+                && raw.getErrorMessage().contains("未配置污染物编码")
+                && raw.getErrorMessage().contains("w01018")));
+        assertThat(result.response()).contains("QnRtn=1");
+    }
+
+    /**
+     * 部分污染物未配置映射时只写入已配置指标且raw保持成功。
+     */
+    @Test
+    void keepsRawSuccessfulWithNoticeWhenSomePollutantsAreUnconfigured() {
+        when(metricConfigCacheService.selectEnabledByDeviceBrandModel(ArgumentMatchers.any()))
+            .thenReturn(GisCacheListValue.of(List.of(metric(301L, "PH", "pH", "w01018", null))));
+
+        GisHj212HandleResult result = service.handle(frame(uploadData("2011",
+            "DataTime=20260817122930;w01018-Rtd=7.23;w21003-Rtd=1.25")));
+
+        verify(monitorDataWriteService).write(ArgumentMatchers.<GisMonitorDataWriteBo>argThat(
+            bo -> "PH".equals(bo.getMetricCode()) && "7.23".equals(bo.getMetricValue())));
+        verify(rawDataMapper).updateById(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
+            "SUCCESS".equals(raw.getParseStatus())
+                && raw.getErrorMessage().contains("未配置污染物编码:w21003")
+                && !raw.getErrorMessage().contains("写入失败")
+                && !raw.getErrorMessage().contains("写入异常")));
+        assertThat(result.response()).contains("QnRtn=1");
+    }
+
+    /**
+     * 实时报文未解析出Rtd指标时仍将raw标记为失败。
+     */
+    @Test
+    void keepsRawFailedWhenNoRealtimeMetricCanBeParsed() {
+        GisHj212HandleResult result = service.handle(
+            frame(uploadData("2011", "DataTime=20260817122930")));
 
         verify(monitorDataWriteService, never()).write(ArgumentMatchers.any());
         verify(rawDataMapper).updateById(ArgumentMatchers.<GisDeviceRawData>argThat(raw ->
             "FAILED".equals(raw.getParseStatus())
-                && raw.getErrorMessage().contains("未配置污染物编码")));
+                && raw.getErrorMessage().contains("未解析到可写入污染物指标")));
+        assertThat(result.response()).contains("QnRtn=1");
     }
 
     /**
