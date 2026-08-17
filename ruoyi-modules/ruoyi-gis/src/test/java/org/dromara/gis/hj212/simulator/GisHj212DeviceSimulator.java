@@ -30,6 +30,9 @@ public final class GisHj212DeviceSimulator {
     /** 默认服务端端口。 */
     private static final int DEFAULT_PORT = 9021;
 
+    /** 默认密码。 */
+    private static final String PASSWORD = "123456789";
+
     /** 默认设备编号。 */
     private static final String DEFAULT_MN = "HJ212-001";
 
@@ -116,7 +119,7 @@ public final class GisHj212DeviceSimulator {
         String host = valueOrDefault(args, 0, DEFAULT_HOST);
         String portText = valueOrDefault(args, 1, String.valueOf(DEFAULT_PORT));
         String mn = valueOrDefault(args, 2, DEFAULT_MN);
-        String pw = valueOrDefault(args, 3, "2345678");
+        String pw = valueOrDefault(args, 3, PASSWORD);
         String intervalText = valueOrDefault(args, 4, String.valueOf(DEFAULT_INTERVAL_SECONDS));
         if (host.isBlank()) {
             throw new IllegalArgumentException("host不能为空");
