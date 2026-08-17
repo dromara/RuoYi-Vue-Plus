@@ -10,6 +10,10 @@ spring.boot.admin.client:
       userpassword: ${spring.boot.admin.client.password}
   username: @monitor.username@
   password: @monitor.password@
+gis:
+  hj212:
+    enabled: true
+    port: 9021
 
 --- # snail-job 配置
 snail-job:
