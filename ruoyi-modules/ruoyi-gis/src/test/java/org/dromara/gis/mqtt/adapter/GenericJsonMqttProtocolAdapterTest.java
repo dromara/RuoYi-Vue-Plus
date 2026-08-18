@@ -1,11 +1,11 @@
 package org.dromara.gis.mqtt.adapter;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
 
@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Tag("local")
 @Tag("dev")
 class GenericJsonMqttProtocolAdapterTest {
-    private final GenericJsonMqttProtocolAdapter adapter = new GenericJsonMqttProtocolAdapter(new ObjectMapper());
+    private final GenericJsonMqttProtocolAdapter adapter = new GenericJsonMqttProtocolAdapter(JsonMapper.builder().build());
     private final GisMqttDeviceContext context = new GisMqttDeviceContext("dev-001", "TELEMETRY", "GENERIC_JSON", "factory/dev-001/telemetry");
 
     @Test
