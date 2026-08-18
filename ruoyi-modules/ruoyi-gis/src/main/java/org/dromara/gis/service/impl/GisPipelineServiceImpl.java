@@ -342,7 +342,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         pipeline.setPipelineCode(bo.getStartPointNo() + "_" + bo.getEndPointNo());
         pipeline.setPipelineName(bo.getPipeType());
         pipeline.setPipelineType(bo.getType());
-        pipeline.setRegionName(bo.getRoad());
         pipeline.setStartNodeId(bo.getStartPointNo());
         pipeline.setEndNodeId(bo.getEndPointNo());
         pipeline.setTotalLength(resolveImportedLength(bo, endpointNodeMap));

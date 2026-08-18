@@ -6,13 +6,12 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
@@ -46,7 +45,7 @@ public final class GisMonitorDataTimeAggregationSupport {
         }
         Map<AggregationKey, AggregationBucket> buckets = new LinkedHashMap<>();
         for (GisMonitorDataHistoryVo record : records) {
-            BigDecimal value = parseMetricValue(record);
+            Double value = parseMetricValue(record);
             if (value == null || record.getCollectTime() == null || StringUtils.isBlank(record.getMetricCode())) {
                 continue;
             }
@@ -111,7 +110,7 @@ public final class GisMonitorDataTimeAggregationSupport {
      * @param record 历史监测数据
      * @return 数值，非数值返回 null
      */
-    private static BigDecimal parseMetricValue(GisMonitorDataHistoryVo record) {
+    private static Double parseMetricValue(GisMonitorDataHistoryVo record) {
         if (record == null || StringUtils.isBlank(record.getMetricValue())) {
             return null;
         }
@@ -120,7 +119,7 @@ public final class GisMonitorDataTimeAggregationSupport {
             return null;
         }
         try {
-            return new BigDecimal(metricValue);
+            return Double.parseDouble(metricValue);
         } catch (NumberFormatException ex) {
             return null;
         }
@@ -158,7 +157,7 @@ public final class GisMonitorDataTimeAggregationSupport {
         /**
          * 指标值求和。
          */
-        private BigDecimal sum = BigDecimal.ZERO;
+        private double sum;
 
         /**
          * 指标值数量。
@@ -182,8 +181,8 @@ public final class GisMonitorDataTimeAggregationSupport {
          * @param value      指标数值
          * @param bucketTime 聚合时间桶
          */
-        private void add(GisMonitorDataHistoryVo record, BigDecimal value, LocalDateTime bucketTime) {
-            this.sum = this.sum.add(value);
+        private void add(GisMonitorDataHistoryVo record, double value, LocalDateTime bucketTime) {
+            this.sum += value;
             this.count++;
             this.bucketTime = bucketTime;
             if (latest == null || compareRecordTime(record, latest) > 0) {
@@ -223,9 +222,8 @@ public final class GisMonitorDataTimeAggregationSupport {
          * @return 平均值文本
          */
         private String formatAverage() {
-            return sum.divide(BigDecimal.valueOf(count), 6, RoundingMode.HALF_UP)
-                .stripTrailingZeros()
-                .toPlainString();
+            String formatted = String.format(Locale.ROOT, "%.6f", sum / count);
+            return formatted.replaceAll("0+$", "").replaceAll("\\.$", "");
         }
 
         /**

@@ -63,15 +63,15 @@ public class GisPermissionIsolationPolicyTest {
     );
 
     private static final List<ControllerPolicy> CORE_CONTROLLERS = List.of(
-        new ControllerPolicy(GisEnterpriseController.class, "enterpriseService"),
-        new ControllerPolicy(GisOutfallController.class, "outfallService"),
-        new ControllerPolicy(GisEmergencyPoolController.class, "emergencyPoolService"),
-        new ControllerPolicy(GisRiverController.class, "riverService"),
-        new ControllerPolicy(GisHydraulicFacilityController.class, "hydraulicFacilityService"),
-        new ControllerPolicy(GisPipelineController.class, "pipelineService"),
-        new ControllerPolicy(GisPipelineNodeController.class, "pipelineNodeService"),
-        new ControllerPolicy(GisMonitorDeviceController.class, "monitorDeviceService"),
-        new ControllerPolicy(GisDeviceBindController.class, "deviceBindService")
+        new ControllerPolicy(GisEnterpriseController.class, "enterpriseService", "insertByBo"),
+        new ControllerPolicy(GisOutfallController.class, "outfallService", "insertByBo"),
+        new ControllerPolicy(GisEmergencyPoolController.class, "emergencyPoolService", "insertByBo"),
+        new ControllerPolicy(GisRiverController.class, "riverService", "insertByBo"),
+        new ControllerPolicy(GisHydraulicFacilityController.class, "hydraulicFacilityService", "insertByBo"),
+        new ControllerPolicy(GisPipelineController.class, "pipelineService", "importExcelRows"),
+        new ControllerPolicy(GisPipelineNodeController.class, "pipelineNodeService", "importExcelRows"),
+        new ControllerPolicy(GisMonitorDeviceController.class, "monitorDeviceService", "insertByBo"),
+        new ControllerPolicy(GisDeviceBindController.class, "deviceBindService", "insertByBo")
     );
 
     @Test
@@ -100,8 +100,8 @@ public class GisPermissionIsolationPolicyTest {
                 .as("%s 导出应复用受数据权限限制的 queryList", policy.controllerClass().getSimpleName())
                 .contains(serviceField + ".queryList(bo)");
             assertThat(source)
-                .as("%s 导入应复用服务 insertByBo 校验链路", policy.controllerClass().getSimpleName())
-                .contains(serviceField + "::insertByBo");
+                .as("%s 导入应复用服务校验链路", policy.controllerClass().getSimpleName())
+                .contains(serviceField + "::" + policy.importMethod());
         }
     }
 
@@ -130,6 +130,6 @@ public class GisPermissionIsolationPolicyTest {
     private record MapperPolicy(Class<?> mapperClass, Class<?> entityClass) {
     }
 
-    private record ControllerPolicy(Class<?> controllerClass, String serviceField) {
+    private record ControllerPolicy(Class<?> controllerClass, String serviceField, String importMethod) {
     }
 }

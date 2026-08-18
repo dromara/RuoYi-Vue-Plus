@@ -8,7 +8,6 @@ import lombok.EqualsAndHashCode;
 import org.dromara.common.mybatis.core.domain.BaseEntity;
 
 import java.io.Serial;
-import java.math.BigDecimal;
 
 /**
  * GIS图层发布配置对象 gis_layer。
@@ -72,7 +71,7 @@ public class GisLayer extends BaseEntity {
     /**
      * 透明度。
      */
-    private BigDecimal opacity;
+    private Double opacity;
 
     /**
      * 是否已发布。

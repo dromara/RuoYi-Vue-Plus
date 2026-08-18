@@ -130,8 +130,6 @@ public class GisPipelineBo implements Serializable {
     @ExcelProperty(value = "运维单位")
     private String operationUnit;
 
-    private String regionName;
-
     /**
      * 状态。
      * 枚举值：0=启用，1=禁用。

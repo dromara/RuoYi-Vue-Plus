@@ -4,6 +4,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.bo.GisPipelineNodeBoToGisPipelineNodeMapper;
@@ -72,6 +73,7 @@ class GisPipelineNodeServiceImplTest {
 
     @BeforeEach
     void resetMock() {
+        GisTestMyBatisPlusUtils.initTableInfo(GisPipelineNode.class);
         reset(pipelineNodeMapper, pipelineMapper, relationResponseAssembler, deptService);
     }
 

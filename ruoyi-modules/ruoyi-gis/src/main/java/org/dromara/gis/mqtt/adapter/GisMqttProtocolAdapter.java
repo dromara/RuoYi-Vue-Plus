@@ -1,0 +1,46 @@
+package org.dromara.gis.mqtt.adapter;
+
+import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
+import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
+import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
+import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+
+import java.util.Map;
+
+/** 厂商MQTT协议适配器。 */
+public interface GisMqttProtocolAdapter {
+    /**
+     * 返回适配器唯一编码。
+     *
+     * @return 适配器编码
+     */
+    String code();
+
+    /**
+     * 将厂商监测报文转换为统一模型。
+     *
+     * @param context Topic解析出的设备上下文
+     * @param payload 原始报文
+     * @param metricPaths 指标编码到JSON路径的映射
+     * @return 统一监测消息
+     */
+    GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload, Map<String, String> metricPaths);
+
+    /**
+     * 构建厂商控制报文。
+     *
+     * @param context 目标设备上下文
+     * @param messageId 控制指令ID
+     * @param command 控制参数
+     * @return 待发布的控制报文
+     */
+    GisMqttCommandMessage buildCommand(GisMqttDeviceContext context, String messageId, Map<String, Object> command);
+
+    /**
+     * 解析设备控制回执。
+     *
+     * @param payload 原始回执报文
+     * @return 统一控制回执
+     */
+    GisMqttReplyMessage parseReply(String payload);
+}

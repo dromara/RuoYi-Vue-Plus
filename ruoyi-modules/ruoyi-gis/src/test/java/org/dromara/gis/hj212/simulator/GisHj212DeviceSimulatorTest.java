@@ -33,7 +33,7 @@ class GisHj212DeviceSimulatorTest {
         assertThat(config.host()).isEqualTo("127.0.0.1");
         assertThat(config.port()).isEqualTo(9021);
         assertThat(config.mn()).isEqualTo("HJ212-001");
-        assertThat(config.pw()).isEmpty();
+        assertThat(config.pw()).isEqualTo("123456789");
         assertThat(config.intervalSeconds()).isEqualTo(5);
     }
 
@@ -98,7 +98,7 @@ class GisHj212DeviceSimulatorTest {
     @Test
     void decodesSuccessfulRequestResponse() {
         String raw = "##0094QN=20260817123000000;ST=91;CN=9014;PW=;MN=HJ212-001;Flag=0;"
-            + "CP=&&QN=20260817123000000;QnRtn=1&&6559\r\n";
+            + "CP=&&QN=20260817123000000;QnRtn=1&&2800\r\n";
 
         GisHj212Message response = GisHj212DeviceSimulator.decodeResponse(raw);
 

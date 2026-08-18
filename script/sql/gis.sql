@@ -980,7 +980,7 @@ CREATE TABLE `gis_layer`  (
                               `srs` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT 'EPSG:4326' COMMENT '坐标系',
                               `style_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'GeoServer 样式名称',
                               `visible` tinyint(1) NULL DEFAULT 1 COMMENT '是否可见',
-                              `opacity` decimal(5, 2) NULL DEFAULT 1.00 COMMENT '透明度',
+                              `opacity` double NULL DEFAULT 1 COMMENT '透明度',
                               `published` tinyint(1) NULL DEFAULT 0 COMMENT '是否已发布',
                               `version` bigint NULL DEFAULT 1 COMMENT '版本号，用于前端刷新缓存',
                               `sort_order` int NULL DEFAULT 0 COMMENT '排序',
@@ -997,6 +997,11 @@ CREATE TABLE `gis_layer`  (
                               INDEX `idx_gis_layer_visible`(`visible` ASC) USING BTREE,
                               INDEX `idx_gis_layer_published`(`published` ASC) USING BTREE
 ) ENGINE = InnoDB AUTO_INCREMENT = 2070061488038490114 CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci COMMENT = 'GIS 图层发布配置表' ROW_FORMAT = Dynamic;
+
+insert into gis_layer (id, layer_code, layer_name, geometry_type, style_name, workspace, publish_shp_path,
+                       srs, visible, opacity, published, version, sort_order, remark, del_flag)
+values (1762500000000001000, 'marker', '用户标注点', 'POINT', 'MARKER', 'gis', '',
+        'EPSG:4326', 1, 1, 0, 1, 4, '用户标注点图层', '0');
 
 
 -- ----------------------------

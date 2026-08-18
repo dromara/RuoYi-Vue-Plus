@@ -88,7 +88,7 @@ class GisDeviceStatusServiceImplTest {
         GisMonitorDevice device = new GisMonitorDevice();
         device.setDeviceId(10L);
         device.setHealthStatus("ONLINE");
-        device.setLastCollectTime(LocalDateTime.now().minusMinutes(20));
+        device.setLastCollectTime(LocalDateTime.now().minusMinutes(61));
         when(monitorDeviceMapper.selectById(10L)).thenReturn(device);
         when(monitorDeviceMapper.updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
         when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
@@ -103,11 +103,11 @@ class GisDeviceStatusServiceImplTest {
      * 设备超过二十分钟未上报时刷新为离线。
      */
     @Test
-    void refreshHealthStatusMarksOfflineAfterTwentyMinutesWithoutMonitorData() {
+    void refreshHealthStatusMarksOfflineAfterSixtyMinutesWithoutMonitorData() {
         GisMonitorDevice device = new GisMonitorDevice();
         device.setDeviceId(10L);
         device.setHealthStatus("ONLINE");
-        device.setLastCollectTime(LocalDateTime.now().minusMinutes(21));
+        device.setLastCollectTime(LocalDateTime.now().minusMinutes(61));
         when(monitorDeviceMapper.selectById(10L)).thenReturn(device);
         when(monitorDeviceMapper.updateById(org.mockito.ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
         when(statusLogMapper.insert(org.mockito.ArgumentMatchers.<GisDeviceStatusLog>any())).thenReturn(1);
@@ -127,11 +127,11 @@ class GisDeviceStatusServiceImplTest {
         GisMonitorDevice changed = new GisMonitorDevice();
         changed.setDeviceId(10L);
         changed.setHealthStatus("ONLINE");
-        changed.setLastCollectTime(LocalDateTime.now().minusMinutes(21));
+        changed.setLastCollectTime(LocalDateTime.now().minusMinutes(61));
         GisMonitorDevice unchangedOffline = new GisMonitorDevice();
         unchangedOffline.setDeviceId(11L);
         unchangedOffline.setHealthStatus("OFFLINE");
-        unchangedOffline.setLastCollectTime(LocalDateTime.now().minusMinutes(21));
+        unchangedOffline.setLastCollectTime(LocalDateTime.now().minusMinutes(61));
         GisMonitorDevice unchangedOnline = new GisMonitorDevice();
         unchangedOnline.setDeviceId(12L);
         unchangedOnline.setHealthStatus("ONLINE");
