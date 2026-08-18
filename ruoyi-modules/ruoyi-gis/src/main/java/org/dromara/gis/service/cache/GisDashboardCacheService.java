@@ -16,8 +16,6 @@ import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
@@ -190,9 +188,7 @@ public class GisDashboardCacheService {
         if (denominator == 0L) {
             return 0D;
         }
-        return BigDecimal.valueOf(numerator * 100D / denominator)
-            .setScale(2, RoundingMode.HALF_UP)
-            .doubleValue();
+        return Math.round(numerator * 10000D / denominator) / 100D;
     }
 
     private static String keyValue(Object value) {
