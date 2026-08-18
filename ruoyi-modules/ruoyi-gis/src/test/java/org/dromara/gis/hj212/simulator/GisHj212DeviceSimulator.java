@@ -40,7 +40,7 @@ public final class GisHj212DeviceSimulator {
     private static final int DEFAULT_INTERVAL_SECONDS = 5;
 
     /** TCP连接超时毫秒数。 */
-    private static final int CONNECT_TIMEOUT_MILLIS = 5000;
+    private static final int CONNECT_TIMEOUT_MILLIS = 1000000;
 
     /** TCP应答读取超时毫秒数。 */
     private static final int READ_TIMEOUT_MILLIS = 10000;
@@ -164,6 +164,8 @@ public final class GisHj212DeviceSimulator {
         }
         return "##" + String.format(Locale.ROOT, "%04d", dataLength) + data
             + GisHj212Crc.calculateHex(data) + "\r\n";
+
+        //return "##0277QN=20260818092101178;ST=21;CN=2011;PW=123456789;MN=EGI14004;Flag=9;CP=&&DataTime=20260818092100;w21001-Rtd=2.68,w21001-Flag=N;w21003-Rtd=1.06,w21003-Flag=N;w21011-Rtd=0.30,w21011-Flag=N;w01019-Rtd=5.96,w01019-Flag=N;w21017-Rtd=0.37,w21017-Flag=N;w20124-Rtd=2.26,w20124-Flag=N&&8EC1"  + "\r\n";
     }
 
     /**
