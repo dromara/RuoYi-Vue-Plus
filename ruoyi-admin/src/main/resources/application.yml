@@ -288,19 +288,6 @@ mqtt.client:
   session-expiry-interval-secs: 0
   # 工作线程数，如果消息量比较大，例如做 emqx 的转发消息处理，可以调大此参数
   mqtt-executor-size: 2
-
-gis:
-  mqtt:
-    enabled: false
-    broker-url: tcp://127.0.0.1:1883
-    client-id-prefix: gis-access
-    shared-subscription-group: gis-access
-    qos: 1
-    receive-topic-filters:
-      - '$share/gis-access/+/+/telemetry'
-    command-timeout-seconds: 30
-    max-retry-count: 3
-    max-payload-bytes: 1048576
   # 是否开启 ssl
   ssl:
     enabled: false

@@ -11,6 +11,17 @@ spring.boot.admin.client:
   username: @monitor.username@
   password: @monitor.password@
 gis:
+  mqtt:
+    enabled: false
+    broker-url: tcp://127.0.0.1:1883
+    client-id-prefix: gis-access
+    shared-subscription-group: gis-access
+    qos: 1
+    receive-topic-filters:
+      - '$share/gis-access/+/+/telemetry'
+    command-timeout-seconds: 30
+    max-retry-count: 3
+    max-payload-bytes: 1048576
   hj212:
     enabled: true
     port: 9021
