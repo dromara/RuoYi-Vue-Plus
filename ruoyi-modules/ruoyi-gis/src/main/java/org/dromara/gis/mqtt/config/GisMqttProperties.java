@@ -2,14 +2,16 @@ package org.dromara.gis.mqtt.config;
 
 import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
-/** GIS MQTT接入运行配置。 */
+/**
+ * GIS MQTT接入运行配置。
+ *
+ * @author Liu Hao
+ */
 @Data
-@Component
 @ConfigurationProperties(prefix = "gis.mqtt")
 public class GisMqttProperties {
 
@@ -70,7 +72,11 @@ public class GisMqttProperties {
         this.maxRetryCount = value;
     }
 
-    /** MQTT TLS传输层安全配置。 */
+    /**
+     * MQTT TLS传输层安全配置。
+     *
+     * @author Liu Hao
+     */
     @Data
     public static class Tls {
         /** 是否启用TLS。 */

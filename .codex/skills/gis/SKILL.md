@@ -31,6 +31,8 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-18：MQTT 设备接入计划 Task 1 完成运行配置底座，新增 `GisMqttProperties` 绑定、默认关闭策略和 `gis.mqtt.enabled` 条件客户端 Bean；JDK 25 聚焦测试 11 个通过，`ruoyi-common-mqtt` 与 `ruoyi-gis` reactor 编译通过。
+
 - 2026-06-16：GIS 一期第 1 步按方案 A 实现企业、河道、管网基础主数据后端闭环，包含三张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
 - 2026-06-16：企业基础信息新增/修改完成主数据写入和校验；企业删除前校验排口、应急池、归档资料关联数量。
 - 2026-06-16：已将 `docs/superpowers/plans/2026-06-16-gis-phase1-basic-master-data.md` 整理为中文执行清单。

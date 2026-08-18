@@ -28,7 +28,7 @@ import java.util.concurrent.TimeUnit;
  * @author Lion Li
  */
 @AutoConfiguration
-@ConditionalOnProperty(value = "mqtt.client.enabled", havingValue = "true")
+@ConditionalOnProperty(value = "mqtt.client.enabled", havingValue = "true", matchIfMissing = false)
 public class MqttAutoConfiguration {
 
     /**

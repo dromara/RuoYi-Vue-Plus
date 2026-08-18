@@ -28,13 +28,15 @@
 - Modify: `ruoyi-admin/src/main/resources/application.yml`
 - Modify: `ruoyi-common/ruoyi-common-mqtt/src/main/java/org/dromara/common/mqtt/config/MqttAutoConfiguration.java`
 - Create: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/config/GisMqttProperties.java`
+- Create: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/config/GisMqttClient.java`
+- Create: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/config/GisMqttConfiguration.java`
 - Create: `ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt/config/GisMqttPropertiesTest.java`
 
 **Interfaces:**
 - Consumes: existing mica MQTT client starter and `mqtt.client.*` configuration.
 - Produces: `GisMqttProperties` with `enabled`, `brokerUrl`, `clientIdPrefix`, `sharedSubscriptionGroup`, `qos`, `receiveTopicFilters`, `commandTimeoutSeconds`, `maxRetryCount` and `tls` fields; a conditional `GisMqttClient` bean only when `gis.mqtt.enabled=true`.
 
-- [ ] **Step 1: Write the failing properties test**
+- [x] **Step 1: Write the failing properties test**
 
 ```java
 @Test
@@ -49,23 +51,23 @@ void bindsSharedSubscriptionAndCommandTimeout() {
 }
 ```
 
-- [ ] **Step 2: Run the focused test and verify it fails**
+- [x] **Step 2: Run the focused test and verify it fails**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttPropertiesTest test`
 
 Expected: FAIL because the properties class and binding do not exist.
 
-- [ ] **Step 3: Add dependency, properties, and conditional configuration**
+- [x] **Step 3: Add dependency, properties, and conditional configuration**
 
 Add `ruoyi-common-mqtt` to the GIS module, keep `mqtt.client.enabled=false` by default, and bind `gis.mqtt.*` with validation for positive timeout/retry values. Do not enable a second independent MQTT connection for every device; the service uses one platform connection to EMQX.
 
-- [ ] **Step 4: Run the focused test and configuration policy checks**
+- [x] **Step 4: Run the focused test and configuration policy checks**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttPropertiesTest,GisPhase3ControllerPolicyTest test`
 
 Expected: PASS, with MQTT disabled unless explicitly enabled.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/pom.xml ruoyi-admin/src/main/resources/application.yml ruoyi-common/ruoyi-common-mqtt/src/main/java/org/dromara/common/mqtt/config/MqttAutoConfiguration.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/config ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt/config

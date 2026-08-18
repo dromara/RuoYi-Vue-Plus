@@ -669,3 +669,13 @@
 **解决方案**：GIS 聚焦测试显式传入 `-Dmaven.test.skip=false`，并以 Surefire 的实际测试数量、失败数和错误数作为通过证据，不能只看 `BUILD SUCCESS`。
 
 **相关文件**：`pom.xml`、`GisHj212DeviceSimulatorTest.java`、`GisHj212TcpServerPolicyTest.java`
+
+## 2026-08-18 MQTT 运行配置测试必须覆盖条件 Bean
+
+**现象**：MQTT 配置类和默认值测试可以通过，但无法证明 `gis.mqtt.*` 已绑定，也无法证明 GIS MQTT 开关关闭时不会创建客户端。
+
+**根因**：仅实例化 `GisMqttProperties` 会绕过 Spring Boot Binder 和 `@ConditionalOnProperty`，测试没有覆盖运行时配置边界。
+
+**解决方案**：使用 Spring Boot `Binder` 验证配置绑定，并使用 `ApplicationContextRunner` 分别验证 `gis.mqtt.enabled=false/true` 时条件客户端 Bean 不存在或唯一存在；客户端 Bean 初始化只保存配置，不主动建立网络连接。
+
+**相关文件**：`GisMqttPropertiesTest.java`、`GisMqttProperties.java`、`GisMqttConfiguration.java`、`GisMqttClient.java`

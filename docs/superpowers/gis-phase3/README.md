@@ -25,6 +25,8 @@
 | 真实设备接入设计 | [SCJ-RTU01 HTTP 设备接入设计](../specs/2026-07-20-gis-scj-rtu01-http-adapter-design.md) | 真实设备文档确认 `/data/upload`、ACK、设备编号和指标字段映射；当前 SCJ 已收口为通用 HTTP JSON 上报链路 |
 | 真实设备接入设计 | [HJ 212-2017 TCP 设备接入设计](../specs/2026-08-17-gis-hj212-2017-tcp-access-design.md) | 标准 TCP 长连接，使用 Netty、properties 监听配置、可选 PW 校验，首期接收实时/分钟/小时/日数据 |
 | 计划 | [HJ 212-2017 TCP 设备接入实施计划](../plans/2026-08-17-gis-hj212-2017-tcp-access.md) | 按配置与 SQL、协议编解码、Netty 拆包、业务写入、服务生命周期、TCP 回环和文档验收分步实施 |
+| 设计 | [GIS MQTT 设备接入与控制设计](../specs/2026-08-18-gis-mqtt-device-access-and-control-design.md) | 独立 EMQX、共享订阅、Topic 适配、统一监测写入和控制 Outbox 闭环 |
+| 计划 | [GIS MQTT 设备接入与控制实施计划](../plans/2026-08-18-gis-mqtt-device-access-and-control.md) | 按运行配置、领域模型、协议适配、上报消费、认证状态和控制闭环分步实施 |
 | 计划 | [设备上报异常记录实施计划](../plans/2026-07-21-gis-device-raw-data-exception-records.md) | 复用 `gis_device_raw_data` 记录 HTTP 上报早期异常，并新增后台只读展示页面 |
 | 计划 | [多品牌指标作用域映射实施计划](../plans/2026-07-21-gis-device-metric-scope-mapping.md) | 指标配置支持设备、接入配置、品牌和型号作用域，解决不同品牌字段含义冲突 |
 | 设计 | [预警规则按指标编码匹配设计](../specs/2026-07-22-gis-warning-rule-metric-only-design.md) | 预警规则只按标准指标编码匹配，规则不再配置对象类型、对象 ID 或设备类型 |
@@ -70,6 +72,7 @@
 | 真实设备接入 | HJ212 独立设备模拟器 | 从 IDE 运行独立 `main`，通过 TCP 长连接按间隔发送有效实时数据并打印脱敏后的 `CN=9014/QnRtn` 应答 | [设计](../specs/2026-08-17-hj212-device-simulator-design.md) / [计划](../plans/2026-08-17-hj212-device-simulator.md) / [GIS-CHANGE-0118](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 模拟器、协议、TCP 回环和生命周期 4 个测试类共 34 个测试通过；`git diff --check` 通过 | ✅ 已完成 |
 | 真实设备接入 | HJ212 未配置污染物编码按成功处理 | 平台未配置污染物映射时不判定设备上报失败，raw 保持成功并记录配置提示 | [设计](../specs/2026-08-17-hj212-unconfigured-pollutant-success-design.md) / [计划](../plans/2026-08-17-hj212-unconfigured-pollutant-success.md) / [GIS-CHANGE-0119](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | JDK 25 `GisHj212UploadServiceImplTest` 16 个测试通过；HJ212 非模拟器聚焦回归 7 个测试类 61 个通过；模拟器既有默认密码断言不一致单独记录，不属于本次改动 | ✅ 已完成 |
 | 真实设备接入 | HJ212 厂商 CRC16 算法修正 | 按厂商文档的字节注入方式计算 CRC16，使现场设备报文通过服务端校验 | [设计](../specs/2026-08-18-hj212-vendor-crc16-design.md) / [计划](../plans/2026-08-18-hj212-vendor-crc16.md) / [GIS-CHANGE-0120](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 厂商示例 CRC 为 `3480`，现场 277 字节数据段 CRC 为 `8EC1`；JDK 25 HJ212 非模拟器 7 个测试类 62 个测试通过 | ✅ 已完成 |
+| 真实设备接入 | MQTT Task 1 运行配置 | GIS MQTT 依赖、`gis.mqtt.*` 配置绑定、默认关闭和条件客户端 Bean | [计划](../plans/2026-08-18-gis-mqtt-device-access-and-control.md) | 本轮待提交 | `GisMqttPropertiesTest,GisPhase3ControllerPolicyTest` 11 个测试通过；ruoyi-common-mqtt 与 ruoyi-gis reactor 编译通过；JDK 25 | ✅ 已完成 |
 | 后台展示 | 关联名称和上报记录详情 | 指标配置、设备上报记录和监测数据列表不裸显关键关联主键，监测数据可直接查看对应上报记录详情 | [GIS-CHANGE-0095](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisDeviceConfigServiceImplTest,GisDeviceRawDataServiceImplTest` 7 个通过；前端 `device-metric-config/device-raw-data/monitor-data` schema 测试 9 个通过；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 后台展示 | 设备指标配置表单交互 | 新增和编辑指标配置时通过选择器选择接入配置；选择监测设备后自动带出设备类型、设备品牌和设备型号 | [GIS-CHANGE-0096](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 前端 `device-metric-config` 与 `_shared/relation-resources` 聚焦测试覆盖；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 实时监控 | 设备监控接口 | 分页获取监控设备列表，并按设备获取实时指标和历史趋势数据 | [设计](../specs/2026-07-21-gis-device-monitor-api-design.md) / [计划](../plans/2026-07-21-gis-device-monitor-api.md) / [GIS-CHANGE-0097](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤 | ✅ 已完成 |
