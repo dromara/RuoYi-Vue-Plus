@@ -6,6 +6,7 @@ import org.dromara.gis.domain.GisLayer;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -68,7 +69,7 @@ public class GisLayerVo implements Serializable {
     /**
      * 透明度。
      */
-    private Double opacity;
+    private BigDecimal opacity;
 
     /**
      * 是否已发布。

@@ -131,6 +131,11 @@ public class GisPipelineBo implements Serializable {
     private String operationUnit;
 
     /**
+     * 所属区域名称。
+     */
+    private String regionName;
+
+    /**
      * 状态。
      * 枚举值：0=启用，1=禁用。
      */

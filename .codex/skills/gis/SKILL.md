@@ -169,7 +169,11 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-17：HJ212 未配置污染物编码状态口径完成调整；未匹配 `source_field` 的污染物只记录平台配置提示，raw 保持 `SUCCESS` 且应答继续为 `QnRtn=1`，已配置指标真实写入异常仍按 `PARTIAL_SUCCESS/FAILED` 处理。JDK 25 业务测试 16 个、HJ212 非模拟器聚焦回归 61 个通过。
 - 2026-08-18：HJ212 CRC16 已按厂商文档修正；每字节先执行 `(crc >>> 8) ^ byte`，再进行 8 轮低位右移和 `0xA001` 异或。厂商示例 CRC 为 `3480`，现场 277 字节数据段 CRC 为 `8EC1`，HJ212 非模拟器 7 个测试类 62 个测试通过。
 
+- 2026-08-18：完成 `2be84fe3` 数据库模型误删纠正；经 171 `nanda_gis` 实库核对，恢复管线/排水节点 `region_name` 字段链路和图层 `opacity decimal(5,2)` 对应的 `BigDecimal` 类型，并同步 `gis.sql` 与数据库契约测试。
+
 ## 已知问题
+
+- `script/sql/gis.sql` 曾落后于 171 `nanda_gis` 真实结构；涉及字段删除、类型迁移或 ORM 映射调整时，必须先通过 `information_schema` 或 `SHOW CREATE TABLE` 核对目标环境，不能只依据初始化脚本判断。
 
 - 早期 GIS 指定测试曾因 `testCompile` 阶段编译全部测试源码被无关测试阻断；2026-06-21 已修复已知抽象类实例化、SQL 路径和 MyBatis-Plus lambda cache 测试环境问题。后续指定测试仍需以最新 Maven 输出为准，不能沿用历史阻塞结论。
 - MapStruct Plus 编译会写入用户目录 `~/.msp/incrementMark`，沙箱内运行 Maven 可能因权限失败；GIS 编译验证需要使用已批准的 JDK 环境命令在沙箱外执行。

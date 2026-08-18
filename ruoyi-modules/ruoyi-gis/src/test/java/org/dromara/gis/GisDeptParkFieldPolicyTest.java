@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Tag;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -24,6 +25,11 @@ class GisDeptParkFieldPolicyTest {
     private static final String LEGACY_REGION_NAME_COLUMN = "region_" + "name";
     private static final String LEGACY_REGION_ID_COLUMN = "region_" + "id";
     private static final String LEGACY_REGION_LABEL = "所属" + "区域";
+    private static final Set<String> BUSINESS_REGION_NAME_MODELS = Set.of(
+        "domain/GisPipeline.java",
+        "domain/GisPipelineNode.java",
+        "domain/bo/GisPipelineBo.java"
+    );
 
     @Test
     void gisBusinessOwnershipShouldNotUseLegacyRegionFields() throws Exception {
@@ -36,19 +42,27 @@ class GisDeptParkFieldPolicyTest {
             String content = Files.readString(file);
             assertThat(content)
                 .as(file.toString())
-                .doesNotContain(LEGACY_REGION_NAME_FIELD)
-                .doesNotContain(LEGACY_REGION_NAME_METHOD)
                 .doesNotContain(LEGACY_REGION_ID_FIELD)
-                .doesNotContain(LEGACY_REGION_ID_METHOD)
-                .doesNotContain(LEGACY_REGION_LABEL);
+                .doesNotContain(LEGACY_REGION_ID_METHOD);
+            String relativePath = GIS_MAIN.relativize(file).toString().replace('\\', '/');
+            if (!BUSINESS_REGION_NAME_MODELS.contains(relativePath)) {
+                assertThat(content)
+                    .as(file.toString())
+                    .doesNotContain(LEGACY_REGION_NAME_FIELD)
+                    .doesNotContain(LEGACY_REGION_NAME_METHOD)
+                    .doesNotContain(LEGACY_REGION_LABEL);
+            }
         }
     }
 
     @Test
     void gisSqlShouldOnlyUseDeptIdAsParkOwnership() throws Exception {
         String sql = Files.readString(GIS_SQL);
+        String sqlWithoutBusinessRegionColumns = sql
+            .replace("    region_name       varchar(128) null comment '所属区域名称',\n", "")
+            .replace("    region_name      varchar(128) null comment '所属区域名称',\n", "");
 
-        assertThat(sql)
+        assertThat(sqlWithoutBusinessRegionColumns)
             .doesNotContain(LEGACY_REGION_NAME_COLUMN)
             .doesNotContain(LEGACY_REGION_ID_COLUMN)
             .doesNotContain(LEGACY_REGION_LABEL);

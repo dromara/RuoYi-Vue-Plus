@@ -10,6 +10,7 @@ import org.dromara.gis.domain.GisLayer;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.math.BigDecimal;
 
 /**
  * GIS图层发布配置业务对象 gis_layer。
@@ -76,7 +77,7 @@ public class GisLayerBo implements Serializable {
     /**
      * 透明度。
      */
-    private Double opacity;
+    private BigDecimal opacity;
 
     /**
      * 是否已发布。

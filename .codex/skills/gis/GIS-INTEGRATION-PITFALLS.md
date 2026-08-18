@@ -909,3 +909,13 @@
 **解决方案**：`GisHj212Crc` 严格采用厂商示例的 `(crc >>> 8) ^ (value & 0xFF)`；CRC 范围保持为从 `QN=` 到 CP 末尾 `&&` 的数据段，不包含帧头、长度、CRC 和 `\r\n`，最终继续按四位大写十六进制输出。使用厂商完整示例 `3480` 和现场完整数据段 `8EC1` 建立回归测试。
 
 **相关文件**：`GisHj212Crc.java`、`GisHj212ProtocolCodecTest.java`、`2026-08-18-hj212-vendor-crc16-design.md`、`2026-08-18-hj212-vendor-crc16.md`
+
+## 2026-08-18 不能以过期 gis.sql 推断线上 GIS 表结构
+
+**现象**：提交 `2be84fe3` 删除了管线和排水节点实体中的 `regionName`，并将图层透明度从 `BigDecimal` 改成 `Double`；代码仍保留部分 `regionName` 接口参数，但真实写入逻辑被截断。
+
+**根因**：仓库中的 `script/sql/gis.sql` 未同步线上数据库，缺少 `gis_pipeline.region_name`、`gis_pipeline_node.region_name`，且将 `gis_layer.opacity` 记录为 `double`。直接以该脚本作为唯一事实来源，导致模型和真实库结构不一致。
+
+**解决方案**：通过 `192.168.1.171/nanda_gis` 的 `information_schema` 与 `SHOW CREATE TABLE` 核对真实结构；恢复两个 `regionName` 实体字段、管线导入和坐标解析写入，恢复 `gis_layer.opacity` 的 `BigDecimal/decimal(5,2)` 契约，并同步修正 `script/sql/gis.sql` 与回归测试。后续涉及 GIS 表字段删除或类型调整时，必须先核对目标环境真实表结构。
+
+**相关文件**：`GisPipeline.java`、`GisPipelineNode.java`、`GisPipelineBo.java`、`GisLayer.java`、`GisLayerBo.java`、`GisLayerVo.java`、`GisLayerServiceImpl.java`、`GisPipelineServiceImpl.java`、`script/sql/gis.sql`、`GisDatabaseSchemaContractTest.java`

@@ -50,6 +50,11 @@ public class GisPipeline extends BaseEntity {
     private String pipelineType;
 
     /**
+     * 所属区域名称。
+     */
+    private String regionName;
+
+    /**
      * 起点节点编号。
      */
     private String startNodeId;

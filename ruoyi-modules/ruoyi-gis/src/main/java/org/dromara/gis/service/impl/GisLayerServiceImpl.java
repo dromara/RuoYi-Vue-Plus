@@ -34,6 +34,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -176,7 +177,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             add.setVisible(true);
         }
         if (add.getOpacity() == null) {
-            add.setOpacity(1D);
+            add.setOpacity(BigDecimal.ONE);
         }
         if (add.getPublished() == null) {
             add.setPublished(false);
@@ -298,8 +299,8 @@ public class GisLayerServiceImpl implements IGisLayerService {
      *
      * @param opacity 透明度
      */
-    private void validOpacity(Double opacity) {
-        if (opacity != null && (opacity < 0D || opacity > 1D)) {
+    private void validOpacity(BigDecimal opacity) {
+        if (opacity != null && (opacity.compareTo(BigDecimal.ZERO) < 0 || opacity.compareTo(BigDecimal.ONE) > 0)) {
             throw new ServiceException("透明度必须在0到1之间");
         }
     }
@@ -391,7 +392,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setSrs(srs);
             layer.setStyleName(styleName);
             layer.setVisible(true);
-            layer.setOpacity(1D);
+            layer.setOpacity(BigDecimal.ONE);
             layer.setPublished(true);
             layer.setVersion(1L);
             layer.setSortOrder(bo.getSortOrder() != null ? bo.getSortOrder() : 0);
@@ -678,7 +679,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setSrs(srs);
             layer.setStyleName(styleName);
             layer.setVisible(true);
-            layer.setOpacity(1D);
+            layer.setOpacity(BigDecimal.ONE);
             layer.setPublished(true);
             layer.setVersion(1L);
             layer.setSortOrder(bo.getSortOrder() != null ? bo.getSortOrder() : 0);
@@ -835,7 +836,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                     double y = coordinates.get(1).asDouble();
                     // 转换为经纬度
                     double[] lonLat = MercatorToLonLatUtil.toLonLat(x, y);
-                    gisPipelineNodeMapper.update(new LambdaUpdateWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode,pointNo).set(GisPipelineNode::getLongitude,lonLat[0]).set(GisPipelineNode::getLatitude,lonLat[1]));
+                    gisPipelineNodeMapper.update(new LambdaUpdateWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode,pointNo).set(GisPipelineNode::getLongitude,lonLat[0]).set(GisPipelineNode::getLatitude,lonLat[1]).set(GisPipelineNode::getRegionName,regionName));
                 }
             }
 

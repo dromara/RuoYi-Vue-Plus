@@ -115,6 +115,11 @@ public class GisPipelineNode extends BaseEntity {
     private String remark;
 
     /**
+     * 所属区域名称。
+     */
+    private String regionName;
+
+    /**
      * 删除标志。
      */
     @TableLogic
