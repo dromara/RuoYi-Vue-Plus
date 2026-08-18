@@ -21,7 +21,7 @@ public final class GisHj212Crc {
     public static String calculateHex(String dataSegment) {
         int crc = 0xFFFF;
         for (byte value : dataSegment.getBytes(StandardCharsets.US_ASCII)) {
-            crc ^= value & 0xFF;
+            crc = (crc >>> 8) ^ (value & 0xFF);
             for (int bit = 0; bit < 8; bit++) {
                 crc = (crc & 1) == 1 ? (crc >>> 1) ^ 0xA001 : crc >>> 1;
             }

@@ -30,11 +30,29 @@ class GisHj212ProtocolCodecTest {
     private final GisHj212ProtocolCodec codec = new GisHj212ProtocolCodec();
 
     /**
-     * 校验CRC16标准向量。
+     * 校验厂商文档CRC16示例。
      */
     @Test
-    void calculatesStandardCrc16Vector() {
-        assertThat(GisHj212Crc.calculateHex("123456789")).isEqualTo("4B37");
+    void calculatesVendorDocumentCrc16Example() {
+        String data = "QN=20160801085857223;ST=21;CN=1062;PW=123456;MN=A110000_0001;"
+            + "Flag=9;CP=&&RtdInterval=10&&";
+
+        assertThat(GisHj212Crc.calculateHex(data)).isEqualTo("3480");
+    }
+
+    /**
+     * 校验现场设备277字节数据段CRC16。
+     */
+    @Test
+    void calculatesFieldDeviceCrc16Example() {
+        String data = "QN=20260818092101178;ST=21;CN=2011;PW=123456789;MN=EGI14004;Flag=9;"
+            + "CP=&&DataTime=20260818092100;w21001-Rtd=2.68,w21001-Flag=N;"
+            + "w21003-Rtd=1.06,w21003-Flag=N;w21011-Rtd=0.30,w21011-Flag=N;"
+            + "w01019-Rtd=5.96,w01019-Flag=N;w21017-Rtd=0.37,w21017-Flag=N;"
+            + "w20124-Rtd=2.26,w20124-Flag=N&&";
+
+        assertThat(data).hasSize(277);
+        assertThat(GisHj212Crc.calculateHex(data)).isEqualTo("8EC1");
     }
 
     /**

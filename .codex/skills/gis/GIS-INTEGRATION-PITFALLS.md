@@ -899,3 +899,13 @@
 **解决方案**：将未配置编码记录到独立提示集合，只跳过对应监测数据写入；raw 状态仅由真实写入失败和成功数量决定。只有配置提示时 raw 保持 `SUCCESS`，`error_message` 保留提示；真实写入异常继续按 `PARTIAL_SUCCESS/FAILED` 处理，未解析出 `Rtd/Avg` 仍为失败。
 
 **相关文件**：`GisHj212UploadServiceImpl.java`、`GisHj212UploadServiceImplTest.java`、`2026-08-17-hj212-unconfigured-pollutant-success-design.md`、`2026-08-17-hj212-unconfigured-pollutant-success.md`
+
+## 2026-08-18 HJ212 厂商 CRC16 字节注入方式不同于标准 Modbus 常见实现
+
+**现象**：现场完整报文携带 CRC `8EC1`，服务端对同一 277 字节数据段计算得到 `C4E7`，因此报 CRC 校验错误；厂商文档示例要求得到 `3480`，旧实现则得到 `F17A`。
+
+**根因**：旧实现使用标准 Modbus 常见写法 `crc ^= byte` 后执行 8 轮移位；当前厂商文档 C 示例实际先执行 `crc = (crc >> 8) ^ byte`，再执行 8 轮最低位检测、右移和 `0xA001` 异或。两者虽然初始值和多项式相同，但字节注入方式不同，结果不兼容。
+
+**解决方案**：`GisHj212Crc` 严格采用厂商示例的 `(crc >>> 8) ^ (value & 0xFF)`；CRC 范围保持为从 `QN=` 到 CP 末尾 `&&` 的数据段，不包含帧头、长度、CRC 和 `\r\n`，最终继续按四位大写十六进制输出。使用厂商完整示例 `3480` 和现场完整数据段 `8EC1` 建立回归测试。
+
+**相关文件**：`GisHj212Crc.java`、`GisHj212ProtocolCodecTest.java`、`2026-08-18-hj212-vendor-crc16-design.md`、`2026-08-18-hj212-vendor-crc16.md`
