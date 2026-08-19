@@ -4,7 +4,6 @@ import cn.dev33.satoken.exception.NotLoginException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -21,8 +20,12 @@ import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mqtt.command.GisFboxMqttCommandFactory;
+import org.dromara.gis.mqtt.config.GisMqttProperties;
+import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.service.IGisControlCommandService;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
@@ -36,12 +39,44 @@ import java.util.List;
  * @author Liu Hao
  */
 @Service
-@RequiredArgsConstructor
 public class GisControlCommandServiceImpl implements IGisControlCommandService {
 
     private final GisControlCommandMapper controlCommandMapper;
     private final GisControlCommandOutboxMapper controlCommandOutboxMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisFboxMqttCommandFactory fboxCommandFactory;
+    private final GisMqttProperties mqttProperties;
+
+    /**
+     * 创建控制指令服务。
+     *
+     * @param controlCommandMapper 控制指令Mapper
+     * @param controlCommandOutboxMapper 控制指令发件箱Mapper
+     * @param monitorDeviceMapper 监测设备Mapper
+     * @param fboxCommandFactory FBOX指令工厂
+     * @param mqttProperties MQTT配置
+     */
+    @Autowired
+    public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
+                                        GisControlCommandOutboxMapper controlCommandOutboxMapper,
+                                        GisMonitorDeviceMapper monitorDeviceMapper,
+                                        GisFboxMqttCommandFactory fboxCommandFactory,
+                                        GisMqttProperties mqttProperties) {
+        this.controlCommandMapper = controlCommandMapper;
+        this.controlCommandOutboxMapper = controlCommandOutboxMapper;
+        this.monitorDeviceMapper = monitorDeviceMapper;
+        this.fboxCommandFactory = fboxCommandFactory;
+        this.mqttProperties = mqttProperties;
+    }
+
+    /**
+     * 保持旧测试和非MQTT调用方兼容的构造器。
+     */
+    public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
+                                        GisControlCommandOutboxMapper controlCommandOutboxMapper,
+                                        GisMonitorDeviceMapper monitorDeviceMapper) {
+        this(controlCommandMapper, controlCommandOutboxMapper, monitorDeviceMapper, null, null);
+    }
 
     /**
      * 查询远程控制指令。
@@ -172,13 +207,25 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Transactional(rollbackFor = Exception.class)
     public GisControlCommandVo send(GisControlCommandBo bo) {
         precheck(bo);
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
+        String messageId = UUID.randomUUID().toString();
+        String topic = "gis/control/" + bo.getDeviceId();
+        String payload = bo.getCommandPayload();
+        if (fboxCommandFactory != null && device != null
+            && "FLEXEM".equalsIgnoreCase(device.getDeviceBrand())
+            && StringUtils.isNotBlank(device.getDeviceCode())) {
+            GisMqttCommandMessage mqttCommand = fboxCommandFactory.create(device, bo.getCommandType(), messageId);
+            messageId = mqttCommand.messageId();
+            topic = mqttCommand.topic();
+            payload = mqttCommand.payload();
+        }
         GisControlCommand command = new GisControlCommand();
         command.setCommandCode(StringUtils.isBlank(bo.getCommandCode()) ? generateCommandCode() : bo.getCommandCode());
         command.setDeviceId(bo.getDeviceId());
         command.setTargetType(bo.getTargetType());
         command.setTargetId(bo.getTargetId());
         command.setCommandType(bo.getCommandType());
-        command.setCommandPayload(bo.getCommandPayload());
+        command.setCommandPayload(payload);
         command.setRequestUserId(currentUserId());
         command.setRequestTime(LocalDateTime.now());
         command.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
@@ -189,13 +236,14 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         org.dromara.gis.domain.GisControlCommandOutbox outbox = new org.dromara.gis.domain.GisControlCommandOutbox();
         outbox.setCommandId(command.getCommandId());
         outbox.setDeviceId(command.getDeviceId());
-        outbox.setMessageId(UUID.randomUUID().toString());
-        outbox.setTopic("gis/control/" + command.getDeviceId());
-        outbox.setPayload(bo.getCommandPayload());
+        outbox.setMessageId(messageId);
+        outbox.setTopic(topic);
+        outbox.setPayload(payload);
         outbox.setQos(1);
         outbox.setExecuteStatus("PENDING");
         outbox.setRetryCount(0);
-        outbox.setTimeoutTime(LocalDateTime.now().plusSeconds(30));
+        int timeoutSeconds = mqttProperties == null ? 30 : mqttProperties.getCommandTimeoutSeconds();
+        outbox.setTimeoutTime(LocalDateTime.now().plusSeconds(timeoutSeconds));
         if (controlCommandOutboxMapper != null) {
             controlCommandOutboxMapper.insert(outbox);
         }
