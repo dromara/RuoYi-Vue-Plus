@@ -15,6 +15,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+/**
+ * MQTT设备认证和ACL服务测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("dev")
 class GisMqttAclServiceTest {
 

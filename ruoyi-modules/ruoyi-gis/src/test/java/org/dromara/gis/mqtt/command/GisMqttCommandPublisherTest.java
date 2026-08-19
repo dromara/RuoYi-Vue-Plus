@@ -7,6 +7,11 @@ import org.junit.jupiter.api.Tag;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
+/**
+ * MQTT控制指令发布器测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("dev")
 class GisMqttCommandPublisherTest {
     @Test void publishSuccessOnlyChangesTransportState() {

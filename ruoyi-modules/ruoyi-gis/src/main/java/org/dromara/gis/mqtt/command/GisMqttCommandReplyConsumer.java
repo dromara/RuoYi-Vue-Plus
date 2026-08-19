@@ -13,6 +13,11 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
+/**
+ * MQTT控制指令回执消费者。
+ *
+ * @author Liu Hao
+ */
 @Component
 public class GisMqttCommandReplyConsumer {
     private final GisControlCommandMapper commandMapper;
@@ -21,6 +26,14 @@ public class GisMqttCommandReplyConsumer {
     private final GisMqttProtocolAdapter adapter;
     private final GisMqttMetrics metrics;
 
+    /**
+     * 创建控制指令回执消费者。
+     *
+     * @param commandMapper 控制指令Mapper
+     * @param replyMapper 控制指令回执Mapper
+     * @param outboxMapper 控制指令Outbox Mapper
+     * @param adapter MQTT协议适配器
+     */
     public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
                                        GisControlCommandReplyMapper replyMapper,
                                        GisControlCommandOutboxMapper outboxMapper,
@@ -28,6 +41,15 @@ public class GisMqttCommandReplyConsumer {
         this(commandMapper, replyMapper, outboxMapper, adapter, new GisMqttMetrics());
     }
 
+    /**
+     * 创建带运行计数器的控制指令回执消费者。
+     *
+     * @param commandMapper 控制指令Mapper
+     * @param replyMapper 控制指令回执Mapper
+     * @param outboxMapper 控制指令Outbox Mapper
+     * @param adapter MQTT协议适配器
+     * @param metrics MQTT运行计数器
+     */
     @Autowired
     public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
                                        GisControlCommandReplyMapper replyMapper,
@@ -41,6 +63,14 @@ public class GisMqttCommandReplyConsumer {
         this.metrics = metrics;
     }
 
+    /**
+     * 消费设备控制指令回执。
+     *
+     * @param deviceId 监测设备ID
+     * @param topic 回执Topic
+     * @param payload 原始回执载荷
+     * @return 是否成功保存新的合法回执
+     */
     public boolean consume(Long deviceId, String topic, String payload) {
         var reply = adapter.parseReply(payload);
         if (replyMapper.selectByMessageId(reply.messageId()) != null) return false;

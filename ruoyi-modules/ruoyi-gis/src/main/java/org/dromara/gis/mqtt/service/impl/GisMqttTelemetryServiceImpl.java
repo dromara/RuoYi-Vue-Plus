@@ -29,6 +29,8 @@ import java.util.Map;
 
 /**
  * MQTT监测消息标准化处理。
+ *
+ * @author Liu Hao
  */
 @Service
 public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
@@ -39,6 +41,15 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final IGisMonitorDataWriteService monitorDataWriteService;
     private final GisMqttMetrics metrics;
 
+    /**
+     * 创建MQTT监测消息处理服务。
+     *
+     * @param adapterRegistry 协议适配器注册表
+     * @param monitorDeviceMapper 监测设备Mapper
+     * @param messageLogService MQTT消息日志服务
+     * @param rawDataMapper 设备原始数据Mapper
+     * @param monitorDataWriteService 统一监测数据写入服务
+     */
     public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
                                        GisMonitorDeviceMapper monitorDeviceMapper,
                                        IGisMqttMessageLogService messageLogService,
@@ -48,6 +59,16 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
             monitorDataWriteService, new GisMqttMetrics());
     }
 
+    /**
+     * 创建带运行计数器的MQTT监测消息处理服务。
+     *
+     * @param adapterRegistry 协议适配器注册表
+     * @param monitorDeviceMapper 监测设备Mapper
+     * @param messageLogService MQTT消息日志服务
+     * @param rawDataMapper 设备原始数据Mapper
+     * @param monitorDataWriteService 统一监测数据写入服务
+     * @param metrics MQTT运行计数器
+     */
     @Autowired
     public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
                                        GisMonitorDeviceMapper monitorDeviceMapper,

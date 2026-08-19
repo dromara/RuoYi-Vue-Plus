@@ -12,7 +12,11 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-
+/**
+ * MQTT控制指令Outbox调度器。
+ *
+ * @author Liu Hao
+ */
 @Component
 @ConditionalOnBean(GisMqttCommandPublisher.class)
 public class GisMqttCommandOutboxScheduler {
@@ -22,17 +26,42 @@ public class GisMqttCommandOutboxScheduler {
     private final int maxRetryCount;
     private final GisMqttMetrics metrics;
 
+    /**
+     * 创建使用默认重试次数的Outbox调度器。
+     *
+     * @param outboxMapper 控制指令Outbox Mapper
+     * @param commandMapper 控制指令Mapper
+     * @param publisher MQTT控制指令发布器
+     * @param metrics MQTT运行计数器
+     */
     @Autowired
     public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
                                          GisMqttCommandPublisher publisher, GisMqttMetrics metrics) {
         this(outboxMapper, commandMapper, publisher, 3, metrics);
     }
 
+    /**
+     * 创建指定最大重试次数的Outbox调度器。
+     *
+     * @param outboxMapper 控制指令Outbox Mapper
+     * @param commandMapper 控制指令Mapper
+     * @param publisher MQTT控制指令发布器
+     * @param maxRetryCount 最大重试次数
+     */
     public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
                                          GisMqttCommandPublisher publisher, int maxRetryCount) {
         this(outboxMapper, commandMapper, publisher, maxRetryCount, new GisMqttMetrics());
     }
 
+    /**
+     * 创建带运行计数器的Outbox调度器。
+     *
+     * @param outboxMapper 控制指令Outbox Mapper
+     * @param commandMapper 控制指令Mapper
+     * @param publisher MQTT控制指令发布器
+     * @param maxRetryCount 最大重试次数
+     * @param metrics MQTT运行计数器
+     */
     public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
                                          GisMqttCommandPublisher publisher, int maxRetryCount, GisMqttMetrics metrics) {
         this.outboxMapper = outboxMapper;

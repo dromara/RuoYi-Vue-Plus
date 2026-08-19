@@ -5,6 +5,11 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * GIS MQTT运行计数器测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("local")
 @Tag("dev")
 class GisMqttMetricsTest {

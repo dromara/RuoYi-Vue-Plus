@@ -57,6 +57,12 @@ public class GisMqttDeviceStatusConsumer {
         }
     }
 
-    /** EMQX设备状态事件。 */
+    /**
+     * EMQX设备状态事件。
+     *
+     * @param event EMQX事件名称
+     * @param username 设备编号
+     * @param eventTime 事件发生时间
+     */
     public record StatusEvent(String event, String username, LocalDateTime eventTime) { }
 }

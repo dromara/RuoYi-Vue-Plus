@@ -9,6 +9,11 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * MQTT控制指令Outbox调度器测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("dev")
 class GisMqttCommandOutboxSchedulerTest {
     @Test void retryExhaustionMarksCommandTimeout() {

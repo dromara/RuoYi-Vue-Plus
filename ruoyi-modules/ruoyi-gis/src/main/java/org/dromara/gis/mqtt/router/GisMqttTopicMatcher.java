@@ -81,6 +81,8 @@ public final class GisMqttTopicMatcher {
      * @param template Topic模板
      * @param messageType 消息类型
      * @param adapterCode 协议适配器编码
+     * @param segments 已编译的Topic层级
+     * @param multiLevelWildcard 是否以多级通配符结尾
      */
     public record Rule(String template, String messageType, String adapterCode, List<String> segments,
                        boolean multiLevelWildcard) {

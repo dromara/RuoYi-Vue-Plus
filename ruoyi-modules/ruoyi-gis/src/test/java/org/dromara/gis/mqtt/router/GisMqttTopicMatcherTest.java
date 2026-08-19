@@ -9,6 +9,11 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * GIS MQTT Topic匹配器测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("local")
 @Tag("dev")
 class GisMqttTopicMatcherTest {

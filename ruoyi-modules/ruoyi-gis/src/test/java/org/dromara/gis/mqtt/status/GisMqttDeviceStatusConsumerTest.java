@@ -9,6 +9,11 @@ import java.time.LocalDateTime;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+/**
+ * MQTT设备状态事件消费者测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("dev")
 class GisMqttDeviceStatusConsumerTest {
 

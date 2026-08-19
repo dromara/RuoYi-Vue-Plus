@@ -10,6 +10,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
+/**
+ * MQTT控制指令回执消费者测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("dev")
 class GisMqttCommandReplyConsumerTest {
     @Test void validReplyUpdatesCommandAndDuplicateIsIgnored() {

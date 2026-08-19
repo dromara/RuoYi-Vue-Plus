@@ -27,6 +27,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
+/**
+ * MQTT监测消息处理服务测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("local")
 @Tag("dev")
 @ExtendWith(MockitoExtension.class)

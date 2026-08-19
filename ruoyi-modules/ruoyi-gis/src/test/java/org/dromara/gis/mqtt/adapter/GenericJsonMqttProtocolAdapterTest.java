@@ -13,6 +13,11 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * 通用JSON MQTT协议适配器测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("local")
 @Tag("dev")
 class GenericJsonMqttProtocolAdapterTest {

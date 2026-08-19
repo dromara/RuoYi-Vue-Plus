@@ -6,6 +6,8 @@ import java.util.Map;
 
 /**
  * MQTT监测消息处理服务。
+ *
+ * @author Liu Hao
  */
 public interface IGisMqttTelemetryService {
     /**

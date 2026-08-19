@@ -728,3 +728,12 @@
 **解决方案**：提供线程安全的200台逻辑设备回环模拟器，两个厂商使用不同Topic，覆盖并发上报、重复、畸形、连接/LWT、控制发布、回执、重试和超时；生产侧提供不带payload维度的进程内计数快照。自动化测试与真实EMQX验收分层记录，生产上线前仍需按部署清单验证集群健康、共享订阅成员、凭据轮换、原始日志保留和消费者停机恢复。
 
 **相关文件**：`GisMqttDeviceSimulator.java`、`GisMqttLoopbackTest.java`、`GisMqttMetrics.java`、`GisMqttMetricsTest.java`、`mqtt-emqx-deployment.md`、`application.yml`。
+## 2026-08-19 MQTT 注释规范遗漏
+
+**现象**：2026-08-18 MQTT 设备接入增量 SQL 的部分字段没有中文列注释，部分 MQTT Java 类型缺少 `@author Liu Hao`，部分构造器、服务和回执处理方法没有逐参数 JavaDoc。
+
+**根因**：Task 1-6 先完成了运行配置、领域模型、协议适配、消费、认证和控制闭环，但注释规范没有作为独立契约纳入实现验收；原有 SQL 策略测试只校验表、索引和幂等键，未校验字段注释，Java 测试也未覆盖作者和参数文档。
+
+**解决方案**：补齐 6 张 MQTT 表全部字段的中文 `comment`，为 MQTT 生产类和测试辅助类统一补充 `@author Liu Hao`，为公共构造器、服务、发布/消费入口和 record 组件补充 `@param`。新增 `GisMqttCommentPolicyTest`，扩展 `GisMqttSqlPolicyTest`，固定范围校验 SQL 中文列注释、类型作者和全部重载公共 API 参数说明。
+
+**相关文件**：`script/sql/update/2026-08-18-gis-mqtt-device-access.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMqttCommentPolicyTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMqttSqlPolicyTest.java`。

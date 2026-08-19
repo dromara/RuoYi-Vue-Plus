@@ -142,12 +142,18 @@ public class GisMqttAclService {
 
     /**
      * EMQX认证请求。
+     *
+     * @param username 设备编号
+     * @param password 设备认证密码
+     * @param clientId MQTT客户端ID
      */
     public record AuthRequest(String username, String password, @JsonProperty("clientid") String clientId) {
     }
 
     /**
      * EMQX认证响应。
+     *
+     * @param result 认证结果
      */
     public record AuthResponse(String result) {
         static AuthResponse allow() {
@@ -161,6 +167,11 @@ public class GisMqttAclService {
 
     /**
      * EMQX ACL请求。
+     *
+     * @param username 设备编号
+     * @param clientId MQTT客户端ID
+     * @param action MQTT操作类型
+     * @param topic 请求访问的Topic
      */
     public record AclRequest(String username, @JsonProperty("clientid") String clientId,
                              String action, String topic) {
@@ -168,6 +179,8 @@ public class GisMqttAclService {
 
     /**
      * EMQX ACL响应。
+     *
+     * @param result 授权结果
      */
     public record AclResponse(String result) {
         static AclResponse allow() {

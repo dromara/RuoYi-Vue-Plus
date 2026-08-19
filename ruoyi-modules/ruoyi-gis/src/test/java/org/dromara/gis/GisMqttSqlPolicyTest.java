@@ -8,7 +8,9 @@ import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -20,6 +22,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Tag("local")
 @Tag("dev")
 class GisMqttSqlPolicyTest {
+
+    private static final Pattern CHINESE_COLUMN_COMMENT = Pattern.compile("comment\\s+'[^']*[\\u4e00-\\u9fff][^']*'",
+        Pattern.CASE_INSENSITIVE);
 
     private static final List<String> TABLES = List.of(
         "gis_mqtt_topic_rule",
@@ -61,6 +66,34 @@ class GisMqttSqlPolicyTest {
         assertThat(sql).contains("key idx_gis_mqtt_message_device_time (device_id, receive_time)");
         assertThat(sql).contains("key idx_gis_control_outbox_execute (execute_status, next_retry_time)");
         assertThat(sql).contains("unique key uk_gis_mqtt_message_device_id (device_id, message_id)");
+    }
+
+    /**
+     * 校验MQTT增量SQL的每个字段均包含中文列注释。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void migrationDefinesChineseCommentsForEveryColumn() throws Exception {
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-18-gis-mqtt-device-access.sql"));
+
+        for (String table : TABLES) {
+            List<String> columnDefinitions = Arrays.stream(tableBlock(sql, table).split("\\R"))
+                .map(String::trim)
+                .filter(line -> !line.isEmpty())
+                .filter(line -> !line.startsWith("create table"))
+                .filter(line -> !line.startsWith("primary key"))
+                .filter(line -> !line.startsWith("unique key"))
+                .filter(line -> !line.startsWith("key "))
+                .filter(line -> !line.startsWith(")"))
+                .toList();
+            assertThat(columnDefinitions).as("表 %s 不应为空", table).isNotEmpty();
+            for (String definition : columnDefinitions) {
+                assertThat(CHINESE_COLUMN_COMMENT.matcher(definition).find())
+                    .as("表 %s 字段定义缺少中文注释: %s", table, definition)
+                    .isTrue();
+            }
+        }
     }
 
     /**

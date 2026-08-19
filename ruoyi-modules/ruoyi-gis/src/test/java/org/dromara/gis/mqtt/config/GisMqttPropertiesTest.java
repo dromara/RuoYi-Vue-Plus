@@ -11,6 +11,11 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * GIS MQTT运行配置测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("local")
 @Tag("dev")
 class GisMqttPropertiesTest {
