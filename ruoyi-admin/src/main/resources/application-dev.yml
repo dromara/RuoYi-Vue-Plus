@@ -13,8 +13,6 @@ spring.boot.admin.client:
 gis:
   mqtt:
     enabled: true
-    broker-url: mqtt://36.138.207.41:11883
-    client-id-prefix: gis-access
     shared-subscription-group: gis-access
     qos: 1
     receive-topic-filters:
@@ -22,8 +20,6 @@ gis:
     command-timeout-seconds: 30
     max-retry-count: 3
     max-payload-bytes: 1048576
-    tls:
-      enabled: false
   hj212:
     enabled: true
     port: 9021

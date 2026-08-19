@@ -20,14 +20,6 @@ public class GisMqttProperties {
      */
     private boolean enabled;
     /**
-     * EMQX服务端地址。
-     */
-    private String brokerUrl = "tcp://127.0.0.1:1883";
-    /**
-     * 平台客户端ID前缀。
-     */
-    private String clientIdPrefix = "gis-access";
-    /**
      * 共享订阅组名称。
      */
     private String sharedSubscriptionGroup = "gis-access";
@@ -51,11 +43,6 @@ public class GisMqttProperties {
      * 单条MQTT消息允许的最大字节数。
      */
     private int maxPayloadBytes = 1024 * 1024;
-    /**
-     * TLS连接配置。
-     */
-    private final Tls tls = new Tls();
-
     /**
      * 设置MQTT服务质量等级。
      *
@@ -92,28 +79,4 @@ public class GisMqttProperties {
         this.maxRetryCount = value;
     }
 
-    /**
-     * MQTT TLS传输层安全配置。
-     *
-     * @author Liu Hao
-     */
-    @Data
-    public static class Tls {
-        /**
-         * 是否启用TLS。
-         */
-        private Boolean enabled = false;
-        /**
-         * 是否校验服务端主机名。
-         */
-        private Boolean verifyHostname = true;
-        /**
-         * 信任库路径。
-         */
-        private String trustStore;
-        /**
-         * 信任库密码。
-         */
-        private String trustStorePassword;
-    }
 }

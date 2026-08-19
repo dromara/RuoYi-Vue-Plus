@@ -81,6 +81,7 @@ class GisMqttSqlPolicyTest {
             List<String> columnDefinitions = Arrays.stream(tableBlock(sql, table).split("\\R"))
                 .map(String::trim)
                 .filter(line -> !line.isEmpty())
+                .filter(line -> !"(".equals(line))
                 .filter(line -> !line.startsWith("create table"))
                 .filter(line -> !line.startsWith("primary key"))
                 .filter(line -> !line.startsWith("unique key"))

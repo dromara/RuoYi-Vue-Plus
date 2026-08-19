@@ -36,6 +36,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-19：MQTT 设备接入计划 Task 3 完成 Topic 路由与厂商协议适配；Topic matcher 支持 `{deviceCode}`、`+`、末尾 `#` 和非法模板拒绝，注册表对空/重复/未知适配器编码 fail-closed，通用 JSON 适配器支持两类厂商字段别名、JSON Pointer 指标映射、载荷上限及回执 `messageId` 关联；JDK 25 聚焦测试 11 个通过。
 - 2026-08-19：MQTT 设备接入计划 Task 5 完成 EMQX HTTP 认证、设备级 ACL 和连接/LWT 在线状态消费者；认证校验启用设备、MQTT 接入配置、SHA-256 密码摘要和固定客户端 ID，ACL 仅允许设备自身遥测发布与控制订阅，状态日志保留 MQTT 事件时间；JDK 25 聚焦测试 3 个通过，部署约定写入 `docs/superpowers/gis-phase3/mqtt-emqx-deployment.md`。
 - 2026-08-19：MQTT 设备接入注释规范补全完成；6 张 MQTT 增量表全部字段补齐中文列注释，MQTT 生产类和测试辅助类补齐 `@author Liu Hao`，公共构造器、服务、控制回执和 record 组件补齐 `@param`；新增 `GisMqttCommentPolicyTest` 并扩展 `GisMqttSqlPolicyTest`，MQTT 聚焦回归 35 个通过，`ruoyi-gis` 完整测试 515 个通过，JDK 25 reactor 编译通过。
+- 2026-08-19：MQTT 与 EMQX 认证边界调整完成；删除 GIS HTTP 认证/ACL、`passwordHash` 和固定客户端 ID 约定，保留独立 `/gis/mqtt/status-event`；平台连接统一使用 `mqtt.client.*`，移除 `gis.mqtt` 未生效的 Broker、客户端 ID 和 TLS 属性；新增认证边界与配置职责策略测试，MQTT 聚焦回归 36 个通过，`ruoyi-gis` 完整测试 516 个通过。
 
 - 2026-06-16：GIS 一期第 1 步按方案 A 实现企业、河道、管网基础主数据后端闭环，包含三张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
 - 2026-06-16：企业基础信息新增/修改完成主数据写入和校验；企业删除前校验排口、应急池、归档资料关联数量。

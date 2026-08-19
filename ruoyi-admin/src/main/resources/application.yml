@@ -387,10 +387,8 @@ spring.ai.mcp:
             - D:/data
 gis:
   mqtt:
-    # 生产环境必须显式配置Broker、TLS和设备凭据后再开启，默认关闭避免误连本地或测试Broker
+    # GIS MQTT业务默认关闭；实际Broker连接和可选凭据统一配置在mqtt.client
     enabled: false
-    broker-url: ${GIS_MQTT_BROKER_URL:tcp://127.0.0.1:1883}
-    client-id-prefix: ${GIS_MQTT_CLIENT_ID_PREFIX:gis-access}
     shared-subscription-group: ${GIS_MQTT_SHARED_GROUP:gis-access}
     qos: 1
     receive-topic-filters:
@@ -399,7 +397,6 @@ gis:
     command-timeout-seconds: 30
     max-retry-count: 3
     max-payload-bytes: 1048576
-    tls: true
   hj212:
     # 是否启用HJ212 TCP设备接入服务
     enabled: false

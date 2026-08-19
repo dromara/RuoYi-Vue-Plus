@@ -7,6 +7,7 @@ import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import java.beans.Introspector;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,5 +55,12 @@ class GisMqttPropertiesTest {
         assertThat(properties.getQos()).isEqualTo(1);
         assertThat(properties.getCommandTimeoutSeconds()).isEqualTo(30);
         assertThat(properties.getMaxRetryCount()).isEqualTo(3);
+    }
+
+    @Test
+    void keepsBrokerCredentialsOutsideGisBusinessProperties() throws Exception {
+        assertThat(java.util.Arrays.stream(Introspector.getBeanInfo(GisMqttProperties.class).getPropertyDescriptors())
+            .map(java.beans.PropertyDescriptor::getName))
+            .doesNotContain("brokerUrl", "clientIdPrefix", "username", "password", "tls");
     }
 }

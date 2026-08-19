@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-19 MQTT 认证职责与连接配置不能重复
+
+**现象**：GIS 同时提供 EMQX HTTP 认证/ACL 回调，并在 `gis.mqtt` 声明 Broker、客户端 ID 和 TLS 配置；实际平台连接却由 mica MQTT Starter 的 `mqtt.client.*` 创建。
+
+**根因**：把 EMQX 基础设施安全职责和 GIS 业务校验混在一起，导致 `passwordHash`、固定客户端 ID 和设备级 ACL 约定重复实现，且未生效的配置项容易误导部署人员。
+
+**解决方案**：删除 GIS `/auth`、`/acl`、认证服务和固定凭据约定；保留独立 `/status-event` 状态回调。平台连接统一从 `mqtt.client.*` 读取，凭据和 TLS 是否启用由 EMQX 部署决定；GIS 只负责 Topic 路由、设备业务校验、消息处理和控制闭环。匿名 EMQX 仅允许在可信封闭网络使用。
+
+**相关文件**：`GisMqttStatusController.java`、`GisMqttProperties.java`、`application.yml`、`application-dev.yml`、`mqtt-emqx-deployment.md`、`GisMqttAuthBoundaryPolicyTest.java`
+
 ## 2026-08-18 MQTT领域模型不能只停留在已有SQL
 
 **现象**：MQTT 增量 SQL 已包含六张表，但只有入站消息日志实体，后续服务无法稳定复用 Topic 规则、指标映射、控制映射、Outbox 和设备回执模型；原始契约测试也只验证 SQL 文本存在。
@@ -705,7 +715,7 @@
 
 根因：设备接入配置与设备主数据是现有唯一可信边界，客户端提交的 Topic、通配符和状态内容均不能直接作为授权或设备身份。
 
-解决方案：认证按启用设备、MQTT 接入配置、SHA-256 密码摘要和固定 `mqtt-{deviceCode}` 校验；ACL 从已校验设备编号生成固定遥测发布/控制订阅路径；连接和 LWT 事件统一调用外部健康状态入口，并保存 MQTT 来源与事件时间。
+解决方案：历史实现曾按启用设备、MQTT 接入配置、SHA-256 密码摘要和固定 `mqtt-{deviceCode}` 校验认证；该方案已由 `GIS-CHANGE-0126` 撤销。当前 EMQX 认证/ACL 由部署配置决定，GIS 仅保留连接和 LWT 事件状态同步，并保存 MQTT 来源与事件时间。
 
 相关文件：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/auth`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/status`、`GisMonitorDeviceServiceImpl`、`docs/superpowers/gis-phase3/mqtt-emqx-deployment.md`。
 
