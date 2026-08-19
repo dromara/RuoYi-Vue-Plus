@@ -1,6 +1,5 @@
 package org.dromara.gis.mqtt.service.impl;
 
-import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.GisMqttMessageLog;
@@ -13,10 +12,12 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+import org.dromara.gis.mqtt.observability.GisMqttMetrics;
 import org.dromara.gis.mqtt.service.IGisMqttMessageLogService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -30,13 +31,37 @@ import java.util.Map;
  * MQTT监测消息标准化处理。
  */
 @Service
-@RequiredArgsConstructor
 public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final GisMqttAdapterRegistry adapterRegistry;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final IGisMqttMessageLogService messageLogService;
     private final GisDeviceRawDataMapper rawDataMapper;
     private final IGisMonitorDataWriteService monitorDataWriteService;
+    private final GisMqttMetrics metrics;
+
+    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
+                                       GisMonitorDeviceMapper monitorDeviceMapper,
+                                       IGisMqttMessageLogService messageLogService,
+                                       GisDeviceRawDataMapper rawDataMapper,
+                                       IGisMonitorDataWriteService monitorDataWriteService) {
+        this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
+            monitorDataWriteService, new GisMqttMetrics());
+    }
+
+    @Autowired
+    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
+                                       GisMonitorDeviceMapper monitorDeviceMapper,
+                                       IGisMqttMessageLogService messageLogService,
+                                       GisDeviceRawDataMapper rawDataMapper,
+                                       IGisMonitorDataWriteService monitorDataWriteService,
+                                       GisMqttMetrics metrics) {
+        this.adapterRegistry = adapterRegistry;
+        this.monitorDeviceMapper = monitorDeviceMapper;
+        this.messageLogService = messageLogService;
+        this.rawDataMapper = rawDataMapper;
+        this.monitorDataWriteService = monitorDataWriteService;
+        this.metrics = metrics;
+    }
 
     /**
      * 处理入站消息。消息日志不加入事务，确保解析失败和未知设备也能留下审计记录。
@@ -50,6 +75,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         if (context == null || payload == null) {
             return;
         }
+        metrics.received();
         LocalDateTime receiveTime = LocalDateTime.now();
         GisMonitorDeviceVo device = monitorDeviceMapper.selectByDeviceCode(context.deviceCode());
         GisMqttTelemetryMessage telemetry = null;
@@ -85,10 +111,12 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         try {
             messageLogService.save(log);
         } catch (DuplicateKeyException ex) {
+            metrics.duplicate();
             return;
         }
 
         if (failure != null) {
+            metrics.rejected();
             messageLogService.updateStatus(log);
             return;
         }
@@ -114,7 +142,9 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
                 monitorDataWriteService.write(write);
             }
             log.setProcessStatus(GisRawDataParseStatusEnum.SUCCESS.getCode());
+            metrics.parsed();
         } catch (RuntimeException ex) {
+            metrics.rejected();
             log.setProcessStatus(GisRawDataParseStatusEnum.FAILED.getCode());
             log.setErrorMessage(trimError(ex));
         }

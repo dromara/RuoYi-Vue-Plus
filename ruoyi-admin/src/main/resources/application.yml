@@ -261,17 +261,17 @@ liteflow:
 # https://mica-mqtt.dreamlu.net/guide/spring/client.html
 mqtt.client:
   # 是否开启客户端，默认：true
-  enabled: false
+  enabled: true
   # 连接的服务端 ip ，默认：127.0.0.1
-  ip: 127.0.0.1
+  ip: 36.138.207.41
   # 端口：默认：1883
-  port: 1883
+  port: 11883
   # 客户端名称
   name: Mqtt-Client
   # 客户端Id（非常重要，一般为设备 sn，不可重复）
-  client-id: 000001
-  username: ruoyi
-  password: 123456
+  client-id: 000001-5592ac87-5f09-4a38-8d9e-cfb902de9e63
+  username:
+  password:
   # 超时时间，单位：秒，默认：5秒
   timeout: 5
   # 重连时间，默认 5000 毫秒
@@ -383,6 +383,20 @@ spring.ai.mcp:
             - '@modelcontextprotocol/server-filesystem'
             - D:/data
 gis:
+  mqtt:
+    # 生产环境必须显式配置Broker、TLS和设备凭据后再开启，默认关闭避免误连本地或测试Broker
+    enabled: false
+    broker-url: ${GIS_MQTT_BROKER_URL:tcp://127.0.0.1:1883}
+    client-id-prefix: ${GIS_MQTT_CLIENT_ID_PREFIX:gis-access}
+    shared-subscription-group: ${GIS_MQTT_SHARED_GROUP:gis-access}
+    qos: 1
+    receive-topic-filters:
+      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/factory-a/+/telemetry'
+      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/factory-b/+/data'
+    command-timeout-seconds: 30
+    max-retry-count: 3
+    max-payload-bytes: 1048576
+    tls: true
   hj212:
     # 是否启用HJ212 TCP设备接入服务
     enabled: false

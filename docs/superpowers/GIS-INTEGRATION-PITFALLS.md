@@ -718,3 +718,13 @@
 **解决方案**：控制请求与 Outbox 在同一事务写入；发布成功将 Outbox 标记为 `SENT`，回执消费者按 `messageId` 只保存一次并推进命令状态；发布失败按有限次数退避，`PENDING/SENT` 超过 `timeoutTime` 统一进入 `TIMEOUT`，取消操作将待发布 Outbox 标记为 `CANCELED`。当前实现仍使用通用默认 Topic/载荷，接入具体厂商时必须再通过命令映射和协议适配器生成 Topic 与报文。
 
 **相关文件**：`GisControlCommandServiceImpl.java`、`GisControlCommandOutboxMapper.java`、`GisMqttCommandPublisher.java`、`GisMqttCommandReplyConsumer.java`、`GisMqttCommandOutboxScheduler.java`、`GisMqttCommand*Test.java`。
+
+## 2026-08-19 MQTT 200台验收不能只统计设备编号或依赖普通日志
+
+**现象**：验收环境可以生成200个设备编号，但如果只验证设备集合大小，没有并发发布、重复消息、畸形报文、LWT和控制状态流转，无法证明接入链路在目标规模下可重复运行；若把完整payload写入普通日志，又会放大磁盘压力并暴露设备数据。
+
+**根因**：规模、协议兼容、幂等和故障恢复是不同验收维度，单一成功计数或人工查看日志不能覆盖；真实EMQX和双实例共享订阅又依赖部署环境，不能由纯单元测试伪装成现场联调结果。
+
+**解决方案**：提供线程安全的200台逻辑设备回环模拟器，两个厂商使用不同Topic，覆盖并发上报、重复、畸形、连接/LWT、控制发布、回执、重试和超时；生产侧提供不带payload维度的进程内计数快照。自动化测试与真实EMQX验收分层记录，生产上线前仍需按部署清单验证集群健康、共享订阅成员、凭据轮换、原始日志保留和消费者停机恢复。
+
+**相关文件**：`GisMqttDeviceSimulator.java`、`GisMqttLoopbackTest.java`、`GisMqttMetrics.java`、`GisMqttMetricsTest.java`、`mqtt-emqx-deployment.md`、`application.yml`。

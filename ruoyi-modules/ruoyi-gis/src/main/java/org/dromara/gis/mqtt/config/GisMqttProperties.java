@@ -102,11 +102,11 @@ public class GisMqttProperties {
         /**
          * 是否启用TLS。
          */
-        private boolean enabled;
+        private Boolean enabled = false;
         /**
          * 是否校验服务端主机名。
          */
-        private boolean verifyHostname = true;
+        private Boolean verifyHostname = true;
         /**
          * 信任库路径。
          */

@@ -1,6 +1,5 @@
 package org.dromara.gis.mqtt.command;
 
-import lombok.RequiredArgsConstructor;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandReply;
 import org.dromara.gis.domain.GisControlCommandOutbox;
@@ -8,17 +7,39 @@ import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
+import org.dromara.gis.mqtt.observability.GisMqttMetrics;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
 @Component
-@RequiredArgsConstructor
 public class GisMqttCommandReplyConsumer {
     private final GisControlCommandMapper commandMapper;
     private final GisControlCommandReplyMapper replyMapper;
     private final GisControlCommandOutboxMapper outboxMapper;
     private final GisMqttProtocolAdapter adapter;
+    private final GisMqttMetrics metrics;
+
+    public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
+                                       GisControlCommandReplyMapper replyMapper,
+                                       GisControlCommandOutboxMapper outboxMapper,
+                                       GisMqttProtocolAdapter adapter) {
+        this(commandMapper, replyMapper, outboxMapper, adapter, new GisMqttMetrics());
+    }
+
+    @Autowired
+    public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
+                                       GisControlCommandReplyMapper replyMapper,
+                                       GisControlCommandOutboxMapper outboxMapper,
+                                       GisMqttProtocolAdapter adapter,
+                                       GisMqttMetrics metrics) {
+        this.commandMapper = commandMapper;
+        this.replyMapper = replyMapper;
+        this.outboxMapper = outboxMapper;
+        this.adapter = adapter;
+        this.metrics = metrics;
+    }
 
     public boolean consume(Long deviceId, String topic, String payload) {
         var reply = adapter.parseReply(payload);
@@ -44,6 +65,7 @@ public class GisMqttCommandReplyConsumer {
         commandMapper.updateById(command);
         outbox.setExecuteStatus(reply.success() ? "SUCCESS" : "FAILED");
         outboxMapper.updateById(outbox);
+        metrics.replied();
         return true;
     }
 }

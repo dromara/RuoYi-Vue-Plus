@@ -4,6 +4,7 @@ import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.mqtt.observability.GisMqttMetrics;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,19 +20,26 @@ public class GisMqttCommandOutboxScheduler {
     private final GisControlCommandMapper commandMapper;
     private final GisMqttCommandPublisher publisher;
     private final int maxRetryCount;
+    private final GisMqttMetrics metrics;
 
     @Autowired
     public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
-                                         GisMqttCommandPublisher publisher) {
-        this(outboxMapper, commandMapper, publisher, 3);
+                                         GisMqttCommandPublisher publisher, GisMqttMetrics metrics) {
+        this(outboxMapper, commandMapper, publisher, 3, metrics);
     }
 
     public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
                                          GisMqttCommandPublisher publisher, int maxRetryCount) {
+        this(outboxMapper, commandMapper, publisher, maxRetryCount, new GisMqttMetrics());
+    }
+
+    public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
+                                         GisMqttCommandPublisher publisher, int maxRetryCount, GisMqttMetrics metrics) {
         this.outboxMapper = outboxMapper;
         this.commandMapper = commandMapper;
         this.publisher = publisher;
         this.maxRetryCount = Math.max(0, maxRetryCount);
+        this.metrics = metrics;
     }
 
     @Scheduled(fixedDelay = 1000)
@@ -49,6 +57,7 @@ public class GisMqttCommandOutboxScheduler {
     }
 
     private void timeout(GisControlCommandOutbox outbox) {
+        metrics.timedOut();
         outbox.setExecuteStatus("TIMEOUT");
         outbox.setLastError("MQTT发布重试次数耗尽");
         outboxMapper.updateById(outbox);
