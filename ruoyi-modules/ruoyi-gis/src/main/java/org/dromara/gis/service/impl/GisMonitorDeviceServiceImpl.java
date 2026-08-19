@@ -65,7 +65,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 查询监测设备。
      *
-     * @param deviceId 设备ID
+     * @param deviceCode 设备编号
      * @return 监测设备
      */
     @Override
@@ -269,7 +269,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 根据设备新增/修改请求同步当前启用绑定。
      *
-     * @param deviceId 设备ID
+     * @param deviceCode 设备编号
      * @param bo       监测设备业务对象
      */
     private void syncOptionalDeviceBind(Long deviceId, GisMonitorDeviceBo bo) {
@@ -305,7 +305,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 修改监测设备状态。
      *
-     * @param deviceId 设备ID
+     * @param deviceCode 设备编号
      * @param status   状态
      * @return 是否修改成功
      */
@@ -337,7 +337,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 根据最新采集时间刷新设备健康状态。
      *
-     * @param deviceId 设备ID
+     * @param deviceCode 设备编号
      * @return 是否刷新成功
      */
     @Override
@@ -346,6 +346,45 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         GisMonitorDevice device = requireDevice(deviceId);
         String nextStatus = resolveHealthStatus(device, LocalDateTime.now());
         return updateHealthStatus(device, nextStatus, "系统刷新设备健康状态");
+    }
+
+    /**
+     * 处理外部设备状态事件。
+     *
+     * @param deviceCode 设备编号
+     * @param healthStatus 健康状态
+     * @param eventTime 事件时间
+     * @param source 事件来源
+     * @return 是否更新成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean updateHealthStatusFromExternalEvent(String deviceCode, String healthStatus,
+                                                       LocalDateTime eventTime, String source) {
+        validHealthChange(healthStatus, source);
+        if (StringUtils.isBlank(deviceCode)) {
+            throw new ServiceException("设备编号不能为空");
+        }
+        GisMonitorDeviceVo deviceVo = monitorDeviceMapper.selectByDeviceCode(deviceCode);
+        if (deviceVo == null) {
+            throw new ServiceException("设备不存在");
+        }
+        GisMonitorDevice device = requireDevice(deviceVo.getDeviceId());
+        Long deviceId = device.getDeviceId();
+        String beforeStatus = device.getHealthStatus();
+        if (Objects.equals(beforeStatus, healthStatus)) {
+            return true;
+        }
+        boolean updated = monitorDeviceMapper.updateHealthStatusByIdWithoutDataPermission(deviceId, healthStatus) > 0;
+        if (updated) {
+            insertStatusLog(deviceId, beforeStatus, healthStatus, source + "设备状态事件", eventTime);
+            if (GisDeviceHealthStatusEnum.ONLINE.getCode().equals(healthStatus)) {
+                deviceStatusWarningEvaluateService.handleDeviceOnline(deviceId, eventTime);
+            } else if (GisDeviceHealthStatusEnum.OFFLINE.getCode().equals(healthStatus)) {
+                deviceStatusWarningEvaluateService.handleDeviceOffline(device, eventTime);
+            }
+        }
+        return updated;
     }
 
     /**
@@ -476,12 +515,26 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      * @param reason 状态变更原因
      */
     private void insertStatusLog(Long deviceId, String beforeStatus, String nextStatus, String reason) {
+        insertStatusLog(deviceId, beforeStatus, nextStatus, reason, LocalDateTime.now());
+    }
+
+    /**
+     * 使用指定事件时间写入设备状态变更日志。
+     *
+     * @param deviceId 设备ID
+     * @param beforeStatus 变更前状态
+     * @param nextStatus 目标状态
+     * @param reason 变更原因
+     * @param changeTime 事件时间
+     */
+    private void insertStatusLog(Long deviceId, String beforeStatus, String nextStatus,
+                                 String reason, LocalDateTime changeTime) {
         GisDeviceStatusLog log = new GisDeviceStatusLog();
         log.setDeviceId(deviceId);
         log.setBeforeStatus(beforeStatus);
         log.setAfterStatus(nextStatus);
         log.setChangeReason(reason);
-        log.setChangeTime(LocalDateTime.now());
+        log.setChangeTime(changeTime == null ? LocalDateTime.now() : changeTime);
         statusLogMapper.insert(log);
     }
 

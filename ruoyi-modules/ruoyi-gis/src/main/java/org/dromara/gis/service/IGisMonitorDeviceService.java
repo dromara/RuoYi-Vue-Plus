@@ -5,6 +5,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -82,6 +83,18 @@ public interface IGisMonitorDeviceService {
      * @return 是否刷新成功
      */
     Boolean refreshHealthStatus(Long deviceId);
+
+    /**
+     * 处理外部设备状态事件。
+     *
+     * @param deviceCode 设备编号
+     * @param healthStatus 健康状态
+     * @param eventTime 事件时间
+     * @param source 事件来源
+     * @return 是否更新成功
+     */
+    Boolean updateHealthStatusFromExternalEvent(String deviceCode, String healthStatus,
+                                                LocalDateTime eventTime, String source);
 
     /**
      * 批量刷新所有设备健康状态。

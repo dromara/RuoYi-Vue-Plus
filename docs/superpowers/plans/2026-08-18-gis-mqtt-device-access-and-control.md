@@ -220,25 +220,27 @@ git commit -m "feat(gis): 接入 MQTT 监测数据写入链路"
 - Consumes: EMQX HTTP authentication/authorization callback parameters and LWT/connect events.
 - Produces: allow/deny response with device-scoped ACL; online/offline updates through the existing device status service.
 
-- [ ] **Step 1: Write failing ACL and LWT tests**
+- [x] **Step 1: Write failing ACL and LWT tests**
 
 Cover valid device credentials, invalid secret, mismatched `clientId`, publish-only telemetry permission, subscribe-only command permission, cross-device denial, online event and offline LWT event.
 
-- [ ] **Step 2: Run focused tests and verify they fail**
+- [x] **Step 2: Run focused tests and verify they fail**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttAclServiceTest,GisMqttDeviceStatusConsumerTest test`
 
 Expected: FAIL because authentication and status consumers are absent.
 
-- [ ] **Step 3: Implement authentication and ACL**
+- [x] **Step 3: Implement authentication and ACL**
 
 Validate device status, enabled access config, credential hash and client identity. Generate ACL paths only from the validated device ID; never accept a client-supplied wildcard as an ACL path. Return EMQX-compatible JSON responses and avoid exposing secrets in errors.
 
-- [ ] **Step 4: Implement LWT/connect status updates and deployment documentation**
+- [x] **Step 4: Implement LWT/connect status updates and deployment documentation**
 
 Map connect to online and LWT/disconnect to offline with event time and source `MQTT`. Document EMQX listener, TLS, HTTP auth URL, ACL URL, LWT convention, shared subscription and the 200-device baseline.
 
-- [ ] **Step 5: Run focused tests and commit**
+- [x] **Step 5: Run focused tests and commit**
+
+实际：JDK 25 聚焦运行 `GisMqttAclServiceTest,GisMqttDeviceStatusConsumerTest`，3 个测试通过；认证校验启用设备、MQTT 接入配置、SHA-256 密码摘要和固定客户端 ID，ACL 限制设备自身遥测发布与控制订阅；连接/LWT 状态事件写入 `ONLINE/OFFLINE`，来源为 `MQTT` 并保留事件时间。部署约定见 `docs/superpowers/gis-phase3/mqtt-emqx-deployment.md`。
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttAclServiceTest,GisMqttDeviceStatusConsumerTest test`
 

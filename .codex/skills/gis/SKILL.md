@@ -34,6 +34,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-18：MQTT 设备接入计划 Task 1 完成运行配置底座，新增 `GisMqttProperties` 绑定、默认关闭策略和 `gis.mqtt.enabled` 条件客户端 Bean；JDK 25 聚焦测试 11 个通过，`ruoyi-common-mqtt` 与 `ruoyi-gis` reactor 编译通过。
 - 2026-08-18：MQTT 设备接入计划 Task 2 完成领域模型底座，补齐 Topic/指标/控制映射、入站消息日志、控制 Outbox 和设备回执六类 Entity/BO/VO/Mapper；入站消息使用 `(device_id, message_id)` 幂等键，Mapper 提供启用规则优选、Outbox 行锁领取和回执按 `message_id` 关联；JDK 25 `GisMqttSqlPolicyTest,GisPhase3SqlPolicyTest` 13 个测试通过，ruoyi-gis 主代码编译和 `git diff --check` 通过。
 - 2026-08-19：MQTT 设备接入计划 Task 3 完成 Topic 路由与厂商协议适配；Topic matcher 支持 `{deviceCode}`、`+`、末尾 `#` 和非法模板拒绝，注册表对空/重复/未知适配器编码 fail-closed，通用 JSON 适配器支持两类厂商字段别名、JSON Pointer 指标映射、载荷上限及回执 `messageId` 关联；JDK 25 聚焦测试 11 个通过。
+- 2026-08-19：MQTT 设备接入计划 Task 5 完成 EMQX HTTP 认证、设备级 ACL 和连接/LWT 在线状态消费者；认证校验启用设备、MQTT 接入配置、SHA-256 密码摘要和固定客户端 ID，ACL 仅允许设备自身遥测发布与控制订阅，状态日志保留 MQTT 事件时间；JDK 25 聚焦测试 3 个通过，部署约定写入 `docs/superpowers/gis-phase3/mqtt-emqx-deployment.md`。
 
 - 2026-06-16：GIS 一期第 1 步按方案 A 实现企业、河道、管网基础主数据后端闭环，包含三张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
 - 2026-06-16：企业基础信息新增/修改完成主数据写入和校验；企业删除前校验排口、应急池、归档资料关联数量。

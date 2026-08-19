@@ -699,3 +699,12 @@
 **解决方案**：使用 Spring Boot `Binder` 验证配置绑定，并使用 `ApplicationContextRunner` 分别验证 `gis.mqtt.enabled=false/true` 时条件客户端 Bean 不存在或唯一存在；客户端 Bean 初始化只保存配置，不主动建立网络连接。
 
 **相关文件**：`GisMqttPropertiesTest.java`、`GisMqttProperties.java`、`GisMqttConfiguration.java`、`GisMqttClient.java`
+# 2026-08-19 MQTT EMQX 认证与在线状态
+
+现象：EMQX HTTP 回调需要认证、设备级 ACL 和连接/LWT 状态同步，但直接复用登录认证或客户端 Topic 会造成跨设备授权风险。
+
+根因：设备接入配置与设备主数据是现有唯一可信边界，客户端提交的 Topic、通配符和状态内容均不能直接作为授权或设备身份。
+
+解决方案：认证按启用设备、MQTT 接入配置、SHA-256 密码摘要和固定 `mqtt-{deviceCode}` 校验；ACL 从已校验设备编号生成固定遥测发布/控制订阅路径；连接和 LWT 事件统一调用外部健康状态入口，并保存 MQTT 来源与事件时间。
+
+相关文件：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/auth`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/status`、`GisMonitorDeviceServiceImpl`、`docs/superpowers/gis-phase3/mqtt-emqx-deployment.md`。
