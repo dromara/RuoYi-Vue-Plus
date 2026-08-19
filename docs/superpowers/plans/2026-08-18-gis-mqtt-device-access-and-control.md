@@ -311,34 +311,38 @@ git commit -m "feat(gis): 增加 MQTT 控制指令回执闭环"
 - Consumes: all previous MQTT services, test adapter fixtures and EMQX test endpoint.
 - Produces: repeatable 200-device simulation, metrics/log assertions, deployment checklist and final verification evidence.
 
-- [ ] **Step 1: Write loopback acceptance tests**
+- [x] **Step 1: Write loopback acceptance tests**
 
 Simulate at least two incompatible vendors, 200 logical devices, duplicate telemetry, malformed payloads, connect/disconnect LWT, successful control reply, device failure reply and no-reply timeout.
 
-- [ ] **Step 2: Run the loopback test and verify the missing integration**
+- [x] **Step 2: Run the loopback test and verify the missing integration**
 
-Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttLoopbackTest test`
+Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMqttLoopbackTest test`
 
-Expected: FAIL until the simulator and all preceding consumers are wired to a test MQTT endpoint.
+Result: 首次运行按预期因模拟器缺失失败；补齐模拟器后 1 个回环测试通过。测试使用内存回环，不冒充真实 EMQX 联调。
 
-- [ ] **Step 3: Add simulator, metrics and operational documentation**
+- [x] **Step 3: Add simulator, metrics and operational documentation**
 
 Expose counters for received, parsed, rejected, duplicate, published, replied, retried and timed-out messages. Keep payload content out of normal logs. Document EMQX health checks, shared subscription membership, credential rotation, raw-log retention and recovery from a stopped consumer.
 
-- [ ] **Step 4: Run module and reactor verification**
+- [x] **Step 4: Run module and reactor verification**
 
-Run: `mvn -pl ruoyi-modules/ruoyi-gis -DskipTests=false test`
+Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false test`
 
-Then run: `mvn -DskipTests=true package`
+Then run: `mvn -Dmaven.test.skip=true package`
 
-Expected: GIS tests and the full reactor build pass without unrelated module changes.
+Result: GIS 模块 512 个测试通过；全 reactor package 通过。根 POM 默认跳过测试，验收命令显式覆盖 `maven.test.skip`。
 
-- [ ] **Step 5: Commit final integration evidence**
+- [x] **Step 5: Commit final integration evidence**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt ruoyi-admin/src/main/resources/application.yml docs/superpowers/gis-phase3/README.md docs/superpowers/GIS-INTEGRATION-PITFALLS.md
 git commit -m "test(gis): 完成 MQTT 设备接入联调验收"
 ```
+
+提交前已完成聚焦 MQTT 回归、GIS 模块全量测试和全 reactor 构建；提交后以提交号作为本轮自动化验收证据。
+
+本轮边界：自动化回环和全量构建已完成；真实 EMQX、双实例共享订阅、现场设备凭据和 200 台现场并发仍需按 `mqtt-emqx-deployment.md` 在部署环境执行，不能由本地测试代替。
 
 ## Self-Review Checklist
 
