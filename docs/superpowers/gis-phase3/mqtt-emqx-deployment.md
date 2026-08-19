@@ -31,6 +31,8 @@ Will Retain: true
 ## 共享订阅与运维检查
 
 - 共享订阅组使用 `gis-access`，订阅过滤器由 `gis.mqtt.receive-topic-filters` 配置。
+- FBOX 现场设备使用 `$share/gis-access/device/+/osd` 和 `$share/gis-access/device/+/server_reply`；控制仅发布到 `device/{SN}/server`，平台不订阅 `gis-access` 之外的设备主题。
+- FBOX 控制回执只代表设备收到/处理请求；`flexem_error_code` 成功值未确认前进入等待状态，必须由后续 `osd` 达到目标状态才算最终成功。
 - 检查 EMQX 客户端连接数、认证拒绝数（如启用）、ACL 拒绝数（如启用）、共享订阅成员数和离线事件延迟。
 - 停止单个消费实例后，其他共享订阅成员应继续消费；恢复实例后确认 `(device_id,message_id)` 幂等键拦截重复消息。
 - 不论 EMQX 是否启用认证，普通日志都不得记录密码或完整载荷。
@@ -43,3 +45,4 @@ Will Retain: true
 - 200 台设备持续上报期间核对接收、解析、拒绝、重复、发布、回执、重试和超时计数；普通日志不得输出完整 payload。
 - 主动停止一个消费实例至少一个离线阈值周期，确认共享订阅接管、无监测数据缺口；恢复后确认幂等键不会重复写入。
 - 分别验证控制成功、设备失败、无回执超时和重复回执，发布成功不得直接标记设备执行成功。
+- FBOX 联调先使用人工选择的安全停止命令，记录 `flexem_error_code` 原值后再补充成功码配置；不得在无人确认时自动发送控制命令。

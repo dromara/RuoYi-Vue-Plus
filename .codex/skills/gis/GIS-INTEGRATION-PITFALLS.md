@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-19 FBOX MQTT 控制闭环
+
+**现象**：FBOX 控制回执包含未知的 `flexem_error_code`，设备不会返回独立执行成功回执。
+
+**根因**：回执只能证明设备收到/处理请求，实际动作必须由后续 `osd` 的状态字段确认；在现场首次联调前不能硬编码成功码。
+
+**解决方案**：控制请求统一生成 UUID 和毫秒时间戳并写入 Outbox；FBOX 回执进入 `REPLIED/WAITING_STATE`，成功码命中后仍等待状态；水泵和闸门目标状态由 `GisFboxCommandStateConfirmer` 按采集时间确认，早于发布时间的遥测不参与确认。
+
+**相关文件**：`FboxJsonMqttProtocolAdapter`、`GisFboxMqttCommandFactory`、`GisMqttCommandReplyConsumer`、`GisFboxCommandStateConfirmer`、FBOX SQL 和 MQTT 聚焦测试。
+
 ## 2026-06-16 GIS 一期第 1 步基础主数据
 
 **现象**：本轮按方案 A 新增企业、河道、管网基础主数据时，`ruoyi-gis/src/test/java` 已存在大量后续阶段测试，但 `src/main/java` 只应实现第 1 步范围；若直接运行指定测试，Maven 仍会先编译全部测试源码，导致被范围外类缺失阻塞。
