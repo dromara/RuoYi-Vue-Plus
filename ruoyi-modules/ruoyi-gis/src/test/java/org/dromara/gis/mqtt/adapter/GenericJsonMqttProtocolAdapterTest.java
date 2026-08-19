@@ -1,6 +1,7 @@
 package org.dromara.gis.mqtt.adapter;
 
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
+import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 import org.junit.jupiter.api.Test;
@@ -39,5 +40,54 @@ class GenericJsonMqttProtocolAdapterTest {
     void rejectsPayloadWithoutMappedMetric() {
         assertThatThrownBy(() -> adapter.parseTelemetry(context, "{\"x\":1}", Map.of("pressure", "/pressure")))
             .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void supportsSecondVendorPayloadShapeWithoutChangingUnifiedModel() {
+        GisMqttDeviceContext vendorB = new GisMqttDeviceContext("dev-002", "TELEMETRY", "GENERIC_JSON",
+            "factory-b/dev-002/data");
+
+        GisMqttTelemetryMessage message = adapter.parseTelemetry(vendorB,
+            "{\"id\":\"b-1\",\"ts\":\"2026-08-18T20:01:00\",\"values\":{\"ph\":7.2}}",
+            Map.of("ph", "/values/ph"));
+
+        assertThat(message.deviceCode()).isEqualTo("dev-002");
+        assertThat(message.metrics()).containsEntry("ph", "7.2");
+        assertThat(message.messageId()).isEqualTo("b-1");
+    }
+
+    @Test
+    void rejectsInvalidJsonAndMissingMessageId() {
+        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{bad", Map.of("pressure", "/pressure")))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{\"pressure\":1}", Map.of("pressure", "/pressure")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("messageId");
+    }
+
+    @Test
+    void rejectsOversizedPayload() {
+        GenericJsonMqttProtocolAdapter limited = new GenericJsonMqttProtocolAdapter(JsonMapper.builder().build(), 10);
+
+        assertThatThrownBy(() -> limited.parseTelemetry(context, "{\"pressure\":12.5}", Map.of("pressure", "/pressure")))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("载荷");
+    }
+
+    @Test
+    void rejectsDuplicateAdapterCodesAndUnknownAdapterCodes() {
+        GisMqttProtocolAdapter duplicate = new GisMqttProtocolAdapter() {
+            @Override public String code() { return "GENERIC_JSON"; }
+            @Override public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext c, String p, Map<String, String> m) { return null; }
+            @Override public GisMqttCommandMessage buildCommand(GisMqttDeviceContext c, String id, Map<String, Object> command) { return null; }
+            @Override public GisMqttReplyMessage parseReply(String p) { return null; }
+        };
+
+        assertThatThrownBy(() -> new GisMqttAdapterRegistry(java.util.List.of(adapter, duplicate)))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("编码重复");
+        assertThatThrownBy(() -> new GisMqttAdapterRegistry(java.util.List.of(adapter)).getRequired("UNKNOWN"))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("未注册");
     }
 }

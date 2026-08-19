@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Tag;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Tag("local")
 @Tag("dev")
@@ -26,5 +27,24 @@ class GisMqttTopicMatcherTest {
         GisMqttTopicMatcher matcher = new GisMqttTopicMatcher(List.of(
             new GisMqttTopicMatcher.Rule("factory-a/{deviceCode}/telemetry", "TELEMETRY", "GENERIC_JSON")));
         assertThat(matcher.match("factory-b/dev-001/telemetry")).isNull();
+    }
+
+    @Test
+    void supportsSingleAndMultiLevelWildcards() {
+        GisMqttTopicMatcher matcher = new GisMqttTopicMatcher(List.of(
+            new GisMqttTopicMatcher.Rule("factory-b/{deviceCode}/+/data/#", "TELEMETRY", "VENDOR_B")));
+
+        GisMqttDeviceContext context = matcher.match("factory-b/dev-002/site-a/data/values/current");
+
+        assertThat(context).isNotNull();
+        assertThat(context.deviceCode()).isEqualTo("dev-002");
+        assertThat(matcher.match("factory-b/dev-002/status")).isNull();
+    }
+
+    @Test
+    void rejectsMalformedTemplate() {
+        assertThatThrownBy(() -> new GisMqttTopicMatcher(List.of(
+            new GisMqttTopicMatcher.Rule("factory/#/data", "TELEMETRY", "GENERIC_JSON"))))
+            .isInstanceOf(IllegalArgumentException.class);
     }
 }

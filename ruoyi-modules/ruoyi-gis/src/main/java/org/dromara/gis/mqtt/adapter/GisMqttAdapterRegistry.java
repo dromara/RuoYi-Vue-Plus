@@ -4,10 +4,13 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
+import java.util.LinkedHashMap;
 
-/** MQTT协议适配器注册表。 */
+/**
+ * MQTT协议适配器注册表。
+ *
+ * @author Liu Hao
+ */
 @Component
 public class GisMqttAdapterRegistry {
     /** 按适配器编码索引的协议适配器。 */
@@ -19,9 +22,24 @@ public class GisMqttAdapterRegistry {
      * @param adapters Spring容器发现的协议适配器
      */
     public GisMqttAdapterRegistry(List<GisMqttProtocolAdapter> adapters) {
-        this.adapters = adapters.stream().collect(Collectors.toUnmodifiableMap(GisMqttProtocolAdapter::code, Function.identity()));
+        Map<String, GisMqttProtocolAdapter> index = new LinkedHashMap<>();
+        for (GisMqttProtocolAdapter adapter : adapters) {
+            if (adapter == null || adapter.code() == null || adapter.code().isBlank()) {
+                throw new IllegalArgumentException("MQTT协议适配器编码不能为空");
+            }
+            if (index.putIfAbsent(adapter.code(), adapter) != null) {
+                throw new IllegalArgumentException("MQTT协议适配器编码重复: " + adapter.code());
+            }
+        }
+        this.adapters = Map.copyOf(index);
     }
 
+    /**
+     * 按编码获取适配器，不存在时拒绝处理消息。
+     *
+     * @param code 适配器编码
+     * @return 协议适配器
+     */
     public GisMqttProtocolAdapter getRequired(String code) {
         GisMqttProtocolAdapter adapter = adapters.get(code);
         if (adapter == null) {

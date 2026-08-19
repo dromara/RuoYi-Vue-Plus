@@ -7,7 +7,11 @@ import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 
 import java.util.Map;
 
-/** 厂商MQTT协议适配器。 */
+/**
+ * 厂商MQTT协议适配器。
+ *
+ * @author Liu Hao
+ */
 public interface GisMqttProtocolAdapter {
     /**
      * 返回适配器唯一编码。

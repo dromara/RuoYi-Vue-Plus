@@ -3,7 +3,11 @@ package org.dromara.gis.mqtt.model;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-/** 统一后的MQTT监测消息。 */
+/**
+ * 统一后的MQTT监测消息。
+ *
+ * @author Liu Hao
+ */
 public record GisMqttTelemetryMessage(
     /** 设备编号。 */ String deviceCode,
     /** 设备采集时间。 */ LocalDateTime collectTime,

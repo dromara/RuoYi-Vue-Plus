@@ -136,21 +136,21 @@ git commit -m "feat(gis): 增加 MQTT 规则与控制投递模型"
 - Consumes: enabled topic rules, metric mappings, command mappings and `GisMonitorDeviceVo`.
 - Produces: `GisMqttProtocolAdapter.parseTelemetry(...)`, `buildCommand(...)`, `parseReply(...)`; matcher returns device code, message type and selected rule.
 
-- [ ] **Step 1: Write failing matcher and adapter tests**
+- [x] **Step 1: Write failing matcher and adapter tests**
 
 Cover `factoryA/{deviceCode}/telemetry`, wildcard matching, device extraction, unknown topic rejection, JSON path metric mapping, invalid JSON, and command reply correlation by `messageId`.
 
-- [ ] **Step 2: Run focused tests and verify they fail**
+- [x] **Step 2: Run focused tests and verify they fail**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttTopicMatcherTest,GenericJsonMqttProtocolAdapterTest test`
 
 Expected: FAIL because matcher, models and adapter are absent.
 
-- [ ] **Step 3: Implement matcher, registry and generic JSON adapter**
+- [x] **Step 3: Implement matcher, registry and generic JSON adapter**
 
 Compile Topic templates into segment matchers rather than ad hoc substring checks. Resolve the device identity before payload parsing. Reject payloads larger than configured maximum, missing required fields, unsupported message types and unknown adapters with typed errors. The registry maps an adapter code to a Spring bean and fails closed when no adapter is registered.
 
-- [ ] **Step 4: Run focused tests and add a second-vendor fixture**
+- [x] **Step 4: Run focused tests and add a second-vendor fixture**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttTopicMatcherTest,GenericJsonMqttProtocolAdapterTest test`
 

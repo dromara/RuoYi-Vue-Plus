@@ -2,9 +2,14 @@ package org.dromara.gis.mqtt.router;
 
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** 按Topic模板匹配设备和消息类型，支持{deviceCode}、+和#。 */
+/**
+ * 按Topic模板匹配设备和消息类型，支持{deviceCode}、+和#。
+ *
+ * @author Liu Hao
+ */
 public final class GisMqttTopicMatcher {
 
     private final List<Rule> rules;
@@ -15,7 +20,7 @@ public final class GisMqttTopicMatcher {
      * @param rules Topic匹配规则，按优先级顺序传入
      */
     public GisMqttTopicMatcher(List<Rule> rules) {
-        this.rules = rules == null ? List.of() : List.copyOf(rules);
+        this.rules = rules == null ? List.of() : rules.stream().map(Rule::validated).toList();
     }
 
     /**
@@ -30,30 +35,35 @@ public final class GisMqttTopicMatcher {
         }
         for (Rule rule : rules) {
             String[] actual = topic.split("/", -1);
-            String[] expected = rule.template().split("/", -1);
-            if (actual.length != expected.length && (expected.length == 0 || !"#".equals(expected[expected.length - 1]))) {
+            List<String> expected = rule.segments();
+            if (actual.length < expected.size() - (rule.multiLevelWildcard() ? 1 : 0)
+                || (!rule.multiLevelWildcard() && actual.length != expected.size())) {
                 continue;
             }
             String deviceCode = null;
             boolean matched = true;
-            for (int i = 0; i < expected.length; i++) {
-                if ("#".equals(expected[i])) {
+            for (int i = 0; i < expected.size(); i++) {
+                String segment = expected.get(i);
+                if ("#".equals(segment)) {
                     break;
                 }
                 if (i >= actual.length) {
                     matched = false;
                     break;
                 }
-                if ("+".equals(expected[i])) {
+                if ("+".equals(segment)) {
                     continue;
                 }
-                if (expected[i].startsWith("{") && expected[i].endsWith("}")) {
-                    if ("deviceCode".equals(expected[i].substring(1, expected[i].length() - 1))) {
+                if (segment.startsWith("{") && segment.endsWith("}")) {
+                    if ("deviceCode".equals(segment.substring(1, segment.length() - 1))) {
                         deviceCode = actual[i];
+                    } else {
+                        matched = false;
+                        break;
                     }
                     continue;
                 }
-                if (!expected[i].equals(actual[i])) {
+                if (!segment.equals(actual[i])) {
                     matched = false;
                     break;
                 }
@@ -72,6 +82,33 @@ public final class GisMqttTopicMatcher {
      * @param messageType 消息类型
      * @param adapterCode 协议适配器编码
      */
-    public record Rule(String template, String messageType, String adapterCode) {
+    public record Rule(String template, String messageType, String adapterCode, List<String> segments,
+                       boolean multiLevelWildcard) {
+        public Rule(String template, String messageType, String adapterCode) {
+            this(template, messageType, adapterCode, List.of(), false);
+        }
+
+        private Rule validated() {
+            if (template == null || template.isBlank() || messageType == null || messageType.isBlank()
+                || adapterCode == null || adapterCode.isBlank()) {
+                throw new IllegalArgumentException("MQTT Topic规则不能为空");
+            }
+            String[] parts = template.split("/", -1);
+            List<String> compiled = new ArrayList<>(List.of(parts));
+            for (int i = 0; i < compiled.size(); i++) {
+                String part = compiled.get(i);
+                if ("#".equals(part) && i != compiled.size() - 1) {
+                    throw new IllegalArgumentException("MQTT多级通配符#必须位于末尾");
+                }
+                if (part.contains("#") && !"#".equals(part)) {
+                    throw new IllegalArgumentException("MQTT多级通配符#必须独占Topic层级");
+                }
+                if (part.contains("+") && !"+".equals(part)) {
+                    throw new IllegalArgumentException("MQTT单级通配符+必须独占Topic层级");
+                }
+            }
+            return new Rule(template, messageType, adapterCode, List.copyOf(compiled),
+                "#".equals(compiled.get(compiled.size() - 1)));
+        }
     }
 }

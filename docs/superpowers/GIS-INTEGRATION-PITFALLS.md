@@ -680,6 +680,16 @@
 
 **相关文件**：`pom.xml`、`GisHj212DeviceSimulatorTest.java`、`GisHj212TcpServerPolicyTest.java`
 
+## 2026-08-19 MQTT Topic 与厂商适配器必须在协议边界 fail-closed
+
+**现象**：初版 Topic matcher 只按字符串层级循环，非法 `#`/`+` 模板、重复适配器编码和缺少 `messageId` 的 JSON 报文仍可能进入后续业务链路；测试也只覆盖一个厂商报文结构。
+
+**根因**：Topic 模板、适配器编码和 JSON 必填字段属于协议边界约束，若延迟到监测写入或控制服务才校验，会把厂商差异和坏消息传播到统一模型；同时不同厂商常用不同的消息 ID 和采集时间字段名称。
+
+**解决方案**：Topic matcher 在构造时编译并校验分段模板，仅允许末尾 `#` 和独占层级 `+`，通过 `{deviceCode}` 提取设备身份；适配器注册表对空/重复编码和未知编码直接拒绝；通用 JSON 适配器在解析前校验 UTF-8 载荷大小，兼容 `messageId/id` 与 `collectTime/ts`，缺少 ID、无指标或非法 JSON 统一抛出 `GisMqttProtocolException`。测试使用两个不同 Topic/JSON 结构 fixture 验证统一模型未改变。
+
+**相关文件**：`GisMqttTopicMatcher.java`、`GisMqttAdapterRegistry.java`、`GisMqttProtocolException.java`、`GenericJsonMqttProtocolAdapter.java`、`GisMqttTopicMatcherTest.java`、`GenericJsonMqttProtocolAdapterTest.java`
+
 ## 2026-08-18 MQTT 运行配置测试必须覆盖条件 Bean
 
 **现象**：MQTT 配置类和默认值测试可以通过，但无法证明 `gis.mqtt.*` 已绑定，也无法证明 GIS MQTT 开关关闭时不会创建客户端。

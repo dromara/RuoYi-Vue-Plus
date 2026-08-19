@@ -166,6 +166,8 @@
 | GIS-CHANGE-0119 | 2026-08-17 | 用户 | 三期/HJ 212-2017 指标映射 | 上报状态口径调整 | HJ212 报文中的污染物编码未在平台配置时，设备报文仍属于上报成功，只是平台暂时没有对应指标配置 | `GisHj212UploadServiceImpl`、原始报文状态和提示、HJ212 业务测试 | 已将未配置污染物编码从指标写入失败中拆为平台配置提示：全部或部分编码未配置时跳过对应监测数据写入，raw 保持 `SUCCESS`，并在 `error_message` 记录提示，协议应答继续返回 `QnRtn=1`；已配置指标实际写入异常仍按成功数量标记 `PARTIAL_SUCCESS` 或 `FAILED`；未解析出 `Rtd/Avg` 的报文继续按失败处理。JDK 25 业务测试 16 个通过，HJ212 非模拟器聚焦回归 7 个测试类 61 个通过 | ✅ 已完成 |
 | GIS-CHANGE-0120 | 2026-08-18 | 用户 | 三期/HJ 212-2017 CRC 校验 | 厂商算法兼容修正 | 现场设备按厂商文档生成 `8EC1`，服务端却按标准 Modbus 常见算法计算为 `C4E7` 并报 CRC 校验错误 | `GisHj212Crc`、`GisHj212ProtocolCodecTest`、HJ212 协议链路 | CRC 每字节注入改为厂商文档的 `(crc >>> 8) ^ byte`，后续继续执行 8 次低位右移与 `0xA001` 异或，校验范围仍为完整数据段，结果仍输出四位大写十六进制；厂商文档示例得到 `3480`，现场 277 字节数据段得到 `8EC1`。JDK 25 HJ212 非模拟器回归 7 个测试类 62 个测试通过 | ✅ 已完成 |
 
+| GIS-CHANGE-0123 | 2026-08-19 | 开发 | 三期/MQTT Topic 与协议适配 | Task 3 实现收口 | MQTT Topic 规则需要按层级匹配并提取设备编码，厂商 JSON 报文结构不同但必须转换为统一监测/控制/回执模型 | `GisMqttTopicMatcher`、`GisMqttAdapterRegistry`、`GenericJsonMqttProtocolAdapter`、MQTT 模型与测试 | Topic matcher 支持 `+`、末尾 `#` 和 `{deviceCode}`，拒绝非法模板；适配器注册表对空编码、重复编码和未知编码 fail-closed；通用 JSON 适配器支持 `messageId/id`、`collectTime/ts`、指标 JSON Pointer、载荷大小上限和统一协议异常；两类厂商 fixture 聚焦测试 11 个通过 | ✅ 已处理 |
+
 ## 后续维护模板
 
 ### 新增设计变更
