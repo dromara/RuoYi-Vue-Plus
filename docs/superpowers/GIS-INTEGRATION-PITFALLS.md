@@ -767,3 +767,13 @@
 **解决方案**：全量和增量 SQL 同时补充 `FLEXEM` 品牌及三个 FBOX 型号，保持字典值与 `gis_monitor_device`、`gis_device_metric_config` 字段完全一致，并由 `GisMqttSqlPolicyTest` 同时校验两份 SQL。
 
 **相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql`、`GisMqttSqlPolicyTest.java`。
+
+## 2026-08-19 sys_dict_data 不能使用业务表 status 字段
+
+**现象**：执行 FBOX 增量 SQL 时提示 `Unknown column 'status' in 'field list'`，设备配置和字典初始化被中断。
+
+**根因**：`sys_dict_data` 的默认标记字段是 `is_default`，没有通用业务表常见的 `status` 字段；字典 upsert 误复用了 GIS 业务表的状态更新片段。
+
+**解决方案**：FBOX 品牌、型号和设备类型字典 upsert 统一更新 `is_default = values(is_default)`；新增 SQL 契约断言禁止字典 upsert 使用 `status`，以后新增字典 SQL 先按 `script/sql/ry_vue.sql` 或目标库表结构核对字段。
+
+**相关文件**：`script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMqttSqlPolicyTest.java`。

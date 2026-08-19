@@ -68,6 +68,8 @@ class GisMqttSqlPolicyTest {
             "'FBOX_GATE', 'FBOX_GATE', 'gis_device_model'",
             "'FBOX_PUMP', 'FBOX_PUMP', 'gis_device_model'",
             "'FBOX_CABINET', 'FBOX_CABINET', 'gis_device_model'");
+        assertThat(sql).doesNotContain("dict_label = values(dict_label), dict_value = values(dict_value), status = '0'");
+        assertThat(sql).contains("dict_label = values(dict_label), dict_value = values(dict_value), is_default = values(is_default)");
 
         String fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
         assertThat(fullSql).contains(

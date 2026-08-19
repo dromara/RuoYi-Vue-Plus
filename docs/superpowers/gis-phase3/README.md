@@ -102,6 +102,8 @@
 | 预警记录 | 批量处置与模板变量修复 | 预警记录页支持勾选多条后选择接收、处置、关闭或误报并一次提交；指标预警内容模板补齐设备、企业和业务对象上下文 | [设计](../specs/2026-07-23-gis-warning-record-batch-process-and-template-context-design.md) / [计划](../plans/2026-07-23-gis-warning-record-batch-process-and-template-context.md) / [GIS-CHANGE-0104](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisWarningServiceImplTest,GisMonitorDataWriteServiceImplTest` 19 个测试通过；前端 `warning-record-schema.test.ts` 4 个测试通过；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 性能优化 | GIS 后端缓存优化 | 接入配置、指标配置、预警规则、图层基础列表使用可失效缓存；看板和地图周边候选池使用短 TTL 权限安全缓存 | [计划](../plans/2026-07-23-gis-cache-optimization.md) / [GIS-CHANGE-0112](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端目标测试覆盖缓存策略、接入配置/指标配置、预警规则、图层、看板和地图周边候选池；`-am` 测试阶段当前受 common 子模块 Surefire/TestNG 基线影响，本轮目标测试使用不带 `-am` 的 `ruoyi-gis` 模块命令 | ✅ 已完成 |
 
+| 2026-08-19 | FBOX 字典增量 SQL 修复 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMqttSqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`git diff --check` | ✅ 通过 | 修正三段 `sys_dict_data` upsert，使用 `is_default` 替代不存在的 `status` 字段，回归测试覆盖 SQL 字段契约 |
+
 ## 待确认事项
 
 | 编号 | 事项 | 影响 | 负责人 | 当前处理建议 | 状态 |
