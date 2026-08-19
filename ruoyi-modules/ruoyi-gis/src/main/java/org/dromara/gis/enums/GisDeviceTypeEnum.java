@@ -48,6 +48,11 @@ public enum GisDeviceTypeEnum {
     GATE("GATE", "闸门设备"),
 
     /**
+     * 电柜设备。
+     */
+    ELECTRIC_CABINET("ELECTRIC_CABINET", "电柜设备"),
+
+    /**
      * 其他设备。
      */
     OTHER("OTHER", "其他");

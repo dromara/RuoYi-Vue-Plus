@@ -44,6 +44,10 @@ public class GisMqttProperties {
      */
     private int maxPayloadBytes = 1024 * 1024;
     /**
+     * FBOX控制回执成功错误码；为空表示现场成功码尚未确认。
+     */
+    private List<String> fboxSuccessErrorCodes = new ArrayList<>();
+    /**
      * 设置MQTT服务质量等级。
      *
      * @param qos MQTT QoS，取值范围为0到2

@@ -53,6 +53,18 @@ class GisMqttSqlPolicyTest {
         assertThat(tableBlock(sql, "gis_control_command_reply")).contains("message_id");
     }
 
+    @Test
+    void fboxMigrationInitializesDevicesTopicsMetricsAndCommands() throws Exception {
+        String sql = Files.readString(repositoryRoot()
+            .resolve("script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql"));
+        assertThat(sql).contains("FBOX_MQTT", "FBOX_JSON", "device/{deviceCode}/osd",
+            "device/{deviceCode}/server_reply", "device/{deviceCode}/server");
+        assertThat(sql).contains("SN1787116630", "SN1787123452", "SN1787118957",
+            "SN1787124341", "SN1787123482");
+        assertThat(sql).contains("A_VOLTAGE", "A_CURRENT", "ELECTRICITY",
+            "PUMP_START", "PUMP_STOP", "GATE_ASCENT", "GATE_STOP", "GATE_DESCENT");
+    }
+
     /**
      * 校验消息幂等、Topic、设备和Outbox查询索引。
      *

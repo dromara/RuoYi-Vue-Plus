@@ -392,11 +392,12 @@ gis:
     shared-subscription-group: ${GIS_MQTT_SHARED_GROUP:gis-access}
     qos: 1
     receive-topic-filters:
-      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/factory-a/+/telemetry'
-      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/factory-b/+/data'
+      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/device/+/osd'
+      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/device/+/server_reply'
     command-timeout-seconds: 30
     max-retry-count: 3
     max-payload-bytes: 1048576
+    fbox-success-error-codes: []
   hj212:
     # 是否启用HJ212 TCP设备接入服务
     enabled: false

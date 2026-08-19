@@ -38,6 +38,20 @@ class GisMqttPropertiesTest {
     }
 
     @Test
+    void bindsFboxSuccessErrorCodesAndSharedTopics() {
+        GisMqttProperties properties = new Binder(new MapConfigurationPropertySource(Map.of(
+                "gis.mqtt.receive-topic-filters[0]", "$share/gis-access/device/+/osd",
+                "gis.mqtt.receive-topic-filters[1]", "$share/gis-access/device/+/server_reply",
+                "gis.mqtt.fbox-success-error-codes[0]", "0")))
+            .bind("gis.mqtt", Bindable.of(GisMqttProperties.class))
+            .get();
+
+        assertThat(properties.getReceiveTopicFilters()).containsExactly(
+            "$share/gis-access/device/+/osd", "$share/gis-access/device/+/server_reply");
+        assertThat(properties.getFboxSuccessErrorCodes()).containsExactly("0");
+    }
+
+    @Test
     void registersClientOnlyWhenGisMqttIsEnabled() {
         contextRunner
             .withPropertyValues("gis.mqtt.enabled=false")

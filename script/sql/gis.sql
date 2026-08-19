@@ -1391,6 +1391,7 @@ insert into sys_dict_data values(1762520000000000095, 5, '视频', 'VIDEO', 'gis
 insert into sys_dict_data values(1762520000000000096, 6, '泵站设备', 'PUMP_STATION', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '泵站设备');
 insert into sys_dict_data values(1762520000000000097, 7, '闸门设备', 'GATE', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '闸门设备');
 insert into sys_dict_data values(1762520000000000098, 8, '其他', 'OTHER', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他设备');
+insert into sys_dict_data values(1762520000000000099, 9, '电柜设备', 'ELECTRIC_CABINET', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '电柜设备');
 insert into sys_dict_data values(1762520000000000511, 1, 'SCJ', 'SCJ', 'gis_device_brand', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SCJ');
 insert into sys_dict_data values(1762520000000000521, 1, 'RTU01', 'RTU01', 'gis_device_model', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'RTU01');
 insert into sys_dict_data values(1762520000000000101, 1, 'HTTP', 'HTTP', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTP协议');
