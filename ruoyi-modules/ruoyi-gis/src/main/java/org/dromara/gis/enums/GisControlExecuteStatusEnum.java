@@ -22,6 +22,12 @@ public enum GisControlExecuteStatusEnum {
      */
     EXECUTING("EXECUTING", "执行中"),
 
+    /** 已收到设备回执。 */
+    REPLIED("REPLIED", "已收到回执"),
+
+    /** 等待设备遥测状态确认。 */
+    WAITING_STATE("WAITING_STATE", "等待状态确认"),
+
     /**
      * 成功。
      */

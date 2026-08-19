@@ -13,6 +13,7 @@ import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
+import org.dromara.gis.mqtt.command.GisFboxCommandStateConfirmer;
 import org.dromara.gis.mqtt.service.IGisMqttMessageLogService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
@@ -40,6 +41,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final GisDeviceRawDataMapper rawDataMapper;
     private final IGisMonitorDataWriteService monitorDataWriteService;
     private final GisMqttMetrics metrics;
+    private final GisFboxCommandStateConfirmer stateConfirmer;
 
     /**
      * 创建MQTT监测消息处理服务。
@@ -69,19 +71,32 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
      * @param monitorDataWriteService 统一监测数据写入服务
      * @param metrics MQTT运行计数器
      */
-    @Autowired
     public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
                                        GisMonitorDeviceMapper monitorDeviceMapper,
                                        IGisMqttMessageLogService messageLogService,
                                        GisDeviceRawDataMapper rawDataMapper,
                                        IGisMonitorDataWriteService monitorDataWriteService,
                                        GisMqttMetrics metrics) {
+        this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
+            monitorDataWriteService, metrics, null);
+    }
+
+    /** 创建带FBOX状态确认器的服务。 */
+    @Autowired
+    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
+                                       GisMonitorDeviceMapper monitorDeviceMapper,
+                                       IGisMqttMessageLogService messageLogService,
+                                       GisDeviceRawDataMapper rawDataMapper,
+                                       IGisMonitorDataWriteService monitorDataWriteService,
+                                       GisMqttMetrics metrics,
+                                       GisFboxCommandStateConfirmer stateConfirmer) {
         this.adapterRegistry = adapterRegistry;
         this.monitorDeviceMapper = monitorDeviceMapper;
         this.messageLogService = messageLogService;
         this.rawDataMapper = rawDataMapper;
         this.monitorDataWriteService = monitorDataWriteService;
         this.metrics = metrics;
+        this.stateConfirmer = stateConfirmer;
     }
 
     /**
@@ -161,6 +176,9 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
                 write.setRawDataId(raw.getRawDataId());
                 write.setRawContent(payload);
                 monitorDataWriteService.write(write);
+            }
+            if (stateConfirmer != null) {
+                stateConfirmer.confirm(device.getDeviceId(), telemetry.metrics(), telemetry.collectTime());
             }
             log.setProcessStatus(GisRawDataParseStatusEnum.SUCCESS.getCode());
             metrics.parsed();

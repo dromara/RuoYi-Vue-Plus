@@ -33,10 +33,20 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
     default List<GisControlCommandOutbox> selectExpiredForUpdate(LocalDateTime now, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 500));
         return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
-            .in(GisControlCommandOutbox::getExecuteStatus, "PENDING", "SENT")
+            .in(GisControlCommandOutbox::getExecuteStatus, "PENDING", "SENT", "WAITING_STATE")
             .isNotNull(GisControlCommandOutbox::getTimeoutTime)
             .le(GisControlCommandOutbox::getTimeoutTime, now)
             .orderByAsc(GisControlCommandOutbox::getOutboxId)
             .last("limit " + safeLimit + " for update skip locked"));
+    }
+
+    /** 查询等待遥测状态确认的控制指令。 */
+    default List<GisControlCommandOutbox> selectWaitingForState(Long deviceId, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 500));
+        return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getDeviceId, deviceId)
+            .eq(GisControlCommandOutbox::getExecuteStatus, "WAITING_STATE")
+            .orderByAsc(GisControlCommandOutbox::getOutboxId)
+            .last("limit " + safeLimit));
     }
 }
