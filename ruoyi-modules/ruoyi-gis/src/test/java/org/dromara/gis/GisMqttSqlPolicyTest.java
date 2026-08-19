@@ -1,21 +1,130 @@
 package org.dromara.gis;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.mapper.GisControlCommandReplyMapper;
+import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/**
+ * GIS MQTT领域SQL契约测试。
+ *
+ * @author Liu Hao
+ */
 @Tag("local")
 @Tag("dev")
 class GisMqttSqlPolicyTest {
+
+    private static final List<String> TABLES = List.of(
+        "gis_mqtt_topic_rule",
+        "gis_mqtt_metric_mapping",
+        "gis_mqtt_command_mapping",
+        "gis_mqtt_message_log",
+        "gis_control_command_outbox",
+        "gis_control_command_reply"
+    );
+
+    /**
+     * 校验MQTT增量SQL包含完整领域表和公共审计字段。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
     @Test
-    void migrationContainsMqttRulesIdempotencyAndOutboxTables() throws Exception {
-        String sql = Files.readString(Path.of("../../script/sql/update/2026-08-18-gis-mqtt-device-access.sql"));
-        assertThat(sql).contains("gis_mqtt_topic_rule", "gis_mqtt_metric_mapping", "gis_mqtt_command_mapping",
-            "gis_mqtt_message_log", "gis_control_command_outbox", "gis_control_command_reply",
-            "uk_gis_mqtt_message_device_id", "execute_status", "message_id", "del_flag");
+    void migrationDefinesAllMqttTablesAndAuditFields() throws Exception {
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-18-gis-mqtt-device-access.sql"));
+
+        for (String table : TABLES) {
+            assertThat(sql).contains("create table if not exists " + table);
+            assertThat(tableBlock(sql, table)).contains("del_flag");
+        }
+        assertThat(tableBlock(sql, "gis_mqtt_message_log")).contains("device_id", "message_id");
+        assertThat(tableBlock(sql, "gis_control_command_outbox")).contains("execute_status");
+        assertThat(tableBlock(sql, "gis_control_command_reply")).contains("message_id");
+    }
+
+    /**
+     * 校验消息幂等、Topic、设备和Outbox查询索引。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void migrationDefinesMqttIndexesAndInboundIdempotencyKey() throws Exception {
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-18-gis-mqtt-device-access.sql"));
+
+        assertThat(sql).contains("key idx_gis_mqtt_topic_rule_topic (topic_template)");
+        assertThat(sql).contains("key idx_gis_mqtt_message_device_time (device_id, receive_time)");
+        assertThat(sql).contains("key idx_gis_control_outbox_execute (execute_status, next_retry_time)");
+        assertThat(sql).contains("unique key uk_gis_mqtt_message_device_id (device_id, message_id)");
+    }
+
+    /**
+     * 校验六个领域实体和Mapper均已建立，避免只有SQL没有可复用的分层模型。
+     *
+     * @throws Exception 类不存在时抛出
+     */
+    @Test
+    void migrationHasMatchingDomainAndMapperTypes() {
+        Path javaRoot = repositoryRoot().resolve("ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis");
+        for (String type : List.of(
+            "GisMqttTopicRule",
+            "GisMqttMetricMapping",
+            "GisMqttCommandMapping",
+            "GisMqttMessageLog",
+            "GisControlCommandOutbox",
+            "GisControlCommandReply")) {
+            assertThat(javaRoot.resolve("domain/" + type + ".java")).isRegularFile();
+            assertThat(javaRoot.resolve("domain/bo/" + type + "Bo.java")).isRegularFile();
+            assertThat(javaRoot.resolve("domain/vo/" + type + "Vo.java")).isRegularFile();
+            assertThat(javaRoot.resolve("mapper/" + type + "Mapper.java")).isRegularFile();
+        }
+    }
+
+    /**
+     * 校验规则优选、Outbox行锁领取和回执关联方法存在。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void mappersExposeRuntimeQueryContracts() throws Exception {
+        assertThat(GisMqttTopicRuleMapper.class.getMethod("selectHighestPriorityEnabled")).isNotNull();
+        assertThat(GisControlCommandOutboxMapper.class
+            .getMethod("selectPendingForUpdate", java.time.LocalDateTime.class, int.class)).isNotNull();
+        assertThat(GisControlCommandReplyMapper.class.getMethod("selectByMessageId", String.class)).isNotNull();
+    }
+
+    /**
+     * 查找仓库根目录。
+     *
+     * @return 仓库根目录
+     */
+    private Path repositoryRoot() {
+        Path current = Path.of("").toAbsolutePath();
+        while (current != null) {
+            if (Files.isRegularFile(current.resolve("script/sql/gis.sql"))) {
+                return current;
+            }
+            current = current.getParent();
+        }
+        throw new IllegalStateException("未找到仓库根目录 script/sql/gis.sql");
+    }
+
+    /**
+     * 截取指定表的建表SQL块。
+     *
+     * @param sql 完整SQL
+     * @param table 表名
+     * @return 建表SQL块
+     */
+    private String tableBlock(String sql, String table) {
+        int start = sql.indexOf("create table if not exists " + table);
+        assertThat(start).as("SQL未定义表 %s", table).isGreaterThanOrEqualTo(0);
+        int end = sql.indexOf("create table ", start + 1);
+        return sql.substring(start, end < 0 ? sql.length() : end);
     }
 }

@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-18 MQTT领域模型不能只停留在已有SQL
+
+**现象**：MQTT 增量 SQL 已包含六张表，但只有入站消息日志实体，后续服务无法稳定复用 Topic 规则、指标映射、控制映射、Outbox 和设备回执模型；原始契约测试也只验证 SQL 文本存在。
+
+**根因**：基础 MQTT 提交先落了 SQL 和协议适配器，Task 2 的领域分层尚未跟进；测试没有约束 Entity/BO/VO/Mapper 的成套产物，也没有验证 Outbox 行锁领取和回执 messageId 关联边界。
+
+**解决方案**：按六张表补齐 GIS Entity/BO/VO/Mapper，入站消息日志统一使用 `BaseMapperPlus` 并提供设备与 `message_id` 重复检查；规则 Mapper 按启用状态和优先级查询，Outbox Mapper 以 `for update skip locked` 领取待投递行，回执 Mapper 按 `message_id` 关联。SQL 契约测试同时验证六类分层文件和三个运行时查询方法。
+
+**相关文件**：`GisMqttTopicRule`、`GisMqttMetricMapping`、`GisMqttCommandMapping`、`GisMqttMessageLog`、`GisControlCommandOutbox`、`GisControlCommandReply` 及对应 BO/VO/Mapper、`GisMqttSqlPolicyTest`
+
 ## 2026-07-23 GIS复用系统部门树接口不能要求系统用户列表权限
 
 **现象**：GIS 所属园区下拉复用 `/system/user/deptTree?deptCategory=region` 获取园区部门选项，但该接口只校验 `system:user:list`。业务角色如果只分配 GIS 菜单权限，进入 GIS 表单或查询栏时会因缺少系统用户列表权限无法加载园区选项。

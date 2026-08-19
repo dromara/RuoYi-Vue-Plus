@@ -10,7 +10,11 @@ import org.dromara.common.mybatis.core.domain.BaseEntity;
 import java.io.Serial;
 import java.time.LocalDateTime;
 
-/** GIS MQTT入站消息日志对象 gis_mqtt_message_log。 */
+/**
+ * GIS MQTT入站消息日志对象 gis_mqtt_message_log。
+ *
+ * @author Liu Hao
+ */
 @Data
 @EqualsAndHashCode(callSuper = true)
 @TableName("gis_mqtt_message_log")
@@ -18,7 +22,7 @@ public class GisMqttMessageLog extends BaseEntity {
     @Serial
     private static final long serialVersionUID = 1L;
     /** 消息日志ID。 */
-    @TableId
+    @TableId(value = "message_log_id")
     private Long messageLogId;
     /** 关联监测设备ID。 */
     private Long deviceId;

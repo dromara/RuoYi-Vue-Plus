@@ -91,27 +91,27 @@ git commit -m "feat(gis): 增加 MQTT 接入运行配置"
 - Consumes: `gis_device_access_config`, `gis_monitor_device`, `gis_control_command` IDs and existing `BaseEntity` conventions.
 - Produces: unique keys for `(device_id, message_id)`, rule priority, enabled/status flags, raw payload status, Outbox retry fields, and reply correlation fields.
 
-- [ ] **Step 1: Write SQL policy tests**
+- [x] **Step 1: Write SQL policy tests**
 
 Assert that the migration contains all six tables, `device_id`, `message_id`, `del_flag`, indexes for `topic`, `device_id`, `execute_status`, and a unique idempotency key for inbound messages.
 
-- [ ] **Step 2: Run the SQL policy test and verify it fails**
+- [x] **Step 2: Run the SQL policy test and verify it fails**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttSqlPolicyTest test`
 
 Expected: FAIL because the migration and model files are absent.
 
-- [ ] **Step 3: Add migration and model/mapper classes**
+- [x] **Step 3: Add migration and model/mapper classes**
 
 Use existing GIS ID, audit, logical-delete, and data-permission conventions. Store raw payload as text/base64-safe content with payload length limits; store sensitive credential material only in the existing encrypted configuration field, never in message logs. Add mapper methods for highest-priority enabled rule, pending Outbox rows with row locking, and reply lookup by `message_id`.
 
-- [ ] **Step 4: Run policy and compile tests**
+- [x] **Step 4: Run policy and compile tests**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttSqlPolicyTest,GisPhase3SqlPolicyTest test`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add script/sql/update/2026-08-18-gis-mqtt-device-access.sql ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMqttSqlPolicyTest.java

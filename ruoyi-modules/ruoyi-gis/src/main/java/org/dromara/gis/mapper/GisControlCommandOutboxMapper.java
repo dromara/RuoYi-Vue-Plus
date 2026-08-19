@@ -1,0 +1,25 @@
+package org.dromara.gis.mapper;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Mapper;
+import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
+import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/** GIS控制指令OutboxMapper接口。 @author Liu Hao */
+@Mapper
+public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControlCommandOutbox, GisControlCommandOutboxVo> {
+    /** 查询待投递Outbox并使用数据库行锁领取。 */
+    default List<GisControlCommandOutbox> selectPendingForUpdate(LocalDateTime now, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 500));
+        return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getExecuteStatus, "PENDING")
+            .and(wrapper -> wrapper.isNull(GisControlCommandOutbox::getNextRetryTime)
+                .or().le(GisControlCommandOutbox::getNextRetryTime, now))
+            .orderByAsc(GisControlCommandOutbox::getOutboxId)
+            .last("limit " + safeLimit + " for update skip locked"));
+    }
+}
