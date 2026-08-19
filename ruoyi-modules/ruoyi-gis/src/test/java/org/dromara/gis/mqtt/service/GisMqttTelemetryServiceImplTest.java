@@ -81,6 +81,9 @@ class GisMqttTelemetryServiceImplTest {
         verify(monitorDataWriteService, never()).write(any());
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "FAILED".equals(log.getProcessStatus())
             && log.getErrorMessage() != null && !log.getErrorMessage().isBlank()));
+        verify(rawDataMapper).insert(org.mockito.ArgumentMatchers.<GisDeviceRawData>argThat(raw -> "FAILED".equals(raw.getParseStatus())
+            && raw.getErrorMessage() != null && !raw.getErrorMessage().isBlank()
+            && "{bad".equals(raw.getRawContent())));
     }
 
     @Test
@@ -92,6 +95,9 @@ class GisMqttTelemetryServiceImplTest {
 
         verify(monitorDataWriteService, never()).write(any());
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "FAILED".equals(log.getProcessStatus())));
+        verify(rawDataMapper).insert(org.mockito.ArgumentMatchers.<GisDeviceRawData>argThat(raw -> raw.getDeviceId() == null
+            && "FAILED".equals(raw.getParseStatus())
+            && raw.getErrorMessage() != null && raw.getErrorMessage().contains("设备不存在")));
     }
 
     @Test
@@ -125,5 +131,21 @@ class GisMqttTelemetryServiceImplTest {
         verify(monitorDataWriteService, never()).write(any());
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log ->
             "FAILED".equals(log.getProcessStatus()) && log.getErrorMessage() != null));
+    }
+
+    @Test
+    void monitorDataWriteFailureUpdatesRawRecordToFailed() {
+        doThrow(new IllegalStateException("监测数据写入失败"))
+            .when(monitorDataWriteService).write(any());
+
+        service.handle(context,
+            "{\"messageId\":\"m-6\",\"collectTime\":\"2026-08-18T20:00:00\",\"data\":{\"pressure\":12.5}}",
+            Map.of("pressure", "/data/pressure"));
+
+        verify(rawDataMapper).updateById(org.mockito.ArgumentMatchers.<GisDeviceRawData>argThat(raw -> Long.valueOf(100L).equals(raw.getRawDataId())
+            && "FAILED".equals(raw.getParseStatus())
+            && "监测数据写入失败".equals(raw.getErrorMessage())));
+        verify(messageLogService).updateStatus(argThat(log -> "FAILED".equals(log.getProcessStatus())
+            && "监测数据写入失败".equals(log.getErrorMessage())));
     }
 }

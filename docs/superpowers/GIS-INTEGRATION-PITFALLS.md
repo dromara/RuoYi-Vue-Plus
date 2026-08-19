@@ -747,3 +747,13 @@
 **解决方案**：补齐 6 张 MQTT 表全部字段的中文 `comment`，为 MQTT 生产类和测试辅助类统一补充 `@author Liu Hao`，为公共构造器、服务、发布/消费入口和 record 组件补充 `@param`。新增 `GisMqttCommentPolicyTest`，扩展 `GisMqttSqlPolicyTest`，固定范围校验 SQL 中文列注释、类型作者和全部重载公共 API 参数说明。
 
 **相关文件**：`script/sql/update/2026-08-18-gis-mqtt-device-access.sql`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMqttCommentPolicyTest.java`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMqttSqlPolicyTest.java`。
+
+## 2026-08-19 MQTT 消息日志与设备 raw 失败状态必须同步
+
+**现象**：非法 JSON、未知设备、未知适配器或监测数据写入异常时，`gis_mqtt_message_log` 能看到 `FAILED` 和错误信息，但“设备上报记录”对应的 `gis_device_raw_data` 只有成功数据，现场排障需要跨表且无法从统一 raw 页面看到失败报文。
+
+**根因**：原处理顺序只在设备和协议解析成功后创建 raw，解析前失败会直接返回；raw 已插入后的业务写入异常也只更新 message_log，没有回写 raw 的 `parse_status/error_message`。
+
+**解决方案**：消息幂等登记成功后统一构建 MQTT raw；解析前失败直接插入 `FAILED` raw，未知设备允许 `device_id` 为空；后续监测写入异常将已插入 raw 更新为 `FAILED` 并同步截断后的错误信息。重复消息仍在 message_log 唯一键处返回，不重复生成 raw。
+
+**相关文件**：`GisMqttTelemetryServiceImpl.java`、`GisMqttTelemetryServiceImplTest.java`、`gis_mqtt_message_log`、`gis_device_raw_data`。

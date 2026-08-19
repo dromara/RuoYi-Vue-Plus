@@ -151,21 +151,29 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
             return;
         }
 
+        GisDeviceRawData raw = new GisDeviceRawData();
+        raw.setRawDataId(System.nanoTime());
+        raw.setDeviceId(device == null ? null : device.getDeviceId());
+        raw.setProtocolType(GisMonitorDataSourceTypeEnum.MQTT.getCode());
+        raw.setRawContent(payload);
+        raw.setReceiveTime(receiveTime);
+        raw.setParseStatus(failure == null ? GisRawDataParseStatusEnum.SUCCESS.getCode()
+            : GisRawDataParseStatusEnum.FAILED.getCode());
+        if (failure != null) {
+            raw.setErrorMessage(trimError(failure));
+            rawDataMapper.insert(raw);
+        }
+
         if (failure != null) {
             metrics.rejected();
             messageLogService.updateStatus(log);
             return;
         }
 
+        boolean rawInserted = false;
         try {
-            GisDeviceRawData raw = new GisDeviceRawData();
-            raw.setRawDataId(System.nanoTime());
-            raw.setDeviceId(device.getDeviceId());
-            raw.setProtocolType(GisMonitorDataSourceTypeEnum.MQTT.getCode());
-            raw.setRawContent(payload);
-            raw.setReceiveTime(receiveTime);
-            raw.setParseStatus(GisRawDataParseStatusEnum.SUCCESS.getCode());
             rawDataMapper.insert(raw);
+            rawInserted = true;
             for (Map.Entry<String, String> entry : telemetry.metrics().entrySet()) {
                 GisMonitorDataWriteBo write = new GisMonitorDataWriteBo();
                 write.setDeviceId(device.getDeviceId());
@@ -184,8 +192,14 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
             metrics.parsed();
         } catch (RuntimeException ex) {
             metrics.rejected();
+            String errorMessage = trimError(ex);
+            if (rawInserted) {
+                raw.setParseStatus(GisRawDataParseStatusEnum.FAILED.getCode());
+                raw.setErrorMessage(errorMessage);
+                rawDataMapper.updateById(raw);
+            }
             log.setProcessStatus(GisRawDataParseStatusEnum.FAILED.getCode());
-            log.setErrorMessage(trimError(ex));
+            log.setErrorMessage(errorMessage);
         }
         messageLogService.updateStatus(log);
     }
