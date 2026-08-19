@@ -13,7 +13,9 @@ import java.util.LinkedHashMap;
  */
 @Component
 public class GisMqttAdapterRegistry {
-    /** 按适配器编码索引的协议适配器。 */
+    /**
+     * 按适配器编码索引的协议适配器。
+     */
     private final Map<String, GisMqttProtocolAdapter> adapters;
 
     /**
@@ -48,9 +50,9 @@ public class GisMqttAdapterRegistry {
         return adapter;
     }
 }
-    /**
-     * 按编码获取适配器，不存在时拒绝处理消息。
-     *
-     * @param code 适配器编码
-     * @return 协议适配器
-     */
+/**
+ * 按编码获取适配器，不存在时拒绝处理消息。
+ *
+ * @param code 适配器编码
+ * @return 协议适配器
+ */

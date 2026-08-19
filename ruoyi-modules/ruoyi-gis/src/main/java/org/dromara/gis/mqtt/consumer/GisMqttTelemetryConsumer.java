@@ -7,7 +7,11 @@ import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 
 import java.util.Map;
 
-/** MQTT上报消费入口，具体规则由调用方从数据库加载后传入。 */
+/**
+ * MQTT上报消费入口，具体规则由调用方从数据库加载后传入。
+ *
+ * @author Liu Hao
+ */
 @RequiredArgsConstructor
 public class GisMqttTelemetryConsumer {
     private final GisMqttTopicMatcher topicMatcher;
@@ -16,8 +20,8 @@ public class GisMqttTelemetryConsumer {
     /**
      * 消费一条MQTT监测消息。
      *
-     * @param topic 消息Topic
-     * @param payload 消息载荷
+     * @param topic       消息Topic
+     * @param payload     消息载荷
      * @param metricPaths 指标编码到JSON路径的映射
      * @return 是否匹配并完成处理
      */

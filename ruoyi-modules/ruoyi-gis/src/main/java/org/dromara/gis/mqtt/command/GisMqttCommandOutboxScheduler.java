@@ -4,20 +4,23 @@ import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
+
 @Component
-@org.springframework.boot.autoconfigure.condition.ConditionalOnBean(GisMqttCommandPublisher.class)
+@ConditionalOnBean(GisMqttCommandPublisher.class)
 public class GisMqttCommandOutboxScheduler {
     private final GisControlCommandOutboxMapper outboxMapper;
     private final GisControlCommandMapper commandMapper;
     private final GisMqttCommandPublisher publisher;
     private final int maxRetryCount;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
                                          GisMqttCommandPublisher publisher) {
         this(outboxMapper, commandMapper, publisher, 3);
@@ -25,7 +28,9 @@ public class GisMqttCommandOutboxScheduler {
 
     public GisMqttCommandOutboxScheduler(GisControlCommandOutboxMapper outboxMapper, GisControlCommandMapper commandMapper,
                                          GisMqttCommandPublisher publisher, int maxRetryCount) {
-        this.outboxMapper = outboxMapper; this.commandMapper = commandMapper; this.publisher = publisher;
+        this.outboxMapper = outboxMapper;
+        this.commandMapper = commandMapper;
+        this.publisher = publisher;
         this.maxRetryCount = Math.max(0, maxRetryCount);
     }
 
@@ -36,16 +41,22 @@ public class GisMqttCommandOutboxScheduler {
         }
         for (GisControlCommandOutbox outbox : outboxMapper.selectPendingForUpdate(LocalDateTime.now(), 100)) {
             if (outbox.getRetryCount() != null && outbox.getRetryCount() >= maxRetryCount) {
-                timeout(outbox); continue;
+                timeout(outbox);
+                continue;
             }
             publisher.publish(outbox);
         }
     }
 
     private void timeout(GisControlCommandOutbox outbox) {
-        outbox.setExecuteStatus("TIMEOUT"); outbox.setLastError("MQTT发布重试次数耗尽"); outboxMapper.updateById(outbox);
-        GisControlCommand command = new GisControlCommand(); command.setCommandId(outbox.getCommandId());
-        command.setExecuteStatus("TIMEOUT"); command.setExecuteResult(outbox.getLastError()); command.setFeedbackTime(LocalDateTime.now());
+        outbox.setExecuteStatus("TIMEOUT");
+        outbox.setLastError("MQTT发布重试次数耗尽");
+        outboxMapper.updateById(outbox);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(outbox.getCommandId());
+        command.setExecuteStatus("TIMEOUT");
+        command.setExecuteResult(outbox.getLastError());
+        command.setFeedbackTime(LocalDateTime.now());
         commandMapper.updateById(command);
     }
 }

@@ -15,22 +15,48 @@ import java.util.List;
  */
 public interface IGisControlCommandService {
 
-    /** 查询远程控制指令。 */
+    /**
+     * 查询远程控制指令。
+     */
     GisControlCommandVo queryById(Long commandId);
-    /** 分页查询远程控制指令。 */
+
+    /**
+     * 分页查询远程控制指令。
+     */
     PageResult<GisControlCommandVo> queryPageList(GisControlCommandBo bo, PageQuery pageQuery);
-    /** 查询远程控制指令列表。 */
+
+    /**
+     * 查询远程控制指令列表。
+     */
     List<GisControlCommandVo> queryList(GisControlCommandBo bo);
-    /** 新增远程控制指令。 */
+
+    /**
+     * 新增远程控制指令。
+     */
     Boolean insertByBo(GisControlCommandBo bo);
-    /** 修改远程控制指令。 */
+
+    /**
+     * 修改远程控制指令。
+     */
     Boolean updateByBo(GisControlCommandBo bo);
-    /** 删除远程控制指令。 */
+
+    /**
+     * 删除远程控制指令。
+     */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
-    /** 远程控制前置校验。 */
+
+    /**
+     * 远程控制前置校验。
+     */
     Boolean precheck(GisControlCommandBo bo);
-    /** 发送远程控制指令。 */
+
+    /**
+     * 发送远程控制指令。
+     */
     GisControlCommandVo send(GisControlCommandBo bo);
-    /** 撤销远程控制指令。 */
+
+    /**
+     * 撤销远程控制指令。
+     */
     Boolean cancel(Long commandId);
 }

@@ -15,25 +15,45 @@ import java.util.List;
 @ConfigurationProperties(prefix = "gis.mqtt")
 public class GisMqttProperties {
 
-    /** 是否启用GIS MQTT接入。 */
+    /**
+     * 是否启用GIS MQTT接入。
+     */
     private boolean enabled;
-    /** EMQX服务端地址。 */
+    /**
+     * EMQX服务端地址。
+     */
     private String brokerUrl = "tcp://127.0.0.1:1883";
-    /** 平台客户端ID前缀。 */
+    /**
+     * 平台客户端ID前缀。
+     */
     private String clientIdPrefix = "gis-access";
-    /** 共享订阅组名称。 */
+    /**
+     * 共享订阅组名称。
+     */
     private String sharedSubscriptionGroup = "gis-access";
-    /** MQTT消息服务质量等级。 */
+    /**
+     * MQTT消息服务质量等级。
+     */
     private int qos = 1;
-    /** 平台接收的Topic过滤器。 */
+    /**
+     * 平台接收的Topic过滤器。
+     */
     private List<String> receiveTopicFilters = new ArrayList<>();
-    /** 控制指令超时时间，单位为秒。 */
+    /**
+     * 控制指令超时时间，单位为秒。
+     */
     private int commandTimeoutSeconds = 30;
-    /** 控制指令最大重试次数。 */
+    /**
+     * 控制指令最大重试次数。
+     */
     private int maxRetryCount = 3;
-    /** 单条MQTT消息允许的最大字节数。 */
+    /**
+     * 单条MQTT消息允许的最大字节数。
+     */
     private int maxPayloadBytes = 1024 * 1024;
-    /** TLS连接配置。 */
+    /**
+     * TLS连接配置。
+     */
     private final Tls tls = new Tls();
 
     /**
@@ -79,13 +99,21 @@ public class GisMqttProperties {
      */
     @Data
     public static class Tls {
-        /** 是否启用TLS。 */
+        /**
+         * 是否启用TLS。
+         */
         private boolean enabled;
-        /** 是否校验服务端主机名。 */
+        /**
+         * 是否校验服务端主机名。
+         */
         private boolean verifyHostname = true;
-        /** 信任库路径。 */
+        /**
+         * 信任库路径。
+         */
         private String trustStore;
-        /** 信任库密码。 */
+        /**
+         * 信任库密码。
+         */
         private String trustStorePassword;
     }
 }

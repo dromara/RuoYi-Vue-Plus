@@ -35,18 +35,13 @@ import java.util.List;
  *
  * @author Liu Hao
  */
-@RequiredArgsConstructor
 @Service
+@RequiredArgsConstructor
 public class GisControlCommandServiceImpl implements IGisControlCommandService {
 
     private final GisControlCommandMapper controlCommandMapper;
     private final GisControlCommandOutboxMapper controlCommandOutboxMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
-
-    public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
-                                        GisMonitorDeviceMapper monitorDeviceMapper) {
-        this(controlCommandMapper, null, monitorDeviceMapper);
-    }
 
     /**
      * 查询远程控制指令。

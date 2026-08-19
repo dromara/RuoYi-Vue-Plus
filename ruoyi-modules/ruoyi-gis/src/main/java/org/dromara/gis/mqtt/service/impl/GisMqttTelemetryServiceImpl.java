@@ -26,7 +26,9 @@ import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.Map;
 
-/** MQTT监测消息标准化处理。 */
+/**
+ * MQTT监测消息标准化处理。
+ */
 @Service
 @RequiredArgsConstructor
 public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
@@ -39,8 +41,8 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     /**
      * 处理入站消息。消息日志不加入事务，确保解析失败和未知设备也能留下审计记录。
      *
-     * @param context Topic解析出的设备上下文
-     * @param payload 原始MQTT报文
+     * @param context     Topic解析出的设备上下文
+     * @param payload     原始MQTT报文
      * @param metricPaths 指标编码到JSON路径的映射
      */
     @Override
@@ -119,7 +121,9 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         messageLogService.updateStatus(log);
     }
 
-    /** 生成固定长度的消息幂等键，避免把完整载荷写入唯一键。 */
+    /**
+     * 生成固定长度的消息幂等键，避免把完整载荷写入唯一键。
+     */
     private String digest(String deviceCode, String topic, String payload, LocalDateTime receiveTime) {
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");

@@ -7,6 +7,7 @@ import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.mapper.GisControlCommandMapper;
+import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisVideoChannelMapper;
 import org.dromara.gis.service.IGisControlCommandService;
@@ -136,14 +137,21 @@ class GisVideoControlServiceImplTest {
         }
 
         @Bean
+        GisControlCommandOutboxMapper controlCommandOutboxMapper() {
+            return mock(GisControlCommandOutboxMapper.class);
+        }
+
+        @Bean
         IGisVideoChannelService videoChannelService(GisVideoChannelMapper videoChannelMapper) {
             return new GisVideoChannelServiceImpl(videoChannelMapper);
         }
 
         @Bean
         IGisControlCommandService controlCommandService(GisControlCommandMapper controlCommandMapper,
+                                                        GisControlCommandOutboxMapper controlCommandOutboxMapper,
                                                         GisMonitorDeviceMapper monitorDeviceMapper) {
-            return new GisControlCommandServiceImpl(controlCommandMapper, monitorDeviceMapper);
+            return new GisControlCommandServiceImpl(controlCommandMapper, controlCommandOutboxMapper,
+                monitorDeviceMapper);
         }
     }
 }

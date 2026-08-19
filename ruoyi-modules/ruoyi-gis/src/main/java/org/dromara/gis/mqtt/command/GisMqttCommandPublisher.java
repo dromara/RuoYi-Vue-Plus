@@ -2,12 +2,15 @@ package org.dromara.gis.mqtt.command;
 
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.mica.mqtt.spring.client.MqttClientTemplate;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
 @Component
-@org.springframework.boot.autoconfigure.condition.ConditionalOnBean(org.dromara.mica.mqtt.spring.client.MqttClientTemplate.class)
+@ConditionalOnBean(MqttClientTemplate.class)
 public class GisMqttCommandPublisher {
     private final GisControlCommandOutboxMapper outboxMapper;
     private final GisMqttPublishPort publishPort;
@@ -17,9 +20,9 @@ public class GisMqttCommandPublisher {
         this.publishPort = publishPort;
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public GisMqttCommandPublisher(GisControlCommandOutboxMapper outboxMapper,
-                                   org.dromara.mica.mqtt.spring.client.MqttClientTemplate client) {
+                                   MqttClientTemplate client) {
         this(outboxMapper, (GisMqttPublishPort) (topic, payload, qos) -> client.publish(topic, payload,
             org.dromara.mica.mqtt.codec.MqttQoS.valueOf("QOS" + qos)));
     }

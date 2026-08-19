@@ -1,12 +1,19 @@
 package org.dromara.gis.mqtt.config;
 
+import lombok.Getter;
+
 /**
  * GIS MQTT平台客户端门面。
  *
  * @author Liu Hao
  */
+@Getter
 public class GisMqttClient {
 
+    /**
+     * 获取运行配置。
+     *
+     */
     private final GisMqttProperties properties;
 
     /**
@@ -18,12 +25,4 @@ public class GisMqttClient {
         this.properties = properties;
     }
 
-    /**
-     * 获取运行配置。
-     *
-     * @return GIS MQTT运行配置
-     */
-    public GisMqttProperties getProperties() {
-        return properties;
-    }
 }

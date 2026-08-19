@@ -31,7 +31,7 @@ public class GisMqttAclService {
     /**
      * 创建MQTT ACL服务。
      *
-     * @param deviceMapper 设备Mapper
+     * @param deviceMapper       设备Mapper
      * @param accessConfigMapper 接入配置Mapper
      */
     public GisMqttAclService(GisMonitorDeviceMapper deviceMapper,
@@ -81,7 +81,7 @@ public class GisMqttAclService {
             && ("gis/" + deviceCode + "/telemetry").equals(topic);
         boolean commandSubscribe = "subscribe".equalsIgnoreCase(request.action())
             && (("gis/" + deviceCode + "/command").equals(topic)
-                || topic.startsWith("gis/" + deviceCode + "/command/"));
+            || topic.startsWith("gis/" + deviceCode + "/command/"));
         return telemetryPublish || commandSubscribe ? AclResponse.allow() : AclResponse.deny();
     }
 
@@ -140,22 +140,42 @@ public class GisMqttAclService {
         return result;
     }
 
-    /** EMQX认证请求。 */
-    public record AuthRequest(String username, String password, @JsonProperty("clientid") String clientId) { }
-
-    /** EMQX认证响应。 */
-    public record AuthResponse(String result) {
-        static AuthResponse allow() { return new AuthResponse("allow"); }
-        static AuthResponse deny() { return new AuthResponse("deny"); }
+    /**
+     * EMQX认证请求。
+     */
+    public record AuthRequest(String username, String password, @JsonProperty("clientid") String clientId) {
     }
 
-    /** EMQX ACL请求。 */
-    public record AclRequest(String username, @JsonProperty("clientid") String clientId,
-                             String action, String topic) { }
+    /**
+     * EMQX认证响应。
+     */
+    public record AuthResponse(String result) {
+        static AuthResponse allow() {
+            return new AuthResponse("allow");
+        }
 
-    /** EMQX ACL响应。 */
+        static AuthResponse deny() {
+            return new AuthResponse("deny");
+        }
+    }
+
+    /**
+     * EMQX ACL请求。
+     */
+    public record AclRequest(String username, @JsonProperty("clientid") String clientId,
+                             String action, String topic) {
+    }
+
+    /**
+     * EMQX ACL响应。
+     */
     public record AclResponse(String result) {
-        static AclResponse allow() { return new AclResponse("allow"); }
-        static AclResponse deny() { return new AclResponse("deny"); }
+        static AclResponse allow() {
+            return new AclResponse("allow");
+        }
+
+        static AclResponse deny() {
+            return new AclResponse("deny");
+        }
     }
 }

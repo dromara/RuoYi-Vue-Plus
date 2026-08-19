@@ -27,14 +27,23 @@ public class GisMqttCommandReplyConsumer {
             .eq(GisControlCommandOutbox::getMessageId, reply.messageId()).last("limit 1"));
         if (outbox == null || (deviceId != null && !deviceId.equals(outbox.getDeviceId()))) return false;
         GisControlCommandReply saved = new GisControlCommandReply();
-        saved.setCommandId(outbox.getCommandId()); saved.setDeviceId(deviceId); saved.setMessageId(reply.messageId());
-        saved.setTopic(topic); saved.setPayload(payload); saved.setExecuteStatus(reply.success() ? "SUCCESS" : "FAILED");
-        saved.setReason(reply.reason()); saved.setReplyTime(LocalDateTime.now());
+        saved.setCommandId(outbox.getCommandId());
+        saved.setDeviceId(deviceId);
+        saved.setMessageId(reply.messageId());
+        saved.setTopic(topic);
+        saved.setPayload(payload);
+        saved.setExecuteStatus(reply.success() ? "SUCCESS" : "FAILED");
+        saved.setReason(reply.reason());
+        saved.setReplyTime(LocalDateTime.now());
         replyMapper.insert(saved);
-        GisControlCommand command = new GisControlCommand(); command.setCommandId(outbox.getCommandId());
-        command.setExecuteStatus(reply.success() ? "SUCCESS" : "FAILED"); command.setExecuteResult(reply.reason());
-        command.setFeedbackTime(LocalDateTime.now()); commandMapper.updateById(command);
-        outbox.setExecuteStatus(reply.success() ? "SUCCESS" : "FAILED"); outboxMapper.updateById(outbox);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(outbox.getCommandId());
+        command.setExecuteStatus(reply.success() ? "SUCCESS" : "FAILED");
+        command.setExecuteResult(reply.reason());
+        command.setFeedbackTime(LocalDateTime.now());
+        commandMapper.updateById(command);
+        outbox.setExecuteStatus(reply.success() ? "SUCCESS" : "FAILED");
+        outboxMapper.updateById(outbox);
         return true;
     }
 }
