@@ -93,3 +93,17 @@ insert into sys_dict_data
 values(1762520000000000099, 9, '电柜设备', 'ELECTRIC_CABINET', 'gis_device_type', '',
  'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '电柜设备')
 on duplicate key update dict_label = values(dict_label), dict_value = values(dict_value), status = '0';
+
+insert into sys_dict_data
+values(1762520000000000561, 2, 'FLEXEM', 'FLEXEM', 'gis_device_brand', '',
+ 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FLEXEM设备品牌')
+on duplicate key update dict_label = values(dict_label), dict_value = values(dict_value), status = '0';
+
+insert into sys_dict_data
+values(1762520000000000562, 2, 'FBOX_GATE', 'FBOX_GATE', 'gis_device_model', '',
+ 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX闸门型号'),
+(1762520000000000563, 3, 'FBOX_PUMP', 'FBOX_PUMP', 'gis_device_model', '',
+ 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX水泵型号'),
+(1762520000000000564, 4, 'FBOX_CABINET', 'FBOX_CABINET', 'gis_device_model', '',
+ 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX电柜型号')
+on duplicate key update dict_label = values(dict_label), dict_value = values(dict_value), status = '0';

@@ -757,3 +757,13 @@
 **解决方案**：消息幂等登记成功后统一构建 MQTT raw；解析前失败直接插入 `FAILED` raw，未知设备允许 `device_id` 为空；后续监测写入异常将已插入 raw 更新为 `FAILED` 并同步截断后的错误信息。重复消息仍在 message_log 唯一键处返回，不重复生成 raw。
 
 **相关文件**：`GisMqttTelemetryServiceImpl.java`、`GisMqttTelemetryServiceImplTest.java`、`gis_mqtt_message_log`、`gis_device_raw_data`。
+
+## 2026-08-19 FBOX设备字段值必须同步初始化品牌型号字典
+
+**现象**：FBOX 设备初始化 SQL 已将设备品牌写为 `FLEXEM`、型号写为 `FBOX_GATE/FBOX_PUMP/FBOX_CABINET`，但后台设备和指标配置页面无法通过 `gis_device_brand/gis_device_model` 正常显示或选择这些值。
+
+**根因**：FBOX 增量 SQL 只补了设备类型 `ELECTRIC_CABINET` 字典，遗漏了与设备和指标配置作用域直接对应的品牌、型号字典数据；全量 `gis.sql` 也没有同步新增值。
+
+**解决方案**：全量和增量 SQL 同时补充 `FLEXEM` 品牌及三个 FBOX 型号，保持字典值与 `gis_monitor_device`、`gis_device_metric_config` 字段完全一致，并由 `GisMqttSqlPolicyTest` 同时校验两份 SQL。
+
+**相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql`、`GisMqttSqlPolicyTest.java`。

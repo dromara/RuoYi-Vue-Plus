@@ -38,6 +38,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-19：MQTT 设备接入注释规范补全完成；6 张 MQTT 增量表全部字段补齐中文列注释，MQTT 生产类和测试辅助类补齐 `@author Liu Hao`，公共构造器、服务、控制回执和 record 组件补齐 `@param`；新增 `GisMqttCommentPolicyTest` 并扩展 `GisMqttSqlPolicyTest`，MQTT 聚焦回归 35 个通过，`ruoyi-gis` 完整测试 515 个通过，JDK 25 reactor 编译通过。
 - 2026-08-19：MQTT 与 EMQX 认证边界调整完成；删除 GIS HTTP 认证/ACL、`passwordHash` 和固定客户端 ID 约定，保留独立 `/gis/mqtt/status-event`；平台连接统一使用 `mqtt.client.*`，移除 `gis.mqtt` 未生效的 Broker、客户端 ID 和 TLS 属性；新增认证边界与配置职责策略测试，MQTT 聚焦回归 36 个通过，`ruoyi-gis` 完整测试 516 个通过。
 - 2026-08-19：MQTT 上报失败审计状态同步完成；非法 JSON、未知设备、未知适配器和指标映射失败会同时写入失败 message_log 与失败 raw，监测写入阶段异常会把已插入 raw 回写为 `FAILED` 并同步错误信息；JDK 25 `GisMqttTelemetryServiceImplTest` 7 个测试通过。
+- 2026-08-19：FBOX 品牌型号字典补全完成；全量 `gis.sql` 与 FBOX 增量 SQL 补齐 `FLEXEM`、`FBOX_GATE`、`FBOX_PUMP`、`FBOX_CABINET` 字典值，JDK 25 `GisMqttSqlPolicyTest` 6 个测试通过。
 
 - 2026-06-16：GIS 一期第 1 步按方案 A 实现企业、河道、管网基础主数据后端闭环，包含三张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
 - 2026-06-16：企业基础信息新增/修改完成主数据写入和校验；企业删除前校验排口、应急池、归档资料关联数量。
@@ -183,6 +184,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 - MQTT Task 3 只负责 Topic 路由和厂商报文到统一模型的转换；数据库规则热加载、共享订阅消费、原始消息日志和 `IGisMonitorDataWriteService` 调用属于 Task 4，不能在适配器内直接写业务表。通用 JSON 当前兼容 `messageId/id` 与 `collectTime/ts`，其他厂商字段别名应通过独立适配器或后续明确配置扩展，不能无限堆叠硬编码别名。
 - MQTT message_log 与 `gis_device_raw_data` 是两层审计，但处理结果必须一致：解析前失败也要写失败 raw，业务写入失败必须回写已插入 raw；重复消息仍只由 `(device_id, message_id)` 幂等键拦截，不能重复生成设备上报记录。
+- FBOX 设备表和指标配置使用的品牌/型号编码必须先在 `gis_device_brand/gis_device_model` 字典中初始化；新增现场设备时要同时更新全量 `gis.sql`、对应增量 SQL 和字典契约测试。
 - `script/sql/gis.sql` 曾落后于 171 `nanda_gis` 真实结构；涉及字段删除、类型迁移或 ORM 映射调整时，必须先通过 `information_schema` 或 `SHOW CREATE TABLE` 核对目标环境，不能只依据初始化脚本判断。
 
 - 早期 GIS 指定测试曾因 `testCompile` 阶段编译全部测试源码被无关测试阻断；2026-06-21 已修复已知抽象类实例化、SQL 路径和 MyBatis-Plus lambda cache 测试环境问题。后续指定测试仍需以最新 Maven 输出为准，不能沿用历史阻塞结论。

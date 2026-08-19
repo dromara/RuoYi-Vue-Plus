@@ -63,6 +63,18 @@ class GisMqttSqlPolicyTest {
             "SN1787124341", "SN1787123482");
         assertThat(sql).contains("A_VOLTAGE", "A_CURRENT", "ELECTRICITY",
             "PUMP_START", "PUMP_STOP", "GATE_ASCENT", "GATE_STOP", "GATE_DESCENT");
+        assertThat(sql).contains(
+            "'FLEXEM', 'FLEXEM', 'gis_device_brand'",
+            "'FBOX_GATE', 'FBOX_GATE', 'gis_device_model'",
+            "'FBOX_PUMP', 'FBOX_PUMP', 'gis_device_model'",
+            "'FBOX_CABINET', 'FBOX_CABINET', 'gis_device_model'");
+
+        String fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        assertThat(fullSql).contains(
+            "'FLEXEM', 'FLEXEM', 'gis_device_brand'",
+            "'FBOX_GATE', 'FBOX_GATE', 'gis_device_model'",
+            "'FBOX_PUMP', 'FBOX_PUMP', 'gis_device_model'",
+            "'FBOX_CABINET', 'FBOX_CABINET', 'gis_device_model'");
     }
 
     /**

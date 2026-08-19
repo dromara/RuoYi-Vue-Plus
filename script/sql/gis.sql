@@ -1393,7 +1393,11 @@ insert into sys_dict_data values(1762520000000000097, 7, '闸门设备', 'GATE',
 insert into sys_dict_data values(1762520000000000098, 8, '其他', 'OTHER', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他设备');
 insert into sys_dict_data values(1762520000000000099, 9, '电柜设备', 'ELECTRIC_CABINET', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '电柜设备');
 insert into sys_dict_data values(1762520000000000511, 1, 'SCJ', 'SCJ', 'gis_device_brand', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SCJ');
+insert into sys_dict_data values(1762520000000000561, 2, 'FLEXEM', 'FLEXEM', 'gis_device_brand', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FLEXEM设备品牌');
 insert into sys_dict_data values(1762520000000000521, 1, 'RTU01', 'RTU01', 'gis_device_model', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'RTU01');
+insert into sys_dict_data values(1762520000000000562, 2, 'FBOX_GATE', 'FBOX_GATE', 'gis_device_model', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX闸门型号');
+insert into sys_dict_data values(1762520000000000563, 3, 'FBOX_PUMP', 'FBOX_PUMP', 'gis_device_model', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX水泵型号');
+insert into sys_dict_data values(1762520000000000564, 4, 'FBOX_CABINET', 'FBOX_CABINET', 'gis_device_model', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX电柜型号');
 insert into sys_dict_data values(1762520000000000101, 1, 'HTTP', 'HTTP', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTP协议');
 insert into sys_dict_data values(1762520000000000102, 2, 'MQTT', 'MQTT', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'MQTT协议');
 insert into sys_dict_data values(1762520000000000103, 3, 'Modbus', 'MODBUS', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus协议');
