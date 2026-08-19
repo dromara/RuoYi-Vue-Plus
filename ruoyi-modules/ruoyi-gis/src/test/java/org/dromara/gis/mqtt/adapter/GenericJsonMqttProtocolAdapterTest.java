@@ -39,6 +39,7 @@ class GenericJsonMqttProtocolAdapterTest {
         GisMqttReplyMessage reply = adapter.parseReply("{\"messageId\":\"m-1\",\"success\":true}");
         assertThat(reply.messageId()).isEqualTo("m-1");
         assertThat(reply.success()).isTrue();
+        assertThat(reply.stateConfirmationRequired()).isFalse();
     }
 
     @Test

@@ -1,0 +1,80 @@
+package org.dromara.gis.mqtt.adapter;
+
+import org.dromara.gis.mqtt.config.GisMqttProperties;
+import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
+import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
+import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
+import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * FBOX JSON MQTT协议适配器测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+class FboxJsonMqttProtocolAdapterTest {
+
+    private final GisMqttProperties properties = new GisMqttProperties();
+    private final FboxJsonMqttProtocolAdapter adapter = new FboxJsonMqttProtocolAdapter(
+        JsonMapper.builder().build(), properties);
+    private final GisMqttDeviceContext cabinetContext = new GisMqttDeviceContext(
+        "SN1787123482", "TELEMETRY", "FBOX_JSON", "device/SN1787123482/osd");
+    private final GisMqttDeviceContext pumpContext = new GisMqttDeviceContext(
+        "SN1787118957", "TELEMETRY", "FBOX_JSON", "device/SN1787118957/osd");
+    private final GisMqttDeviceContext gateContext = new GisMqttDeviceContext(
+        "SN1787116630", "COMMAND", "FBOX_JSON", "device/SN1787116630/server");
+
+    @Test
+    void scalesCabinetValuesAndPreservesBinaryStates() {
+        GisMqttTelemetryMessage cabinet = adapter.parseTelemetry(cabinetContext,
+            "{\"A_voltage\":23717,\"A_current\":1234,\"electricity\":1111,\"hour\":15,\"minute\":32,\"second\":27}",
+            Map.of("A_VOLTAGE", "/A_voltage", "A_CURRENT", "/A_current", "ELECTRICITY", "/electricity"));
+        assertThat(cabinet.metrics()).containsEntry("A_VOLTAGE", "237.17")
+            .containsEntry("A_CURRENT", "12.34")
+            .containsEntry("ELECTRICITY", "11.11");
+
+        GisMqttTelemetryMessage pump = adapter.parseTelemetry(pumpContext,
+            "{\"mode\":0,\"status\":1,\"hour\":15,\"minute\":31,\"second\":58}",
+            Map.of("PUMP_MODE", "/mode", "PUMP_STATUS", "/status"));
+        assertThat(pump.metrics()).containsEntry("PUMP_MODE", "0").containsEntry("PUMP_STATUS", "1");
+        assertThat(pump.messageId()).isNotBlank();
+    }
+
+    @Test
+    void buildsFlexemControlAndParsesUnknownReplyCode() {
+        GisMqttCommandMessage command = adapter.buildCommand(gateContext,
+            "550e8400-e29b-41d4-a716-446655440000", Map.of("remote_ascent", 1));
+        assertThat(command.topic()).isEqualTo("device/SN1787116630/server");
+        assertThat(command.payload()).contains("\"remote_ascent\":1", "\"flexem_message_id\"",
+            "\"flexem_timestamp\"");
+
+        GisMqttReplyMessage reply = adapter.parseReply(
+            "{\"remote_ascent\":1,\"flexem_message_id\":\"550e8400-e29b-41d4-a716-446655440000\","
+                + "\"flexem_error_code\":7,\"flexem_message\":\"已处理\",\"flexem_timestamp\":1787112345678}");
+        assertThat(reply.success()).isNull();
+        assertThat(reply.stateConfirmationRequired()).isTrue();
+        assertThat(reply.errorCode()).isEqualTo("7");
+        assertThat(reply.deviceTimestamp()).isEqualTo(1787112345678L);
+    }
+
+    @Test
+    void configuredSuccessCodeIsRecognized() {
+        properties.setFboxSuccessErrorCodes(java.util.List.of("0"));
+        FboxJsonMqttProtocolAdapter configured = new FboxJsonMqttProtocolAdapter(
+            JsonMapper.builder().build(), properties);
+
+        GisMqttReplyMessage reply = configured.parseReply(
+            "{\"flexem_message_id\":\"m-1\",\"flexem_error_code\":\"0\","
+                + "\"flexem_message\":\"已处理\",\"flexem_timestamp\":1787112345678}");
+
+        assertThat(reply.success()).isTrue();
+    }
+}

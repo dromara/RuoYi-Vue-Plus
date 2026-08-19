@@ -120,7 +120,8 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
                 throw new GisMqttProtocolException("MQTT回执缺少messageId");
             }
             boolean success = root.path("success").asBoolean(root.path("code").asInt(-1) == 0);
-            return new GisMqttReplyMessage(messageId, success, root.path("reason").asText(null));
+            return new GisMqttReplyMessage(messageId, success, false, root.path("reason").asText(null),
+                null, null);
         } catch (GisMqttProtocolException ex) {
             throw ex;
         } catch (Exception ex) {
