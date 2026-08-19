@@ -1,5 +1,6 @@
 package org.dromara.gis.mqtt.command;
 
+import lombok.RequiredArgsConstructor;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.mica.mqtt.spring.client.MqttClientTemplate;
@@ -11,14 +12,10 @@ import java.time.LocalDateTime;
 
 @Component
 @ConditionalOnBean(MqttClientTemplate.class)
+@RequiredArgsConstructor
 public class GisMqttCommandPublisher {
     private final GisControlCommandOutboxMapper outboxMapper;
     private final GisMqttPublishPort publishPort;
-
-    public GisMqttCommandPublisher(GisControlCommandOutboxMapper outboxMapper, GisMqttPublishPort publishPort) {
-        this.outboxMapper = outboxMapper;
-        this.publishPort = publishPort;
-    }
 
     @Autowired
     public GisMqttCommandPublisher(GisControlCommandOutboxMapper outboxMapper,

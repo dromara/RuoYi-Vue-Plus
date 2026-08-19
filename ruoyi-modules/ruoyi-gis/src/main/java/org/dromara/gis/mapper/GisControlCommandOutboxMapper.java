@@ -9,10 +9,14 @@ import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** GIS控制指令OutboxMapper接口。 @author Liu Hao */
+/**
+ * GIS控制指令OutboxMapper接口。 @author Liu Hao
+ */
 @Mapper
 public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControlCommandOutbox, GisControlCommandOutboxVo> {
-    /** 查询待投递Outbox并使用数据库行锁领取。 */
+    /**
+     * 查询待投递Outbox并使用数据库行锁领取。
+     */
     default List<GisControlCommandOutbox> selectPendingForUpdate(LocalDateTime now, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 500));
         return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
@@ -23,7 +27,9 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
             .last("limit " + safeLimit + " for update skip locked"));
     }
 
-    /** 查询已超过业务截止时间且尚未终结的Outbox。 */
+    /**
+     * 查询已超过业务截止时间且尚未终结的Outbox。
+     */
     default List<GisControlCommandOutbox> selectExpiredForUpdate(LocalDateTime now, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 500));
         return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
