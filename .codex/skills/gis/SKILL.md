@@ -180,6 +180,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-18：HJ212 CRC16 已按厂商文档修正；每字节先执行 `(crc >>> 8) ^ byte`，再进行 8 轮低位右移和 `0xA001` 异或。厂商示例 CRC 为 `3480`，现场 277 字节数据段 CRC 为 `8EC1`，HJ212 非模拟器 7 个测试类 62 个测试通过。
 
 - 2026-08-18：完成 `2be84fe3` 数据库模型误删纠正；经 171 `nanda_gis` 实库核对，恢复管线/排水节点 `region_name` 字段链路和图层 `opacity decimal(5,2)` 对应的 `BigDecimal` 类型，并同步 `gis.sql` 与数据库契约测试。
+- 2026-08-19：新增独立 GIS 设备类型 `MICRO_WATER_QUALITY=微水质仪`；同步 `GisDeviceTypeEnum`、设备类型 JavaDoc、全量/增量字典 SQL 和设备/SQL 契约测试，JDK 25 目标测试 32 个通过，主代码编译通过。
 
 ## 已知问题
 
@@ -187,6 +188,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - MQTT message_log 与 `gis_device_raw_data` 是两层审计，但处理结果必须一致：解析前失败也要写失败 raw，业务写入失败必须回写已插入 raw；重复消息仍只由 `(device_id, message_id)` 幂等键拦截，不能重复生成设备上报记录。
 - FBOX 设备表和指标配置使用的品牌/型号编码必须先在 `gis_device_brand/gis_device_model` 字典中初始化；新增现场设备时要同时更新全量 `gis.sql`、对应增量 SQL 和字典契约测试。
 - `sys_dict_data` 不含 `status` 字段；字典 upsert 只能按真实表结构更新 `is_default` 等字段，不能照搬 `gis_*` 业务表的状态更新片段。
+- GIS 新增设备类型必须同时更新枚举、全量 `gis.sql` 和存量升级 SQL；只改其中一条路径会造成设备校验与字典下拉不一致，增量脚本应按 `dict_type + dict_value` 幂等判重。
 - `script/sql/gis.sql` 曾落后于 171 `nanda_gis` 真实结构；涉及字段删除、类型迁移或 ORM 映射调整时，必须先通过 `information_schema` 或 `SHOW CREATE TABLE` 核对目标环境，不能只依据初始化脚本判断。
 
 - 早期 GIS 指定测试曾因 `testCompile` 阶段编译全部测试源码被无关测试阻断；2026-06-21 已修复已知抽象类实例化、SQL 路径和 MyBatis-Plus lambda cache 测试环境问题。后续指定测试仍需以最新 Maven 输出为准，不能沿用历史阻塞结论。

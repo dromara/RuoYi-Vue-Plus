@@ -104,6 +104,32 @@ class GisMonitorDeviceServiceImplTest {
     }
 
     @Test
+    void insertByBoAcceptsMicroWaterQualityDeviceType() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceType("MICRO_WATER_QUALITY");
+        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", null)).thenReturn(false);
+        when(monitorDeviceMapper.insert(any(GisMonitorDevice.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        verify(monitorDeviceMapper).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void insertByBoAcceptsMicroWaterQualityWithAnotherDeviceType() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceType("MICRO_WATER_QUALITY,WATER_QUALITY");
+        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", null)).thenReturn(false);
+        when(monitorDeviceMapper.insert(any(GisMonitorDevice.class))).thenReturn(1);
+
+        Boolean result = service.insertByBo(bo);
+
+        assertThat(result).isTrue();
+        verify(monitorDeviceMapper).insert(any(GisMonitorDevice.class));
+    }
+
+    @Test
     void insertByBoRejectsMissingBrand() {
         GisMonitorDeviceBo bo = buildBo();
         bo.setDeviceBrand(null);

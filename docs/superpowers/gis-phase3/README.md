@@ -159,6 +159,8 @@
 | 2026-08-18 | HJ212 厂商 CRC16 算法修正 | `JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home PATH=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home/bin:$PATH mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisHj212FrameDecoderTest,GisHj212ServerHandlerTest,GisHj212TcpLoopbackTest,GisHj212TcpServerPolicyTest,GisHj212ProtocolCodecTest,GisHj212AccessConfigResolverTest,GisHj212UploadServiceImplTest test`；`git diff --check` | ✅ 通过 | 7 个测试类、62 个测试通过；厂商文档示例为 `3480`，现场 277 字节数据段为 `8EC1` |
 | 2026-08-19 | MQTT 上报失败状态同步 | `JAVA_HOME=$(/usr/libexec/java_home -v 25) mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMqttTelemetryServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test`；`git diff --check` | ✅ 通过 | 7 个测试通过；非法 JSON 和未知设备写入失败 raw，监测写入异常同步回写 message_log 与 raw |
 
+| 2026-08-19 | 微水质仪设备类型 | `sh mvnw -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -DskipTests=false -Dtest=GisEnumTypePolicyTest,GisMonitorDeviceServiceImplTest,GisPhase3SqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`sh mvnw -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile`；`openspec validate add-micro-water-quality-device-type --strict`；`git diff --check` | ✅ 通过 | 新增 `MICRO_WATER_QUALITY` 枚举、全量/增量字典和设备类型校验；目标测试 32 个通过，主代码编译通过；增量 SQL 按字典值幂等写入 |
+
 ## 后续维护模板
 
 ### 新增任务台账模板

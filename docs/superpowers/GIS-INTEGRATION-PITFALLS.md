@@ -783,3 +783,13 @@
 **解决方案**：FBOX 品牌、型号和设备类型字典 upsert 统一更新 `is_default = values(is_default)`；新增 SQL 契约断言禁止字典 upsert 使用 `status`，以后新增字典 SQL 先按 `script/sql/ry_vue.sql` 或目标库表结构核对字段。
 
 **相关文件**：`script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisMqttSqlPolicyTest.java`。
+
+## 2026-08-19 新增设备类型必须同步枚举与双路径字典
+
+**现象**：新增“微水质仪”后，如果只修改后端枚举，设备校验虽然能够通过，但后台字典下拉和存量数据库仍无法选择该类型；如果只修改全量 SQL，已部署环境也不会自动获得新选项。
+
+**根因**：GIS 设备类型同时受 `GisDeviceTypeEnum` 合法值校验和 `gis_device_type` 系统字典约束，全量初始化 SQL 与存量升级 SQL 是两条独立发布路径。
+
+**解决方案**：新增类型时同时更新枚举、设备类型 JavaDoc、全量 `script/sql/gis.sql` 和日期命名的增量 SQL；增量脚本按 `dict_type + dict_value` 使用 `where not exists` 幂等写入，并由设备服务测试和 SQL 契约测试覆盖单值、多类型组合及重复执行边界。
+
+**相关文件**：`GisDeviceTypeEnum.java`、`GisMonitorDeviceBo.java`、`script/sql/gis.sql`、`script/sql/update/2026-08-19-gis-micro-water-quality-device-type.sql`、`GisMonitorDeviceServiceImplTest.java`、`GisPhase3SqlPolicyTest.java`。

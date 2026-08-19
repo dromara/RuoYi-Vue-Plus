@@ -243,6 +243,25 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验微水质仪设备类型同步到全量SQL和增量SQL，并保持增量脚本幂等。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void microWaterQualityDeviceTypeIsDefinedInAllSqlScripts() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve(
+            "script/sql/update/2026-08-19-gis-micro-water-quality-device-type.sql"));
+
+        assertThat(gisSql).contains("'微水质仪', 'MICRO_WATER_QUALITY', 'gis_device_type'");
+        assertThat(updateSql).contains("'微水质仪', 'MICRO_WATER_QUALITY', 'gis_device_type'");
+        assertThat(updateSql).contains("where dict_type = 'gis_device_type'");
+        assertThat(updateSql).contains("and dict_value = 'MICRO_WATER_QUALITY'");
+        assertThat(updateSql).contains("where not exists");
+        assertThat(countOccurrences(updateSql, "'MICRO_WATER_QUALITY'")).isEqualTo(2);
+    }
+
+    /**
      * 校验HTTP设备上报接入配置完整同步到全量SQL和更新SQL。
      *
      * @throws Exception 读取SQL失败时抛出
@@ -358,6 +377,23 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("'PASSWORD', 'gis_device_auth_type'");
         assertThat(sql).containsPattern(
             "insert into gis_device_access_config values\\([^;]*'HJ212_2017_TCP'[^;]*'DIRECT'[^;]*'HJ212'[^;]*'tcp://0.0.0.0:9021'");
+    }
+
+    /**
+     * 统计文本中指定片段出现次数。
+     *
+     * @param text 原文本
+     * @param fragment 目标片段
+     * @return 出现次数
+     */
+    private int countOccurrences(String text, String fragment) {
+        int count = 0;
+        int index = 0;
+        while ((index = text.indexOf(fragment, index)) >= 0) {
+            count++;
+            index += fragment.length();
+        }
+        return count;
     }
 
     /**

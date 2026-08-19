@@ -23,6 +23,11 @@ public enum GisDeviceTypeEnum {
     WATER_QUALITY("WATER_QUALITY", "水质仪"),
 
     /**
+     * 微水质仪。
+     */
+    MICRO_WATER_QUALITY("MICRO_WATER_QUALITY", "微水质仪"),
+
+    /**
      * 液位计。
      */
     LEVEL("LEVEL", "液位计"),

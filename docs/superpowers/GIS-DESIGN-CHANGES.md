@@ -174,6 +174,7 @@
 | GIS-CHANGE-0128 | 2026-08-19 | 用户 | 三期/MQTT 上报审计 | 失败状态一致性修复 | MQTT 入站日志能够记录非法 JSON、未知设备和监测写入异常，但设备上报记录只出现成功数据，导致后台无法从统一 raw 审计页面查看 MQTT 失败报文和错误原因 | `GisMqttTelemetryServiceImpl`、`gis_mqtt_message_log`、`gis_device_raw_data`、MQTT 上报消费测试 | MQTT 消息完成幂等登记后统一构建设备 raw；非法 JSON、未知设备、未知适配器和指标映射失败直接写入 `parse_status=FAILED/error_message`，设备可为空；监测数据写入阶段失败则将已插入 raw 从 `SUCCESS` 回写为 `FAILED` 并同步错误信息。JDK 25 `GisMqttTelemetryServiceImplTest` 7 个测试通过 | ✅ 已处理 |
 | GIS-CHANGE-0129 | 2026-08-19 | 用户 | 三期/MQTT/FBOX 字典配置 | 配置遗漏修复 | FBOX 五台现场设备已使用 `FLEXEM`、`FBOX_GATE`、`FBOX_PUMP`、`FBOX_CABINET` 写入设备和指标配置，但增量与全量 SQL 未初始化对应品牌/型号字典数据 | `script/sql/gis.sql`、`2026-08-19-gis-fbox-mqtt-device-access.sql`、`GisMqttSqlPolicyTest` | 全量初始化和 FBOX 增量 SQL 均补充 `FLEXEM` 品牌及三个 FBOX 型号字典值，沿用设备字段编码并使用未占用字典数据 ID；契约测试同时校验两份 SQL，JDK 25 `GisMqttSqlPolicyTest` 6 个通过 | ✅ 已处理 |
 | GIS-CHANGE-0130 | 2026-08-19 | 用户 | 三期/MQTT/FBOX 字典配置 | SQL 缺陷修复 | `sys_dict_data` 不存在 `status` 字段，FBOX 增量字典 upsert 不能沿用业务表状态更新语句 | `script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql`、字典契约测试 | 三段 FBOX 字典 upsert 改为更新实际存在的 `is_default` 字段，并增加回归断言，避免再次执行时报 `Unknown column 'status'` | ✅ 已处理 |
+| GIS-CHANGE-0131 | 2026-08-19 | 用户 | 一期/监测设备类型 | 新增设备类型 | 用户确认“微水质仪”需要作为独立设备类型，不复用普通水质仪编码；编码确定为 `MICRO_WATER_QUALITY` | `GisDeviceTypeEnum`、监测设备类型 JavaDoc、全量 `gis.sql`、微水质仪增量 SQL、设备服务和 SQL 契约测试 | 新增枚举和启用字典项，存量数据库通过幂等升级脚本补齐；`WATER_QUALITY` 保持原语义和历史兼容；JDK 25 目标测试 32 个通过，主代码编译通过 | ✅ 已处理 |
 
 ## 后续维护模板
 
