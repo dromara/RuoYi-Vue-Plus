@@ -20,24 +20,6 @@ create table if not exists gis_mqtt_topic_rule
     key idx_gis_mqtt_topic_rule_status_priority (status, priority)
 ) engine = innodb comment ='GIS MQTT Topic规则';
 
-create table if not exists gis_mqtt_metric_mapping
-(
-    mapping_id   bigint       not null comment '指标映射ID',
-    rule_id      bigint       not null comment 'Topic规则ID',
-    metric_code  varchar(64)  not null comment '指标编码',
-    json_pointer varchar(255) not null comment 'JSON指标路径',
-    status       char(1)      not null default '0' comment '状态',
-    create_dept  bigint                default null comment '创建部门',
-    create_by    bigint                default null comment '创建人',
-    create_time  datetime              default null comment '创建时间',
-    update_by    bigint                default null comment '更新人',
-    update_time  datetime              default null comment '更新时间',
-    del_flag     char(1)      not null default '0' comment '删除标志',
-    primary key (mapping_id),
-    unique key uk_gis_mqtt_metric_rule_code (rule_id, metric_code),
-    key idx_gis_mqtt_metric_rule (rule_id)
-) engine = innodb comment ='GIS MQTT指标映射';
-
 create table if not exists gis_mqtt_command_mapping
 (
     mapping_id             bigint       not null comment '控制映射ID',

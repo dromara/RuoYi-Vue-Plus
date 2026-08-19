@@ -5,11 +5,13 @@ import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -36,14 +38,15 @@ class FboxJsonMqttProtocolAdapterTest {
     void scalesCabinetValuesAndPreservesBinaryStates() {
         GisMqttTelemetryMessage cabinet = adapter.parseTelemetry(cabinetContext,
             "{\"A_voltage\":23717,\"A_current\":1234,\"electricity\":1111,\"hour\":15,\"minute\":32,\"second\":27}",
-            Map.of("A_VOLTAGE", "/A_voltage", "A_CURRENT", "/A_current", "ELECTRICITY", "/electricity"));
+            List.of(metric("A_VOLTAGE", "A_voltage"), metric("A_CURRENT", "A_current"),
+                metric("ELECTRICITY", "electricity")));
         assertThat(cabinet.metrics()).containsEntry("A_VOLTAGE", "237.17")
             .containsEntry("A_CURRENT", "12.34")
             .containsEntry("ELECTRICITY", "11.11");
 
         GisMqttTelemetryMessage pump = adapter.parseTelemetry(pumpContext,
             "{\"mode\":0,\"status\":1,\"hour\":15,\"minute\":31,\"second\":58}",
-            Map.of("PUMP_MODE", "/mode", "PUMP_STATUS", "/status"));
+            List.of(metric("PUMP_MODE", "mode"), metric("PUMP_STATUS", "status")));
         assertThat(pump.metrics()).containsEntry("PUMP_MODE", "0").containsEntry("PUMP_STATUS", "1");
         assertThat(pump.messageId()).isNotBlank();
     }
@@ -76,5 +79,12 @@ class FboxJsonMqttProtocolAdapterTest {
                 + "\"flexem_message\":\"已处理\",\"flexem_timestamp\":1787112345678}");
 
         assertThat(reply.success()).isTrue();
+    }
+
+    private GisDeviceMetricConfigVo metric(String code, String sourceField) {
+        GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
+        metric.setMetricCode(code);
+        metric.setSourceField(sourceField);
+        return metric;
     }
 }

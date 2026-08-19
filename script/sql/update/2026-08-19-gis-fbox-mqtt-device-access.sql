@@ -1,5 +1,7 @@
 -- FBOX水泵、闸门和电柜MQTT接入配置
 
+drop table if exists gis_mqtt_metric_mapping;
+
 insert into gis_device_access_config
 (config_id, config_code, config_name, access_mode, protocol_type, endpoint_url, auth_type,
  timeout_seconds, retry_count, enabled, status, remark, del_flag)
@@ -16,29 +18,6 @@ values
 (1762540000000000102, 'FBOX设备控制回执', 'device/{deviceCode}/server_reply', 'FBOX_REPLY', 'FBOX_JSON', 20, '0', '0')
 on duplicate key update rule_name = values(rule_name), topic_template = values(topic_template),
  message_type = values(message_type), adapter_code = values(adapter_code), priority = values(priority), status = '0', del_flag = '0';
-
-insert into gis_mqtt_metric_mapping
-(mapping_id, rule_id, metric_code, json_pointer, status, del_flag)
-values
-(1762540000000000201, 1762540000000000101, 'PUMP_MODE', '/mode', '0', '0'),
-(1762540000000000202, 1762540000000000101, 'PUMP_STATUS', '/status', '0', '0'),
-(1762540000000000203, 1762540000000000101, 'PUMP_REMOTE_OPEN', '/remote_open', '0', '0'),
-(1762540000000000204, 1762540000000000101, 'PUMP_REMOTE_STOP', '/remote_stop', '0', '0'),
-(1762540000000000205, 1762540000000000101, 'PUMP_FAULT', '/fault', '0', '0'),
-(1762540000000000211, 1762540000000000101, 'GATE_MODE', '/mode', '0', '0'),
-(1762540000000000212, 1762540000000000101, 'GATE_REMOTE_ASCENT', '/remote_ascent', '0', '0'),
-(1762540000000000213, 1762540000000000101, 'GATE_REMOTE_STOP', '/remote_stop', '0', '0'),
-(1762540000000000214, 1762540000000000101, 'GATE_REMOTE_DESCENT', '/remote_descent', '0', '0'),
-(1762540000000000215, 1762540000000000101, 'GATE_ASCENDING_STATE', '/ascending_state', '0', '0'),
-(1762540000000000216, 1762540000000000101, 'GATE_DESCENDING_STATE', '/descending_state', '0', '0'),
-(1762540000000000221, 1762540000000000101, 'A_VOLTAGE', '/A_voltage', '0', '0'),
-(1762540000000000222, 1762540000000000101, 'B_VOLTAGE', '/B_voltage', '0', '0'),
-(1762540000000000223, 1762540000000000101, 'C_VOLTAGE', '/C_voltage', '0', '0'),
-(1762540000000000224, 1762540000000000101, 'A_CURRENT', '/A_current', '0', '0'),
-(1762540000000000225, 1762540000000000101, 'B_CURRENT', '/B_current', '0', '0'),
-(1762540000000000226, 1762540000000000101, 'C_CURRENT', '/C_current', '0', '0'),
-(1762540000000000227, 1762540000000000101, 'ELECTRICITY', '/electricity', '0', '0')
-on duplicate key update json_pointer = values(json_pointer), status = '0', del_flag = '0';
 
 insert into gis_mqtt_command_mapping
 (mapping_id, rule_id, command_code, command_topic_template, payload_template, reply_topic_template, status, del_flag)

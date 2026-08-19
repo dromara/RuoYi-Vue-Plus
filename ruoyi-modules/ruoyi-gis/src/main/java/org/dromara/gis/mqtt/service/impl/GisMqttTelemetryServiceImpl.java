@@ -5,6 +5,7 @@ import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.GisMqttMessageLog;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
@@ -17,6 +18,7 @@ import org.dromara.gis.mqtt.command.GisFboxCommandStateConfirmer;
 import org.dromara.gis.mqtt.service.IGisMqttMessageLogService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -27,6 +29,8 @@ import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.List;
+import java.util.Optional;
 
 /**
  * MQTT监测消息标准化处理。
@@ -42,6 +46,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final IGisMonitorDataWriteService monitorDataWriteService;
     private final GisMqttMetrics metrics;
     private final GisFboxCommandStateConfirmer stateConfirmer;
+    private final GisDeviceMetricConfigCacheService metricConfigCacheService;
 
     /**
      * 创建MQTT监测消息处理服务。
@@ -58,7 +63,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
                                        GisDeviceRawDataMapper rawDataMapper,
                                        IGisMonitorDataWriteService monitorDataWriteService) {
         this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
-            monitorDataWriteService, new GisMqttMetrics());
+            monitorDataWriteService, new GisMqttMetrics(), null, null);
     }
 
     /**
@@ -78,7 +83,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
                                        IGisMonitorDataWriteService monitorDataWriteService,
                                        GisMqttMetrics metrics) {
         this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
-            monitorDataWriteService, metrics, null);
+            monitorDataWriteService, metrics, null, null);
     }
 
     /** 创建带FBOX状态确认器的服务。 */
@@ -89,7 +94,8 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
                                        GisDeviceRawDataMapper rawDataMapper,
                                        IGisMonitorDataWriteService monitorDataWriteService,
                                        GisMqttMetrics metrics,
-                                       GisFboxCommandStateConfirmer stateConfirmer) {
+                                       GisFboxCommandStateConfirmer stateConfirmer,
+                                       GisDeviceMetricConfigCacheService metricConfigCacheService) {
         this.adapterRegistry = adapterRegistry;
         this.monitorDeviceMapper = monitorDeviceMapper;
         this.messageLogService = messageLogService;
@@ -97,6 +103,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         this.monitorDataWriteService = monitorDataWriteService;
         this.metrics = metrics;
         this.stateConfirmer = stateConfirmer;
+        this.metricConfigCacheService = metricConfigCacheService;
     }
 
     /**
@@ -104,10 +111,9 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
      *
      * @param context     Topic解析出的设备上下文
      * @param payload     原始MQTT报文
-     * @param metricPaths 指标编码到JSON路径的映射
      */
     @Override
-    public void handle(GisMqttDeviceContext context, String payload, Map<String, String> metricPaths) {
+    public void handle(GisMqttDeviceContext context, String payload) {
         if (context == null || payload == null) {
             return;
         }
@@ -115,13 +121,17 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         LocalDateTime receiveTime = LocalDateTime.now();
         GisMonitorDeviceVo device = monitorDeviceMapper.selectByDeviceCode(context.deviceCode());
         GisMqttTelemetryMessage telemetry = null;
+        List<GisDeviceMetricConfigVo> metricConfigs = List.of();
         RuntimeException failure = null;
         if (device == null) {
             failure = new ServiceException("MQTT设备不存在: " + context.deviceCode());
         } else {
             try {
+                metricConfigs = metricConfigCacheService == null
+                    ? List.of() : Optional.ofNullable(metricConfigCacheService.selectEnabledByDeviceBrandModel(device))
+                    .map(value -> value.getItems()).orElse(List.of());
                 telemetry = adapterRegistry.getRequired(context.adapterCode())
-                    .parseTelemetry(context, payload, metricPaths == null ? Map.of() : metricPaths);
+                    .parseTelemetry(context, payload, metricConfigs);
             } catch (RuntimeException ex) {
                 failure = ex;
             }
@@ -154,6 +164,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         GisDeviceRawData raw = new GisDeviceRawData();
         raw.setRawDataId(System.nanoTime());
         raw.setDeviceId(device == null ? null : device.getDeviceId());
+        raw.setAccessConfigId(device == null ? null : device.getAccessConfigId());
         raw.setProtocolType(GisMonitorDataSourceTypeEnum.MQTT.getCode());
         raw.setRawContent(payload);
         raw.setReceiveTime(receiveTime);
@@ -174,10 +185,19 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         try {
             rawDataMapper.insert(raw);
             rawInserted = true;
+            Map<String, GisDeviceMetricConfigVo> metricConfigMap = metricConfigs.stream()
+                .collect(java.util.stream.Collectors.toMap(GisDeviceMetricConfigVo::getMetricCode,
+                    item -> item, (left, right) -> left));
             for (Map.Entry<String, String> entry : telemetry.metrics().entrySet()) {
                 GisMonitorDataWriteBo write = new GisMonitorDataWriteBo();
                 write.setDeviceId(device.getDeviceId());
                 write.setMetricCode(entry.getKey());
+                GisDeviceMetricConfigVo metric = metricConfigMap.get(entry.getKey());
+                if (metric != null) {
+                    write.setMetricConfigId(metric.getMetricConfigId());
+                    write.setMetricName(metric.getMetricName());
+                    write.setMetricUnit(metric.getUnit());
+                }
                 write.setMetricValue(entry.getValue());
                 write.setCollectTime(telemetry.collectTime());
                 write.setSourceType(GisMonitorDataSourceTypeEnum.MQTT.getCode());

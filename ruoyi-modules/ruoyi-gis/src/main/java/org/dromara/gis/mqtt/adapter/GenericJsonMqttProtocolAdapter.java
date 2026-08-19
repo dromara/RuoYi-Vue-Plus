@@ -5,6 +5,7 @@ import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 import org.dromara.gis.mqtt.config.GisMqttProperties;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -13,6 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.List;
 
 /**
  * 通用JSON MQTT适配器，厂商差异通过JSON Pointer映射隔离。
@@ -68,7 +70,8 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
 
     /** {@inheritDoc} */
     @Override
-    public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload, Map<String, String> metricPaths) {
+    public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload,
+                                                  List<GisDeviceMetricConfigVo> metricConfigs) {
         validatePayload(payload);
         try {
             JsonNode root = jsonMapper.readTree(payload);
@@ -77,10 +80,11 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
                 throw new GisMqttProtocolException("MQTT监测报文缺少messageId");
             }
             Map<String, String> metrics = new LinkedHashMap<>();
-            for (Map.Entry<String, String> entry : metricPaths.entrySet()) {
-                JsonNode value = root.at(entry.getValue());
+            for (GisDeviceMetricConfigVo metric : metricConfigs) {
+                if (metric.getSourceField() == null || metric.getSourceField().isBlank()) continue;
+                JsonNode value = root.at(toPointer(metric.getSourceField()));
                 if (!value.isMissingNode() && !value.isNull()) {
-                    metrics.put(entry.getKey(), value.asText());
+                    metrics.put(metric.getMetricCode(), value.asText());
                 }
             }
             if (metrics.isEmpty()) {
@@ -95,6 +99,11 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         } catch (Exception ex) {
             throw new GisMqttProtocolException("MQTT JSON报文解析失败", ex);
         }
+    }
+
+    private String toPointer(String sourceField) {
+        if (sourceField.startsWith("/")) return sourceField;
+        return "/" + sourceField.replace("~", "~0").replace("/", "~1");
     }
 
     /** {@inheritDoc} */

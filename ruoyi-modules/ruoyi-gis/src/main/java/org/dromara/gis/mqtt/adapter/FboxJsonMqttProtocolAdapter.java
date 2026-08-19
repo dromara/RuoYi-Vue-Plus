@@ -1,6 +1,7 @@
 package org.dromara.gis.mqtt.adapter;
 
 import org.dromara.gis.mqtt.config.GisMqttProperties;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
@@ -60,24 +61,29 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         this(jsonMapper, properties);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String code() {
         return "FBOX_JSON";
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload,
-                                                   Map<String, String> metricPaths) {
+                                                  List<GisDeviceMetricConfigVo> metricConfigs) {
         validatePayload(payload);
         try {
             JsonNode root = jsonMapper.readTree(payload);
             Map<String, String> metrics = new LinkedHashMap<>();
-            for (Map.Entry<String, String> entry : metricPaths.entrySet()) {
-                JsonNode value = root.at(entry.getValue());
+            for (GisDeviceMetricConfigVo metric : metricConfigs) {
+                if (metric.getSourceField() == null || metric.getSourceField().isBlank()) continue;
+                JsonNode value = root.at(toPointer(metric.getSourceField()));
                 if (!value.isMissingNode() && !value.isNull()) {
-                    metrics.put(entry.getKey(), normalize(entry.getValue(), value));
+                    metrics.put(metric.getMetricCode(), normalize(metric.getSourceField(), value));
                 }
             }
             if (metrics.isEmpty()) {
@@ -93,10 +99,17 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         }
     }
 
-    /** {@inheritDoc} */
+    private String toPointer(String sourceField) {
+        if (sourceField.startsWith("/")) return sourceField;
+        return "/" + sourceField.replace("~", "~0").replace("/", "~1");
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public GisMqttCommandMessage buildCommand(GisMqttDeviceContext context, String messageId,
-                                               Map<String, Object> command) {
+                                              Map<String, Object> command) {
         if (messageId == null || messageId.isBlank() || command == null || command.size() != 1
             || command.entrySet().stream().anyMatch(entry -> !entry.getKey().startsWith("remote_")
             || !(entry.getValue() instanceof Number number) || number.intValue() != 1)) {
@@ -113,7 +126,9 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         }
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public GisMqttReplyMessage parseReply(String payload) {
         validatePayload(payload);

@@ -28,7 +28,6 @@ class GisMqttSqlPolicyTest {
 
     private static final List<String> TABLES = List.of(
         "gis_mqtt_topic_rule",
-        "gis_mqtt_metric_mapping",
         "gis_mqtt_command_mapping",
         "gis_mqtt_message_log",
         "gis_control_command_outbox",
@@ -133,7 +132,6 @@ class GisMqttSqlPolicyTest {
         Path javaRoot = repositoryRoot().resolve("ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis");
         for (String type : List.of(
             "GisMqttTopicRule",
-            "GisMqttMetricMapping",
             "GisMqttCommandMapping",
             "GisMqttMessageLog",
             "GisControlCommandOutbox",

@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GisMqttCommentPolicyTest {
 
     private static final List<String> DOMAIN_TYPES = List.of(
-        "GisMqttTopicRule", "GisMqttMetricMapping", "GisMqttCommandMapping", "GisMqttMessageLog",
+        "GisMqttTopicRule", "GisMqttCommandMapping", "GisMqttMessageLog",
         "GisControlCommandOutbox", "GisControlCommandReply"
     );
 

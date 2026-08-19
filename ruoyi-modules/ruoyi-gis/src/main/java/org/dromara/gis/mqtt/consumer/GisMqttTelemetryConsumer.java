@@ -5,7 +5,6 @@ import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.router.GisMqttTopicMatcher;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 
-import java.util.Map;
 
 /**
  * MQTT上报消费入口，具体规则由调用方从数据库加载后传入。
@@ -22,10 +21,9 @@ public class GisMqttTelemetryConsumer {
      *
      * @param topic       消息Topic
      * @param payload     消息载荷
-     * @param metricPaths 指标编码到JSON路径的映射
      * @return 是否匹配并完成处理
      */
-    public boolean consume(String topic, String payload, Map<String, String> metricPaths) {
+    public boolean consume(String topic, String payload) {
         if (topic == null || payload == null) {
             return false;
         }
@@ -33,7 +31,7 @@ public class GisMqttTelemetryConsumer {
         if (context == null || !"TELEMETRY".equalsIgnoreCase(context.messageType())) {
             return false;
         }
-        telemetryService.handle(context, payload, metricPaths);
+        telemetryService.handle(context, payload);
         return true;
     }
 }

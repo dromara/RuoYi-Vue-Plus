@@ -50,7 +50,7 @@ EMQX 负责连接、认证、授权和传输；接入服务负责 Topic 路由�
 现有 `gis_device_access_config` 保存连接地址、认证方式和启停状态。新增 MQTT 领域配置：
 
 - `gis_mqtt_topic_rule`：Topic 匹配、设备编码提取、消息类型和适配器编码。
-- `gis_mqtt_metric_mapping`：厂家字段或 JSON 路径到标准 `metricCode` 的映射。
+- MQTT 指标解析复用 `gis_device_metric_config.source_field -> metric_code`，不再维护协议专用指标映射表。
 - `gis_mqtt_command_mapping`：系统控制类型到厂家控制 Topic、报文字段和回执规则的映射。
 - `gis_mqtt_message_log`：原始 Topic、payload、QoS、接收时间、解析状态和错误原因。
 - `gis_control_command_outbox`：待发送控制命令、重试次数、下次发送时间和发送状态。

@@ -27,12 +27,11 @@ class GisFboxMqttInboundListenerTest {
         GisMqttCommandReplyConsumer replyConsumer = mock(GisMqttCommandReplyConsumer.class);
         GisMqttDeviceContext context = new GisMqttDeviceContext("SN1787118957", "TELEMETRY", "FBOX_JSON",
             "device/SN1787118957/osd");
-        when(routeService.resolve(anyString())).thenReturn(new GisMqttRouteService.ResolvedRoute(context,
-            Map.of("PUMP_STATUS", "/status")));
+        when(routeService.resolve(anyString())).thenReturn(new GisMqttRouteService.ResolvedRoute(context));
         GisFboxMqttInboundListener listener = new GisFboxMqttInboundListener(routeService, telemetryService, replyConsumer);
 
         listener.onTelemetry("device/SN1787118957/osd", "{\"status\":1}".getBytes());
-        verify(telemetryService).handle(eq(context), eq("{\"status\":1}"), ArgumentMatchers.anyMap());
+        verify(telemetryService).handle(eq(context), eq("{\"status\":1}"));
 
         listener.onReply("device/SN1787118957/server_reply", "{}".getBytes());
         verify(replyConsumer).consume(isNull(), eq("FBOX_JSON"),

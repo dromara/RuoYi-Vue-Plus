@@ -3,12 +3,16 @@ package org.dromara.gis.mqtt.service;
 import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.GisMqttMessageLog;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.adapter.GenericJsonMqttProtocolAdapter;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.cache.GisCacheListValue;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
+import org.dromara.gis.mqtt.observability.GisMqttMetrics;
 import org.dromara.gis.mqtt.service.impl.GisMqttTelemetryServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -40,6 +44,7 @@ class GisMqttTelemetryServiceImplTest {
     @Mock private IGisMqttMessageLogService messageLogService;
     @Mock private GisDeviceRawDataMapper rawDataMapper;
     @Mock private IGisMonitorDataWriteService monitorDataWriteService;
+    @Mock private GisDeviceMetricConfigCacheService metricConfigCacheService;
 
     private GisMqttTelemetryServiceImpl service;
     private final GisMqttDeviceContext context = new GisMqttDeviceContext(
@@ -49,12 +54,24 @@ class GisMqttTelemetryServiceImplTest {
     void setUp() {
         service = new GisMqttTelemetryServiceImpl(
             new GisMqttAdapterRegistry(List.of(new GenericJsonMqttProtocolAdapter(JsonMapper.builder().build()))),
-            monitorDeviceMapper, messageLogService, rawDataMapper, monitorDataWriteService);
+            monitorDeviceMapper, messageLogService, rawDataMapper, monitorDataWriteService,
+            new GisMqttMetrics(), null, metricConfigCacheService);
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(10L);
         device.setDeviceCode("dev-001");
         device.setProtocolType("MQTT");
+        device.setDeviceBrand("TEST");
+        device.setDeviceModel("MODEL");
+        device.setAccessConfigId(20L);
         lenient().when(monitorDeviceMapper.selectByDeviceCode("dev-001")).thenReturn(device);
+        GisDeviceMetricConfigVo pressure = new GisDeviceMetricConfigVo();
+        pressure.setMetricConfigId(30L);
+        pressure.setMetricCode("pressure");
+        pressure.setMetricName("压力");
+        pressure.setSourceField("/data/pressure");
+        pressure.setUnit("kPa");
+        lenient().when(metricConfigCacheService.selectEnabledByDeviceBrandModel(any()))
+            .thenReturn(GisCacheListValue.of(List.of(pressure)));
         lenient().when(messageLogService.save(any(GisMqttMessageLog.class))).thenAnswer(invocation -> invocation.getArgument(0));
         lenient().doNothing().when(messageLogService).updateStatus(any(GisMqttMessageLog.class));
         lenient().when(rawDataMapper.insert(any(GisDeviceRawData.class))).thenAnswer(invocation -> {
@@ -65,18 +82,18 @@ class GisMqttTelemetryServiceImplTest {
 
     @Test
     void successLogsRawMessageAndWritesStandardMetricOnce() {
-        service.handle(context, "{\"messageId\":\"m-1\",\"collectTime\":\"2026-08-18T20:00:00\",\"data\":{\"pressure\":12.5}}",
-            Map.of("pressure", "/data/pressure"));
+        service.handle(context, "{\"messageId\":\"m-1\",\"collectTime\":\"2026-08-18T20:00:00\",\"data\":{\"pressure\":12.5}}");
 
         verify(monitorDataWriteService).write(any());
         verify(messageLogService).save(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "m-1".equals(log.getMessageId())));
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "SUCCESS".equals(log.getProcessStatus())));
-        verify(rawDataMapper).insert(org.mockito.ArgumentMatchers.<GisDeviceRawData>argThat(raw -> "SUCCESS".equals(raw.getParseStatus())));
+        verify(rawDataMapper).insert(org.mockito.ArgumentMatchers.<GisDeviceRawData>argThat(raw -> "SUCCESS".equals(raw.getParseStatus())
+            && Long.valueOf(20L).equals(raw.getAccessConfigId())));
     }
 
     @Test
     void invalidJsonLogsFailedAndDoesNotWriteMonitorData() {
-        service.handle(context, "{bad", Map.of("pressure", "/pressure"));
+        service.handle(context, "{bad");
 
         verify(monitorDataWriteService, never()).write(any());
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "FAILED".equals(log.getProcessStatus())
@@ -90,8 +107,7 @@ class GisMqttTelemetryServiceImplTest {
     void unknownDeviceLogsFailedAndDoesNotWriteMonitorData() {
         when(monitorDeviceMapper.selectByDeviceCode("dev-001")).thenReturn(null);
 
-        service.handle(context, "{\"messageId\":\"m-2\",\"data\":{\"pressure\":1}}",
-            Map.of("pressure", "/data/pressure"));
+        service.handle(context, "{\"messageId\":\"m-2\",\"data\":{\"pressure\":1}}");
 
         verify(monitorDataWriteService, never()).write(any());
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "FAILED".equals(log.getProcessStatus())));
@@ -105,8 +121,7 @@ class GisMqttTelemetryServiceImplTest {
         GisMqttDeviceContext unknown = new GisMqttDeviceContext(
             "dev-001", "TELEMETRY", "UNKNOWN", context.topic());
 
-        service.handle(unknown, "{\"messageId\":\"m-3\",\"data\":{\"pressure\":1}}",
-            Map.of("pressure", "/data/pressure"));
+        service.handle(unknown, "{\"messageId\":\"m-3\",\"data\":{\"pressure\":1}}");
 
         verify(monitorDataWriteService, never()).write(any());
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "FAILED".equals(log.getProcessStatus())));
@@ -117,16 +132,16 @@ class GisMqttTelemetryServiceImplTest {
         doThrow(new org.springframework.dao.DuplicateKeyException("duplicate"))
             .when(messageLogService).save(any(GisMqttMessageLog.class));
 
-        service.handle(context, "{\"messageId\":\"m-4\",\"data\":{\"pressure\":1}}",
-            Map.of("pressure", "/data/pressure"));
+        service.handle(context, "{\"messageId\":\"m-4\",\"data\":{\"pressure\":1}}");
 
         verify(monitorDataWriteService, never()).write(any());
     }
 
     @Test
     void missingMetricMappingLogsFailedAndDoesNotWriteMonitorData() {
-        service.handle(context, "{\"messageId\":\"m-5\",\"data\":{\"pressure\":1}}",
-            Map.of("ph", "/data/ph"));
+        when(metricConfigCacheService.selectEnabledByDeviceBrandModel(any()))
+            .thenReturn(GisCacheListValue.of(List.of()));
+        service.handle(context, "{\"messageId\":\"m-5\",\"data\":{\"pressure\":1}}");
 
         verify(monitorDataWriteService, never()).write(any());
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log ->
@@ -139,8 +154,7 @@ class GisMqttTelemetryServiceImplTest {
             .when(monitorDataWriteService).write(any());
 
         service.handle(context,
-            "{\"messageId\":\"m-6\",\"collectTime\":\"2026-08-18T20:00:00\",\"data\":{\"pressure\":12.5}}",
-            Map.of("pressure", "/data/pressure"));
+            "{\"messageId\":\"m-6\",\"collectTime\":\"2026-08-18T20:00:00\",\"data\":{\"pressure\":12.5}}");
 
         verify(rawDataMapper).updateById(org.mockito.ArgumentMatchers.<GisDeviceRawData>argThat(raw -> Long.valueOf(100L).equals(raw.getRawDataId())
             && "FAILED".equals(raw.getParseStatus())

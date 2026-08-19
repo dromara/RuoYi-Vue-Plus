@@ -4,7 +4,9 @@ import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -25,10 +27,11 @@ public interface GisMqttProtocolAdapter {
      *
      * @param context Topic解析出的设备上下文
      * @param payload 原始报文
-     * @param metricPaths 指标编码到JSON路径的映射
+     * @param metricConfigs 设备指标配置
      * @return 统一监测消息
      */
-    GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload, Map<String, String> metricPaths);
+    GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload,
+                                           List<GisDeviceMetricConfigVo> metricConfigs);
 
     /**
      * 构建厂商控制报文。

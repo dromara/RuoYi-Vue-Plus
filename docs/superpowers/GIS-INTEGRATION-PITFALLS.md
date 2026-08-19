@@ -1,5 +1,11 @@
 # GIS 集成问题复盘
 
+## 2026-08-19 MQTT指标映射必须复用设备指标配置
+
+**现象**：MQTT 使用独立 `gis_mqtt_metric_mapping`，HTTP 和 HJ212 使用 `gis_device_metric_config.source_field`，同一设备指标需要维护两套映射；MQTT 原始上报记录也未写入设备默认接入配置 ID。
+
+**解决方案**：Topic 规则只负责设备和适配器路由，MQTT 遥测按设备品牌型号读取启用指标配置，用 `sourceField` 匹配报文字段并传递 `metricConfigId`；删除 `gis_mqtt_metric_mapping` 表和 Java 模型。写入 `gis_device_raw_data` 时同步写入设备 `accessConfigId`，沿用现有查询回填接入配置名称。
+
 ## 2026-08-19 MQTT 认证职责与连接配置不能重复
 
 **现象**：GIS 同时提供 EMQX HTTP 认证/ACL 回调，并在 `gis.mqtt` 声明 Broker、客户端 ID 和 TLS 配置；实际平台连接却由 mica MQTT Starter 的 `mqtt.client.*` 创建。

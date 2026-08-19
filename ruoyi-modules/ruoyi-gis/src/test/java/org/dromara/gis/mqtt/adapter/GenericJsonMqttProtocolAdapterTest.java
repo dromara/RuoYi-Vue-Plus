@@ -4,11 +4,13 @@ import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,7 +30,7 @@ class GenericJsonMqttProtocolAdapterTest {
     void mapsJsonPointerMetricsAndMessageId() {
         GisMqttTelemetryMessage message = adapter.parseTelemetry(context,
             "{\"messageId\":\"m-1\",\"collectTime\":\"2026-08-18T20:00:00\",\"data\":{\"pressure\":12.5}}",
-            Map.of("pressure", "/data/pressure"));
+            List.of(metric("pressure", "/data/pressure")));
         assertThat(message.deviceCode()).isEqualTo("dev-001");
         assertThat(message.metrics()).containsEntry("pressure", "12.5");
         assertThat(message.messageId()).isEqualTo("m-1");
@@ -44,7 +46,7 @@ class GenericJsonMqttProtocolAdapterTest {
 
     @Test
     void rejectsPayloadWithoutMappedMetric() {
-        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{\"x\":1}", Map.of("pressure", "/pressure")))
+        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{\"x\":1}", List.of(metric("pressure", "/pressure"))))
             .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -55,7 +57,7 @@ class GenericJsonMqttProtocolAdapterTest {
 
         GisMqttTelemetryMessage message = adapter.parseTelemetry(vendorB,
             "{\"id\":\"b-1\",\"ts\":\"2026-08-18T20:01:00\",\"values\":{\"ph\":7.2}}",
-            Map.of("ph", "/values/ph"));
+            List.of(metric("ph", "/values/ph")));
 
         assertThat(message.deviceCode()).isEqualTo("dev-002");
         assertThat(message.metrics()).containsEntry("ph", "7.2");
@@ -64,9 +66,9 @@ class GenericJsonMqttProtocolAdapterTest {
 
     @Test
     void rejectsInvalidJsonAndMissingMessageId() {
-        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{bad", Map.of("pressure", "/pressure")))
+        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{bad", List.of(metric("pressure", "/pressure"))))
             .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{\"pressure\":1}", Map.of("pressure", "/pressure")))
+        assertThatThrownBy(() -> adapter.parseTelemetry(context, "{\"pressure\":1}", List.of(metric("pressure", "/pressure"))))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("messageId");
     }
@@ -75,7 +77,7 @@ class GenericJsonMqttProtocolAdapterTest {
     void rejectsOversizedPayload() {
         GenericJsonMqttProtocolAdapter limited = new GenericJsonMqttProtocolAdapter(JsonMapper.builder().build(), 10);
 
-        assertThatThrownBy(() -> limited.parseTelemetry(context, "{\"pressure\":12.5}", Map.of("pressure", "/pressure")))
+        assertThatThrownBy(() -> limited.parseTelemetry(context, "{\"pressure\":12.5}", List.of(metric("pressure", "/pressure"))))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("载荷");
     }
@@ -84,7 +86,7 @@ class GenericJsonMqttProtocolAdapterTest {
     void rejectsDuplicateAdapterCodesAndUnknownAdapterCodes() {
         GisMqttProtocolAdapter duplicate = new GisMqttProtocolAdapter() {
             @Override public String code() { return "GENERIC_JSON"; }
-            @Override public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext c, String p, Map<String, String> m) { return null; }
+            @Override public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext c, String p, List<GisDeviceMetricConfigVo> m) { return null; }
             @Override public GisMqttCommandMessage buildCommand(GisMqttDeviceContext c, String id, Map<String, Object> command) { return null; }
             @Override public GisMqttReplyMessage parseReply(String p) { return null; }
         };
@@ -95,5 +97,12 @@ class GenericJsonMqttProtocolAdapterTest {
         assertThatThrownBy(() -> new GisMqttAdapterRegistry(java.util.List.of(adapter)).getRequired("UNKNOWN"))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("未注册");
+    }
+
+    private GisDeviceMetricConfigVo metric(String code, String sourceField) {
+        GisDeviceMetricConfigVo metric = new GisDeviceMetricConfigVo();
+        metric.setMetricCode(code);
+        metric.setSourceField(sourceField);
+        return metric;
     }
 }

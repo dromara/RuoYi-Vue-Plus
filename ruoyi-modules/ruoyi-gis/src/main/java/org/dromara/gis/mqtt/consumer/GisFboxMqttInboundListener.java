@@ -42,7 +42,7 @@ public class GisFboxMqttInboundListener {
     public void onTelemetry(String topic, byte[] payload) {
         GisMqttRouteService.ResolvedRoute route = routeService.resolve(topic);
         if (route != null && payload != null) {
-            telemetryService.handle(route.context(), new String(payload, StandardCharsets.UTF_8), route.metricPaths());
+            telemetryService.handle(route.context(), new String(payload, StandardCharsets.UTF_8));
         }
     }
 
