@@ -29,6 +29,7 @@
 | 计划 | [GIS MQTT 设备接入与控制实施计划](../plans/2026-08-18-gis-mqtt-device-access-and-control.md) | 按运行配置、领域模型、协议适配、上报消费、认证状态和控制闭环分步实施 |
 | 设计 | [GIS MQTT 与 EMQX 认证边界调整](../specs/2026-08-19-gis-mqtt-emqx-auth-boundary-design.md) | EMQX 负责可选认证授权，GIS 移除 HTTP 认证与 ACL 并保留独立状态事件 |
 | 计划 | [GIS MQTT 与 EMQX 认证边界调整实施计划](../plans/2026-08-19-gis-mqtt-emqx-auth-boundary.md) | 测试先行删除认证实现、统一连接配置来源并更新部署口径 |
+| 设计 | [水泵、闸门和电柜 FBOX MQTT 接入设计](../specs/2026-08-19-fbox-mqtt-device-access-design.md) | 5 台现场设备的 Topic、指标缩放、控制字段、`flexem_*` 回执和状态确认口径 |
 | 计划 | [设备上报异常记录实施计划](../plans/2026-07-21-gis-device-raw-data-exception-records.md) | 复用 `gis_device_raw_data` 记录 HTTP 上报早期异常，并新增后台只读展示页面 |
 | 计划 | [多品牌指标作用域映射实施计划](../plans/2026-07-21-gis-device-metric-scope-mapping.md) | 指标配置支持设备、接入配置、品牌和型号作用域，解决不同品牌字段含义冲突 |
 | 设计 | [预警规则按指标编码匹配设计](../specs/2026-07-22-gis-warning-rule-metric-only-design.md) | 预警规则只按标准指标编码匹配，规则不再配置对象类型、对象 ID 或设备类型 |
@@ -83,6 +84,7 @@
 | 真实设备接入 | MQTT 注释规范补全 | 6 张 MQTT 表字段中文注释、MQTT Java 类型作者和公共 API 参数 JavaDoc，增加 SQL/Java 注释策略测试 | [设计](../specs/2026-08-19-gis-mqtt-comment-completion-design.md) / [计划](../plans/2026-08-19-gis-mqtt-comment-completion.md) | 当前工作区 | `GisMqttCommentPolicyTest,GisMqttSqlPolicyTest` 7 个策略测试通过；MQTT 聚焦回归 35 个测试通过；`ruoyi-gis` 完整测试 515 个通过；JDK 25 reactor 编译通过；`git diff --check` 通过 | ✅ 已完成 |
 | 真实设备接入 | MQTT 与 EMQX 认证边界调整 | 删除 GIS HTTP 认证和 ACL，保留独立状态事件；平台连接统一使用 `mqtt.client.*` 可选凭据 | [设计](../specs/2026-08-19-gis-mqtt-emqx-auth-boundary-design.md) / [计划](../plans/2026-08-19-gis-mqtt-emqx-auth-boundary.md) / [GIS-CHANGE-0126](../GIS-DESIGN-CHANGES.md) | 当前工作区 | TDD RED 命中 3 个目标失败；GREEN 策略测试 8 个通过；MQTT 聚焦 36 个通过；`ruoyi-gis` 完整测试 516 个通过；JDK 25 | ✅ 已完成 |
 | 真实设备接入 | MQTT Task 7 200台设备联调与全量验收 | 双厂商200台逻辑设备并发上报、重复与畸形消息、连接/LWT、控制成功/失败/重试/超时模拟，接入计数器和运维检查清单 | [计划 Task 7](../plans/2026-08-18-gis-mqtt-device-access-and-control.md) / [部署约定](mqtt-emqx-deployment.md) | 当前提交 | `GisMqttLoopbackTest,GisMqttMetricsTest` 聚焦测试通过；真实EMQX、双实例共享订阅和现场设备需在部署环境按清单复验 | 🔄 验收中 |
+| 真实设备接入 | FBOX 水泵、闸门和电柜协议设计 | 5 台设备使用 `device/{SN}/osd` 上报、`device/{SN}/server` 控制和 `device/{SN}/server_reply` 回执；采用 `$share/gis-access` 共享订阅，指标缩放除以100，控制使用 UUID 与毫秒时间戳 | [设计](../specs/2026-08-19-fbox-mqtt-device-access-design.md) / [GIS-CHANGE-0127](../GIS-DESIGN-CHANGES.md) | 本轮工作区 | 文档自检完成；待规格审核后编写实施计划 | 🔄 设计已确认，待实施 |
 | 后台展示 | 关联名称和上报记录详情 | 指标配置、设备上报记录和监测数据列表不裸显关键关联主键，监测数据可直接查看对应上报记录详情 | [GIS-CHANGE-0095](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端 `GisDeviceConfigServiceImplTest,GisDeviceRawDataServiceImplTest` 7 个通过；前端 `device-metric-config/device-raw-data/monitor-data` schema 测试 9 个通过；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 后台展示 | 设备指标配置表单交互 | 新增和编辑指标配置时通过选择器选择接入配置；选择监测设备后自动带出设备类型、设备品牌和设备型号 | [GIS-CHANGE-0096](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 前端 `device-metric-config` 与 `_shared/relation-resources` 聚焦测试覆盖；触达路径 typecheck 过滤无诊断 | ✅ 已完成 |
 | 实时监控 | 设备监控接口 | 分页获取监控设备列表，并按设备获取实时指标和历史趋势数据 | [设计](../specs/2026-07-21-gis-device-monitor-api-design.md) / [计划](../plans/2026-07-21-gis-device-monitor-api.md) / [GIS-CHANGE-0097](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | 后端目标测试覆盖 Controller 路由权限、设备维度实时数据、历史数据指标和时间范围过滤 | ✅ 已完成 |
@@ -106,6 +108,7 @@
 | GIS-P3-Q002 | 第三方视频平台类型、播放地址获取方式和鉴权方式 | 影响视频播放、录像回放和云台控制真实接入 | 产品/现场 | 当前只维护视频通道和流地址配置，不调用真实平台 | ⚠️ 待确认 |
 | GIS-P3-Q003 | 短信、邮件、企业微信、钉钉等通知渠道配置 | 影响通知日志是否能真实发送 | 产品/运维 | 当前先记录通知日志，第三方发送后续单独接入 | ⚠️ 待确认 |
 | GIS-P3-Q004 | 远程控制对象和网关能力 | 影响二次认证、参数校验、指令下发和回执处理 | 产品/现场 | 当前只记录控制指令，不真实下发 | ⚠️ 待确认 |
+| GIS-P3-Q006 | FBOX `flexem_error_code` 成功值 | 影响控制回执成功/失败判断 | 产品/现场 | 首次现场发送安全停止命令后记录实际 code，再补充接入配置；在此之前只保存原值，不假定成功码 | ⚠️ 待确认 |
 
 ## 验收记录
 
