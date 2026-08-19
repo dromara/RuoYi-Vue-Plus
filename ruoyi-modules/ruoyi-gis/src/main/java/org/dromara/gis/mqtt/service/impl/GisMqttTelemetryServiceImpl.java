@@ -1,6 +1,5 @@
 package org.dromara.gis.mqtt.service.impl;
 
-import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisDeviceRawData;
@@ -11,20 +10,21 @@ import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
-import org.dromara.gis.mapper.GisMqttMessageLogMapper;
 import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+import org.dromara.gis.mqtt.service.IGisMqttMessageLogService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
 import java.util.Map;
-import java.util.UUID;
 
 /** MQTT监测消息标准化处理。 */
 @Service
@@ -32,32 +32,40 @@ import java.util.UUID;
 public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final GisMqttAdapterRegistry adapterRegistry;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
-    private final GisMqttMessageLogMapper messageLogMapper;
+    private final IGisMqttMessageLogService messageLogService;
     private final GisDeviceRawDataMapper rawDataMapper;
     private final IGisMonitorDataWriteService monitorDataWriteService;
 
     /**
-     * 保存入站消息并将解析后的指标写入统一监测数据链路。
+     * 处理入站消息。消息日志不加入事务，确保解析失败和未知设备也能留下审计记录。
      *
      * @param context Topic解析出的设备上下文
      * @param payload 原始MQTT报文
      * @param metricPaths 指标编码到JSON路径的映射
      */
     @Override
-    @Transactional(rollbackFor = Exception.class)
     public void handle(GisMqttDeviceContext context, String payload, Map<String, String> metricPaths) {
         if (context == null || payload == null) {
-            throw new ServiceException("MQTT消息不能为空");
-        }
-        GisMonitorDeviceVo device = monitorDeviceMapper.selectByDeviceCode(context.deviceCode());
-        String messageId = UUID.nameUUIDFromBytes((context.topic() + "\n" + payload).getBytes(StandardCharsets.UTF_8)).toString();
-        GisMqttMessageLog duplicate = messageLogMapper.selectOne(Wrappers.lambdaQuery(GisMqttMessageLog.class)
-            .eq(GisMqttMessageLog::getDeviceId, device == null ? null : device.getDeviceId())
-            .eq(GisMqttMessageLog::getMessageId, messageId)
-            .last("limit 1"));
-        if (duplicate != null) {
             return;
         }
+        LocalDateTime receiveTime = LocalDateTime.now();
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectByDeviceCode(context.deviceCode());
+        GisMqttTelemetryMessage telemetry = null;
+        RuntimeException failure = null;
+        if (device == null) {
+            failure = new ServiceException("MQTT设备不存在: " + context.deviceCode());
+        } else {
+            try {
+                telemetry = adapterRegistry.getRequired(context.adapterCode())
+                    .parseTelemetry(context, payload, metricPaths == null ? Map.of() : metricPaths);
+            } catch (RuntimeException ex) {
+                failure = ex;
+            }
+        }
+
+        String messageId = telemetry == null
+            ? digest(context.deviceCode(), context.topic(), payload, receiveTime)
+            : telemetry.messageId();
         GisMqttMessageLog log = new GisMqttMessageLog();
         log.setMessageLogId(System.nanoTime());
         log.setDeviceId(device == null ? null : device.getDeviceId());
@@ -66,24 +74,30 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         log.setMessageType(context.messageType());
         log.setPayload(payload);
         log.setPayloadSize(payload.getBytes(StandardCharsets.UTF_8).length);
-        log.setReceiveTime(LocalDateTime.now());
+        log.setReceiveTime(receiveTime);
+        log.setProcessStatus(failure == null ? GisRawDataParseStatusEnum.SUCCESS.getCode()
+            : GisRawDataParseStatusEnum.FAILED.getCode());
+        if (failure != null) {
+            log.setErrorMessage(trimError(failure));
+        }
         try {
-            messageLogMapper.insert(log);
+            messageLogService.save(log);
         } catch (DuplicateKeyException ex) {
             return;
         }
+
+        if (failure != null) {
+            messageLogService.updateStatus(log);
+            return;
+        }
+
         try {
-            if (device == null) {
-                throw new ServiceException("MQTT设备不存在: " + context.deviceCode());
-            }
-            GisMqttTelemetryMessage telemetry = adapterRegistry.getRequired(context.adapterCode())
-                .parseTelemetry(context, payload, metricPaths == null ? Map.of() : metricPaths);
             GisDeviceRawData raw = new GisDeviceRawData();
             raw.setRawDataId(System.nanoTime());
             raw.setDeviceId(device.getDeviceId());
             raw.setProtocolType(GisMonitorDataSourceTypeEnum.MQTT.getCode());
             raw.setRawContent(payload);
-            raw.setReceiveTime(log.getReceiveTime());
+            raw.setReceiveTime(receiveTime);
             raw.setParseStatus(GisRawDataParseStatusEnum.SUCCESS.getCode());
             rawDataMapper.insert(raw);
             for (Map.Entry<String, String> entry : telemetry.metrics().entrySet()) {
@@ -101,18 +115,22 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         } catch (RuntimeException ex) {
             log.setProcessStatus(GisRawDataParseStatusEnum.FAILED.getCode());
             log.setErrorMessage(trimError(ex));
-            throw ex;
-        } finally {
-            messageLogMapper.updateById(log);
+        }
+        messageLogService.updateStatus(log);
+    }
+
+    /** 生成固定长度的消息幂等键，避免把完整载荷写入唯一键。 */
+    private String digest(String deviceCode, String topic, String payload, LocalDateTime receiveTime) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            String source = String.valueOf(deviceCode) + '\n' + String.valueOf(topic) + '\n'
+                + payload + '\n' + receiveTime;
+            return HexFormat.of().formatHex(digest.digest(source.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("无法生成MQTT消息幂等键", ex);
         }
     }
 
-    /**
-     * 截断异常信息，避免错误字段超过数据库长度限制。
-     *
-     * @param ex 处理异常
-     * @return 最大500字符的错误描述
-     */
     private String trimError(RuntimeException ex) {
         String message = ex.getMessage();
         return message == null ? ex.getClass().getSimpleName() : message.substring(0, Math.min(500, message.length()));

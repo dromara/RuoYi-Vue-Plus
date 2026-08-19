@@ -22,6 +22,9 @@ public class GisMqttTelemetryConsumer {
      * @return 是否匹配并完成处理
      */
     public boolean consume(String topic, String payload, Map<String, String> metricPaths) {
+        if (topic == null || payload == null) {
+            return false;
+        }
         GisMqttDeviceContext context = topicMatcher.match(topic);
         if (context == null || !"TELEMETRY".equalsIgnoreCase(context.messageType())) {
             return false;

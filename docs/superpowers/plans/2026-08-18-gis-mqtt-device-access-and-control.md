@@ -176,27 +176,29 @@ git commit -m "feat(gis): 增加 MQTT Topic 路由与协议适配器"
 - Consumes: MQTT topic/payload callback, `GisMqttTopicMatcher`, `GisMqttProtocolAdapter`, `IGisMonitorDataWriteService`.
 - Produces: one raw message log for every received message and one standardized monitor write for every successfully parsed telemetry message.
 
-- [ ] **Step 1: Write failing service tests**
+- [x] **Step 1: Write failing service tests**
 
 Assert success writes raw status `SUCCESS` and invokes `IGisMonitorDataWriteService.write()` once; invalid JSON, unknown device, unknown adapter, and metric mapping errors write raw status `FAILED` with a reason and do not invoke the monitor writer.
 
-- [ ] **Step 2: Run focused tests and verify they fail**
+- [x] **Step 2: Run focused tests and verify they fail**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttTelemetryServiceImplTest test`
 
 Expected: FAIL because the consumer service does not exist.
 
-- [ ] **Step 3: Implement consume, raw logging and idempotency**
+- [x] **Step 3: Implement consume, raw logging and idempotency**
 
 Use inbound `messageId` when present; otherwise derive a bounded hash from device, topic, payload and broker timestamp. Insert the raw log under the unique key before business writing, treat duplicate-key as an already processed message, and call `IGisMonitorDataWriteService.write()` exactly once for a new valid message. Never log credentials or unrestricted payloads at INFO level.
 
-- [ ] **Step 4: Run focused tests and existing monitor writer tests**
+- [x] **Step 4: Run focused tests and existing monitor writer tests**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttTelemetryServiceImplTest,GisMonitorDataWriteServiceImplTest test`
 
 Expected: PASS.
 
-- [ ] **Step 5: Commit**
+Actual: `GisMqttTelemetryServiceImplTest` 6 个测试、`GisMonitorDataWriteServiceImplTest` 9 个测试，共 15 个测试通过；`git diff --check` 通过。入站消息优先使用设备 `messageId`，解析前无法取得消息 ID 时使用设备、Topic、payload 和接收时间生成 SHA-256 有界幂等键；失败消息保留 `FAILED` 原始消息日志，重复键直接跳过，成功指标通过 `rawDataId` 关联统一监测写入链路。
+
+- [x] **Step 5: Commit**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/consumer ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/service ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt/service
