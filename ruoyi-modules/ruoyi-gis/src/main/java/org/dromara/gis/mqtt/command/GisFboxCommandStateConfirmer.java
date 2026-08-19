@@ -4,6 +4,7 @@ import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -22,6 +23,7 @@ public class GisFboxCommandStateConfirmer {
     private final GisControlCommandOutboxMapper outboxMapper;
     private final JsonMapper jsonMapper;
 
+    @Autowired
     public GisFboxCommandStateConfirmer(GisControlCommandMapper commandMapper,
                                         GisControlCommandOutboxMapper outboxMapper) {
         this(commandMapper, outboxMapper, JsonMapper.builder().build());
