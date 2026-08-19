@@ -265,36 +265,38 @@ git commit -m "feat(gis): 增加 MQTT 认证 ACL 与设备状态"
 - Consumes: `GisControlCommandServiceImpl.send()`, command mapping, device access config and MQTT publish API.
 - Produces: persisted Outbox row, QoS 1 command publication, reply correlation by `messageId`, execute status transitions, bounded retry and timeout.
 
-- [ ] **Step 1: Write failing command lifecycle tests**
+- [x] **Step 1: Write failing command lifecycle tests**
 
 Cover enqueue in the same transaction as command creation, publish success only changing Outbox to `SENT`, valid reply changing command to `SUCCESS`, device failure changing it to `FAILED`, duplicate reply being ignored, retry exhaustion becoming `TIMEOUT`, and cancel preventing a pending publish.
 
-- [ ] **Step 2: Run focused tests and verify they fail**
+- [x] **Step 2: Run focused tests and verify they fail**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttCommandPublisherTest,GisMqttCommandReplyConsumerTest,GisMqttCommandOutboxSchedulerTest test`
 
 Expected: FAIL because Outbox and command MQTT services are absent.
 
-- [ ] **Step 3: Extend `send()` transaction and implement Outbox publisher**
+- [x] **Step 3: Extend `send()` transaction and implement Outbox publisher**
 
 Generate a UUID `messageId`, persist the command and Outbox atomically, resolve the configured command Topic and adapter, publish QoS 1, and update only transport state on publish. Claim pending rows with a lease/lock so two service instances cannot publish the same row concurrently.
 
-- [ ] **Step 4: Implement reply consumer, idempotency and timeout scheduler**
+- [x] **Step 4: Implement reply consumer, idempotency and timeout scheduler**
 
 Match reply Topic and `messageId`, persist raw reply once, validate the adapter result, update command status only from allowed transitions, retry transport failures up to `maxRetryCount`, and mark commands `TIMEOUT` after `commandTimeoutSeconds`. Do not retry a command after a valid device execution failure.
 
-- [ ] **Step 5: Run focused and existing control tests**
+- [x] **Step 5: Run focused and existing control tests**
 
 Run: `mvn -pl ruoyi-modules/ruoyi-gis -Dtest=GisMqttCommandPublisherTest,GisMqttCommandReplyConsumerTest,GisMqttCommandOutboxSchedulerTest,GisVideoControlServiceImplTest,GisPhase3ControllerPolicyTest test`
 
 Expected: PASS, with existing HTTP control routes retaining their permission contract.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/command ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisControlCommandServiceImpl.java ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/IGisControlCommandService.java ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt/command
 git commit -m "feat(gis): 增加 MQTT 控制指令回执闭环"
 ```
+
+**本轮实现边界（2026-08-19）：** 已完成控制指令与 Outbox 的事务入队、QoS 1 发布状态、设备回执按 `messageId` 幂等关联、失败重试、超时收口和取消阻断；聚焦测试 3 个通过，连同既有控制回归共 14 个通过，主代码编译通过。当前发布 Topic 和载荷仍使用通用默认值，尚未接入 `gis_mqtt_command_mapping` 的厂商 Topic/报文模板和设备接入配置驱动的适配器解析，后续需单独收口。
 
 ### Task 7: 200 台设备联调、可观测性和全量验收
 

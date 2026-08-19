@@ -1,0 +1,22 @@
+package org.dromara.gis.mqtt.command;
+
+import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.mapper.*;
+import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
+import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@Tag("dev")
+class GisMqttCommandReplyConsumerTest {
+    @Test void validReplyUpdatesCommandAndDuplicateIsIgnored() {
+        GisControlCommandMapper commands=mock(GisControlCommandMapper.class); GisControlCommandReplyMapper replies=mock(GisControlCommandReplyMapper.class); GisControlCommandOutboxMapper outboxes=mock(GisControlCommandOutboxMapper.class); GisMqttProtocolAdapter adapter=mock(GisMqttProtocolAdapter.class);
+        when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m1", true, null)); GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(9L); outbox.setDeviceId(2L); when(outboxes.selectOne(any())).thenReturn(outbox);
+        GisMqttCommandReplyConsumer consumer=new GisMqttCommandReplyConsumer(commands,replies,outboxes,adapter);
+        assertThat(consumer.consume(2L,"reply","{}")).isTrue(); verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> "SUCCESS".equals(c.getExecuteStatus())));
+        when(replies.selectByMessageId("m1")).thenReturn(mock(org.dromara.gis.domain.vo.GisControlCommandReplyVo.class)); assertThat(consumer.consume(2L,"reply","{}")).isFalse();
+    }
+}

@@ -19,12 +19,14 @@ import org.dromara.gis.enums.GisControlAuthStatusEnum;
 import org.dromara.gis.enums.GisControlCommandTypeEnum;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
+import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisControlCommandService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.Collection;
 import java.util.List;
 
@@ -38,7 +40,13 @@ import java.util.List;
 public class GisControlCommandServiceImpl implements IGisControlCommandService {
 
     private final GisControlCommandMapper controlCommandMapper;
+    private final GisControlCommandOutboxMapper controlCommandOutboxMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+
+    public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
+                                        GisMonitorDeviceMapper monitorDeviceMapper) {
+        this(controlCommandMapper, null, monitorDeviceMapper);
+    }
 
     /**
      * 查询远程控制指令。
@@ -183,6 +191,19 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         command.setRemark(bo.getRemark());
         validEntityBeforeSave(command);
         controlCommandMapper.insert(command);
+        org.dromara.gis.domain.GisControlCommandOutbox outbox = new org.dromara.gis.domain.GisControlCommandOutbox();
+        outbox.setCommandId(command.getCommandId());
+        outbox.setDeviceId(command.getDeviceId());
+        outbox.setMessageId(UUID.randomUUID().toString());
+        outbox.setTopic("gis/control/" + command.getDeviceId());
+        outbox.setPayload(bo.getCommandPayload());
+        outbox.setQos(1);
+        outbox.setExecuteStatus("PENDING");
+        outbox.setRetryCount(0);
+        outbox.setTimeoutTime(LocalDateTime.now().plusSeconds(30));
+        if (controlCommandOutboxMapper != null) {
+            controlCommandOutboxMapper.insert(outbox);
+        }
         return toVo(command);
     }
 
@@ -205,6 +226,13 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         update.setCommandId(commandId);
         update.setExecuteStatus(GisControlExecuteStatusEnum.CANCELED.getCode());
         update.setFeedbackTime(LocalDateTime.now());
+        org.dromara.gis.domain.GisControlCommandOutbox outboxUpdate = new org.dromara.gis.domain.GisControlCommandOutbox();
+        outboxUpdate.setExecuteStatus("CANCELED");
+        if (controlCommandOutboxMapper != null) {
+            controlCommandOutboxMapper.update(outboxUpdate, Wrappers.lambdaUpdate(org.dromara.gis.domain.GisControlCommandOutbox.class)
+                .eq(org.dromara.gis.domain.GisControlCommandOutbox::getCommandId, commandId)
+                .eq(org.dromara.gis.domain.GisControlCommandOutbox::getExecuteStatus, "PENDING"));
+        }
         return controlCommandMapper.updateById(update) > 0;
     }
 

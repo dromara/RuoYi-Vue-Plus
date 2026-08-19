@@ -168,6 +168,7 @@
 
 | GIS-CHANGE-0123 | 2026-08-19 | 开发 | 三期/MQTT Topic 与协议适配 | Task 3 实现收口 | MQTT Topic 规则需要按层级匹配并提取设备编码，厂商 JSON 报文结构不同但必须转换为统一监测/控制/回执模型 | `GisMqttTopicMatcher`、`GisMqttAdapterRegistry`、`GenericJsonMqttProtocolAdapter`、MQTT 模型与测试 | Topic matcher 支持 `+`、末尾 `#` 和 `{deviceCode}`，拒绝非法模板；适配器注册表对空编码、重复编码和未知编码 fail-closed；通用 JSON 适配器支持 `messageId/id`、`collectTime/ts`、指标 JSON Pointer、载荷大小上限和统一协议异常；两类厂商 fixture 聚焦测试 11 个通过 | ✅ 已处理 |
 | GIS-CHANGE-0124 | 2026-08-19 | 开发 | 三期/MQTT 上报消费 | Task 4 实现收口 | MQTT 上报必须为每条接收消息保留原始日志，成功数据进入现有统一监测写入链路，非法 JSON、未知设备、未知适配器和指标映射失败不能静默丢失；QoS 1 重投不得重复写监测数据 | `GisMqttTelemetryConsumer`、`IGisMqttMessageLogService`、`GisMqttTelemetryServiceImpl`、`gis_mqtt_message_log`、`gis_device_raw_data`、`IGisMonitorDataWriteService` | 消息优先使用设备 `messageId`，解析前失败时按设备、Topic、payload 和接收时间生成 SHA-256 有界 ID；原始消息先落唯一键，重复键视为已处理；失败状态和错误原因独立更新并保留，成功消息保存一条设备 raw，多指标通过同一 `rawDataId` 调用统一监测写入服务。聚焦回归 2 个测试类共 15 个测试通过，`git diff --check` 通过 | ✅ 已处理 |
+| GIS-CHANGE-0125 | 2026-08-19 | 开发 | 三期/MQTT 控制闭环 | Task 6 基础闭环实现 | 控制指令需要可靠写入 Outbox，经 MQTT QoS 1 发布并依据设备回执推进执行状态；发布失败需要有界重试，未回执需要超时，取消请求不得继续发布 | `GisControlCommandServiceImpl`、`GisControlCommandOutboxMapper`、`GisMqttCommandPublisher`、`GisMqttCommandReplyConsumer`、`GisMqttCommandOutboxScheduler`、Task 6 测试 | `send()` 在事务中创建控制指令和 Outbox，发布成功仅推进 Outbox 传输状态，回执按 `messageId` 幂等更新命令和 Outbox，设备失败不重试，发布重试耗尽或已发布未回执进入 `TIMEOUT`，取消会阻断待发布 Outbox；JDK 25 聚焦及既有控制回归 14 个测试通过。当前仍使用通用默认 Topic/载荷，厂商命令映射和设备接入配置驱动适配器待后续任务收口 | ⚠️ 部分完成 |
 
 ## 后续维护模板
 

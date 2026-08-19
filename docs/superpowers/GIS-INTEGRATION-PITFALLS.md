@@ -708,3 +708,13 @@
 解决方案：认证按启用设备、MQTT 接入配置、SHA-256 密码摘要和固定 `mqtt-{deviceCode}` 校验；ACL 从已校验设备编号生成固定遥测发布/控制订阅路径；连接和 LWT 事件统一调用外部健康状态入口，并保存 MQTT 来源与事件时间。
 
 相关文件：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/auth`、`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mqtt/status`、`GisMonitorDeviceServiceImpl`、`docs/superpowers/gis-phase3/mqtt-emqx-deployment.md`。
+
+## 2026-08-19 MQTT 控制 Outbox 必须区分传输成功与设备执行成功
+
+**现象**：MQTT 客户端返回发布成功只能证明消息已交给传输层，不能直接把控制指令标记为设备执行成功；如果只扫描 `PENDING`，已发布但没有设备回执的指令也不会超时。
+
+**根因**：控制业务状态和 MQTT 传输状态属于不同状态机。设备执行结果只能来自合法回执，发布失败需要重试，发布成功后则必须等待回执或业务超时。
+
+**解决方案**：控制请求与 Outbox 在同一事务写入；发布成功将 Outbox 标记为 `SENT`，回执消费者按 `messageId` 只保存一次并推进命令状态；发布失败按有限次数退避，`PENDING/SENT` 超过 `timeoutTime` 统一进入 `TIMEOUT`，取消操作将待发布 Outbox 标记为 `CANCELED`。当前实现仍使用通用默认 Topic/载荷，接入具体厂商时必须再通过命令映射和协议适配器生成 Topic 与报文。
+
+**相关文件**：`GisControlCommandServiceImpl.java`、`GisControlCommandOutboxMapper.java`、`GisMqttCommandPublisher.java`、`GisMqttCommandReplyConsumer.java`、`GisMqttCommandOutboxScheduler.java`、`GisMqttCommand*Test.java`。

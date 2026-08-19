@@ -22,4 +22,15 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
             .orderByAsc(GisControlCommandOutbox::getOutboxId)
             .last("limit " + safeLimit + " for update skip locked"));
     }
+
+    /** 查询已超过业务截止时间且尚未终结的Outbox。 */
+    default List<GisControlCommandOutbox> selectExpiredForUpdate(LocalDateTime now, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 500));
+        return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+            .in(GisControlCommandOutbox::getExecuteStatus, "PENDING", "SENT")
+            .isNotNull(GisControlCommandOutbox::getTimeoutTime)
+            .le(GisControlCommandOutbox::getTimeoutTime, now)
+            .orderByAsc(GisControlCommandOutbox::getOutboxId)
+            .last("limit " + safeLimit + " for update skip locked"));
+    }
 }
