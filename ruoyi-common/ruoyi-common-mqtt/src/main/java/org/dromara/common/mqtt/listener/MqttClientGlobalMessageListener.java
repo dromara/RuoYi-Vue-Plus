@@ -5,8 +5,6 @@ import net.dreamlu.mica.net.core.ChannelContext;
 import org.dromara.mica.mqtt.codec.message.MqttPublishMessage;
 import org.dromara.mica.mqtt.core.client.IMqttClientGlobalMessageListener;
 
-import java.nio.charset.StandardCharsets;
-
 /**
  * 全局消息监听，可以监听到所有订阅消息
  *
@@ -25,7 +23,8 @@ public class MqttClientGlobalMessageListener implements IMqttClientGlobalMessage
      */
     @Override
     public void onMessage(ChannelContext context, String topic, MqttPublishMessage message, byte[] payload) {
-        log.info("MqttGlobalMessageEvent => topic: {}, msg: {}", topic, new String(payload, StandardCharsets.UTF_8));
+        log.debug("MqttGlobalMessageEvent => topic: {}, payloadSize: {}", topic,
+            payload == null ? 0 : payload.length);
     }
 
 }

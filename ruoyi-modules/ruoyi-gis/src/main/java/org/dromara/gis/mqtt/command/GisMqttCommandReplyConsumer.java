@@ -6,6 +6,7 @@ import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +24,8 @@ public class GisMqttCommandReplyConsumer {
     private final GisControlCommandMapper commandMapper;
     private final GisControlCommandReplyMapper replyMapper;
     private final GisControlCommandOutboxMapper outboxMapper;
-    private final GisMqttProtocolAdapter adapter;
+    private final GisMqttAdapterRegistry adapterRegistry;
+    private final GisMqttProtocolAdapter compatibilityAdapter;
     private final GisMqttMetrics metrics;
 
     /**
@@ -32,13 +34,18 @@ public class GisMqttCommandReplyConsumer {
      * @param commandMapper 控制指令Mapper
      * @param replyMapper 控制指令回执Mapper
      * @param outboxMapper 控制指令Outbox Mapper
-     * @param adapter MQTT协议适配器
+     * @param adapterRegistry MQTT协议适配器注册表
      */
     public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
                                        GisControlCommandReplyMapper replyMapper,
                                        GisControlCommandOutboxMapper outboxMapper,
                                        GisMqttProtocolAdapter adapter) {
-        this(commandMapper, replyMapper, outboxMapper, adapter, new GisMqttMetrics());
+        this.commandMapper = commandMapper;
+        this.replyMapper = replyMapper;
+        this.outboxMapper = outboxMapper;
+        this.adapterRegistry = null;
+        this.compatibilityAdapter = adapter;
+        this.metrics = new GisMqttMetrics();
     }
 
     /**
@@ -54,12 +61,13 @@ public class GisMqttCommandReplyConsumer {
     public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
                                        GisControlCommandReplyMapper replyMapper,
                                        GisControlCommandOutboxMapper outboxMapper,
-                                       GisMqttProtocolAdapter adapter,
+                                       GisMqttAdapterRegistry adapterRegistry,
                                        GisMqttMetrics metrics) {
         this.commandMapper = commandMapper;
         this.replyMapper = replyMapper;
         this.outboxMapper = outboxMapper;
-        this.adapter = adapter;
+        this.adapterRegistry = adapterRegistry;
+        this.compatibilityAdapter = null;
         this.metrics = metrics;
     }
 
@@ -72,6 +80,21 @@ public class GisMqttCommandReplyConsumer {
      * @return 是否成功保存新的合法回执
      */
     public boolean consume(Long deviceId, String topic, String payload) {
+        return consume(deviceId, "GENERIC_JSON", topic, payload);
+    }
+
+    /**
+     * 使用指定协议适配器消费设备控制指令回执。
+     *
+     * @param deviceId 监测设备ID
+     * @param adapterCode 协议适配器编码
+     * @param topic 回执Topic
+     * @param payload 原始回执载荷
+     * @return 是否成功保存新的合法回执
+     */
+    public boolean consume(Long deviceId, String adapterCode, String topic, String payload) {
+        GisMqttProtocolAdapter adapter = compatibilityAdapter != null
+            ? compatibilityAdapter : adapterRegistry.getRequired(adapterCode);
         var reply = adapter.parseReply(payload);
         if (replyMapper.selectByMessageId(reply.messageId()) != null) return false;
         GisControlCommandOutbox outbox = outboxMapper.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.lambdaQuery(GisControlCommandOutbox.class)
