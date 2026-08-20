@@ -793,3 +793,23 @@
 **解决方案**：新增类型时同时更新枚举、设备类型 JavaDoc、全量 `script/sql/gis.sql` 和日期命名的增量 SQL；增量脚本按 `dict_type + dict_value` 使用 `where not exists` 幂等写入，并由设备服务测试和 SQL 契约测试覆盖单值、多类型组合及重复执行边界。
 
 **相关文件**：`GisDeviceTypeEnum.java`、`GisMonitorDeviceBo.java`、`script/sql/gis.sql`、`script/sql/update/2026-08-19-gis-micro-water-quality-device-type.sql`、`GisMonitorDeviceServiceImplTest.java`、`GisPhase3SqlPolicyTest.java`。
+
+## 2026-08-20 检测页签必须使用 Antdv Next Descriptions items 契约
+
+**现象**：检测信息组件初版使用 `Descriptions.Item` 子组件，Vue 类型检查报 `Descriptions` 没有 `Item` 属性。
+
+**根因**：当前项目使用的 Antdv Next Vue 组件只提供 `items` 属性契约，不能沿用旧 antd 组件的子组件写法。
+
+**解决方案**：将检测信息展示统一转换为 `Descriptions` 的 `items` 数组，并为数量字段显式转字符串；附件业务类型同步扩展前端联合类型，保证 `INSPECTION_RECORD` 可传入通用附件面板。
+
+**相关文件**：`nanda-gis-web/src/views/gisControl/_shared/inspection-record-panel.vue`、`nanda-gis-web/src/api/gis/attachment/model.d.ts`。
+
+## 2026-08-20 检测记录服务测试不能依赖未生成的 MapStruct 转换器
+
+**现象**：检测记录服务测试调用 `MapstructUtils.convert` 时，测试转换器工厂找不到 `GisInspectionRecordBo -> GisInspectionRecord` 转换器。
+
+**根因**：新增领域模型的注解处理器生成转换器尚未进入测试工厂配置，测试环境与生产编译生成路径不一致。
+
+**解决方案**：检测记录字段数量固定且无派生逻辑，服务内使用显式字段映射方法，保留 BO/VO 的 AutoMapper 元数据供正常生产转换链路使用，并用服务行为测试校验节点字段隔离。
+
+**相关文件**：`GisInspectionRecordServiceImpl.java`、`GisInspectionRecordServiceImplTest.java`。

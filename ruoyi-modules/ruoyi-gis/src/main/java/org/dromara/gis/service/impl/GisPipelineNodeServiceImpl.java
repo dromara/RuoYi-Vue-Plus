@@ -16,12 +16,15 @@ import org.dromara.gis.domain.bo.GisPipelineNodeBo;
 import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
+import org.dromara.gis.enums.GisInspectionBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineNodeService;
+import org.dromara.gis.service.IGisInspectionRecordService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -46,6 +49,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
     private final GisRelationResponseAssembler relationResponseAssembler;
     private final BusinessCodeService businessCodeService;
     private final GisParkDeptResolver parkDeptResolver;
+    private final IGisInspectionRecordService inspectionRecordService;
 
     /**
      * 查询排水节点。
@@ -191,6 +195,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
      * @return 是否删除成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisPipelineNode> records = pipelineNodeMapper.selectByIds(ids);
         if (Boolean.TRUE.equals(isValid)) {
@@ -198,6 +203,8 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         }
         boolean result = pipelineNodeMapper.deleteByIds(records.stream().map(GisPipelineNode::getNodeId).toList()) > 0;
         if (result) {
+            inspectionRecordService.deleteByBiz(GisInspectionBizTypeEnum.PIPELINE_NODE.getCode(),
+                records.stream().map(GisPipelineNode::getNodeId).toList());
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipelineNode::getNodeCode, businessCodeService,
                 GisMapBizTypeEnum.PIPELINE_NODE);
         }

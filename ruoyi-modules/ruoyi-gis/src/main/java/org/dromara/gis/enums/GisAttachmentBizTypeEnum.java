@@ -63,7 +63,10 @@ public enum GisAttachmentBizTypeEnum {
     /**
      * 运维记录。
      */
-    OPERATION_RECORD("OPERATION_RECORD", "运维");
+    OPERATION_RECORD("OPERATION_RECORD", "运维"),
+
+    /** 检测记录。 */
+    INSPECTION_RECORD("INSPECTION_RECORD", "检测记录");
 
     /**
      * 编码。

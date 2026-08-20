@@ -17,6 +17,7 @@ import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisOperationRecordVo;
+import org.dromara.gis.domain.vo.GisInspectionRecordVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
@@ -66,6 +67,8 @@ class GisAttachmentBizResolverTest {
 
     private IGisOperationRecordService operationRecordService;
 
+    private IGisInspectionRecordService inspectionRecordService;
+
     private GisAttachmentBizResolver resolver;
 
     /**
@@ -83,6 +86,7 @@ class GisAttachmentBizResolverTest {
         monitorDeviceService = mock(IGisMonitorDeviceService.class);
         markerService = mock(IGisMarkerService.class);
         operationRecordService = mock(IGisOperationRecordService.class);
+        inspectionRecordService = mock(IGisInspectionRecordService.class);
         resolver = new GisAttachmentBizResolver(
             enterpriseService,
             outfallService,
@@ -93,7 +97,8 @@ class GisAttachmentBizResolverTest {
             pipelineNodeService,
             monitorDeviceService,
             markerService,
-            operationRecordService
+            operationRecordService,
+            inspectionRecordService
         );
     }
 
@@ -245,6 +250,22 @@ class GisAttachmentBizResolverTest {
         assertThat(result.longitude()).isNull();
         assertThat(result.latitude()).isNull();
         verify(operationRecordService).queryById(2001L);
+    }
+
+    @Test
+    void resolveInspectionRecordByRecordId() {
+        GisInspectionRecordVo record = new GisInspectionRecordVo();
+        record.setInspectionId(3001L);
+        record.setBizType("PIPELINE");
+        record.setBizId(1001L);
+        when(inspectionRecordService.queryById(3001L)).thenReturn(record);
+
+        GisAttachmentBizContext result = resolver.resolve("INSPECTION_RECORD", "3001");
+
+        assertThat(result.bizType()).isEqualTo("INSPECTION_RECORD");
+        assertThat(result.bizId()).isEqualTo("3001");
+        assertThat(result.bizName()).isEqualTo("检测记录");
+        verify(inspectionRecordService).queryById(3001L);
     }
 
     /**

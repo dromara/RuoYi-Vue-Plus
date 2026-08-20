@@ -18,13 +18,16 @@ import org.dromara.gis.domain.bo.PipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
+import org.dromara.gis.enums.GisInspectionBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineFlowDirectionEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.gis.service.IGisInspectionRecordService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
@@ -45,6 +48,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final BusinessCodeService businessCodeService;
     private final GisParkDeptResolver parkDeptResolver;
+    private final IGisInspectionRecordService inspectionRecordService;
 
     /**
      * 查询管网基础信息。
@@ -272,10 +276,13 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @return 是否删除成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         List<GisPipeline> records = pipelineMapper.selectByIds(ids);
         boolean result = pipelineMapper.deleteByIds(records.stream().map(GisPipeline::getPipelineId).toList()) > 0;
         if (result) {
+            inspectionRecordService.deleteByBiz(GisInspectionBizTypeEnum.PIPELINE.getCode(),
+                records.stream().map(GisPipeline::getPipelineId).toList());
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisPipeline::getPipelineCode, businessCodeService,
                 GisMapBizTypeEnum.PIPELINE);
         }

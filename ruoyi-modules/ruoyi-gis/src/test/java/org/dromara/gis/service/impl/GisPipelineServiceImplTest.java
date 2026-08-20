@@ -11,6 +11,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.dromara.gis.service.IGisInspectionRecordService;
 import org.dromara.system.api.BusinessCodeService;
 import org.dromara.system.api.DeptService;
 import org.dromara.system.api.domain.DeptDTO;
@@ -393,9 +394,16 @@ class GisPipelineServiceImplTest {
             GisPipelineMapper pipelineMapper,
             GisPipelineNodeMapper pipelineNodeMapper,
             BusinessCodeService businessCodeService,
-            GisParkDeptResolver parkDeptResolver
+            GisParkDeptResolver parkDeptResolver,
+            IGisInspectionRecordService inspectionRecordService
         ) {
-            return new GisPipelineServiceImpl(pipelineMapper, pipelineNodeMapper, businessCodeService, parkDeptResolver);
+            return new GisPipelineServiceImpl(pipelineMapper, pipelineNodeMapper, businessCodeService,
+                parkDeptResolver, inspectionRecordService);
+        }
+
+        @Bean
+        IGisInspectionRecordService inspectionRecordService() {
+            return mock(IGisInspectionRecordService.class);
         }
 
         @Bean

@@ -19,6 +19,7 @@ import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisOperationRecordVo;
+import org.dromara.gis.domain.vo.GisInspectionRecordVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
@@ -88,6 +89,9 @@ public class GisAttachmentBizResolver {
      */
     private final IGisOperationRecordService operationRecordService;
 
+    /** 检测记录服务。 */
+    private final IGisInspectionRecordService inspectionRecordService;
+
     /**
      * 按业务类型和业务编码或主键解析可访问对象。
      *
@@ -112,6 +116,7 @@ public class GisAttachmentBizResolver {
             case MONITOR_DEVICE -> resolveMonitorDevice(bizId);
             case MARKER -> resolveMarker(bizId);
             case OPERATION_RECORD -> resolveOperationRecord(bizId);
+            case INSPECTION_RECORD -> resolveInspectionRecord(bizId);
         };
     }
 
@@ -265,6 +270,21 @@ public class GisAttachmentBizResolver {
             throw new ServiceException("业务对象不存在或无权访问");
         }
         return context(GisAttachmentBizTypeEnum.OPERATION_RECORD, bizId, vo.getOperationContent(), null, null);
+    }
+
+    /**
+     * 解析检测记录，并通过检测记录关联对象完成权限校验。
+     *
+     * @param bizId 检测记录ID
+     * @return 检测记录上下文
+     */
+    private GisAttachmentBizContext resolveInspectionRecord(String bizId) {
+        Long inspectionId = parseLongBizId(bizId);
+        GisInspectionRecordVo vo = inspectionRecordService.queryById(inspectionId);
+        if (vo == null) {
+            throw new ServiceException("业务对象不存在或无权访问");
+        }
+        return context(GisAttachmentBizTypeEnum.INSPECTION_RECORD, bizId, "检测记录", null, null);
     }
 
     /**
