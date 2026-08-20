@@ -16,6 +16,7 @@ import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
@@ -154,9 +155,12 @@ class GisMonitorDataQueryServiceImplTest {
         assertThat(groups).extracting(GisMonitorDeviceLatestGroupVo::getDeviceId).containsExactly(2L, 1L, 3L);
         assertThat(groups).allSatisfy(group -> {
             assertThat(group.getDeviceCode()).isEqualTo(group.getDevice().getDeviceCode());
+            assertThat(group.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);
             assertThat(group.getMetrics()).singleElement()
-                .extracting(GisMonitorDataLatestVo::getMetricCode)
-                .isEqualTo("PH");
+                .satisfies(metric -> {
+                    assertThat(metric.getMetricCode()).isEqualTo("PH");
+                    assertThat(metric.getDevice()).isNull();
+                });
         });
     }
 
@@ -275,7 +279,7 @@ class GisMonitorDataQueryServiceImplTest {
         assertThat(rows.get(1)).satisfies(item -> {
             assertThat(item.getLatestId()).isNull();
             assertThat(item.getDeviceId()).isEqualTo(10L);
-            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDevice()).isNull();
             assertThat(item.getDeptId()).isEqualTo(30L);
             assertThat(item.getMetricCode()).isEqualTo("PH");
             assertThat(item.getMetricName()).isEqualTo("PH值");
@@ -330,7 +334,7 @@ class GisMonitorDataQueryServiceImplTest {
 
         assertThat(rows).singleElement().satisfies(item -> {
             assertThat(item.getDeviceId()).isEqualTo(10L);
-            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDevice()).isNull();
             assertThat(item.getMetricCode()).isEqualTo("PH");
             assertThat(item.getMetricName()).isEqualTo("PH名称");
             assertThat(item.getMetricValue()).isEqualTo("8");
@@ -461,7 +465,7 @@ class GisMonitorDataQueryServiceImplTest {
     }
 
     /**
-     * 历史数据分页响应补齐设备对象。
+     * 历史数据分页响应补齐精简设备对象。
      */
     @Test
     void historyPageFillsDeviceObject() {
@@ -480,7 +484,8 @@ class GisMonitorDataQueryServiceImplTest {
         Collection<GisMonitorDataHistoryVo> rows = historyService.queryPageList(new GisMonitorDataHistoryBo(), new PageQuery()).getRows();
 
         assertThat(rows).singleElement().satisfies(item -> {
-            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);
+            assertThat(item.getDevice()).isNotSameAs(device);
             assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-011");
             assertThat(item.getDevice().getDeviceName()).isEqualTo("一号监测设备");
             assertThat(item.getEnterprise()).isSameAs(enterprise);
@@ -489,7 +494,7 @@ class GisMonitorDataQueryServiceImplTest {
     }
 
     /**
-     * 最新数据分页响应补齐设备对象。
+     * 最新数据分页响应补齐精简设备对象。
      */
     @Test
     void latestPageFillsDeviceObject() {
@@ -508,7 +513,8 @@ class GisMonitorDataQueryServiceImplTest {
         Collection<GisMonitorDataLatestVo> rows = latestService.queryPageList(new GisMonitorDataLatestBo(), new PageQuery()).getRows();
 
         assertThat(rows).singleElement().satisfies(item -> {
-            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);
+            assertThat(item.getDevice()).isNotSameAs(device);
             assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-012");
             assertThat(item.getDevice().getDeviceName()).isEqualTo("二号监测设备");
             assertThat(item.getEnterprise()).isSameAs(enterprise);

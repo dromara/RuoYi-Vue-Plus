@@ -181,6 +181,7 @@
 | GIS-CHANGE-0135 | 2026-08-20 | 用户 | 二期/管网与节点检测信息 | 查询参数契约调整 | `queryByBiz` 不使用路径传参，`bizType` 和 `bizId` 改为 query param | `GisInspectionRecordController.queryByBiz`、`GisInspectionRecordPolicyTest`、`nanda-gis-web/src/api/gis/inspection-record/index.ts`、前后端检测记录契约测试 | 接口调整为 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`；后端 `bizType` 仍使用 `GisInspectionBizTypeEnum`，Service 签名和业务逻辑不变；前端 API 改为固定地址并通过 `params` 传参；后端契约测试 2 个、前端契约测试 7 个通过 | ✅ 已处理 |
 | GIS-CHANGE-0136 | 2026-08-20 | 用户 | 一期水利设施/三期监测数据 | 查询接口增强 | 水利设施需要一次返回基础信息及关联泵站、电柜、视频设备；监测数据需要按多个设备 ID 或编号批量返回分钟、小时、日均最新指标 | 水利设施详情、设备启用绑定、监测数据 latest 服务和 Controller 契约 | 新增 `GET /gis/hydraulicFacility/{facilityId}/detail`，按 `gis_device_bind` 启用关系和设备类型分组；新增 `GET /gis/monitor-data/devices/latest`，ID/编号取并集去重并按设备分组，复用单设备 `MINUTE/HOUR/DAY` 与指标空值占位逻辑；沿用既有查询权限，不新增表字段或权限码；JDK 25 聚焦测试 26 个通过 | ✅ 已处理 |
 | GIS-CHANGE-0137 | 2026-08-20 | 用户 | 一期水利设施 | 关联设备响应增强 | 水利设施关联设备需要同时返回当前最新指标，避免调用方逐设备补查 | `GisHydraulicFacilityDetailVo`、设施详情服务和测试 | 关联设备改为专用包装对象，包含完整设备对象和 `MINUTE` latest 指标列表；指标无数据时保留设备项和空指标列表；同一设备跨多个类型分组时只查询一次 latest 并复用结果；不改变绑定关系、权限和数据库结构 | ✅ 已处理 |
+| GIS-CHANGE-0138 | 2026-08-20 | 用户 | 三期监测数据/一期水利设施 | 响应契约收敛 | 指标数据中的完整设备对象字段过多，单设备指标项和聚合指标项还会重复返回设备对象 | `GisMonitorDeviceBriefVo`、latest/history VO、设备 latest 服务、水利设施详情、监测数据前端类型 | 新增指标场景精简设备对象，仅保留设备 ID、编号、名称、类型、健康状态和最新采集时间；后台 latest/history 列表继续返回精简 `device`；设备维度指标项不再返回 `device`；多设备和水利设施只在外层返回一次精简设备；通用设备管理接口保持完整 VO 不变 | ✅ 已处理 |
 
 ## 后续维护模板
 

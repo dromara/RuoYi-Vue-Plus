@@ -833,3 +833,13 @@
 **解决方案**：先对去重后的启用设备逐个组装“设备 + latest 指标”包装对象，再从包装对象列表按类型投影到泵站、电柜、视频分组。latest 固定复用 `MINUTE` 口径，返回 `null` 时转换为空列表。
 
 **相关文件**：`GisHydraulicFacilityDeviceVo.java`、`GisHydraulicFacilityDetailVo.java`、`GisHydraulicFacilityDetailService.java`、`GisHydraulicFacilityDetailServiceTest.java`。
+
+## 2026-08-20 指标响应复用完整设备对象
+
+**现象**：指标 latest/history 响应中的 `device` 复用了完整 `GisMonitorDeviceVo`；设备维度指标项已经由路径参数提供 `deviceId`，多设备和水利设施聚合又在外层和每条指标内层重复返回同一设备对象，响应体包含大量设备管理字段。
+
+**根因**：后台列表为了展示设备编号和名称而补齐完整设备 VO，未按接口场景区分“关系展示对象”和“设备管理对象”；组装 latest 指标时无条件执行 `item.setDevice(device)`，导致聚合响应重复嵌套。
+
+**解决方案**：新增 `GisMonitorDeviceBriefVo`，仅保留设备 ID、编号、名称、类型、健康状态和最新采集时间。后台 latest/history 列表回填精简设备，设备维度指标项不再填充 `device`，多设备和水利设施只在分组外层返回精简设备；通用设备管理接口继续使用完整 `GisMonitorDeviceVo`。
+
+**相关文件**：`GisMonitorDeviceBriefVo.java`、`GisMonitorDataLatestVo.java`、`GisMonitorDataHistoryVo.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisHydraulicFacilityDetailService.java`、`nanda-gis-web/src/api/gis/monitor-data/model.d.ts`。

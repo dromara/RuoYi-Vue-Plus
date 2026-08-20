@@ -7,6 +7,7 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityDeviceVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityDetailVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisDeviceTypeEnum;
@@ -100,9 +101,12 @@ public class GisHydraulicFacilityDetailService {
      */
     private GisHydraulicFacilityDeviceVo toFacilityDevice(GisMonitorDeviceVo device) {
         GisHydraulicFacilityDeviceVo result = new GisHydraulicFacilityDeviceVo();
-        result.setDevice(device);
+        result.setDevice(GisMonitorDeviceBriefVo.from(device));
         List<GisMonitorDataLatestVo> metrics = latestService.queryDeviceLatest(
             device.getDeviceId(), null, GisMonitorDataTimeTypeEnum.MINUTE.getCode());
+        if (metrics != null) {
+            metrics.forEach(item -> item.setDevice(null));
+        }
         result.setMetrics(metrics == null ? List.of() : metrics);
         return result;
     }

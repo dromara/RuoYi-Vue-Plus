@@ -16,6 +16,7 @@ import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
@@ -151,7 +152,7 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
             GisMonitorDeviceLatestGroupVo group = new GisMonitorDeviceLatestGroupVo();
             group.setDeviceId(device.getDeviceId());
             group.setDeviceCode(device.getDeviceCode());
-            group.setDevice(device);
+            group.setDevice(GisMonitorDeviceBriefVo.from(device));
             group.setMetrics(queryDeviceLatest(device, bo.getMetricCode(), bo.getType()));
             return group;
         }).toList();
@@ -334,7 +335,6 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         GisMonitorDataLatestVo latest) {
         GisMonitorDataLatestVo item = latest == null ? new GisMonitorDataLatestVo() : latest;
         item.setDeviceId(device.getDeviceId());
-        item.setDevice(device);
         if (item.getDeptId() == null) {
             item.setDeptId(device.getDeptId());
         }
@@ -362,7 +362,6 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         GisMonitorDataHistoryVo average) {
         GisMonitorDataLatestVo item = new GisMonitorDataLatestVo();
         item.setDeviceId(device.getDeviceId());
-        item.setDevice(device);
         item.setDeptId(average == null || average.getDeptId() == null ? device.getDeptId() : average.getDeptId());
         item.setEnterpriseId(average == null ? null : average.getEnterpriseId());
         item.setTargetType(average == null ? null : average.getTargetType());
@@ -399,8 +398,8 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         if (devices == null || devices.isEmpty()) {
             return;
         }
-        Map<Long, GisMonitorDeviceVo> deviceMap = devices.stream()
-            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (left, right) -> left));
+        Map<Long, GisMonitorDeviceBriefVo> deviceMap = devices.stream()
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, GisMonitorDeviceBriefVo::from, (left, right) -> left));
         records.forEach(item -> item.setDevice(deviceMap.get(item.getDeviceId())));
     }
 

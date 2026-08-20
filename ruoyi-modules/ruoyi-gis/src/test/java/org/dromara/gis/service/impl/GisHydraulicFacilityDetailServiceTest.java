@@ -4,6 +4,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
@@ -80,6 +81,10 @@ class GisHydraulicFacilityDetailServiceTest {
         assertThat(result.getPumps()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
         assertThat(result.getElectricCabinets()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
         assertThat(result.getVideos()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
+        assertThat(result.getPumps()).allSatisfy(item -> {
+            assertThat(item.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);
+            assertThat(item.getMetrics()).allSatisfy(metric -> assertThat(metric.getDevice()).isNull());
+        });
         verify(latestService, times(1)).queryDeviceLatest(1L, null, "MINUTE");
         verify(latestService, times(1)).queryDeviceLatest(2L, null, "MINUTE");
         verify(latestService, times(1)).queryDeviceLatest(3L, null, "MINUTE");

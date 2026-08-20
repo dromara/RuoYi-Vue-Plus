@@ -23,8 +23,8 @@ public class GisMonitorDeviceLatestGroupVo implements Serializable {
     /** 设备编号。 */
     private String deviceCode;
 
-    /** 设备对象。 */
-    private GisMonitorDeviceVo device;
+    /** 设备精简对象。 */
+    private GisMonitorDeviceBriefVo device;
 
     /** 设备最新指标列表。 */
     private List<GisMonitorDataLatestVo> metrics = List.of();

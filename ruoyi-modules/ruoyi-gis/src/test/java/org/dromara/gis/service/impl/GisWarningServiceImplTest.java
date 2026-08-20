@@ -13,6 +13,7 @@ import org.dromara.gis.domain.bo.GisWarningBatchProcessBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
@@ -312,7 +313,7 @@ class GisWarningServiceImplTest {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceName("水质监测仪");
         device.setDeviceCode("DEV-001");
-        history.setDevice(device);
+        history.setDevice(GisMonitorDeviceBriefVo.from(device));
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
         enterprise.setEnterpriseName("南大企业");
         history.setEnterprise(enterprise);

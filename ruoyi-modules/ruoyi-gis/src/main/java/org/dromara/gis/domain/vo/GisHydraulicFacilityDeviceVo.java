@@ -17,8 +17,8 @@ public class GisHydraulicFacilityDeviceVo implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /** 关联监测设备。 */
-    private GisMonitorDeviceVo device;
+    /** 关联监测设备精简对象。 */
+    private GisMonitorDeviceBriefVo device;
 
     /** 设备当前最新指标列表。 */
     private List<GisMonitorDataLatestVo> metrics = List.of();

@@ -1,5 +1,6 @@
 package org.dromara.gis.domain.vo;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.dromara.gis.domain.GisMonitorDataHistory;
@@ -24,8 +25,9 @@ public class GisMonitorDataHistoryVo implements Serializable {
     private Long historyId;
     /** 设备ID。 */
     private Long deviceId;
-    /** 监测设备对象。 */
-    private GisMonitorDeviceVo device;
+    /** 监测设备精简对象。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private GisMonitorDeviceBriefVo device;
     /** 所属园区ID。 */
     private Long deptId;
     /** 所属企业ID。 */

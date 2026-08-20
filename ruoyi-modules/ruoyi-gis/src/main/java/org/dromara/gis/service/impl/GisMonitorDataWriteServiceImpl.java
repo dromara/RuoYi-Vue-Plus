@@ -12,6 +12,7 @@ import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisMonitorDataStatusEnum;
@@ -89,7 +90,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         if (vo == null) {
             return;
         }
-        vo.setDevice(device);
+        vo.setDevice(GisMonitorDeviceBriefVo.from(device));
         vo.setTargetCode(target.targetCode());
         vo.setTargetName(target.targetName());
         if (target.enterpriseId() != null || StringUtils.isNotBlank(target.enterpriseName())) {

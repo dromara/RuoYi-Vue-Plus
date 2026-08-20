@@ -46,6 +46,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-19：MQTT 上报失败审计状态同步完成；非法 JSON、未知设备、未知适配器和指标映射失败会同时写入失败 message_log 与失败 raw，监测写入阶段异常会把已插入 raw 回写为 `FAILED` 并同步错误信息；JDK 25 `GisMqttTelemetryServiceImplTest` 7 个测试通过。
 - 2026-08-19：FBOX 品牌型号字典补全完成；全量 `gis.sql` 与 FBOX 增量 SQL 补齐 `FLEXEM`、`FBOX_GATE`、`FBOX_PUMP`、`FBOX_CABINET` 字典值，JDK 25 `GisMqttSqlPolicyTest` 6 个测试通过。
 - 2026-08-19：修复 FBOX 字典增量 SQL 将不存在的 `sys_dict_data.status` 用作 upsert 字段的问题，改为实际字段 `is_default`，并补充 SQL 回归断言。
+- 2026-08-20：监测指标响应契约精简完成；新增 `GisMonitorDeviceBriefVo`，后台 latest/history 列表保留设备编号和名称，设备维度指标项移除 `device`，多设备与水利设施聚合仅在外层返回一次精简设备；JDK 25 后端 5 个聚焦测试类 46 个通过，前端监测数据 schema 3 个通过，修改文件 ESLint 通过，触达路径类型检查无诊断。
 
 - 2026-06-16：GIS 一期第 1 步按方案 A 实现企业、河道、管网基础主数据后端闭环，包含三张 `gis_` 表 SQL、枚举、Entity/BO/VO/Mapper/Service/Controller、分页/列表/详情/新增/修改/状态修改/逻辑删除和基础校验。
 - 2026-06-16：企业基础信息新增/修改完成主数据写入和校验；企业删除前校验排口、应急池、归档资料关联数量。
@@ -236,6 +237,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 后端控制器新增或调整 `@SaCheckPermission` 后，必须同步回查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器/SQL 契约测试；三期监测数据曾在新增 `gis:monitor-data:simulate` 时漏补 SQL 按钮权限。
 - GIS 三期后续新增或调整字典时，必须同时同步 `script/sql/gis.sql` 和对应 update SQL 的 `sys_dict_type/sys_dict_data` 删除与初始化清单，并让 `GisPhase3SqlPolicyTest` 覆盖完整字典类型，不只抽样检查代表字典。
 - GIS 三期监测数据 latest 只能表示同设备同指标的最新正常采集值；乱序旧数据只能保留 raw/history，不能回退 latest 或设备 `lastCollectTime`。历史/最新监测数据 Mapper 必须继承 `GisDeptDataPermissionMapper` 并覆盖更新入口数据权限，列表查询需保留所属企业和采集时间范围过滤。
+- GIS 指标响应不得直接复用完整 `GisMonitorDeviceVo`；后台列表使用 `GisMonitorDeviceBriefVo` 展示设备关系，设备维度 latest/history 的指标项不返回 `device`，多设备和水利设施聚合只在外层保留一次设备对象，避免重复响应和接入配置等设备管理字段外泄。
 - GIS 三期历史监测数据必须保留设备重复上报事实，不得再按 `(deviceId, metricCode, collectTime, sourceType)` 做服务层重复判断或数据库唯一约束；只有 `gis_monitor_data_latest` 继续保留同设备同指标唯一键来维护最新值快照。
 - GIS 三期 SCJ-RTU01 真实 HTTP 设备接入已落地到 `/data/upload`；后续新增 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。
 - SCJ-RTU01 或类似主动上报设备的协议 ACK 不能被业务写入异常阻断；除认证失败或明确安全风险外，未知设备、无指标配置、单指标失败等应记录 `gis_device_raw_data` 失败/部分成功状态，并尽量返回设备要求的 `ST/TM/MARK/SERIAL` 普通 JSON ACK。

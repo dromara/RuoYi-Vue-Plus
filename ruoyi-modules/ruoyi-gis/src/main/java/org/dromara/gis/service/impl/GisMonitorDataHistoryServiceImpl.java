@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -49,8 +50,25 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
      */
     @Override
     public PageResult<GisMonitorDataHistoryVo> queryPageList(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
+        return queryPageList(bo, pageQuery, true);
+    }
+
+    /**
+     * 分页查询历史监测数据并按场景控制设备信息回填。
+     *
+     * @param bo 查询条件
+     * @param pageQuery 分页参数
+     * @param includeDevice 是否回填精简设备对象
+     * @return 历史监测数据分页列表
+     */
+    private PageResult<GisMonitorDataHistoryVo> queryPageList(
+        GisMonitorDataHistoryBo bo,
+        PageQuery pageQuery,
+        boolean includeDevice) {
         Page<GisMonitorDataHistoryVo> result = historyMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
-        fillDevice(result.getRecords());
+        if (includeDevice) {
+            fillDevice(result.getRecords());
+        }
         fillEnterprise(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
@@ -94,7 +112,6 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
             List<GisMonitorDataHistoryVo> averages = queryDeviceAverageList(deviceId, metricCode, timeType, beginTime, endTime);
             PageResult<GisMonitorDataHistoryVo> result = GisMonitorDataTimeAggregationSupport.page(averages, pageQuery);
             List<GisMonitorDataHistoryVo> rows = result.getRows().stream().toList();
-            fillDevice(rows);
             fillEnterprise(rows);
             return result;
         }
@@ -107,7 +124,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         if (endTime != null) {
             bo.getParams().put("endTime", endTime);
         }
-        return queryPageList(bo, pageQuery);
+        return queryPageList(bo, pageQuery, false);
     }
 
     /**
@@ -159,8 +176,8 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         if (devices == null || devices.isEmpty()) {
             return;
         }
-        Map<Long, GisMonitorDeviceVo> deviceMap = devices.stream()
-            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (left, right) -> left));
+        Map<Long, GisMonitorDeviceBriefVo> deviceMap = devices.stream()
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, GisMonitorDeviceBriefVo::from, (left, right) -> left));
         records.forEach(item -> item.setDevice(deviceMap.get(item.getDeviceId())));
     }
 
