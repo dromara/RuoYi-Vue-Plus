@@ -5,16 +5,19 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -27,6 +30,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -95,6 +100,72 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         if (device == null) {
             return List.of();
         }
+        return queryDeviceLatest(device, metricCode, type);
+    }
+
+    /**
+     * 查询多个设备的最新指标数据。
+     *
+     * @param bo 批量设备查询条件
+     * @return 按设备分组的最新指标数据
+     */
+    @Override
+    public List<GisMonitorDeviceLatestGroupVo> queryDevicesLatest(GisMonitorDeviceLatestQueryBo bo) {
+        List<Long> ids = bo == null || bo.getDeviceIds() == null ? List.of() : bo.getDeviceIds().stream()
+            .filter(Objects::nonNull)
+            .toList();
+        List<String> codes = bo == null || bo.getDeviceCodes() == null ? List.of() : bo.getDeviceCodes().stream()
+            .filter(StringUtils::isNotBlank)
+            .map(String::trim)
+            .distinct()
+            .toList();
+        if (ids.isEmpty() && codes.isEmpty()) {
+            throw new ServiceException("设备查询条件不能为空");
+        }
+        LinkedHashSet<Long> requestedIds = new LinkedHashSet<>();
+        ids.forEach(requestedIds::add);
+        List<GisMonitorDeviceVo> byIds = requestedIds.isEmpty() ? List.of() : monitorDeviceMapper.selectVoByIds(requestedIds);
+        LinkedHashMap<Long, GisMonitorDeviceVo> devices = new LinkedHashMap<>();
+        if (byIds != null) {
+            Map<Long, GisMonitorDeviceVo> byIdMap = byIds.stream().filter(item -> item.getDeviceId() != null)
+                .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (left, right) -> left));
+            requestedIds.forEach(id -> {
+                GisMonitorDeviceVo device = byIdMap.get(id);
+                if (device != null) {
+                    devices.put(id, device);
+                }
+            });
+        }
+        if (!codes.isEmpty()) {
+            List<GisMonitorDeviceVo> byCodes = monitorDeviceMapper.selectByDeviceCodes(codes);
+            if (byCodes != null) {
+                byCodes.stream().filter(item -> item.getDeviceId() != null)
+                    .sorted(java.util.Comparator.comparing(GisMonitorDeviceVo::getDeviceId))
+                    .forEach(item -> devices.putIfAbsent(item.getDeviceId(), item));
+            }
+        }
+        if (devices.isEmpty()) {
+            throw new ServiceException("设备不存在");
+        }
+        return devices.values().stream().map(device -> {
+            GisMonitorDeviceLatestGroupVo group = new GisMonitorDeviceLatestGroupVo();
+            group.setDeviceId(device.getDeviceId());
+            group.setDeviceCode(device.getDeviceCode());
+            group.setDevice(device);
+            group.setMetrics(queryDeviceLatest(device, bo.getMetricCode(), bo.getType()));
+            return group;
+        }).toList();
+    }
+
+    /**
+     * 使用已加载设备查询最新指标数据。
+     *
+     * @param device 监测设备
+     * @param metricCode 指标编码
+     * @param type 时间粒度
+     * @return 最新指标列表
+     */
+    private List<GisMonitorDataLatestVo> queryDeviceLatest(GisMonitorDeviceVo device, String metricCode, String type) {
         List<GisDeviceMetricConfigVo> metrics = selectDeviceMetrics(device, metricCode);
         if (metrics.isEmpty()) {
             return List.of();
@@ -104,7 +175,7 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
             return queryDeviceLatestAverage(device, metrics, timeType);
         }
         GisMonitorDataLatestBo bo = new GisMonitorDataLatestBo();
-        bo.setDeviceId(deviceId);
+        bo.setDeviceId(device.getDeviceId());
         bo.setMetricCode(metricCode);
         List<GisMonitorDataLatestVo> latestRecords = latestMapper.selectVoList(buildQueryWrapper(bo));
         fillEnterprise(latestRecords);

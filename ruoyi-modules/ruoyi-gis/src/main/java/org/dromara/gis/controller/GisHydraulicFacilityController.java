@@ -17,6 +17,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisHydraulicFacilityBo;
+import org.dromara.gis.domain.vo.GisHydraulicFacilityDetailVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
@@ -25,6 +26,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisHydraulicFacilityService;
+import org.dromara.gis.service.impl.GisHydraulicFacilityDetailService;
 import org.dromara.system.api.FormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
@@ -46,6 +48,7 @@ import java.util.List;
 public class GisHydraulicFacilityController extends BaseController {
 
     private final IGisHydraulicFacilityService hydraulicFacilityService;
+    private final GisHydraulicFacilityDetailService hydraulicFacilityDetailService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
     private final FormLockService formLockService;
@@ -110,6 +113,18 @@ public class GisHydraulicFacilityController extends BaseController {
     @GetMapping("/{facilityId}")
     public R<GisHydraulicFacilityVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long facilityId) {
         return R.ok(hydraulicFacilityService.queryById(facilityId));
+    }
+
+    /**
+     * 获取水利设施及关联设备详情。
+     *
+     * @param facilityId 水利设施ID
+     * @return 水利设施及关联设备详情
+     */
+    @SaCheckPermission("gis:hydraulicFacility:query")
+    @GetMapping("/{facilityId}/detail")
+    public R<GisHydraulicFacilityDetailVo> detail(@NotNull(message = "主键不能为空") @PathVariable Long facilityId) {
+        return R.ok(hydraulicFacilityDetailService.queryDetail(facilityId));
     }
 
     /**

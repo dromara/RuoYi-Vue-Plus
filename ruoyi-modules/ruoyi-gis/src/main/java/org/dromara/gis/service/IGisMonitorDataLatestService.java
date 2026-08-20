@@ -3,7 +3,9 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 
 import java.util.List;
 
@@ -52,4 +54,12 @@ public interface IGisMonitorDataLatestService {
      * @return 指标数据列表
      */
     List<GisMonitorDataLatestVo> queryDeviceLatest(Long deviceId, String metricCode, String type);
+
+    /**
+     * 查询多个设备的最新指标数据。
+     *
+     * @param bo 批量设备查询条件
+     * @return 按设备分组的最新指标数据
+     */
+    List<GisMonitorDeviceLatestGroupVo> queryDevicesLatest(GisMonitorDeviceLatestQueryBo bo);
 }

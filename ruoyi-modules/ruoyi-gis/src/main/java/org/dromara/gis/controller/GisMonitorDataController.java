@@ -14,8 +14,10 @@ import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
@@ -71,6 +73,18 @@ public class GisMonitorDataController extends BaseController {
         @RequestParam(required = false) String metricCode,
         @RequestParam(required = false) String type) {
         return R.ok(latestService.queryDeviceLatest(deviceId, metricCode, type));
+    }
+
+    /**
+     * 查询多个设备的最新指标数据。
+     *
+     * @param bo 多设备查询条件
+     * @return 按设备分组的最新指标数据
+     */
+    @SaCheckPermission("gis:monitorData:latest")
+    @GetMapping("/devices/latest")
+    public R<List<GisMonitorDeviceLatestGroupVo>> devicesLatest(GisMonitorDeviceLatestQueryBo bo) {
+        return R.ok(latestService.queryDevicesLatest(bo));
     }
 
     /**

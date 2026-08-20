@@ -3,6 +3,7 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisDeviceMetricConfig;
@@ -10,11 +11,13 @@ import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
@@ -31,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -118,6 +122,100 @@ class GisMonitorDataQueryServiceImplTest {
         Map<String, Object> params = wrapper.getParamNameValuePairs();
         assertThat(sqlSegment).contains("enterprise_id", "collect_time");
         assertThat(params).containsValue(200L).containsValue(beginTime).containsValue(endTime);
+    }
+
+    /**
+     * 多设备最新指标按ID请求顺序返回并追加仅由编号命中的设备。
+     */
+    @Test
+    void queryDevicesLatestMergesIdsAndCodesInStableOrder() {
+        GisMonitorDeviceVo first = device(1L, "DEV-001", "一号设备");
+        GisMonitorDeviceVo second = device(2L, "DEV-002", "二号设备");
+        GisMonitorDeviceVo third = device(3L, "DEV-003", "三号设备");
+        List.of(first, second, third).forEach(item -> {
+            item.setDeviceBrand("SCJ");
+            item.setDeviceModel("RTU01");
+        });
+        when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of(first, second));
+        when(monitorDeviceMapper.selectByDeviceCodes(any())).thenReturn(List.of(third, first));
+        when(metricConfigMapper.selectEnabledByDeviceBrandModel(any())).thenReturn(List.of(
+            metric("PH", "PH值", null),
+            metric("FLOW", "流量", "m3")
+        ));
+        when(latestMapper.selectVoList(any())).thenReturn(List.of());
+        GisMonitorDeviceLatestQueryBo bo = new GisMonitorDeviceLatestQueryBo();
+        bo.setDeviceIds(List.of(2L, 1L, 2L));
+        bo.setDeviceCodes(List.of("DEV-003", "DEV-001"));
+        bo.setMetricCode("PH");
+        bo.setType("MINUTE");
+
+        List<GisMonitorDeviceLatestGroupVo> groups = latestService.queryDevicesLatest(bo);
+
+        assertThat(groups).extracting(GisMonitorDeviceLatestGroupVo::getDeviceId).containsExactly(2L, 1L, 3L);
+        assertThat(groups).allSatisfy(group -> {
+            assertThat(group.getDeviceCode()).isEqualTo(group.getDevice().getDeviceCode());
+            assertThat(group.getMetrics()).singleElement()
+                .extracting(GisMonitorDataLatestVo::getMetricCode)
+                .isEqualTo("PH");
+        });
+    }
+
+    /**
+     * 多设备最新指标拒绝空查询条件和全部不存在的设备。
+     */
+    @Test
+    void queryDevicesLatestRejectsEmptyOrUnknownDevices() {
+        assertThatThrownBy(() -> latestService.queryDevicesLatest(new GisMonitorDeviceLatestQueryBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备查询条件不能为空");
+
+        GisMonitorDeviceLatestQueryBo blank = new GisMonitorDeviceLatestQueryBo();
+        blank.setDeviceIds(java.util.Arrays.asList((Long) null));
+        blank.setDeviceCodes(List.of(" "));
+
+        assertThatThrownBy(() -> latestService.queryDevicesLatest(blank))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备查询条件不能为空");
+
+        GisMonitorDeviceLatestQueryBo unknown = new GisMonitorDeviceLatestQueryBo();
+        unknown.setDeviceIds(List.of(999L));
+        when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of());
+
+        assertThatThrownBy(() -> latestService.queryDevicesLatest(unknown))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备不存在");
+    }
+
+    /**
+     * 多设备最新指标复用单设备小时聚合口径。
+     */
+    @Test
+    void queryDevicesLatestReusesHourAggregation() {
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号设备");
+        device.setDeviceBrand("SCJ");
+        device.setDeviceModel("RTU01");
+        when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of(device));
+        when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
+        when(latestMapper.selectVoList(any())).thenReturn(List.of(
+            latest(10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
+        ));
+        when(historyMapper.selectVoList(any())).thenReturn(List.of(
+            history(1L, 10L, "PH", "7.0", LocalDateTime.of(2026, 7, 21, 9, 5)),
+            history(2L, 10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
+        ));
+        GisMonitorDeviceLatestQueryBo bo = new GisMonitorDeviceLatestQueryBo();
+        bo.setDeviceIds(List.of(10L));
+        bo.setMetricCode("PH");
+        bo.setType("HOUR");
+
+        List<GisMonitorDeviceLatestGroupVo> groups = latestService.queryDevicesLatest(bo);
+
+        assertThat(groups).singleElement().satisfies(group -> assertThat(group.getMetrics())
+            .singleElement()
+            .satisfies(metric -> {
+                assertThat(metric.getMetricValue()).isEqualTo("8");
+                assertThat(metric.getCollectTime()).isEqualTo(LocalDateTime.of(2026, 7, 21, 9, 0));
+            }));
     }
 
     /**

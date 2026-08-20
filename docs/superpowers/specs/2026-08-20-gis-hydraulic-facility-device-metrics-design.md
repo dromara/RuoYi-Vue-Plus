@@ -17,11 +17,11 @@
 返回对象 `GisHydraulicFacilityDetailVo`：
 
 - `facility`：`GisHydraulicFacilityVo`，设施基础信息及既有河道对象；
-- `pumps`：`List<GisMonitorDeviceVo>`，设备类型包含 `PUMP_STATION` 的启用设备；
-- `electricCabinets`：`List<GisMonitorDeviceVo>`，设备类型包含 `ELECTRIC_CABINET` 的启用设备；
-- `videos`：`List<GisMonitorDeviceVo>`，设备类型包含 `VIDEO` 的启用设备。
+- `pumps`：`List<GisHydraulicFacilityDeviceVo>`，设备类型包含 `PUMP_STATION` 的启用设备及其当前指标；
+- `electricCabinets`：`List<GisHydraulicFacilityDeviceVo>`，设备类型包含 `ELECTRIC_CABINET` 的启用设备及其当前指标；
+- `videos`：`List<GisHydraulicFacilityDeviceVo>`，设备类型包含 `VIDEO` 的启用设备及其当前指标。
 
-关联设备来源为 `gis_device_bind`：`target_type=HYDRAULIC_FACILITY`、`target_id=facilityId`、`bind_status=0`。同一设备只保留一次，按设备 ID 升序返回。设备类型字段支持逗号分隔，分类判断按单个类型值匹配。视频通道不在本聚合接口中展开，继续使用现有视频通道接口。
+关联设备来源为 `gis_device_bind`：`target_type=HYDRAULIC_FACILITY`、`target_id=facilityId`、`bind_status=0`。同一设备只保留一次，按设备 ID 升序返回。设备类型字段支持逗号分隔，分类判断按单个类型值匹配。每个包装对象包含 `device` 和 `metrics`，指标固定复用设备 latest 的 `MINUTE` 口径；没有指标数据时 `metrics` 为空列表。视频通道不在本聚合接口中展开，继续使用现有视频通道接口。
 
 设施不存在时返回既有业务异常；设施存在但没有关联设备时返回空数组。
 

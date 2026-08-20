@@ -13,6 +13,7 @@ import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -57,6 +58,21 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
     default GisMonitorDeviceVo selectByDeviceCode(String deviceCode) {
         return selectVoOne(Wrappers.lambdaQuery(GisMonitorDevice.class)
             .eq(GisMonitorDevice::getDeviceCode, deviceCode));
+    }
+
+    /**
+     * 按设备编号批量查询监测设备。
+     *
+     * @param deviceCodes 设备编号集合
+     * @return 监测设备列表
+     */
+    default List<GisMonitorDeviceVo> selectByDeviceCodes(Collection<String> deviceCodes) {
+        if (deviceCodes == null || deviceCodes.isEmpty()) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .in(GisMonitorDevice::getDeviceCode, deviceCodes)
+            .orderByAsc(GisMonitorDevice::getDeviceId));
     }
 
     /**

@@ -31,6 +31,8 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-20：水利设施关联设备与多设备最新指标接口完成；新增 `/gis/hydraulicFacility/{facilityId}/detail`，从 `gis_device_bind` 启用关系按泵站、电柜、视频类型分组设备；新增 `/gis/monitor-data/devices/latest`，支持设备 ID/编号合并去重并复用 `MINUTE/HOUR/DAY` 和指标空值占位逻辑。JDK 25 聚焦测试 26 个通过。
+- 2026-08-20：水利设施详情关联设备响应增强；泵站、电柜、视频设备统一返回设备对象和 `MINUTE` latest 指标列表，跨多个设备类型的同一设备只查询一次 latest 并复用结果；无指标数据时保留设备项和空指标列表。
 - 2026-08-20：检测记录 `queryByBiz` 查询接口由路径参数调整为 query param，现为 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`；`bizType` 继续使用 `GisInspectionBizTypeEnum`，Service 逻辑不变，契约测试 2 个通过。
 - 2026-08-20：检测信息按关联对象查询接口的 `bizType` 已收紧为 `GisInspectionBizTypeEnum` 路径参数，Controller 转换为编码后复用既有 Service；查询接口契约测试与 SQL 回归测试共 4 个通过。
 - 2026-08-20：通用要素运维记录重构完成；`GisPipelineOperationRecord` 生产代码统一更名为 `GisOperationRecord`，新增 `gis_operation_record` 及旧管网数据幂等同步 SQL，接口改为 `/gis/operation-record`，服务按九类 GIS 要素校验目标和权限。前端地图弹窗运维记录组件改为通用命名，节点新增运维记录和附件资料页签并移除历史数据、现场图片页签；运维记录内部继续支持现场图片。后端聚焦测试 24 个、前端聚焦测试 24 个通过，前端目标目录 ESLint 通过，相关路径类型检查无新增诊断。

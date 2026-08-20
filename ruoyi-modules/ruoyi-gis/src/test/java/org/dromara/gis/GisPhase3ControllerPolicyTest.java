@@ -11,6 +11,7 @@ import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisMonitorDeviceController;
 import org.dromara.gis.controller.GisControlCommandController;
 import org.dromara.gis.controller.GisDashboardController;
+import org.dromara.gis.controller.GisHydraulicFacilityController;
 import org.dromara.gis.controller.GisHttpDeviceDataUploadController;
 import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
@@ -23,6 +24,7 @@ import org.dromara.gis.domain.bo.GisDeviceStatusLogBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.bo.GisDashboardQueryBo;
@@ -109,6 +111,10 @@ class GisPhase3ControllerPolicyTest {
         assertThat(deviceLatest.getAnnotation(GetMapping.class).value()).containsExactly("/device/{deviceId}/latest");
         assertThat(deviceLatest.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:latest");
 
+        Method devicesLatest = GisMonitorDataController.class.getDeclaredMethod("devicesLatest", GisMonitorDeviceLatestQueryBo.class);
+        assertThat(devicesLatest.getAnnotation(GetMapping.class).value()).containsExactly("/devices/latest");
+        assertThat(devicesLatest.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorData:latest");
+
         Method deviceHistory = GisMonitorDataController.class.getDeclaredMethod(
             "deviceHistory", Long.class, String.class, String.class, LocalDateTime.class, LocalDateTime.class, PageQuery.class);
         assertThat(deviceHistory.getAnnotation(GetMapping.class).value()).containsExactly("/device/{deviceId}/history");
@@ -127,6 +133,20 @@ class GisPhase3ControllerPolicyTest {
         Method monitorList = GisMonitorDeviceController.class.getDeclaredMethod("monitorList", GisMonitorDeviceBo.class, PageQuery.class);
         assertThat(monitorList.getAnnotation(GetMapping.class).value()).containsExactly("/monitor/list");
         assertThat(monitorList.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:monitorDevice:list");
+    }
+
+    /**
+     * 水利设施控制器暴露聚合详情路由和权限。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void hydraulicFacilityControllerExposesDetailRoute() throws Exception {
+        assertThat(GisHydraulicFacilityController.class.getAnnotation(RequestMapping.class).value())
+            .containsExactly("/gis/hydraulicFacility");
+        Method detail = GisHydraulicFacilityController.class.getDeclaredMethod("detail", Long.class);
+        assertThat(detail.getAnnotation(GetMapping.class).value()).containsExactly("/{facilityId}/detail");
+        assertThat(detail.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:hydraulicFacility:query");
     }
 
     /**

@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-20 聚合查询不能猜测设备安装位置字段或复制 latest 算法
+
+**现象**：水利设施详情需要关联泵站、电柜和视频设备，需求沟通过程中一度考虑直接按监测设备“安装位置”字段查询；批量 latest 如果简单循环已有 public 方法，又会为每台设备重复查询设备基础信息。
+
+**根因**：当前 `gis_monitor_device.install_location` 已移除，安装位置事实来源仍是 `gis_device_bind` 当前启用关系；单设备 latest 的指标配置补齐、分钟值和最近小时/日期聚合已经集中在 `GisMonitorDataLatestServiceImpl`，另写批量算法容易产生口径漂移。
+
+**解决方案**：设施聚合详情只查询 `target_type=HYDRAULIC_FACILITY`、`bind_status=0` 的绑定，再批量读取设备并按逗号分隔类型分类；批量 latest 先批量解析设备 ID/编号，在 Service 内使用已加载设备调用同一私有查询流程，继续复用指标占位和 `MINUTE/HOUR/DAY` 聚合。输入先归一化，空条件与全部未匹配设备分别返回明确异常。
+
+**相关文件**：`GisHydraulicFacilityDetailService.java`、`GisHydraulicFacilityDetailVo.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDeviceLatestQueryBo.java`、`GisMonitorDeviceLatestGroupVo.java`、`GisHydraulicFacilityDetailServiceTest.java`、`GisMonitorDataQueryServiceImplTest.java`。
+
 ## 2026-08-19 MQTT指标映射必须复用设备指标配置
 
 **现象**：MQTT 使用独立 `gis_mqtt_metric_mapping`，HTTP 和 HJ212 使用 `gis_device_metric_config.source_field`，同一设备指标需要维护两套映射；MQTT 原始上报记录也未写入设备默认接入配置 ID。
@@ -813,3 +823,13 @@
 **解决方案**：检测记录字段数量固定且无派生逻辑，服务内使用显式字段映射方法，保留 BO/VO 的 AutoMapper 元数据供正常生产转换链路使用，并用服务行为测试校验节点字段隔离。
 
 **相关文件**：`GisInspectionRecordServiceImpl.java`、`GisInspectionRecordServiceImplTest.java`。
+
+## 2026-08-20 设施关联设备指标需要按设备缓存组装结果
+
+**现象**：设施详情同时按泵站、电柜、视频类型分组时，同一设备可能出现在多个分组；如果在每个分组过滤过程中直接查询 latest，会对同一设备重复读取指标。
+
+**根因**：设备类型字段支持逗号分隔，一个设备可以拥有多个类型；分组是对同一设备列表的多个投影，而不是独立设备集合。
+
+**解决方案**：先对去重后的启用设备逐个组装“设备 + latest 指标”包装对象，再从包装对象列表按类型投影到泵站、电柜、视频分组。latest 固定复用 `MINUTE` 口径，返回 `null` 时转换为空列表。
+
+**相关文件**：`GisHydraulicFacilityDeviceVo.java`、`GisHydraulicFacilityDetailVo.java`、`GisHydraulicFacilityDetailService.java`、`GisHydraulicFacilityDetailServiceTest.java`。
