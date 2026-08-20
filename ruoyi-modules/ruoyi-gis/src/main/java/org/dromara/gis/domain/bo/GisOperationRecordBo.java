@@ -4,7 +4,7 @@ import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
-import org.dromara.gis.domain.GisPipelineOperationRecord;
+import org.dromara.gis.domain.GisOperationRecord;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -14,13 +14,13 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * GIS管网运维记录业务对象 gis_pipeline_operation_record。
+ * GIS要素运维记录业务对象 gis_operation_record。
  *
  * @author Liu Hao
  */
 @Data
-@AutoMapper(target = GisPipelineOperationRecord.class, reverseConvertGenerate = false)
-public class GisPipelineOperationRecordBo implements Serializable {
+@AutoMapper(target = GisOperationRecord.class, reverseConvertGenerate = false)
+public class GisOperationRecordBo implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -32,10 +32,18 @@ public class GisPipelineOperationRecordBo implements Serializable {
     private Long recordId;
 
     /**
-     * 管网ID。
+     * GIS要素类型。取值：ENTERPRISE企业、OUTFALL排口、EMERGENCY_POOL应急池、RIVER河道、
+     * HYDRAULIC_FACILITY河道水利设施、PIPELINE管网、PIPELINE_NODE管网节点、
+     * MONITOR_DEVICE监测设备、MARKER用户标注点。
      */
-    @ExcelProperty(value = "管网ID")
-    private Long pipelineId;
+    @ExcelProperty(value = "业务类型")
+    private String bizType;
+
+    /**
+     * GIS要素ID。
+     */
+    @ExcelProperty(value = "业务ID")
+    private Long bizId;
 
     /**
      * 运维时间。

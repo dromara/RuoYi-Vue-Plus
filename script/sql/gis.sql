@@ -106,13 +106,14 @@ create table gis_pipeline
 ) comment = 'GIS管网基础信息表';
 
 -- ----------------------------
--- GIS 管网运维记录表
+-- GIS 要素运维记录表
 -- ----------------------------
-drop table if exists gis_pipeline_operation_record;
-create table gis_pipeline_operation_record
+drop table if exists gis_operation_record;
+create table gis_operation_record
 (
     record_id          bigint        not null comment '运维记录ID',
-    pipeline_id        bigint        not null comment '管网ID',
+    biz_type           varchar(32)   not null comment 'GIS要素类型',
+    biz_id             bigint        not null comment 'GIS要素ID',
     operation_time     datetime      not null comment '运维时间',
     operation_content  varchar(1000) not null comment '运维内容',
     operation_unit     varchar(128)  null comment '运维单位',
@@ -125,9 +126,9 @@ create table gis_pipeline_operation_record
     update_time        datetime      null comment '更新时间',
     del_flag           char(1)       not null default '0' comment '删除标志，0存在，1删除',
     primary key (record_id),
-    key idx_gis_pipeline_operation_record_pipeline_id (pipeline_id),
-    key idx_gis_pipeline_operation_record_time (operation_time)
-) comment = 'GIS管网运维记录表';
+    key idx_gis_operation_record_biz (biz_type, biz_id),
+    key idx_gis_operation_record_time (operation_time)
+) comment = 'GIS要素运维记录表';
 
 -- ----------------------------
 -- GIS 排口信息表
@@ -1085,9 +1086,9 @@ insert into sys_menu values(1762500000000000134, '管网状态', 176250000000000
 insert into sys_menu values(1762500000000000135, '管网删除', 1762500000000000130, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000136, '管网导入', 1762500000000000130, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000137, '管网导出', 1762500000000000130, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000138, '管网运维记录查询', 1762500000000000130, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000139, '管网运维记录新增', 1762500000000000130, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000001409, '管网运维记录删除', 1762500000000000130, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:pipeline:operationRecord:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000138, '运维记录查询', 1762500000000000130, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:operationRecord:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000139, '运维记录新增', 1762500000000000130, 9, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:operationRecord:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000001409, '运维记录删除', 1762500000000000130, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:operationRecord:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000141, '标注点查询', 1762500000000000140, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000142, '标注点新增', 1762500000000000140, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:marker:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

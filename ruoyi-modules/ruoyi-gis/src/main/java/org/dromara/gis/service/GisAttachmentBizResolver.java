@@ -18,7 +18,7 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
-import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
+import org.dromara.gis.domain.vo.GisOperationRecordVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
@@ -86,7 +86,7 @@ public class GisAttachmentBizResolver {
     /**
      * 管网运维记录服务。
      */
-    private final IGisPipelineOperationRecordService pipelineOperationRecordService;
+    private final IGisOperationRecordService operationRecordService;
 
     /**
      * 按业务类型和业务编码或主键解析可访问对象。
@@ -260,7 +260,7 @@ public class GisAttachmentBizResolver {
      */
     private GisAttachmentBizContext resolveOperationRecord(String bizId) {
         Long recordId = parseLongBizId(bizId);
-        GisPipelineOperationRecordVo vo = pipelineOperationRecordService.queryById(recordId);
+        GisOperationRecordVo vo = operationRecordService.queryById(recordId);
         if (vo == null) {
             throw new ServiceException("业务对象不存在或无权访问");
         }

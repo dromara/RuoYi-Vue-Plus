@@ -5,17 +5,18 @@ import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisAttachment;
-import org.dromara.gis.domain.GisPipelineOperationRecord;
-import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
+import org.dromara.gis.domain.GisOperationRecord;
+import org.dromara.gis.domain.bo.GisOperationRecordBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
-import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
-import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisOperationRecordVo;
+import org.dromara.gis.domain.vo.GisMapFeatureDetailVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
-import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
-import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.gis.mapper.GisOperationRecordMapper;
+import org.dromara.gis.service.IGisMapService;
 import org.dromara.system.api.OssService;
 import org.dromara.system.api.domain.OssDTO;
 import org.dromara.system.api.domain.OssExtDTO;
@@ -44,17 +45,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * GIS管网运维记录服务测试。
+ * GIS要素运维记录服务测试。
  *
  * @author Liu Hao
  */
 @Tag("local")
 @Tag("dev")
-@SpringJUnitConfig(GisPipelineOperationRecordServiceImplTest.TestConfig.class)
-class GisPipelineOperationRecordServiceImplTest {
+@SpringJUnitConfig(GisOperationRecordServiceImplTest.TestConfig.class)
+class GisOperationRecordServiceImplTest {
 
     @jakarta.annotation.Resource
-    private GisPipelineOperationRecordMapper recordMapper;
+    private GisOperationRecordMapper recordMapper;
 
     @jakarta.annotation.Resource
     private GisAttachmentMapper attachmentMapper;
@@ -63,19 +64,21 @@ class GisPipelineOperationRecordServiceImplTest {
     private OssService ossService;
 
     @jakarta.annotation.Resource
-    private IGisPipelineService pipelineService;
+    private IGisMapService mapService;
 
     @jakarta.annotation.Resource
-    private GisPipelineOperationRecordServiceImpl service;
+    private GisOperationRecordServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(recordMapper, attachmentMapper, ossService, pipelineService);
+        GisTestMyBatisPlusUtils.initTableInfo(GisOperationRecord.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisAttachment.class);
+        reset(recordMapper, attachmentMapper, ossService, mapService);
     }
 
     @Test
-    void queryListByPipelineIdReturnsSiteImagesFromAttachments() {
-        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
+    void queryListReturnsSiteImagesFromAttachments() {
+        when(mapService.queryFeatureDetail(any())).thenReturn(featureDetail());
         when(recordMapper.selectVoList(any())).thenReturn(List.of(operationRecordVo(2001L), operationRecordVo(2002L)));
         when(attachmentMapper.selectVoList(any())).thenReturn(List.of(
             siteImageAttachment(3001L, "2001", "现场图片1.jpg", "https://oss.example.com/site-1.jpg", "https://oss.example.com/site-1-thumb.jpg"),
@@ -83,7 +86,7 @@ class GisPipelineOperationRecordServiceImplTest {
             siteImageAttachment(3003L, "2002", "现场图片3.jpg", "https://oss.example.com/site-3.jpg", "https://oss.example.com/site-3-thumb.jpg")
         ));
 
-        List<GisPipelineOperationRecordVo> records = service.queryListByPipelineId(1L, new GisPipelineOperationRecordBo());
+        List<GisOperationRecordVo> records = service.queryList(buildQueryBo());
 
         assertThat(records).hasSize(2);
         assertThat(records.get(0).getSiteImages())
@@ -99,23 +102,24 @@ class GisPipelineOperationRecordServiceImplTest {
     }
 
     @Test
-    void insertByBoPersistsRecordWithPipelineIdAndDefaultOperationTime() {
-        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
-        when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
+    void insertByBoPersistsRecordWithBizTargetAndDefaultOperationTime() {
+        when(mapService.queryFeatureDetail(any())).thenReturn(featureDetail());
+        when(recordMapper.insert(any(GisOperationRecord.class))).thenAnswer(this::insertRecordWithId);
         when(ossService.selectByIds("1001,1002"))
             .thenReturn(List.of(ossDtoWithoutRefId(1001L), ossDtoWithoutRefId(1002L)))
             .thenReturn(List.of(ossDtoForRecord(1001L), ossDtoForRecord(1002L)));
         when(ossService.updateExtByIds(any(), any(OssExtDTO.class))).thenReturn(true);
         when(attachmentMapper.insert(any(GisAttachment.class))).thenReturn(1);
-        GisPipelineOperationRecordBo bo = buildBo();
+        GisOperationRecordBo bo = buildBo();
         bo.setOperationTime(null);
 
         Boolean result = service.insertByBo(bo);
 
         assertThat(result).isTrue();
-        ArgumentCaptor<GisPipelineOperationRecord> captor = ArgumentCaptor.forClass(GisPipelineOperationRecord.class);
+        ArgumentCaptor<GisOperationRecord> captor = ArgumentCaptor.forClass(GisOperationRecord.class);
         verify(recordMapper).insert(captor.capture());
-        assertThat(captor.getValue().getPipelineId()).isEqualTo(1L);
+        assertThat(captor.getValue().getBizType()).isEqualTo("PIPELINE_NODE");
+        assertThat(captor.getValue().getBizId()).isEqualTo(1L);
         assertThat(captor.getValue().getOperationContent()).isEqualTo("清淤巡检");
         assertThat(captor.getValue().getOperationTime()).isNotNull();
         ArgumentCaptor<GisAttachment> attachmentCaptor = ArgumentCaptor.forClass(GisAttachment.class);
@@ -139,8 +143,8 @@ class GisPipelineOperationRecordServiceImplTest {
 
     @Test
     void insertByBoBackfillsOssRefIdWithRecordIdBeforeSavingAttachments() {
-        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
-        when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
+        when(mapService.queryFeatureDetail(any())).thenReturn(featureDetail());
+        when(recordMapper.insert(any(GisOperationRecord.class))).thenAnswer(this::insertRecordWithId);
         when(ossService.selectByIds("1001,1002"))
             .thenReturn(List.of(ossDtoWithoutRefId(1001L), ossDtoWithoutRefId(1002L)))
             .thenReturn(List.of(ossDtoForRecord(1001L), ossDtoForRecord(1002L)));
@@ -166,8 +170,8 @@ class GisPipelineOperationRecordServiceImplTest {
 
     @Test
     void insertByBoRejectsOssAlreadyBoundToAnotherOperationRecord() {
-        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
-        when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
+        when(mapService.queryFeatureDetail(any())).thenReturn(featureDetail());
+        when(recordMapper.insert(any(GisOperationRecord.class))).thenAnswer(this::insertRecordWithId);
         OssDTO oss = ossDtoWithoutRefId(1001L);
         oss.getExt().setRefId("9999");
         when(ossService.selectByIds("1001,1002")).thenReturn(List.of(oss, ossDtoWithoutRefId(1002L)));
@@ -202,21 +206,21 @@ class GisPipelineOperationRecordServiceImplTest {
 
     @Test
     void insertByBoRejectsMissingContent() {
-        GisPipelineOperationRecordBo bo = buildBo();
+        GisOperationRecordBo bo = buildBo();
         bo.setOperationContent(" ");
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
             .hasMessage("运维内容不能为空");
-        verify(recordMapper, never()).insert(any(GisPipelineOperationRecord.class));
+        verify(recordMapper, never()).insert(any(GisOperationRecord.class));
     }
 
     @Test
     void insertByBoRejectsMissingOssRelation() {
-        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
-        when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
+        when(mapService.queryFeatureDetail(any())).thenReturn(featureDetail());
+        when(recordMapper.insert(any(GisOperationRecord.class))).thenAnswer(this::insertRecordWithId);
         when(ossService.selectByIds("1001,1002")).thenReturn(List.of(ossDto(1001L)));
-        GisPipelineOperationRecordBo bo = buildBo();
+        GisOperationRecordBo bo = buildBo();
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
@@ -226,12 +230,12 @@ class GisPipelineOperationRecordServiceImplTest {
 
     @Test
     void insertByBoRejectsOssWithoutGisAttachmentExt() {
-        when(pipelineService.queryById(1L)).thenReturn(pipelineVo());
-        when(recordMapper.insert(any(GisPipelineOperationRecord.class))).thenAnswer(this::insertRecordWithId);
+        when(mapService.queryFeatureDetail(any())).thenReturn(featureDetail());
+        when(recordMapper.insert(any(GisOperationRecord.class))).thenAnswer(this::insertRecordWithId);
         OssDTO oss = ossDto(1001L);
         oss.getExt().setBizType("avatar");
         when(ossService.selectByIds("1001,1002")).thenReturn(List.of(oss, ossDto(1002L)));
-        GisPipelineOperationRecordBo bo = buildBo();
+        GisOperationRecordBo bo = buildBo();
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
@@ -240,18 +244,30 @@ class GisPipelineOperationRecordServiceImplTest {
     }
 
     @Test
-    void insertByBoRejectsMissingPipeline() {
-        when(pipelineService.queryById(1L)).thenReturn(null);
-        GisPipelineOperationRecordBo bo = buildBo();
+    void insertByBoRejectsMissingBizTarget() {
+        when(mapService.queryFeatureDetail(any())).thenReturn(null);
+        GisOperationRecordBo bo = buildBo();
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("管网不存在或无权访问");
+            .hasMessage("业务对象不存在或无权访问");
     }
 
-    private GisPipelineOperationRecordBo buildBo() {
-        GisPipelineOperationRecordBo bo = new GisPipelineOperationRecordBo();
-        bo.setPipelineId(1L);
+    @Test
+    void insertByBoRejectsUnsupportedBizType() {
+        GisOperationRecordBo bo = buildBo();
+        bo.setBizType("OPERATION_RECORD");
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("运维记录业务类型不支持");
+        verify(mapService, never()).queryFeatureDetail(any());
+    }
+
+    private GisOperationRecordBo buildBo() {
+        GisOperationRecordBo bo = new GisOperationRecordBo();
+        bo.setBizType("PIPELINE_NODE");
+        bo.setBizId(1L);
         bo.setOperationTime(LocalDateTime.of(2026, 7, 14, 10, 0));
         bo.setOperationContent("清淤巡检");
         bo.setOperationUnit("运维一队");
@@ -260,8 +276,15 @@ class GisPipelineOperationRecordServiceImplTest {
         return bo;
     }
 
+    private GisOperationRecordBo buildQueryBo() {
+        GisOperationRecordBo bo = new GisOperationRecordBo();
+        bo.setBizType("PIPELINE_NODE");
+        bo.setBizId(1L);
+        return bo;
+    }
+
     private int insertRecordWithId(InvocationOnMock invocation) {
-        GisPipelineOperationRecord record = invocation.getArgument(0);
+        GisOperationRecord record = invocation.getArgument(0);
         record.setRecordId(2001L);
         return 1;
     }
@@ -296,17 +319,19 @@ class GisPipelineOperationRecordServiceImplTest {
         return dto;
     }
 
-    private GisPipelineOperationRecord record(Long recordId) {
-        GisPipelineOperationRecord record = new GisPipelineOperationRecord();
+    private GisOperationRecord record(Long recordId) {
+        GisOperationRecord record = new GisOperationRecord();
         record.setRecordId(recordId);
-        record.setPipelineId(1L);
+        record.setBizType("PIPELINE_NODE");
+        record.setBizId(1L);
         return record;
     }
 
-    private GisPipelineOperationRecordVo operationRecordVo(Long recordId) {
-        GisPipelineOperationRecordVo vo = new GisPipelineOperationRecordVo();
+    private GisOperationRecordVo operationRecordVo(Long recordId) {
+        GisOperationRecordVo vo = new GisOperationRecordVo();
         vo.setRecordId(recordId);
-        vo.setPipelineId(1L);
+        vo.setBizType("PIPELINE_NODE");
+        vo.setBizId(1L);
         vo.setOperationContent("清淤巡检" + recordId);
         return vo;
     }
@@ -329,11 +354,12 @@ class GisPipelineOperationRecordServiceImplTest {
         return vo;
     }
 
-    private GisPipelineVo pipelineVo() {
-        GisPipelineVo vo = new GisPipelineVo();
-        vo.setPipelineId(1L);
-        vo.setPipelineCode("PIPE-001");
-        vo.setPipelineName("雨水管网");
+    private GisMapFeatureDetailVo featureDetail() {
+        GisMapFeatureDetailVo vo = new GisMapFeatureDetailVo();
+        vo.setBizType("PIPELINE_NODE");
+        vo.setBizId(1L);
+        vo.setCode("NODE-001");
+        vo.setName("雨水检查井");
         return vo;
     }
 
@@ -341,8 +367,8 @@ class GisPipelineOperationRecordServiceImplTest {
     static class TestConfig {
 
         @Bean
-        GisPipelineOperationRecordMapper recordMapper() {
-            return mock(GisPipelineOperationRecordMapper.class);
+        GisOperationRecordMapper recordMapper() {
+            return mock(GisOperationRecordMapper.class);
         }
 
         @Bean
@@ -356,16 +382,16 @@ class GisPipelineOperationRecordServiceImplTest {
         }
 
         @Bean
-        IGisPipelineService pipelineService() {
-            return mock(IGisPipelineService.class);
+        IGisMapService mapService() {
+            return mock(IGisMapService.class);
         }
 
         @Bean
-        GisPipelineOperationRecordServiceImpl service(GisPipelineOperationRecordMapper recordMapper,
+        GisOperationRecordServiceImpl service(GisOperationRecordMapper recordMapper,
                                                       GisAttachmentMapper attachmentMapper,
                                                       OssService ossService,
-                                                      IGisPipelineService pipelineService) {
-            return new GisPipelineOperationRecordServiceImpl(recordMapper, attachmentMapper, ossService, pipelineService);
+                                                      IGisMapService mapService) {
+            return new GisOperationRecordServiceImpl(recordMapper, attachmentMapper, ossService, mapService);
         }
 
         @Bean

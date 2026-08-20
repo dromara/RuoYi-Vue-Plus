@@ -11,14 +11,14 @@ import java.io.Serial;
 import java.time.LocalDateTime;
 
 /**
- * GIS管网运维记录对象 gis_pipeline_operation_record。
+ * GIS要素运维记录对象 gis_operation_record。
  *
  * @author Liu Hao
  */
 @Data
 @EqualsAndHashCode(callSuper = true)
-@TableName("gis_pipeline_operation_record")
-public class GisPipelineOperationRecord extends BaseEntity {
+@TableName("gis_operation_record")
+public class GisOperationRecord extends BaseEntity {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -30,9 +30,14 @@ public class GisPipelineOperationRecord extends BaseEntity {
     private Long recordId;
 
     /**
-     * 管网ID。
+     * GIS要素类型。
      */
-    private Long pipelineId;
+    private String bizType;
+
+    /**
+     * GIS要素ID。
+     */
+    private Long bizId;
 
     /**
      * 运维时间。

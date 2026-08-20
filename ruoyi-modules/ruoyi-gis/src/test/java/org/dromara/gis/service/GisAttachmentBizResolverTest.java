@@ -16,7 +16,7 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMarkerVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
-import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
+import org.dromara.gis.domain.vo.GisOperationRecordVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
@@ -64,7 +64,7 @@ class GisAttachmentBizResolverTest {
 
     private IGisMarkerService markerService;
 
-    private IGisPipelineOperationRecordService pipelineOperationRecordService;
+    private IGisOperationRecordService operationRecordService;
 
     private GisAttachmentBizResolver resolver;
 
@@ -82,7 +82,7 @@ class GisAttachmentBizResolverTest {
         pipelineNodeService = mock(IGisPipelineNodeService.class);
         monitorDeviceService = mock(IGisMonitorDeviceService.class);
         markerService = mock(IGisMarkerService.class);
-        pipelineOperationRecordService = mock(IGisPipelineOperationRecordService.class);
+        operationRecordService = mock(IGisOperationRecordService.class);
         resolver = new GisAttachmentBizResolver(
             enterpriseService,
             outfallService,
@@ -93,7 +93,7 @@ class GisAttachmentBizResolverTest {
             pipelineNodeService,
             monitorDeviceService,
             markerService,
-            pipelineOperationRecordService
+            operationRecordService
         );
     }
 
@@ -232,10 +232,10 @@ class GisAttachmentBizResolverTest {
      */
     @Test
     void resolveOperationRecordByRecordId() {
-        GisPipelineOperationRecordVo record = new GisPipelineOperationRecordVo();
+        GisOperationRecordVo record = new GisOperationRecordVo();
         record.setRecordId(2001L);
         record.setOperationContent("清淤巡检");
-        when(pipelineOperationRecordService.queryById(2001L)).thenReturn(record);
+        when(operationRecordService.queryById(2001L)).thenReturn(record);
 
         GisAttachmentBizContext result = resolver.resolve("OPERATION_RECORD", "2001");
 
@@ -244,7 +244,7 @@ class GisAttachmentBizResolverTest {
         assertThat(result.bizName()).isEqualTo("清淤巡检");
         assertThat(result.longitude()).isNull();
         assertThat(result.latitude()).isNull();
-        verify(pipelineOperationRecordService).queryById(2001L);
+        verify(operationRecordService).queryById(2001L);
     }
 
     /**
@@ -277,11 +277,11 @@ class GisAttachmentBizResolverTest {
             .isInstanceOf(ServiceException.class)
             .hasMessage("业务标识不正确");
 
-        when(pipelineOperationRecordService.queryById(2002L)).thenReturn(null);
+        when(operationRecordService.queryById(2002L)).thenReturn(null);
         assertThatThrownBy(() -> resolver.resolve("OPERATION_RECORD", "2002"))
             .isInstanceOf(ServiceException.class)
             .hasMessage("业务对象不存在或无权访问");
-        verify(pipelineOperationRecordService).queryById(2002L);
+        verify(operationRecordService).queryById(2002L);
     }
 
     /**

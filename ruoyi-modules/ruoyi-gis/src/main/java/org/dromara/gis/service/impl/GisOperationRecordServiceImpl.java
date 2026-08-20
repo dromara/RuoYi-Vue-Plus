@@ -10,18 +10,19 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisAttachment;
-import org.dromara.gis.domain.GisPipelineOperationRecord;
-import org.dromara.gis.domain.bo.GisPipelineOperationRecordBo;
+import org.dromara.gis.domain.GisOperationRecord;
+import org.dromara.gis.domain.bo.GisMapFeatureDetailBo;
+import org.dromara.gis.domain.bo.GisOperationRecordBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
-import org.dromara.gis.domain.vo.GisPipelineOperationRecordVo;
-import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisOperationRecordVo;
 import org.dromara.gis.enums.GisAttachmentBizTypeEnum;
 import org.dromara.gis.enums.GisAttachmentTypeEnum;
 import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisAttachmentMapper;
-import org.dromara.gis.mapper.GisPipelineOperationRecordMapper;
-import org.dromara.gis.service.IGisPipelineOperationRecordService;
-import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.gis.mapper.GisOperationRecordMapper;
+import org.dromara.gis.service.IGisOperationRecordService;
+import org.dromara.gis.service.IGisMapService;
 import org.dromara.system.api.OssService;
 import org.dromara.system.api.domain.OssDTO;
 import org.dromara.system.api.domain.OssExtDTO;
@@ -38,53 +39,52 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * GIS管网运维记录Service业务层处理。
+ * GIS要素运维记录Service业务层处理。
  *
  * @author Liu Hao
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperationRecordService {
+public class GisOperationRecordServiceImpl implements IGisOperationRecordService {
 
-    private final GisPipelineOperationRecordMapper recordMapper;
+    private final GisOperationRecordMapper recordMapper;
 
     private final GisAttachmentMapper attachmentMapper;
 
     private final OssService ossService;
 
-    private final IGisPipelineService pipelineService;
+    private final IGisMapService mapService;
 
     /**
-     * 查询管网运维记录详情。
+     * 查询运维记录详情。
      *
      * @param recordId 运维记录ID
-     * @return 管网运维记录
+     * @return 运维记录
      */
     @Override
-    public GisPipelineOperationRecordVo queryById(Long recordId) {
+    public GisOperationRecordVo queryById(Long recordId) {
         if (recordId == null) {
             throw new ServiceException("运维记录ID不能为空");
         }
-        GisPipelineOperationRecordVo vo = recordMapper.selectVoById(recordId);
+        GisOperationRecordVo vo = recordMapper.selectVoById(recordId);
         if (vo != null) {
-            ensurePipelineExists(vo.getPipelineId());
+            ensureBizTargetExists(vo.getBizType(), vo.getBizId());
         }
         return vo;
     }
 
     /**
-     * 查询管网运维记录列表。
+     * 查询GIS要素运维记录列表。
      *
-     * @param pipelineId 管网ID
-     * @param bo         查询条件
-     * @return 管网运维记录列表
+     * @param bo 查询条件
+     * @return 运维记录列表
      */
     @Override
-    public List<GisPipelineOperationRecordVo> queryListByPipelineId(
-        Long pipelineId, GisPipelineOperationRecordBo bo) {
-        ensurePipelineExists(pipelineId);
-        List<GisPipelineOperationRecordVo> records = recordMapper.selectVoList(buildQueryWrapper(pipelineId, bo));
+    public List<GisOperationRecordVo> queryList(GisOperationRecordBo bo) {
+        validBizTarget(bo);
+        ensureBizTargetExists(bo.getBizType(), bo.getBizId());
+        List<GisOperationRecordVo> records = recordMapper.selectVoList(buildQueryWrapper(bo));
         fillSiteImages(records);
         return records;
     }
@@ -94,12 +94,12 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
      *
      * @param records 运维记录列表
      */
-    private void fillSiteImages(List<GisPipelineOperationRecordVo> records) {
+    private void fillSiteImages(List<GisOperationRecordVo> records) {
         if (records == null || records.isEmpty()) {
             return;
         }
         List<String> recordIds = records.stream()
-            .map(GisPipelineOperationRecordVo::getRecordId)
+            .map(GisOperationRecordVo::getRecordId)
             .filter(Objects::nonNull)
             .map(String::valueOf)
             .toList();
@@ -123,47 +123,46 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     }
 
     /**
-     * 构建管网运维记录查询条件。
+     * 构建运维记录查询条件。
      *
-     * @param pipelineId 管网ID
-     * @param bo         查询条件
+     * @param bo 查询条件
      * @return 查询包装器
      */
-    private LambdaQueryWrapper<GisPipelineOperationRecord> buildQueryWrapper(
-        Long pipelineId, GisPipelineOperationRecordBo bo) {
+    private LambdaQueryWrapper<GisOperationRecord> buildQueryWrapper(GisOperationRecordBo bo) {
         Map<String, Object> params = bo == null ? Map.of() : bo.getParams();
         Object beginTime = params == null ? null : params.get("beginTime");
         Object endTime = params == null ? null : params.get("endTime");
-        return Wrappers.lambdaQuery(GisPipelineOperationRecord.class)
-            .eq(GisPipelineOperationRecord::getPipelineId, pipelineId)
-            .ge(beginTime != null, GisPipelineOperationRecord::getOperationTime, beginTime)
-            .le(endTime != null, GisPipelineOperationRecord::getOperationTime, endTime)
-            .orderByDesc(GisPipelineOperationRecord::getOperationTime)
-            .orderByDesc(GisPipelineOperationRecord::getRecordId);
+        return Wrappers.lambdaQuery(GisOperationRecord.class)
+            .eq(GisOperationRecord::getBizType, bo.getBizType())
+            .eq(GisOperationRecord::getBizId, bo.getBizId())
+            .ge(beginTime != null, GisOperationRecord::getOperationTime, beginTime)
+            .le(endTime != null, GisOperationRecord::getOperationTime, endTime)
+            .orderByDesc(GisOperationRecord::getOperationTime)
+            .orderByDesc(GisOperationRecord::getRecordId);
     }
 
     /**
-     * 新增管网运维记录。
+     * 新增GIS要素运维记录。
      *
-     * @param bo 管网运维记录
+     * @param bo 运维记录
      * @return 是否新增成功
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Boolean insertByBo(GisPipelineOperationRecordBo bo) {
+    public Boolean insertByBo(GisOperationRecordBo bo) {
         validBoBeforeSave(bo);
-        GisPipelineVo pipeline = ensurePipelineExists(bo.getPipelineId());
-        GisPipelineOperationRecord add = MapstructUtils.convert(bo, GisPipelineOperationRecord.class);
+        ensureBizTargetExists(bo.getBizType(), bo.getBizId());
+        GisOperationRecord add = MapstructUtils.convert(bo, GisOperationRecord.class);
         fillDefaultsBeforeInsert(add);
         boolean saved = recordMapper.insert(add) > 0;
         if (saved) {
-            insertSiteImageAttachments(add.getRecordId(), pipeline, bo.getOssIds());
+            insertSiteImageAttachments(add.getRecordId(), bo.getOssIds());
         }
         return saved;
     }
 
     /**
-     * 删除管网运维记录。
+     * 删除运维记录。
      *
      * @param ids     运维记录ID集合
      * @param isValid 是否校验
@@ -178,7 +177,7 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
         if (distinctIds.isEmpty()) {
             throw new ServiceException("运维记录ID不能为空");
         }
-        List<GisPipelineOperationRecord> records = recordMapper.selectByIds(distinctIds);
+        List<GisOperationRecord> records = recordMapper.selectByIds(distinctIds);
         if (Boolean.TRUE.equals(isValid) && records.size() != distinctIds.size()) {
             throw new ServiceException("运维记录不存在或无权访问");
         }
@@ -186,45 +185,62 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
     }
 
     /**
-     * 保存前校验管网运维记录。
+     * 保存前校验运维记录。
      *
-     * @param bo 管网运维记录
+     * @param bo 运维记录
      */
-    private void validBoBeforeSave(GisPipelineOperationRecordBo bo) {
+    private void validBoBeforeSave(GisOperationRecordBo bo) {
         if (bo == null) {
             throw new ServiceException("运维记录不能为空");
         }
-        if (bo.getPipelineId() == null) {
-            throw new ServiceException("管网ID不能为空");
-        }
+        validBizTarget(bo);
         if (StringUtils.isBlank(bo.getOperationContent())) {
             throw new ServiceException("运维内容不能为空");
         }
     }
 
     /**
-     * 校验管网存在。
+     * 校验业务目标参数。
      *
-     * @param pipelineId 管网ID
-     * @return 管网详情
+     * @param bo 运维记录查询或保存参数
      */
-    private GisPipelineVo ensurePipelineExists(Long pipelineId) {
-        if (pipelineId == null) {
-            throw new ServiceException("管网ID不能为空");
+    private void validBizTarget(GisOperationRecordBo bo) {
+        if (bo == null || StringUtils.isBlank(bo.getBizType())) {
+            throw new ServiceException("业务类型不能为空");
         }
-        GisPipelineVo pipeline = pipelineService.queryById(pipelineId);
-        if (pipeline == null) {
-            throw new ServiceException("管网不存在或无权访问");
+        if (GisMapBizTypeEnum.fromCode(bo.getBizType()).isEmpty()) {
+            throw new ServiceException("运维记录业务类型不支持");
         }
-        return pipeline;
+        if (bo.getBizId() == null) {
+            throw new ServiceException("业务ID不能为空");
+        }
+    }
+
+    /**
+     * 校验GIS要素存在且可访问。
+     *
+     * @param bizType GIS要素类型
+     * @param bizId   GIS要素ID
+     */
+    private void ensureBizTargetExists(String bizType, Long bizId) {
+        GisOperationRecordBo target = new GisOperationRecordBo();
+        target.setBizType(bizType);
+        target.setBizId(bizId);
+        validBizTarget(target);
+        GisMapFeatureDetailBo detailBo = new GisMapFeatureDetailBo();
+        detailBo.setBizType(bizType);
+        detailBo.setBizId(bizId);
+        if (mapService.queryFeatureDetail(detailBo) == null) {
+            throw new ServiceException("业务对象不存在或无权访问");
+        }
     }
 
     /**
      * 新增前填充默认值。
      *
-     * @param entity 管网运维记录
+     * @param entity 运维记录
      */
-    private void fillDefaultsBeforeInsert(GisPipelineOperationRecord entity) {
+    private void fillDefaultsBeforeInsert(GisOperationRecord entity) {
         if (entity.getOperationTime() == null) {
             entity.setOperationTime(LocalDateTime.now());
         }
@@ -234,18 +250,14 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
      * 新增现场图片附件关联。
      *
      * @param recordId 运维记录ID
-     * @param pipeline 管网信息
      * @param ossIds   OSS ID集合
      */
-    private void insertSiteImageAttachments(Long recordId, GisPipelineVo pipeline, List<Long> ossIds) {
+    private void insertSiteImageAttachments(Long recordId, List<Long> ossIds) {
         if (ossIds == null || ossIds.isEmpty()) {
             return;
         }
         if (recordId == null) {
             throw new ServiceException("运维记录ID不能为空");
-        }
-        if (pipeline == null || StringUtils.isBlank(pipeline.getPipelineCode())) {
-            throw new ServiceException("管网编号不能为空");
         }
         List<Long> distinctOssIds = ossIds.stream()
             .filter(Objects::nonNull)
@@ -327,7 +339,7 @@ public class GisPipelineOperationRecordServiceImpl implements IGisPipelineOperat
      * 校验现场图片 OSS 来自 GIS 通用附件上传链路。
      *
      * @param oss      OSS信息
-     * @param recordId 管网编号
+     * @param recordId 运维记录ID文本
      */
     private void validateSiteImageOssExtBeforeBind(OssDTO oss, String recordId) {
         OssExtDTO ext = oss == null ? null : oss.getExt();

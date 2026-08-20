@@ -90,6 +90,20 @@ DELETE /gis/operation-record/{recordIds}
 
 列表查询参数包含 `bizType`、`bizId` 和 `params.beginTime/params.endTime`。新增请求体包含目标要素、运维字段和可选 `ossIds`。
 
+`bizType` 取值固定为以下九类 GIS 要素：
+
+| `bizType` | 对应要素 |
+| --- | --- |
+| `ENTERPRISE` | 企业 |
+| `OUTFALL` | 排口 |
+| `EMERGENCY_POOL` | 应急池 |
+| `RIVER` | 河道 |
+| `HYDRAULIC_FACILITY` | 河道水利设施 |
+| `PIPELINE` | 管网 |
+| `PIPELINE_NODE` | 管网节点 |
+| `MONITOR_DEVICE` | 监测设备 |
+| `MARKER` | 用户标注点 |
+
 权限统一为：
 
 ```text

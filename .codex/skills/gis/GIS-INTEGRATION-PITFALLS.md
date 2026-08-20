@@ -929,3 +929,13 @@
 **解决方案**：通过 `192.168.1.171/nanda_gis` 的 `information_schema` 与 `SHOW CREATE TABLE` 核对真实结构；恢复两个 `regionName` 实体字段、管线导入和坐标解析写入，恢复 `gis_layer.opacity` 的 `BigDecimal/decimal(5,2)` 契约，并同步修正 `script/sql/gis.sql` 与回归测试。后续涉及 GIS 表字段删除或类型调整时，必须先核对目标环境真实表结构。
 
 **相关文件**：`GisPipeline.java`、`GisPipelineNode.java`、`GisPipelineBo.java`、`GisLayer.java`、`GisLayerBo.java`、`GisLayerVo.java`、`GisLayerServiceImpl.java`、`GisPipelineServiceImpl.java`、`script/sql/gis.sql`、`GisDatabaseSchemaContractTest.java`
+
+## 2026-08-20 通用运维记录重构时需区分业务对象标识和附件引用
+
+**现象**：原运维记录只绑定管网主键，重构为九类 GIS 要素后，前端节点附件若继续固定为现场图片会丢失通用资料能力；同时旧表数据不能直接改表名，否则历史部署升级不可回滚。
+
+**根因**：旧模型把 `pipeline_id`、管网专用命名和 `SITE_IMAGE` 附件策略写死在实体、接口和弹窗配置中，未抽象为 `biz_type + biz_id`；旧数据表又承担历史部署兼容责任。
+
+**解决方案**：新表使用 `biz_type + biz_id`，服务通过地图要素详情统一校验九类对象和数据权限；升级 SQL 新建 `gis_operation_record`，以 `PIPELINE` 和旧 `pipeline_id` 幂等复制存量数据并保留旧表。节点弹窗附件复用管网通用资料类型，现场图片仅保留在运维记录内部上传预览。
+
+**相关文件**：`GisOperationRecordServiceImpl.java`、`GisMapBizTypeEnum.java`、`script/sql/gis.sql`、`script/sql/update/2026-08-19-gis-generic-operation-record.sql`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-config.ts`、`map-popup-operation-records.vue`。

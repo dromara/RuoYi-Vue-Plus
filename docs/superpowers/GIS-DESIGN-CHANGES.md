@@ -175,6 +175,7 @@
 | GIS-CHANGE-0129 | 2026-08-19 | 用户 | 三期/MQTT/FBOX 字典配置 | 配置遗漏修复 | FBOX 五台现场设备已使用 `FLEXEM`、`FBOX_GATE`、`FBOX_PUMP`、`FBOX_CABINET` 写入设备和指标配置，但增量与全量 SQL 未初始化对应品牌/型号字典数据 | `script/sql/gis.sql`、`2026-08-19-gis-fbox-mqtt-device-access.sql`、`GisMqttSqlPolicyTest` | 全量初始化和 FBOX 增量 SQL 均补充 `FLEXEM` 品牌及三个 FBOX 型号字典值，沿用设备字段编码并使用未占用字典数据 ID；契约测试同时校验两份 SQL，JDK 25 `GisMqttSqlPolicyTest` 6 个通过 | ✅ 已处理 |
 | GIS-CHANGE-0130 | 2026-08-19 | 用户 | 三期/MQTT/FBOX 字典配置 | SQL 缺陷修复 | `sys_dict_data` 不存在 `status` 字段，FBOX 增量字典 upsert 不能沿用业务表状态更新语句 | `script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql`、字典契约测试 | 三段 FBOX 字典 upsert 改为更新实际存在的 `is_default` 字段，并增加回归断言，避免再次执行时报 `Unknown column 'status'` | ✅ 已处理 |
 | GIS-CHANGE-0131 | 2026-08-19 | 用户 | 一期/监测设备类型 | 新增设备类型 | 用户确认“微水质仪”需要作为独立设备类型，不复用普通水质仪编码；编码确定为 `MICRO_WATER_QUALITY` | `GisDeviceTypeEnum`、监测设备类型 JavaDoc、全量 `gis.sql`、微水质仪增量 SQL、设备服务和 SQL 契约测试 | 新增枚举和启用字典项，存量数据库通过幂等升级脚本补齐；`WATER_QUALITY` 保持原语义和历史兼容；JDK 25 目标测试 32 个通过，主代码编译通过 | ✅ 已处理 |
+| GIS-CHANGE-0132 | 2026-08-20 | 用户 | 二期/后台地图弹窗模拟、运维记录 | 通用化重构 | 运维记录不应只属于管网；需要覆盖系统现有九类 GIS 要素，统一表和接口命名，并在节点弹窗增加运维记录、附件资料，移除历史数据和现场图片页签 | `gis_operation_record`、通用运维记录 Controller/Service/VO、旧数据同步 SQL、`nanda-gis-web` 运维记录组件和地图弹窗配置 | 已将生产代码和接口统一为 `GisOperationRecord` 与 `/gis/operation-record`，新增 `gis_operation_record` 并提供从旧管网表幂等同步的升级 SQL，旧表保留；运维记录按九类要素校验目标和数据权限，内部现场图片上传能力保留；节点弹窗改为运维记录、附件资料，附件类型与管网一致。后端聚焦测试 24 个通过，前端聚焦测试 24 个通过，目标目录 ESLint 通过，相关路径类型检查无新增诊断 | ✅ 已处理 |
 
 ## 后续维护模板
 
