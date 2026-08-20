@@ -59,7 +59,7 @@
 
 **Interfaces:**
 - `GisInspectionRecordService` exposes `queryByBiz(String bizType, Long bizId)`, `insertByBo(GisInspectionRecordBo bo)`, `updateByBo(GisInspectionRecordBo bo)`, and `deleteByIds(Collection<Long> ids)`.
-- Controller paths are `GET /gis/inspection-record/by-biz/{bizType}/{bizId}`, `POST /gis/inspection-record`, `PUT /gis/inspection-record`, `DELETE /gis/inspection-record/{inspectionIds}`；查询接口的 `bizType` 参数使用 `GisInspectionBizTypeEnum`，允许值为 `PIPELINE`、`PIPELINE_NODE`。
+- Controller paths are `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`, `POST /gis/inspection-record`, `PUT /gis/inspection-record`, `DELETE /gis/inspection-record/{inspectionIds}`；查询接口的 `bizType` 参数使用 `GisInspectionBizTypeEnum`，允许值为 `PIPELINE`、`PIPELINE_NODE`。
 
 - [ ] **Step 1: Write service tests** for pipeline/node target existence, object-type field isolation, duplicate rejection, immutable `bizType/bizId`, permission boundaries and logical deletion.
 - [ ] **Step 2: Run focused tests to verify failure.**

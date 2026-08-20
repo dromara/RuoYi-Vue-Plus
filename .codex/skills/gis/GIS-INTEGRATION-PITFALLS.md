@@ -949,3 +949,12 @@
 **解决方案**：将 `GisInspectionRecordController.queryByBiz` 的路径参数改为 `GisInspectionBizTypeEnum`，Controller 只负责取 `getCode()` 后调用既有 Service；保留 Service 的字符串签名以兼容内部删除、保存和已有调用链，并用 Controller 反射契约测试锁定枚举参数类型。
 
 **相关文件**：`GisInspectionRecordController.java`、`GisInspectionBizTypeEnum.java`、`GisInspectionRecordPolicyTest.java`。
+## 2026-08-20 检测记录 queryByBiz 查询参数契约
+
+**现象**：`GisInspectionRecordController.queryByBiz` 使用 `/by-biz/{bizType}/{bizId}` 路径传参，不符合查询接口改用 param 传参的要求。
+
+**根因**：接口初始设计将业务定位参数作为资源路径的一部分，后续只收紧了 `bizType` 的枚举类型，没有同步调整 HTTP 参数承载方式。
+
+**解决方案**：将接口改为 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`，两个参数显式使用 `@RequestParam`；保留 `GisInspectionBizTypeEnum` 和既有 Service 字符串签名，并在策略测试中同时约束映射路径、参数注解和参数名。
+
+**相关文件**：`GisInspectionRecordController.java`、`GisInspectionRecordPolicyTest.java`、`2026-08-20-gis-inspection-query-param-design.md`、`2026-08-20-gis-inspection-query-param.md`。

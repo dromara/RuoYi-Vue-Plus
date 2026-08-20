@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import java.lang.reflect.Method;
 import java.util.Collection;
@@ -32,10 +33,12 @@ class GisInspectionRecordPolicyTest {
         Method query = GisInspectionRecordController.class
             .getDeclaredMethod("queryByBiz", GisInspectionBizTypeEnum.class, Long.class);
         assertThat(query.getAnnotation(GetMapping.class).value())
-            .containsExactly("/by-biz/{bizType}/{bizId}");
+            .containsExactly("/by-biz");
         assertThat(query.getAnnotation(SaCheckPermission.class).value())
             .containsExactly("gis:inspectionRecord:query");
         assertThat(query.getParameterTypes()[0]).isEqualTo(GisInspectionBizTypeEnum.class);
+        assertThat(query.getParameters()[0].getAnnotation(RequestParam.class).value()).isEqualTo("bizType");
+        assertThat(query.getParameters()[1].getAnnotation(RequestParam.class).value()).isEqualTo("bizId");
 
         Method add = GisInspectionRecordController.class.getDeclaredMethod("add", GisInspectionRecordBo.class);
         assertThat(add.getAnnotation(SaCheckPermission.class).value())

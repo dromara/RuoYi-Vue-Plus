@@ -34,9 +34,9 @@ public class GisInspectionRecordController extends BaseController {
 
     /** 按关联对象查询检测记录。 */
     @SaCheckPermission("gis:inspectionRecord:query")
-    @GetMapping("/by-biz/{bizType}/{bizId}")
-    public R<GisInspectionRecordVo> queryByBiz(@PathVariable GisInspectionBizTypeEnum bizType,
-                                                @PathVariable Long bizId) {
+    @GetMapping("/by-biz")
+    public R<GisInspectionRecordVo> queryByBiz(@RequestParam("bizType") GisInspectionBizTypeEnum bizType,
+                                                @RequestParam("bizId") Long bizId) {
         return R.ok(inspectionRecordService.queryByBiz(bizType.getCode(), bizId));
     }
 

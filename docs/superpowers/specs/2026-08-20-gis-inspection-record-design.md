@@ -47,7 +47,7 @@
 按 RuoYi-Plus 标准分层新增 `GisInspectionRecord` Entity、BO、VO、Mapper、Service 和 Controller，并提供：
 
 ```text
-GET    /gis/inspection-record/by-biz/{bizType}/{bizId}
+GET    /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}
 POST   /gis/inspection-record
 PUT    /gis/inspection-record
 DELETE /gis/inspection-record/{inspectionId}
@@ -78,7 +78,7 @@ attachmentType=DETECTION_IMAGE | DETECTION_REPORT | DETECTION_VIDEO
 
 在管网和节点详情弹窗新增“检测信息”页签：
 
-- 读取 `GET /gis/inspection-record/by-biz/{bizType}/{bizId}`。
+- 读取 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`。
 - 无记录显示空状态和“新增检测信息”按钮。
 - 有记录显示只读信息和“编辑检测信息”按钮；保存使用同一条记录更新。
 - 节点表单显示缺陷类型多选、检测时间、检测单位。
