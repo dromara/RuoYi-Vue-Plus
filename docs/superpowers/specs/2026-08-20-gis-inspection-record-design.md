@@ -55,6 +55,8 @@ DELETE /gis/inspection-record/{inspectionId}
 
 `by-biz` 在无记录时返回空结果；前端据此展示“新增检测信息”。新增成功返回检测记录 ID。
 
+查询接口的 `bizType` 路径参数在 Controller 层显式声明为 `GisInspectionBizTypeEnum`，允许值固定为 `PIPELINE`、`PIPELINE_NODE`；Controller 转换为稳定编码后调用 Service，数据库和内部持久化模型继续保存字符串编码。
+
 新增枚举/字典：
 
 - 检测关联对象类型：`PIPELINE`、`PIPELINE_NODE`。

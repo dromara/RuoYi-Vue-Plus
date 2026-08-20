@@ -44,11 +44,19 @@ class GisInspectionRecordSqlPolicyTest {
             "inspection_time",
             "unique key uk_gis_inspection_record_biz (biz_type, biz_id)",
             "comment = 'GIS检测记录表'",
+            "'GIS节点检测缺陷类型', 'gis_inspection_node_defect_type'",
+            "'漏水', 'LEAK', 'gis_inspection_node_defect_type'",
+            "'脱落', 'DETACH', 'gis_inspection_node_defect_type'",
             "'检测记录', 'INSPECTION_RECORD', 'gis_attachment_biz_type'"
         );
         assertThat(updateSql).contains(
             "create table if not exists gis_inspection_record",
             "unique key uk_gis_inspection_record_biz (biz_type, biz_id)",
+            "gis_inspection_node_defect_type",
+            "'漏水'",
+            "'LEAK'",
+            "'脱落'",
+            "'DETACH'",
             "'检测记录'",
             "'INSPECTION_RECORD'"
         );

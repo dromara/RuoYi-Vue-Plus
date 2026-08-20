@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-20：检测信息按关联对象查询接口的 `bizType` 已收紧为 `GisInspectionBizTypeEnum` 路径参数，Controller 转换为编码后复用既有 Service；查询接口契约测试与 SQL 回归测试共 4 个通过。
 - 2026-08-20：通用要素运维记录重构完成；`GisPipelineOperationRecord` 生产代码统一更名为 `GisOperationRecord`，新增 `gis_operation_record` 及旧管网数据幂等同步 SQL，接口改为 `/gis/operation-record`，服务按九类 GIS 要素校验目标和权限。前端地图弹窗运维记录组件改为通用命名，节点新增运维记录和附件资料页签并移除历史数据、现场图片页签；运维记录内部继续支持现场图片。后端聚焦测试 24 个、前端聚焦测试 24 个通过，前端目标目录 ESLint 通过，相关路径类型检查无新增诊断。
 
 - 2026-08-18：MQTT 设备接入计划 Task 1 完成运行配置底座，新增 `GisMqttProperties` 绑定、默认关闭策略和 `gis.mqtt.enabled` 条件客户端 Bean；JDK 25 聚焦测试 11 个通过，`ruoyi-common-mqtt` 与 `ruoyi-gis` reactor 编译通过。

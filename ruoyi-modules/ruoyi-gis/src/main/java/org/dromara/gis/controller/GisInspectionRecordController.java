@@ -12,6 +12,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisInspectionRecordBo;
 import org.dromara.gis.domain.vo.GisInspectionRecordVo;
+import org.dromara.gis.enums.GisInspectionBizTypeEnum;
 import org.dromara.gis.service.IGisInspectionRecordService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -34,8 +35,9 @@ public class GisInspectionRecordController extends BaseController {
     /** 按关联对象查询检测记录。 */
     @SaCheckPermission("gis:inspectionRecord:query")
     @GetMapping("/by-biz/{bizType}/{bizId}")
-    public R<GisInspectionRecordVo> queryByBiz(@PathVariable String bizType, @PathVariable Long bizId) {
-        return R.ok(inspectionRecordService.queryByBiz(bizType, bizId));
+    public R<GisInspectionRecordVo> queryByBiz(@PathVariable GisInspectionBizTypeEnum bizType,
+                                                @PathVariable Long bizId) {
+        return R.ok(inspectionRecordService.queryByBiz(bizType.getCode(), bizId));
     }
 
     /** 新增检测记录。 */

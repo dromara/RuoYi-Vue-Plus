@@ -1243,6 +1243,7 @@ delete from sys_dict_data where dict_type in (
     'gis_emergency_pool_owner_type',
     'gis_emergency_pool_available_status',
     'gis_hydraulic_facility_type',
+    'gis_inspection_node_defect_type',
     'gis_pipeline_node_type',
     'gis_device_type',
     'gis_device_brand',
@@ -1291,6 +1292,7 @@ delete from sys_dict_type where dict_type in (
     'gis_emergency_pool_owner_type',
     'gis_emergency_pool_available_status',
     'gis_hydraulic_facility_type',
+    'gis_inspection_node_defect_type',
     'gis_pipeline_node_type',
     'gis_device_type',
     'gis_device_brand',
@@ -1357,6 +1359,7 @@ insert into sys_dict_type values(1762510000000000021, 'GIS拓扑对象类型', '
 insert into sys_dict_type values(1762510000000000022, 'GIS拓扑关系类型', 'gis_topology_edge_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS轻量拓扑关系类型');
 insert into sys_dict_type values(1762510000000000024, 'GIS附件类型', 'gis_attachment_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用附件类型');
 insert into sys_dict_type values(1762510000000000025, 'GIS附件业务类型', 'gis_attachment_biz_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用附件关联业务类型');
+insert into sys_dict_type values(1762510000000000026, 'GIS节点检测缺陷类型', 'gis_inspection_node_defect_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS节点检测缺陷类型');
 insert into sys_dict_type values(1762510000000000031, 'GIS设备接入模式', 'gis_device_access_mode', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入模式');
 insert into sys_dict_type values(1762510000000000032, 'GIS设备接入协议', 'gis_device_access_protocol', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS三期设备接入协议');
 insert into sys_dict_type values(1762510000000000033, 'GIS设备认证方式', 'gis_device_auth_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS设备接入认证方式');
@@ -1508,6 +1511,8 @@ insert into sys_dict_data values(1762520000000000248, 8, '监测设备', 'MONITO
 insert into sys_dict_data values(1762520000000000249, 9, '用户标注点', 'MARKER', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '用户标注点');
 insert into sys_dict_data values(1762520000000000250, 10, '运维', 'OPERATION_RECORD', 'gis_attachment_biz_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '运维');
 insert into sys_dict_data values(1762520000000000531, 11, '检测记录', 'INSPECTION_RECORD', 'gis_attachment_biz_type', '', 'processing', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '检测记录');
+insert into sys_dict_data values(1762520000000000541, 1, '漏水', 'LEAK', 'gis_inspection_node_defect_type', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '节点检测缺陷：漏水');
+insert into sys_dict_data values(1762520000000000542, 2, '脱落', 'DETACH', 'gis_inspection_node_defect_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '节点检测缺陷：脱落');
 insert into sys_dict_data values(1762520000000000311, 1, '平台对接', 'PLATFORM', 'gis_device_access_mode', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '平台对接');
 insert into sys_dict_data values(1762520000000000312, 2, '设备直连', 'DIRECT', 'gis_device_access_mode', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设备直连');
 insert into sys_dict_data values(1762520000000000321, 1, 'HTTP', 'HTTP', 'gis_device_access_protocol', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTP协议');

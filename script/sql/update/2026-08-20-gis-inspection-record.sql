@@ -1,5 +1,34 @@
 -- GIS 管网与节点检测记录增量脚本
 
+insert into sys_dict_type (
+    dict_id, dict_name, dict_type, create_dept, create_by, create_time, update_by, update_time, remark
+)
+select 1762510000000000026, 'GIS节点检测缺陷类型', 'gis_inspection_node_defect_type',
+       1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS节点检测缺陷类型'
+where not exists (
+    select 1 from sys_dict_type where dict_type = 'gis_inspection_node_defect_type'
+);
+
+insert into sys_dict_data (
+    dict_code, dict_sort, dict_label, dict_value, dict_type, css_class, list_class,
+    is_default, create_dept, create_by, create_time, update_by, update_time, remark
+)
+select 1762520000000000541, 1, '漏水', 'LEAK', 'gis_inspection_node_defect_type', '', 'warning',
+       'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '节点检测缺陷：漏水'
+where not exists (
+    select 1 from sys_dict_data where dict_type = 'gis_inspection_node_defect_type' and dict_value = 'LEAK'
+);
+
+insert into sys_dict_data (
+    dict_code, dict_sort, dict_label, dict_value, dict_type, css_class, list_class,
+    is_default, create_dept, create_by, create_time, update_by, update_time, remark
+)
+select 1762520000000000542, 2, '脱落', 'DETACH', 'gis_inspection_node_defect_type', '', 'danger',
+       'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '节点检测缺陷：脱落'
+where not exists (
+    select 1 from sys_dict_data where dict_type = 'gis_inspection_node_defect_type' and dict_value = 'DETACH'
+);
+
 create table if not exists gis_inspection_record
 (
     inspection_id             bigint        not null comment '检测记录ID',

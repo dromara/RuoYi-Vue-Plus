@@ -939,3 +939,13 @@
 **解决方案**：新表使用 `biz_type + biz_id`，服务通过地图要素详情统一校验九类对象和数据权限；升级 SQL 新建 `gis_operation_record`，以 `PIPELINE` 和旧 `pipeline_id` 幂等复制存量数据并保留旧表。节点弹窗附件复用管网通用资料类型，现场图片仅保留在运维记录内部上传预览。
 
 **相关文件**：`GisOperationRecordServiceImpl.java`、`GisMapBizTypeEnum.java`、`script/sql/gis.sql`、`script/sql/update/2026-08-19-gis-generic-operation-record.sql`、`nanda-gis-web/src/views/gisControl/map-popup-simulator/popup-config.ts`、`map-popup-operation-records.vue`。
+
+## 2026-08-20 检测记录查询接口的业务类型必须显式使用枚举
+
+**现象**：检测记录按关联对象查询的 Controller 将 `bizType` 声明为 `String`，调用值虽经过 Service 校验，但接口签名和接口元数据无法明确允许的检测对象类型。
+
+**根因**：已有 `GisInspectionBizTypeEnum` 只在 Service 内用于字符串编码校验，Controller 边界没有复用该枚举，导致查询接口契约比实际业务范围宽泛。
+
+**解决方案**：将 `GisInspectionRecordController.queryByBiz` 的路径参数改为 `GisInspectionBizTypeEnum`，Controller 只负责取 `getCode()` 后调用既有 Service；保留 Service 的字符串签名以兼容内部删除、保存和已有调用链，并用 Controller 反射契约测试锁定枚举参数类型。
+
+**相关文件**：`GisInspectionRecordController.java`、`GisInspectionBizTypeEnum.java`、`GisInspectionRecordPolicyTest.java`。

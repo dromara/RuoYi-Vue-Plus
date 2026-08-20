@@ -3,6 +3,7 @@ package org.dromara.gis;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import org.dromara.gis.controller.GisInspectionRecordController;
 import org.dromara.gis.domain.bo.GisInspectionRecordBo;
+import org.dromara.gis.enums.GisInspectionBizTypeEnum;
 import org.dromara.gis.service.IGisInspectionRecordService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -29,11 +30,12 @@ class GisInspectionRecordPolicyTest {
             .containsExactly("/gis/inspection-record");
 
         Method query = GisInspectionRecordController.class
-            .getDeclaredMethod("queryByBiz", String.class, Long.class);
+            .getDeclaredMethod("queryByBiz", GisInspectionBizTypeEnum.class, Long.class);
         assertThat(query.getAnnotation(GetMapping.class).value())
             .containsExactly("/by-biz/{bizType}/{bizId}");
         assertThat(query.getAnnotation(SaCheckPermission.class).value())
             .containsExactly("gis:inspectionRecord:query");
+        assertThat(query.getParameterTypes()[0]).isEqualTo(GisInspectionBizTypeEnum.class);
 
         Method add = GisInspectionRecordController.class.getDeclaredMethod("add", GisInspectionRecordBo.class);
         assertThat(add.getAnnotation(SaCheckPermission.class).value())
