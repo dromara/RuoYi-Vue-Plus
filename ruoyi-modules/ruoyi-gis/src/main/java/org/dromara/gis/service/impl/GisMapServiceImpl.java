@@ -13,7 +13,6 @@ import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
 import org.dromara.gis.domain.GisMarker;
-import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisOutfall;
@@ -62,7 +61,6 @@ import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
@@ -151,15 +149,12 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisMonitorDataLatestMapper monitorDataLatestMapper;
-    private final GisMonitorDataHistoryMapper monitorDataHistoryMapper;
     private final GisWarningRecordMapper warningRecordMapper;
     private final GisMarkerMapper markerMapper;
     private final GisMapNearbyCandidateCacheService nearbyCandidateCacheService;
     private final GisMapFeatureCodeResolver featureCodeResolver;
 
-    /** TDengine历史数据存储。 */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private GisTdengineMonitorDataHistoryStore tdengineStore;
+    private final GisTdengineMonitorDataHistoryStore tdengineStore;
 
     /**
      * 检索地图要素。
@@ -850,11 +845,8 @@ public class GisMapServiceImpl implements IGisMapService {
             .orderByAsc(GisMonitorDataLatest::getMetricCode)
             .orderByDesc(GisMonitorDataLatest::getCollectTime)
             .orderByDesc(GisMonitorDataLatest::getLatestId)));
-        List<GisMonitorDataHistoryVo> histories = tdengineStore != null && tdengineStore.readEnabled()
-            ? tdengineStore.queryTarget(GisDeviceBindTargetTypeEnum.OUTFALL.getCode(), outfallId)
-            : safeList(monitorDataHistoryMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
-                .eq(GisMonitorDataHistory::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
-                .eq(GisMonitorDataHistory::getTargetId, outfallId)));
+        List<GisMonitorDataHistoryVo> histories = tdengineStore.queryTarget(
+            GisDeviceBindTargetTypeEnum.OUTFALL.getCode(), outfallId);
         List<GisWarningRecordVo> warnings = safeList(warningRecordMapper.selectVoList(Wrappers.lambdaQuery(GisWarningRecord.class)
             .eq(GisWarningRecord::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
             .eq(GisWarningRecord::getTargetId, outfallId)

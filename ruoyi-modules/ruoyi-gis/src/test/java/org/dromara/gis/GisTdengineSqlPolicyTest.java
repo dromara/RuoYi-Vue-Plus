@@ -3,8 +3,12 @@ package org.dromara.gis;
 import com.baomidou.dynamic.datasource.annotation.DS;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
-import org.dromara.gis.config.GisTdengineProperties;
+import org.dromara.common.tdengine.core.BaseTaosMapper;
+import org.dromara.common.tdengine.core.BaseTaosModel;
+import org.dromara.common.tdengine.core.BaseTaosServiceImpl;
 import org.dromara.gis.domain.taos.GisMonitorDataHistoryTaos;
+import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
+import org.dromara.gis.service.impl.GisMonitorDataHistoryTaosService;
 import org.dromara.gis.service.impl.GisTdengineMonitorDataHistoryStore;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -30,12 +34,13 @@ class GisTdengineSqlPolicyTest {
     private static final Path REPO_ROOT = resolveRepoRoot();
 
     @Test
-    void propertiesKeepOnlyDatabaseStableAndReadRouting() {
-        GisTdengineProperties properties = new GisTdengineProperties();
-        assertThat(properties.isReadEnabled()).isFalse();
-        assertThat(Arrays.stream(GisTdengineProperties.class.getDeclaredFields())
-            .map(java.lang.reflect.Field::getName))
-            .doesNotContain("enabled");
+    void historyUsesCommonTaosModelMapperAndService() {
+        assertThat(BaseTaosModel.class).isAssignableFrom(GisMonitorDataHistoryTaos.class);
+        assertThat(BaseTaosMapper.class).isAssignableFrom(GisMonitorDataHistoryTaosMapper.class);
+        assertThat(BaseTaosServiceImpl.class).isAssignableFrom(GisMonitorDataHistoryTaosService.class);
+        assertThat(Files.exists(REPO_ROOT.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/config/GisTdengine" + "Properties.java")))
+            .isFalse();
     }
 
     @Test
@@ -65,7 +70,7 @@ class GisTdengineSqlPolicyTest {
             .isNotNull();
         assertThat(GisMonitorDataHistoryTaos.class.getDeclaredField("deviceCode")).isNotNull();
         assertThat(GisMonitorDataHistoryTaos.class.getDeclaredField("metricCode")).isNotNull();
-        assertThat(GisMonitorDataHistoryTaos.class.getDeclaredField("tableName")).isNotNull();
+        assertThat(BaseTaosModel.class.getDeclaredField("tableName")).isNotNull();
     }
 
     @Test
@@ -75,7 +80,8 @@ class GisTdengineSqlPolicyTest {
             .toList();
         assertThat(methodNames)
             .contains("insertBatch")
-            .doesNotContain("write", "writeBatch", "writeToMysql", "writeToTdengine", "strictWrite");
+            .doesNotContain("read" + "Enabled", "write", "writeBatch", "writeTo" + "Mysql", "writeTo" + "Tdengine",
+                "strict" + "Write", "writeChildTableBatch", "ensureStable");
     }
 
     @Test
@@ -89,6 +95,7 @@ class GisTdengineSqlPolicyTest {
                 .contains("url: jdbc:TAOS-RS://127.0.0.1:6041/gis")
                 .contains("username: root")
                 .contains("password: taosdata")
+                .doesNotContain("read" + "-enabled", "stable" + "-name", "gis.tdengine." + "database")
                 .doesNotContain("${datasource.tdengine.")
                 .doesNotContain("\ndatasource:\n  tdengine:")
                 .doesNotContain("jdbc:TAOS://127.0.0.1:6030/gis");
@@ -106,8 +113,8 @@ class GisTdengineSqlPolicyTest {
     void migrationScriptDocumentsCompositeKeyAndRollback() throws Exception {
         String sql = Files.readString(REPO_ROOT.resolve("script/sql/update/2026-08-20-gis-monitor-history-tdengine.sql"));
         assertThat(sql).contains("history_id bigint composite key", "device_code varchar(64)",
-            "read-enabled=true", "新历史数据只写TDengine")
-            .doesNotContain("write-mode");
+            "新历史数据只写TDengine", "历史查询固定读取TDengine")
+            .doesNotContain("write" + "-mode", "read" + "-enabled");
     }
 
     /** 定位仓库根目录。 */

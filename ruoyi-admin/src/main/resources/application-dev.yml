@@ -23,11 +23,6 @@ gis:
   hj212:
     enabled: true
     port: 9021
-  tdengine:
-    database: gis
-    stable-name: gis_monitor_history
-    read-enabled: false
-
 --- # snail-job 配置
 snail-job:
   enabled: false

@@ -7,7 +7,6 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisDeviceMetricConfig;
-import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
@@ -21,14 +20,12 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -52,11 +49,11 @@ import static org.mockito.Mockito.when;
 @Tag("dev")
 class GisMonitorDataQueryServiceImplTest {
 
-    private GisMonitorDataHistoryMapper historyMapper;
     private GisMonitorDataLatestMapper latestMapper;
     private GisDeviceMetricConfigMapper metricConfigMapper;
     private GisMonitorDeviceMapper monitorDeviceMapper;
     private GisEnterpriseMapper enterpriseMapper;
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
     private GisMonitorDataHistoryServiceImpl historyService;
     private GisMonitorDataLatestServiceImpl latestService;
 
@@ -65,17 +62,17 @@ class GisMonitorDataQueryServiceImplTest {
      */
     @BeforeEach
     void setUp() {
-        GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataHistory.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisMonitorDataLatest.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisDeviceMetricConfig.class);
-        historyMapper = mock(GisMonitorDataHistoryMapper.class);
         latestMapper = mock(GisMonitorDataLatestMapper.class);
         metricConfigMapper = mock(GisDeviceMetricConfigMapper.class);
         monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
         enterpriseMapper = mock(GisEnterpriseMapper.class);
-        historyService = new GisMonitorDataHistoryServiceImpl(historyMapper, monitorDeviceMapper, enterpriseMapper);
-        latestService = new GisMonitorDataLatestServiceImpl(latestMapper, historyMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper);
-        reset(historyMapper, latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper);
+        tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
+        historyService = new GisMonitorDataHistoryServiceImpl(monitorDeviceMapper, enterpriseMapper, tdengineStore);
+        latestService = new GisMonitorDataLatestServiceImpl(
+            latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper, tdengineStore);
+        reset(latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper, tdengineStore);
     }
 
     /**
@@ -89,33 +86,28 @@ class GisMonitorDataQueryServiceImplTest {
         bo.setEnterpriseId(200L);
         bo.getParams().put("beginTime", beginTime);
         bo.getParams().put("endTime", endTime);
-        when(historyMapper.selectVoPage(any(), any())).thenReturn(new Page<>());
+        when(tdengineStore.queryHistory(bo, null, 0, 10)).thenReturn(List.of());
+        when(tdengineStore.countHistory(bo, null)).thenReturn(0L);
 
-        historyService.queryPageList(bo, new PageQuery());
+        historyService.queryPageList(bo, new PageQuery(10, 1));
 
-        ArgumentCaptor<LambdaQueryWrapper<GisMonitorDataHistory>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
-        verify(historyMapper).selectVoPage(any(), captor.capture());
-        LambdaQueryWrapper<GisMonitorDataHistory> wrapper = captor.getValue();
-        String sqlSegment = wrapper.getSqlSegment();
-        Map<String, Object> params = wrapper.getParamNameValuePairs();
-        assertThat(sqlSegment).contains("enterprise_id", "collect_time");
-        assertThat(params).containsValue(200L).containsValue(beginTime).containsValue(endTime);
+        verify(tdengineStore).queryHistory(bo, null, 0, 10);
+        verify(tdengineStore).countHistory(bo, null);
+        assertThat(bo.getEnterpriseId()).isEqualTo(200L);
+        assertThat(bo.getParams()).containsEntry("beginTime", beginTime).containsEntry("endTime", endTime);
     }
 
     /**
-     * 开启TDengine读取后，后台历史分页通过设备ID解析设备编码并查询TDengine。
+     * 后台历史分页固定通过设备ID解析设备编码并查询TDengine。
      */
     @Test
     void historyPageRoutesToTdengineUsingResolvedDeviceCode() {
-        GisTdengineMonitorDataHistoryStore tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
-        ReflectionTestUtils.setField(historyService, "tdengineStore", tdengineStore);
         GisMonitorDeviceVo device = device(10L, "DEV-010", "十号设备");
         GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
         bo.setDeviceId(10L);
         bo.setMetricCode("PH");
         PageQuery pageQuery = new PageQuery(20, 2);
         GisMonitorDataHistoryVo row = history(1L, 10L, "PH", "7.0", LocalDateTime.of(2026, 8, 20, 9, 0));
-        when(tdengineStore.readEnabled()).thenReturn(true);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(tdengineStore.queryHistory(bo, "DEV-010", 20, 20)).thenReturn(List.of(row));
         when(tdengineStore.countHistory(bo, "DEV-010")).thenReturn(41L);
@@ -126,27 +118,22 @@ class GisMonitorDataQueryServiceImplTest {
         assertThat(result.getTotal()).isEqualTo(41L);
         assertThat(result.getRows()).singleElement().satisfies(item ->
             assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-010"));
-        verify(historyMapper, never()).selectVoPage(any(), any());
         verify(tdengineStore).queryHistory(bo, "DEV-010", 20, 20);
     }
 
     /**
-     * 空设备编码不进入TDengine，继续使用MySQL兼容存量数据。
+     * 空设备编码返回空历史页，不回退MySQL历史表。
      */
     @Test
-    void historyPageFallsBackToMysqlWhenDeviceCodeIsBlank() {
-        GisTdengineMonitorDataHistoryStore tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
-        ReflectionTestUtils.setField(historyService, "tdengineStore", tdengineStore);
+    void historyPageReturnsEmptyWhenDeviceCodeIsBlank() {
         GisMonitorDeviceVo device = device(10L, null, "十号设备");
         GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
         bo.setDeviceId(10L);
-        when(tdengineStore.readEnabled()).thenReturn(true);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(historyMapper.selectVoPage(any(), any())).thenReturn(new Page<>());
 
-        historyService.queryPageList(bo, new PageQuery());
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryPageList(bo, new PageQuery());
 
-        verify(historyMapper).selectVoPage(any(), any());
+        assertThat(result.getRows()).isEmpty();
         verify(tdengineStore, never()).queryHistory(any(), any(), any(Integer.class), any());
     }
 
@@ -248,11 +235,14 @@ class GisMonitorDataQueryServiceImplTest {
         device.setDeviceBrand("SCJ");
         device.setDeviceModel("RTU01");
         when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of(device));
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
         when(latestMapper.selectVoList(any())).thenReturn(List.of(
             latest(10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
         ));
-        when(historyMapper.selectVoList(any())).thenReturn(List.of(
+        when(tdengineStore.queryBucket(
+            "DEV-010", "PH", LocalDateTime.of(2026, 7, 21, 9, 0), LocalDateTime.of(2026, 7, 21, 10, 0)))
+            .thenReturn(List.of(
             history(1L, 10L, "PH", "7.0", LocalDateTime.of(2026, 7, 21, 9, 5)),
             history(2L, 10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
         ));
@@ -269,6 +259,8 @@ class GisMonitorDataQueryServiceImplTest {
                 assertThat(metric.getMetricValue()).isEqualTo("8");
                 assertThat(metric.getCollectTime()).isEqualTo(LocalDateTime.of(2026, 7, 21, 9, 0));
             }));
+        verify(tdengineStore).queryBucket(
+            "DEV-010", "PH", LocalDateTime.of(2026, 7, 21, 9, 0), LocalDateTime.of(2026, 7, 21, 10, 0));
     }
 
     /**
@@ -373,7 +365,9 @@ class GisMonitorDataQueryServiceImplTest {
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
         when(latestMapper.selectVoList(any())).thenReturn(List.of(latest(10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))));
-        when(historyMapper.selectVoList(any())).thenReturn(List.of(
+        when(tdengineStore.queryBucket(
+            "DEV-010", "PH", LocalDateTime.of(2026, 7, 21, 9, 0), LocalDateTime.of(2026, 7, 21, 10, 0)))
+            .thenReturn(List.of(
             history(2L, 10L, "PH", "7.0", LocalDateTime.of(2026, 7, 21, 9, 5)),
             history(3L, 10L, "PH", "invalid", LocalDateTime.of(2026, 7, 21, 9, 15)),
             history(4L, 10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
@@ -390,8 +384,8 @@ class GisMonitorDataQueryServiceImplTest {
             assertThat(item.getCollectTime()).isEqualTo(LocalDateTime.of(2026, 7, 21, 9, 0));
             assertThat(item.getRawDataId()).isNull();
         });
-        verify(historyMapper).selectVoList(any());
-        verify(historyMapper, never()).selectVoPage(any(), any());
+        verify(tdengineStore).queryBucket(
+            "DEV-010", "PH", LocalDateTime.of(2026, 7, 21, 9, 0), LocalDateTime.of(2026, 7, 21, 10, 0));
     }
 
     /**
@@ -405,7 +399,9 @@ class GisMonitorDataQueryServiceImplTest {
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
         when(latestMapper.selectVoList(any())).thenReturn(List.of(latest(10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))));
-        when(historyMapper.selectVoList(any())).thenReturn(List.of(
+        when(tdengineStore.queryBucket(
+            "DEV-010", "PH", LocalDateTime.of(2026, 7, 21, 9, 0), LocalDateTime.of(2026, 7, 21, 10, 0)))
+            .thenReturn(List.of(
             history(2L, 10L, "PH", "7.0", LocalDateTime.of(2026, 7, 21, 9, 5)),
             history(3L, 10L, "PH", "invalid", LocalDateTime.of(2026, 7, 21, 9, 15)),
             history(4L, 10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
@@ -426,17 +422,8 @@ class GisMonitorDataQueryServiceImplTest {
         assertThat(latestSqlSegment).contains("device_id", "metric_code");
         assertThat(latestParams).containsValue(10L).containsValue("PH");
 
-        ArgumentCaptor<LambdaQueryWrapper<GisMonitorDataHistory>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
-        verify(historyMapper).selectVoList(captor.capture());
-        LambdaQueryWrapper<GisMonitorDataHistory> wrapper = captor.getValue();
-        String sqlSegment = wrapper.getSqlSegment();
-        Map<String, Object> params = wrapper.getParamNameValuePairs();
-        assertThat(sqlSegment).contains("device_id", "metric_code", "collect_time");
-        assertThat(params).containsValue(10L)
-            .containsValue("PH")
-            .containsValue(LocalDateTime.of(2026, 7, 21, 9, 0))
-            .containsValue(LocalDateTime.of(2026, 7, 21, 10, 0));
-        verify(historyMapper, never()).selectVoPage(any(), any());
+        verify(tdengineStore).queryBucket(
+            "DEV-010", "PH", LocalDateTime.of(2026, 7, 21, 9, 0), LocalDateTime.of(2026, 7, 21, 10, 0));
     }
 
     /**
@@ -446,33 +433,32 @@ class GisMonitorDataQueryServiceImplTest {
     void queryDeviceHistoryFiltersByDeviceMetricAndCollectTimeRange() {
         LocalDateTime beginTime = LocalDateTime.of(2026, 7, 21, 0, 0);
         LocalDateTime endTime = LocalDateTime.of(2026, 7, 21, 23, 59);
-        when(historyMapper.selectVoPage(any(), any())).thenReturn(new Page<>());
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号监测设备");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(tdengineStore.queryDeviceHistory("DEV-010", "PH", "MINUTE", beginTime, endTime, 0, 10))
+            .thenReturn(List.of());
+        when(tdengineStore.countDeviceHistory("DEV-010", "PH", beginTime, endTime)).thenReturn(0L);
 
-        historyService.queryDeviceHistory(10L, "PH", "MINUTE", beginTime, endTime, new PageQuery());
+        historyService.queryDeviceHistory(10L, "PH", "MINUTE", beginTime, endTime, new PageQuery(10, 1));
 
-        ArgumentCaptor<LambdaQueryWrapper<GisMonitorDataHistory>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
-        verify(historyMapper).selectVoPage(any(), captor.capture());
-        LambdaQueryWrapper<GisMonitorDataHistory> wrapper = captor.getValue();
-        String sqlSegment = wrapper.getSqlSegment();
-        Map<String, Object> params = wrapper.getParamNameValuePairs();
-
-        assertThat(sqlSegment).contains("device_id", "metric_code", "collect_time", "ORDER BY");
-        assertThat(params).containsValue(10L).containsValue("PH").containsValue(beginTime).containsValue(endTime);
+        verify(tdengineStore).queryDeviceHistory("DEV-010", "PH", "MINUTE", beginTime, endTime, 0, 10);
+        verify(tdengineStore).countDeviceHistory("DEV-010", "PH", beginTime, endTime);
     }
 
     /**
-     * 设备历史趋势小时值使用服务层代码聚合并分页。
+     * 设备历史趋势小时值使用TDengine聚合结果并分页。
      */
     @Test
-    void queryDeviceHistoryHourAggregatesAndPagesInServiceCode() {
+    void queryDeviceHistoryHourPagesTdengineAverages() {
         LocalDateTime beginTime = LocalDateTime.of(2026, 7, 21, 0, 0);
         LocalDateTime endTime = LocalDateTime.of(2026, 7, 21, 23, 59);
-        when(historyMapper.selectVoList(any())).thenReturn(List.of(
-            history(1L, 10L, "PH", "6.0", LocalDateTime.of(2026, 7, 21, 8, 10)),
-            history(2L, 10L, "PH", "8.0", LocalDateTime.of(2026, 7, 21, 8, 20)),
-            history(3L, 10L, "PH", "invalid", LocalDateTime.of(2026, 7, 21, 8, 30)),
-            history(4L, 10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 5))
-        ));
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device(10L, "DEV-010", "十号监测设备"));
+        GisMonitorDataHistoryVo latestAverage = history(null, 10L, "PH", "9", LocalDateTime.of(2026, 7, 21, 9, 0));
+        latestAverage.setRawDataId(null);
+        GisMonitorDataHistoryVo previousAverage = history(null, 10L, "PH", "7", LocalDateTime.of(2026, 7, 21, 8, 0));
+        previousAverage.setRawDataId(null);
+        when(tdengineStore.queryDeviceAverage("DEV-010", "PH", "HOUR", beginTime, endTime))
+            .thenReturn(List.of(latestAverage, previousAverage));
 
         PageResult<GisMonitorDataHistoryVo> result = historyService.queryDeviceHistory(
             10L, "PH", "HOUR", beginTime, endTime, new PageQuery(1, 1));
@@ -485,18 +471,18 @@ class GisMonitorDataQueryServiceImplTest {
             assertThat(item.getMetricValue()).isEqualTo("9");
             assertThat(item.getRawDataId()).isNull();
         });
-        verify(historyMapper).selectVoList(any());
+        verify(tdengineStore).queryDeviceAverage("DEV-010", "PH", "HOUR", beginTime, endTime);
     }
 
     /**
-     * 设备历史趋势日均值使用服务层代码聚合。
+     * 设备历史趋势日均值使用TDengine聚合结果。
      */
     @Test
-    void queryDeviceHistoryDayAggregatesInServiceCode() {
-        when(historyMapper.selectVoList(any())).thenReturn(List.of(
-            history(1L, 10L, "PH", "6.0", LocalDateTime.of(2026, 7, 20, 8, 10)),
-            history(2L, 10L, "PH", "8.0", LocalDateTime.of(2026, 7, 20, 16, 20)),
-            history(3L, 10L, "PH", "10.0", LocalDateTime.of(2026, 7, 21, 9, 5))
+    void queryDeviceHistoryDayUsesTdengineAverages() {
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device(10L, "DEV-010", "十号监测设备"));
+        when(tdengineStore.queryDeviceAverage("DEV-010", "PH", "DAY", null, null)).thenReturn(List.of(
+            history(null, 10L, "PH", "10", LocalDateTime.of(2026, 7, 21, 0, 0)),
+            history(null, 10L, "PH", "7", LocalDateTime.of(2026, 7, 20, 0, 0))
         ));
 
         PageResult<GisMonitorDataHistoryVo> result = historyService.queryDeviceHistory(
@@ -510,7 +496,7 @@ class GisMonitorDataQueryServiceImplTest {
             );
         assertThat(result.getRows()).extracting(GisMonitorDataHistoryVo::getMetricValue)
             .containsExactly("10", "7");
-        verify(historyMapper).selectVoList(any());
+        verify(tdengineStore).queryDeviceAverage("DEV-010", "PH", "DAY", null, null);
     }
 
     /**
@@ -521,16 +507,15 @@ class GisMonitorDataQueryServiceImplTest {
         GisMonitorDataHistoryVo record = new GisMonitorDataHistoryVo();
         record.setDeviceId(11L);
         record.setEnterpriseId(21L);
-        Page<GisMonitorDataHistoryVo> page = new Page<>();
-        page.setRecords(List.of(record));
-        page.setTotal(1);
-        when(historyMapper.selectVoPage(any(), any())).thenReturn(page);
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        when(tdengineStore.queryHistory(bo, null, 0, 10)).thenReturn(List.of(record));
+        when(tdengineStore.countHistory(bo, null)).thenReturn(1L);
         GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
         GisEnterpriseVo enterprise = enterprise(21L, "一号企业");
         when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
         when(enterpriseMapper.selectVoByIds(List.of(21L))).thenReturn(List.of(enterprise));
 
-        Collection<GisMonitorDataHistoryVo> rows = historyService.queryPageList(new GisMonitorDataHistoryBo(), new PageQuery()).getRows();
+        Collection<GisMonitorDataHistoryVo> rows = historyService.queryPageList(bo, new PageQuery(10, 1)).getRows();
 
         assertThat(rows).singleElement().satisfies(item -> {
             assertThat(item.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);

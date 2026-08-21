@@ -8,7 +8,6 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
-import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.bo.GisMonitorDataLatestBo;
 import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
@@ -22,7 +21,6 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
@@ -49,14 +47,11 @@ import java.util.stream.Collectors;
 public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestService {
 
     private final GisMonitorDataLatestMapper latestMapper;
-    private final GisMonitorDataHistoryMapper historyMapper;
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisEnterpriseMapper enterpriseMapper;
 
-    /** TDengine历史数据存储。 */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private GisTdengineMonitorDataHistoryStore tdengineStore;
+    private final GisTdengineMonitorDataHistoryStore tdengineStore;
 
     /**
      * 分页查询最新监测数据。
@@ -268,17 +263,10 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         LocalDateTime beginTime,
         LocalDateTime endTime) {
         GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(deviceId);
-        if (tdengineStore != null && tdengineStore.readEnabled() && device != null
-            && StringUtils.isNotBlank(device.getDeviceCode())) {
-            return tdengineStore.queryBucket(device.getDeviceCode(), metricCode, beginTime, endTime);
+        if (device == null || StringUtils.isBlank(device.getDeviceCode())) {
+            return List.of();
         }
-        return historyMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
-            .eq(GisMonitorDataHistory::getDeviceId, deviceId)
-            .eq(GisMonitorDataHistory::getMetricCode, metricCode)
-            .ge(GisMonitorDataHistory::getCollectTime, beginTime)
-            .lt(GisMonitorDataHistory::getCollectTime, endTime)
-            .orderByDesc(GisMonitorDataHistory::getCollectTime)
-            .orderByDesc(GisMonitorDataHistory::getHistoryId));
+        return tdengineStore.queryBucket(device.getDeviceCode(), metricCode, beginTime, endTime);
     }
 
     /**

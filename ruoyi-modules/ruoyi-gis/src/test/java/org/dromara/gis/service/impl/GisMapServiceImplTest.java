@@ -46,7 +46,6 @@ import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMarkerMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -118,7 +117,7 @@ class GisMapServiceImplTest {
     private GisMonitorDataLatestMapper monitorDataLatestMapper;
 
     @jakarta.annotation.Resource
-    private GisMonitorDataHistoryMapper monitorDataHistoryMapper;
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
 
     @jakarta.annotation.Resource
     private GisWarningRecordMapper warningRecordMapper;
@@ -155,7 +154,7 @@ class GisMapServiceImplTest {
             pipelineNodeMapper,
             monitorDeviceMapper,
             monitorDataLatestMapper,
-            monitorDataHistoryMapper,
+            tdengineStore,
             warningRecordMapper,
             markerMapper
         );
@@ -496,7 +495,7 @@ class GisMapServiceImplTest {
         cod.setMetricUnit("mg/L");
         cod.setDataStatus("EXCEEDED");
         when(monitorDataLatestMapper.selectVoList(any())).thenReturn(List.of(flow, cod));
-        when(monitorDataHistoryMapper.selectVoList(any())).thenReturn(List.of(
+        when(tdengineStore.queryTarget("OUTFALL", 1L)).thenReturn(List.of(
             historyMonitor(201L, 1L, "FLOW", "10.5", "NORMAL"),
             historyMonitor(202L, 1L, "FLOW", "20.0", "EXCEEDED"),
             historyMonitor(203L, 1L, "COD", "70", "EXCEEDED")
@@ -574,7 +573,7 @@ class GisMapServiceImplTest {
         when(outfallMapper.selectVoById(31L)).thenReturn(outfall);
         GisMonitorDataLatestVo flow = latestMonitor(101L, 31L, "FLOW", "88.6", LocalDateTime.of(2026, 7, 17, 9, 0));
         when(monitorDataLatestMapper.selectVoList(any())).thenReturn(List.of(flow));
-        when(monitorDataHistoryMapper.selectVoList(any())).thenReturn(List.of(
+        when(tdengineStore.queryTarget("OUTFALL", 31L)).thenReturn(List.of(
             historyMonitor(201L, 31L, "FLOW", "10.5", "NORMAL"),
             historyMonitor(202L, 31L, "FLOW", "20.0", "EXCEEDED")
         ));
@@ -1321,8 +1320,8 @@ class GisMapServiceImplTest {
         }
 
         @Bean
-        GisMonitorDataHistoryMapper monitorDataHistoryMapper() {
-            return mock(GisMonitorDataHistoryMapper.class);
+        GisTdengineMonitorDataHistoryStore tdengineStore() {
+            return mock(GisTdengineMonitorDataHistoryStore.class);
         }
 
         @Bean
@@ -1347,7 +1346,7 @@ class GisMapServiceImplTest {
             GisPipelineNodeMapper pipelineNodeMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
             GisMonitorDataLatestMapper monitorDataLatestMapper,
-            GisMonitorDataHistoryMapper monitorDataHistoryMapper,
+            GisTdengineMonitorDataHistoryStore tdengineStore,
             GisWarningRecordMapper warningRecordMapper,
             GisMarkerMapper markerMapper,
         GisMapFeatureCodeResolver featureCodeResolver
@@ -1372,11 +1371,11 @@ class GisMapServiceImplTest {
                 pipelineNodeMapper,
                 monitorDeviceMapper,
                 monitorDataLatestMapper,
-                monitorDataHistoryMapper,
                 warningRecordMapper,
                 markerMapper,
                 nearbyCandidateCacheService,
-                featureCodeResolver
+                featureCodeResolver,
+                tdengineStore
             );
         }
 

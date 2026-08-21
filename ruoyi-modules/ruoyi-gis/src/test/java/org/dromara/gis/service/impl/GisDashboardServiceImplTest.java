@@ -6,7 +6,6 @@ import org.dromara.gis.domain.vo.GisDashboardSummaryVo;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.IGisDashboardService;
@@ -44,7 +43,7 @@ class GisDashboardServiceImplTest {
     private GisWarningRecordMapper warningRecordMapper;
 
     @Autowired
-    private GisMonitorDataHistoryMapper historyMapper;
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
 
     @Autowired
     private GisEmergencyPoolMapper emergencyPoolMapper;
@@ -60,7 +59,7 @@ class GisDashboardServiceImplTest {
 
     @BeforeEach
     void resetMock() {
-        reset(monitorDeviceMapper, warningRecordMapper, historyMapper, emergencyPoolMapper,
+        reset(monitorDeviceMapper, warningRecordMapper, tdengineStore, emergencyPoolMapper,
             statusLogMapper, controlCommandMapper);
     }
 
@@ -72,8 +71,8 @@ class GisDashboardServiceImplTest {
         when(warningRecordMapper.countTotal(org.mockito.ArgumentMatchers.any())).thenReturn(5L);
         when(warningRecordMapper.countToday(org.mockito.ArgumentMatchers.any())).thenReturn(1L);
         when(warningRecordMapper.countUnhandled(org.mockito.ArgumentMatchers.any())).thenReturn(3L);
-        when(historyMapper.sumMetricValue(org.mockito.ArgumentMatchers.eq("FLOW"), org.mockito.ArgumentMatchers.any())).thenReturn(128.5D);
-        when(historyMapper.countExceededToday(org.mockito.ArgumentMatchers.any())).thenReturn(4L);
+        when(tdengineStore.sumMetricValue(org.mockito.ArgumentMatchers.eq("FLOW"), org.mockito.ArgumentMatchers.any())).thenReturn(128.5D);
+        when(tdengineStore.countExceededToday(org.mockito.ArgumentMatchers.any())).thenReturn(4L);
         when(emergencyPoolMapper.sumAvailableCapacity(org.mockito.ArgumentMatchers.any())).thenReturn(300.0D);
 
         GisDashboardSummaryVo result = service.summary(new GisDashboardQueryBo());
@@ -120,8 +119,8 @@ class GisDashboardServiceImplTest {
         }
 
         @Bean
-        GisMonitorDataHistoryMapper historyMapper() {
-            return mock(GisMonitorDataHistoryMapper.class);
+        GisTdengineMonitorDataHistoryStore tdengineStore() {
+            return mock(GisTdengineMonitorDataHistoryStore.class);
         }
 
         @Bean
@@ -142,17 +141,17 @@ class GisDashboardServiceImplTest {
         @Bean
         IGisDashboardService dashboardService(GisMonitorDeviceMapper monitorDeviceMapper,
                                               GisWarningRecordMapper warningRecordMapper,
-                                              GisMonitorDataHistoryMapper historyMapper,
+                                              GisTdengineMonitorDataHistoryStore tdengineStore,
                                               GisEmergencyPoolMapper emergencyPoolMapper,
                                               GisDeviceStatusLogMapper statusLogMapper,
                                               GisControlCommandMapper controlCommandMapper) {
             GisDashboardCacheService cacheService = new GisDashboardCacheService(
                 monitorDeviceMapper,
                 warningRecordMapper,
-                historyMapper,
                 emergencyPoolMapper,
                 statusLogMapper,
-                controlCommandMapper
+                controlCommandMapper,
+                tdengineStore
             );
             return new GisDashboardServiceImpl(cacheService);
         }

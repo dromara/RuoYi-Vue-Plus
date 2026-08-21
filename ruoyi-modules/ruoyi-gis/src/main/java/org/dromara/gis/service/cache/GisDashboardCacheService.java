@@ -10,7 +10,6 @@ import org.dromara.gis.domain.vo.GisDashboardTrendPointVo;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.impl.GisTdengineMonitorDataHistoryStore;
@@ -32,14 +31,11 @@ public class GisDashboardCacheService {
 
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisWarningRecordMapper warningRecordMapper;
-    private final GisMonitorDataHistoryMapper historyMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisDeviceStatusLogMapper statusLogMapper;
     private final GisControlCommandMapper controlCommandMapper;
 
-    /** TDengine历史数据存储。 */
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private GisTdengineMonitorDataHistoryStore tdengineStore;
+    private final GisTdengineMonitorDataHistoryStore tdengineStore;
 
     /**
      * 查询核心指标。
@@ -102,8 +98,7 @@ public class GisDashboardCacheService {
     @Cacheable(cacheNames = GisCacheNames.GIS_DASHBOARD_SHORT,
         key = "T(org.dromara.gis.service.cache.GisDashboardCacheService).cacheKey('drainageRank', #bo)")
     public GisCacheListValue<GisDashboardChartItemVo> drainageRank(GisDashboardQueryBo bo) {
-        return GisCacheListValue.of(tdengineStore != null && tdengineStore.readEnabled()
-            ? tdengineStore.selectDrainageRank(bo) : historyMapper.selectDrainageRank(bo));
+        return GisCacheListValue.of(tdengineStore.selectDrainageRank(bo));
     }
 
     /**
@@ -177,10 +172,8 @@ public class GisDashboardCacheService {
         summary.setWarningTotal(countValue(warningRecordMapper.countTotal(bo)));
         summary.setWarningToday(countValue(warningRecordMapper.countToday(bo)));
         summary.setWarningUnhandled(countValue(warningRecordMapper.countUnhandled(bo)));
-        summary.setTodayDrainageTotal(decimal(tdengineStore != null && tdengineStore.readEnabled()
-            ? tdengineStore.sumMetricValue("FLOW", bo) : historyMapper.sumMetricValue("FLOW", bo)));
-        summary.setTodayExceededCount(countValue(tdengineStore != null && tdengineStore.readEnabled()
-            ? tdengineStore.countExceededToday(bo) : historyMapper.countExceededToday(bo)));
+        summary.setTodayDrainageTotal(decimal(tdengineStore.sumMetricValue("FLOW", bo)));
+        summary.setTodayExceededCount(countValue(tdengineStore.countExceededToday(bo)));
         summary.setEmergencyPoolAvailableCapacity(decimal(emergencyPoolMapper.sumAvailableCapacity(bo)));
         return summary;
     }

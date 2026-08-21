@@ -1,7 +1,6 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.dynamic.datasource.annotation.DS;
-import org.dromara.gis.config.GisTdengineProperties;
 import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.taos.GisMonitorDataHistoryTaos;
@@ -19,11 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
@@ -37,24 +32,24 @@ import java.util.regex.Pattern;
 public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistoryStore, ApplicationRunner {
 
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
-    private static final DateTimeFormatter TDENGINE_TIMESTAMP_FORMATTER =
-        DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+    private static final String DATABASE_NAME = "gis";
+    private static final String STABLE_NAME = "gis_monitor_history";
 
     private final JdbcTemplate jdbcTemplate;
-    private final GisTdengineProperties properties;
+    private final GisMonitorDataHistoryTaosService taosService;
     private volatile boolean stableReady;
 
     /**
      * 创建TDengine历史数据存储。
      *
      * @param jdbcTemplate TDengine专用JDBC模板
-     * @param properties TDengine配置
+     * @param taosService TDengine通用历史数据服务
      */
     public GisTdengineMonitorDataHistoryStore(
         JdbcTemplate jdbcTemplate,
-        GisTdengineProperties properties) {
+        GisMonitorDataHistoryTaosService taosService) {
         this.jdbcTemplate = jdbcTemplate;
-        this.properties = properties;
+        this.taosService = taosService;
     }
 
     /**
@@ -63,78 +58,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
      * @param rows TDengine历史数据实体
      */
     public void insertBatch(List<GisMonitorDataHistoryTaos> rows) {
-        if (rows == null || rows.isEmpty()) {
-            return;
-        }
-        Map<String, List<GisMonitorDataHistoryTaos>> grouped = new LinkedHashMap<>();
-        for (GisMonitorDataHistoryTaos row : rows) {
-            if (row == null || row.getTableName() == null || row.getTableName().isBlank()
-                || row.getDeviceCode() == null || row.getDeviceCode().isBlank()
-                || row.getMetricCode() == null || row.getMetricCode().isBlank()) {
-                continue;
-            }
-            grouped.computeIfAbsent(row.getTableName(), ignored -> new ArrayList<>()).add(row);
-        }
-        grouped.forEach(this::writeChildTableBatch);
-    }
-
-    /**
-     * 将单个子表的数据按1000行拆分写入。
-     *
-     * @param table 子表名称
-     * @param rows 子表历史数据实体
-     */
-    private void writeChildTableBatch(String table, List<GisMonitorDataHistoryTaos> rows) {
-        GisMonitorDataHistoryTaos first = rows.get(0);
-        String prefix = "insert into " + qualified(table) + " using " + qualified(properties.getStableName())
-            + " (device_code, metric_code) tags (" + sqlValue(first.getDeviceCode()) + ", "
-            + sqlValue(first.getMetricCode()) + ") "
-            + "(collect_time, history_id, device_id, metric_value_num, metric_value_raw, metric_name, metric_unit, "
-            + "data_status, source_type, raw_data_id, target_type, target_id, enterprise_id, dept_id, remark) values ";
-        for (int offset = 0; offset < rows.size(); offset += 1000) {
-            List<GisMonitorDataHistoryTaos> batch = rows.subList(offset, Math.min(offset + 1000, rows.size()));
-            StringBuilder sql = new StringBuilder(prefix);
-            for (int index = 0; index < batch.size(); index++) {
-                if (index > 0) sql.append(", ");
-                GisMonitorDataHistoryTaos row = batch.get(index);
-                sql.append('(')
-                    .append(sqlValue(row.getCollectTime())).append(", ")
-                    .append(sqlValue(row.getHistoryId())).append(", ")
-                    .append(sqlValue(row.getDeviceId())).append(", ")
-                    .append(sqlValue(row.getMetricValueNum())).append(", ")
-                    .append(sqlValue(row.getMetricValueRaw())).append(", ")
-                    .append(sqlValue(row.getMetricName())).append(", ")
-                    .append(sqlValue(row.getMetricUnit())).append(", ")
-                    .append(sqlValue(row.getDataStatus())).append(", ")
-                    .append(sqlValue(row.getSourceType())).append(", ")
-                    .append(sqlValue(row.getRawDataId())).append(", ")
-                    .append(sqlValue(row.getTargetType())).append(", ")
-                    .append(sqlValue(row.getTargetId())).append(", ")
-                    .append(sqlValue(row.getEnterpriseId())).append(", ")
-                    .append(sqlValue(row.getDeptId())).append(", ")
-                    .append(sqlValue(row.getRemark())).append(')');
-            }
-            jdbcTemplate.update(sql.toString());
-        }
-    }
-
-    /**
-     * 将实体字段转换为TDengine原生批量SQL值。
-     *
-     * @param value 字段值
-     * @return SQL值
-     */
-    private static String sqlValue(Object value) {
-        if (value == null) {
-            return "null";
-        }
-        if (value instanceof Number || value instanceof Boolean) {
-            return value.toString();
-        }
-        if (value instanceof LocalDateTime dateTime) {
-            return "'" + TDENGINE_TIMESTAMP_FORMATTER.format(dateTime) + "'";
-        }
-        return "'" + quote(value.toString()) + "'";
+        taosService.insertBatch(rows);
     }
 
     @Override
@@ -142,7 +66,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         GisMonitorDataHistoryBo bo, String deviceCode, int offset, Integer limit) {
         StringBuilder sql = new StringBuilder("select collect_time, history_id, device_id, metric_value_raw, metric_name, metric_unit, "
             + "data_status, source_type, raw_data_id, target_type, target_id, enterprise_id, dept_id, metric_code from ")
-            .append(qualified(properties.getStableName())).append(" where 1 = 1");
+            .append(qualified(STABLE_NAME)).append(" where 1 = 1");
         List<Object> args = new java.util.ArrayList<>();
         appendHistoryWhere(sql, args, bo, deviceCode);
         sql.append(" order by collect_time desc, history_id desc");
@@ -157,7 +81,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     @Override
     public long countHistory(GisMonitorDataHistoryBo bo, String deviceCode) {
         StringBuilder sql = new StringBuilder("select count(*) from ")
-            .append(qualified(properties.getStableName())).append(" where 1 = 1");
+            .append(qualified(STABLE_NAME)).append(" where 1 = 1");
         List<Object> args = new java.util.ArrayList<>();
         appendHistoryWhere(sql, args, bo, deviceCode);
         Long count = jdbcTemplate.queryForObject(sql.toString(), Long.class, args.toArray());
@@ -173,7 +97,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         }
         StringBuilder sql = new StringBuilder("select collect_time, history_id, device_id, metric_value_raw, metric_name, metric_unit, "
             + "data_status, source_type, raw_data_id, target_type, target_id, enterprise_id, dept_id, metric_code "
-            + "from ").append(qualified(properties.getStableName()))
+            + "from ").append(qualified(STABLE_NAME))
             .append(" where device_code = ?");
         if (metricCode != null && !metricCode.isBlank()) {
             sql.append(" and metric_code = ?");
@@ -203,7 +127,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         }
         return jdbcTemplate.query("select collect_time, history_id, device_id, metric_value_raw, metric_name, metric_unit, "
                 + "data_status, source_type, raw_data_id, target_type, target_id, enterprise_id, dept_id, metric_code "
-                + "from " + qualified(properties.getStableName())
+                + "from " + qualified(STABLE_NAME)
                 + " where device_code = ? and metric_code = ? and collect_time >= ? and collect_time < ? "
                 + "order by collect_time desc, history_id desc",
             this::mapRow, deviceCode, metricCode, beginTime, endTime);
@@ -218,7 +142,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
             + "last(device_id) as device_id, last(metric_name) as metric_name, last(metric_unit) as metric_unit, "
             + "last(data_status) as data_status, last(source_type) as source_type, last(target_type) as target_type, "
             + "last(target_id) as target_id, last(enterprise_id) as enterprise_id, last(dept_id) as dept_id, "
-            + "metric_code from ").append(qualified(properties.getStableName()))
+            + "metric_code from ").append(qualified(STABLE_NAME))
             .append(" where device_code = ? and metric_value_num is not null");
         if (metricCode != null && !metricCode.isBlank()) sql.append(" and metric_code = ?");
         if (beginTime != null) sql.append(" and collect_time >= ?");
@@ -252,7 +176,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     @Override
     public long countDeviceHistory(String deviceCode, String metricCode, LocalDateTime beginTime, LocalDateTime endTime) {
         if (deviceCode == null || deviceCode.isBlank()) return 0L;
-        StringBuilder sql = new StringBuilder("select count(*) from ").append(qualified(properties.getStableName()))
+        StringBuilder sql = new StringBuilder("select count(*) from ").append(qualified(STABLE_NAME))
             .append(" where device_code = ?");
         if (metricCode != null && !metricCode.isBlank()) sql.append(" and metric_code = ?");
         if (beginTime != null) sql.append(" and collect_time >= ?");
@@ -269,7 +193,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     @Override
     public Double sumMetricValue(String metricCode, GisDashboardQueryBo query) {
         StringBuilder sql = new StringBuilder("select sum(metric_value_num) from ")
-            .append(qualified(properties.getStableName())).append(" where metric_code = ? and metric_value_num is not null");
+            .append(qualified(STABLE_NAME)).append(" where metric_code = ? and metric_value_num is not null");
         List<Object> args = new java.util.ArrayList<>();
         args.add(metricCode);
         appendDashboardWhere(sql, args, query);
@@ -278,7 +202,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
 
     @Override
     public Long countExceededToday(GisDashboardQueryBo query) {
-        StringBuilder sql = new StringBuilder("select count(*) from ").append(qualified(properties.getStableName()))
+        StringBuilder sql = new StringBuilder("select count(*) from ").append(qualified(STABLE_NAME))
             .append(" where data_status = 'EXCEEDED' and collect_time >= ? and collect_time < ?");
         LocalDateTime today = LocalDateTime.now().toLocalDate().atStartOfDay();
         List<Object> args = new java.util.ArrayList<>(List.of(today, today.plusDays(1)));
@@ -289,7 +213,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     @Override
     public List<GisDashboardChartItemVo> selectDrainageRank(GisDashboardQueryBo query) {
         StringBuilder sql = new StringBuilder("select enterprise_id, sum(metric_value_num) as total from ")
-            .append(qualified(properties.getStableName())).append(" where metric_code = 'FLOW' and metric_value_num is not null");
+            .append(qualified(STABLE_NAME)).append(" where metric_code = 'FLOW' and metric_value_num is not null");
         List<Object> args = new java.util.ArrayList<>();
         appendDashboardWhere(sql, args, query);
         sql.append(" group by enterprise_id order by total desc limit 10");
@@ -308,7 +232,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     public List<GisMonitorDataHistoryVo> queryTarget(String targetType, Long targetId) {
         return jdbcTemplate.query("select collect_time, history_id, device_id, metric_value_raw, metric_name, metric_unit, "
                 + "data_status, source_type, raw_data_id, target_type, target_id, enterprise_id, dept_id, metric_code "
-                + "from " + qualified(properties.getStableName())
+                + "from " + qualified(STABLE_NAME)
                 + " where target_type = ? and target_id = ? order by collect_time desc, history_id desc",
             this::mapRow, targetType, targetId);
     }
@@ -381,30 +305,15 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         }
     }
 
-    /**
-     * 判断是否从TDengine读取。
-     *
-     * @return true读取TDengine
-     */
-    public boolean readEnabled() {
-        return properties.isReadEnabled();
-    }
-
     @Override
     public void run(ApplicationArguments args) {
-        ensureStable();
+        initializeTaosService();
     }
 
-    /** 确保超级表存在。 */
-    private synchronized void ensureStable() {
+    /** 委托通用Taos服务初始化数据库和超级表。 */
+    private synchronized void initializeTaosService() {
         if (stableReady) return;
-        jdbcTemplate.execute("create database if not exists "
-            + validIdentifier(properties.getDatabase(), "TDengine数据库名称"));
-        jdbcTemplate.execute("create stable if not exists " + qualified(properties.getStableName()) + " ("
-            + "collect_time timestamp, history_id bigint composite key, device_id bigint, metric_value_num double, "
-            + "metric_value_raw varchar(128), metric_name varchar(128), metric_unit varchar(32), data_status varchar(32), "
-            + "source_type varchar(32), raw_data_id bigint, target_type varchar(32), target_id bigint, enterprise_id bigint, "
-            + "dept_id bigint, remark varchar(500)) tags (device_code varchar(64), metric_code varchar(64))");
+        taosService.initialize();
         stableReady = true;
     }
 
@@ -414,7 +323,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     }
 
     private String qualified(String identifier) {
-        return validIdentifier(properties.getDatabase(), "TDengine数据库名称") + "."
+        return validIdentifier(DATABASE_NAME, "TDengine数据库名称") + "."
             + validIdentifier(identifier, "TDengine表名称");
     }
 
@@ -424,10 +333,6 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
             throw new IllegalArgumentException(label + "不合法");
         }
         return identifier;
-    }
-
-    private static String quote(String value) {
-        return value.replace("'", "''");
     }
 
     private GisMonitorDataHistoryVo mapRow(ResultSet rs, int rowNum) throws SQLException {

@@ -149,8 +149,8 @@
   创建 `@Service`、`@DS("tdengine")`、`@Transactional(propagation = Propagation.NOT_SUPPORTED)` 的 `GisMonitorDataHistoryTaosService`，继承 `BaseTaosServiceImpl<GisMonitorDataHistoryTaosMapper, GisMonitorDataHistoryTaos>`。提供：
 
   ```java
-  public void insertBatch(List<GisMonitorDataHistoryTaos> rows) {
-      super.insertBatch(rows, 999);
+  public int insertBatch(List<GisMonitorDataHistoryTaos> rows) {
+      return super.insertBatch(rows, 999);
   }
 
   public void initialize() {

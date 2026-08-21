@@ -1,12 +1,6 @@
 --- # 临时文件存储位置 避免临时文件被系统清理报错
 spring.servlet.multipart.location: /ruoyi/server/temp
 
-gis:
-  tdengine:
-    database: gis
-    stable-name: gis_monitor_history
-    read-enabled: false
-
 --- # 监控中心配置
 spring.boot.admin.client:
   # 增加客户端开关

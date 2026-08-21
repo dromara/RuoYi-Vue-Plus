@@ -33,7 +33,6 @@
 -- device_code为空的数据暂留MySQL并记录迁移失败清单。
 
 -- 4. 上线顺序
--- gis.tdengine.read-enabled=false
 -- 新历史数据只写TDengine，不再写入MySQL历史表。
--- 完成数量/时间范围/重复采集时间/聚合结果比对后再设置read-enabled=true。
--- 出现异常时关闭read-enabled可回退MySQL存量历史查询；本脚本不删除MySQL历史表。
+-- 历史查询固定读取TDengine，不再通过GIS配置开关回退MySQL历史表。
+-- 完成数量、时间范围、重复采集时间和聚合结果比对后再开放业务流量；本脚本不删除MySQL历史表。
