@@ -998,3 +998,13 @@
 **解决方案**：写入服务直接将业务历史对象转换为 `GisMonitorDataHistoryTaos` 并调用 `insertBatch`；删除旧写入 API、写入模式枚举、`write-mode` 配置及 MySQL history mapper 写入依赖。MySQL history mapper 只保留查询、聚合、存量回退和迁移校验用途。
 
 **相关文件**：`GisMonitorDataHistoryStore.java`、`GisTdengineMonitorDataHistoryStore.java`、`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataHistoryTaos.java`、`GisTdengineSqlPolicyTest.java`、`GisMonitorDataWriteServiceImplTest.java`。
+
+## 2026-08-21 TDengine通用基类默认时间列与GIS既有超级表不兼容
+
+**现象**：`GisMonitorDataHistoryTaos` 接入 `BaseTaosModel` 后，实体初始化生成的超级表 DDL 以 `ts timestamp` 开头，但 GIS 已部署的 `gis_monitor_history` 使用 `collect_time timestamp`；若直接使用公共默认 SQL，会导致初始化结构与查询、迁移脚本不一致。
+
+**根因**：公共模型面向通用 TDengine 场景，默认时间字段固定为 `ts`，并在 `init` 中调用实体的 SQL 钩子；GIS 历史表在接入通用模块前已经形成 `collect_time` 列契约，不能通过修改公共模块统一改名。公共批量服务的拆批判断又是严格大于传入数量，直接传 `1000` 可能生成超过预期的单批行数。
+
+**解决方案**：GIS Taos 实体继续同步 `collectTime` 与基类 `ts`，但覆写 `getCreateSql/getValues/getTags`，显式生成 `collect_time` DDL、列和值；GIS Taos Service 调用 `super.insertBatch(rows, 999)`，把单批上限控制在 1000 行以内。相关契约测试直接调用实体 `init` 验证 DDL、毫秒时间、NULL 和单引号转义，且 `ruoyi-common-tdengine` 源码保持零改动。
+
+**相关文件**：`GisMonitorDataHistoryTaos.java`、`GisMonitorDataHistoryTaosService.java`、`GisTdengineMonitorDataHistoryStoreTest.java`、`GisTdengineSqlPolicyTest.java`、`ruoyi-common-tdengine/BaseTaosModel.java`、`ruoyi-common-tdengine/BaseTaosServiceImpl.java`。

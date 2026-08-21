@@ -66,7 +66,7 @@
 - Consumes: 当前 `GisMonitorDataHistoryTaos`、`GisTdengineMonitorDataHistoryStore`、查询服务行为。
 - Produces: 明确要求 `GisMonitorDataHistoryTaos extends BaseTaosModel`、GIS Mapper/Service 存在、Store 不再暴露 `readEnabled()`，且配置类和读取开关不存在。
 
-- [ ] **Step 1: 改写契约测试为目标行为**
+- [x] **Step 1: 改写契约测试为目标行为**
 
   在 `GisTdengineSqlPolicyTest` 中删除 `GisTdengineProperties` import 和字段测试，新增以下断言：
 
@@ -82,7 +82,7 @@
 
   在 profile 文本断言中要求不包含 `read-enabled`、`stable-name`、`gis.tdengine.database`，仍包含 `jdbc:TAOS-RS://` 和 `RestfulDriver`。
 
-- [ ] **Step 2: 先运行失败测试**
+- [x] **Step 2: 先运行失败测试**
 
   Run:
 
@@ -92,15 +92,15 @@
 
   Expected: FAIL，原因包括目标 Mapper/Service 尚不存在、旧 Store 仍有 `readEnabled()`、配置类仍存在。
 
-- [ ] **Step 3: 更新 Store 单测构造边界**
+- [x] **Step 3: 更新 Store 单测构造边界**
 
   将测试构造从 `(JdbcTemplate, GisTdengineProperties)` 改为 `(JdbcTemplate, GisMonitorDataHistoryTaosService)`；写入测试改为 mock Service 的 `insertBatch(List<GisMonitorDataHistoryTaos>)`，初始化测试改为验证 Store 委托 Service 的初始化入口。
 
-- [ ] **Step 4: 更新查询测试的失败场景**
+- [x] **Step 4: 更新查询测试的失败场景**
 
   删除 `when(tdengineStore.readEnabled()).thenReturn(true)`；增加设备不存在/设备编码为空时历史分页、设备历史返回空结果且 `historyMapper` 不被调用的断言。
 
-- [ ] **Step 5: 提交契约测试**
+- [x] **Step 5: 提交契约测试**
 
   ```bash
   git add ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisTdengineSqlPolicyTest.java \
@@ -122,7 +122,7 @@
 - Consumes: `BaseTaosModel`, `BaseTaosMapper`, `BaseTaosServiceImpl`。
 - Produces: `GisMonitorDataHistoryTaosService.insertBatch(List<GisMonitorDataHistoryTaos>)`、`initialize()`；Store 可通过构造器注入该 Service。
 
-- [ ] **Step 1: 写实体继承和 SQL 钩子测试**
+- [x] **Step 1: 写实体继承和 SQL 钩子测试**
 
   在 Store 测试中构造一条带 `collectTime`、数值/字符串值、空字段和含单引号备注的 Taos 实体，调用实体初始化钩子后断言：
 
@@ -130,11 +130,11 @@
   - `getInsertValue`/`getInsertTag` 包含毫秒时间、`NULL` 空值和单引号转义，不出现 `'?` 或 `'null'`。
   - `@TableName` 为 `gis.gis_monitor_history`，运行时 `tableName` 仍由 `from` 写入哈希子表名。
 
-- [ ] **Step 2: 实现实体基类接入**
+- [x] **Step 2: 实现实体基类接入**
 
   将类声明改为 `extends BaseTaosModel<GisMonitorDataHistoryTaos>`，把 `collectTime` 映射到基类 `ts`；`deviceCode`、`metricCode` 使用 `@Tags`，运行时 `tableName` 使用 `@TableField(exist = false)`。覆写 `getCreateSql()`、`getValues(BaseTaosModel<?>, boolean)` 和 `getTags(BaseTaosModel<?>, boolean)`，复用当前 Store 的时间格式、`NULL` 语义、字符串单引号转义和列顺序。保留 `from(GisMonitorDataHistory, String)` 和哈希子表命名。
 
-- [ ] **Step 3: 创建 Mapper 边界**
+- [x] **Step 3: 创建 Mapper 边界**
 
   创建带 `@Mapper` 的接口：
 
@@ -144,7 +144,7 @@
   }
   ```
 
-- [ ] **Step 4: 创建 Taos Service**
+- [x] **Step 4: 创建 Taos Service**
 
   创建 `@Service`、`@DS("tdengine")`、`@Transactional(propagation = Propagation.NOT_SUPPORTED)` 的 `GisMonitorDataHistoryTaosService`，继承 `BaseTaosServiceImpl<GisMonitorDataHistoryTaosMapper, GisMonitorDataHistoryTaos>`。提供：
 
@@ -163,7 +163,7 @@
 
   `initialize()` 只负责调用公共 `createSTable`，不在 GIS Service 中拼接 DDL；具体基类初始化所需的 `@TableName` 元数据和 GIS 实体钩子必须通过测试验证。
 
-- [ ] **Step 5: 运行实体/Service 测试**
+- [x] **Step 5: 运行实体/Service 测试**
 
   ```bash
   mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisTdengineSqlPolicyTest,GisTdengineMonitorDataHistoryStoreTest -Dsurefire.failIfNoSpecifiedTests=false test
@@ -171,7 +171,7 @@
 
   Expected: PASS；失败时只修正 GIS 实体/Service，不修改 `ruoyi-common-tdengine`。
 
-- [ ] **Step 6: 提交通用基类接入**
+- [x] **Step 6: 提交通用基类接入**
 
   ```bash
   git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/taos/GisMonitorDataHistoryTaos.java \
@@ -193,7 +193,7 @@
 - Consumes: `GisMonitorDataHistoryTaosService.insertBatch`、`initialize`。
 - Produces: `GisMonitorDataHistoryStore` 查询方法不变；Store 保留 `insertBatch(List<GisMonitorDataHistoryTaos>)` 作为业务写入门面，但内部只委托 Service。
 
-- [ ] **Step 1: 写委托失败测试**
+- [x] **Step 1: 写委托失败测试**
 
   使用 Mockito 验证：
 
@@ -206,21 +206,21 @@
 
   `store.run(null)` 只验证 `taosService.initialize()` 一次；重复调用不应重复初始化。
 
-- [ ] **Step 2: 删除 Store 写入实现**
+- [x] **Step 2: 删除 Store 写入实现**
 
   删除 `writeChildTableBatch`、`sqlValue`（仅写入用途）、`ensureStable` 和 Store 内的写入分组/拆批逻辑；构造器改为接收 `JdbcTemplate` 与 `GisMonitorDataHistoryTaosService`。保留查询 SQL 的 `qualified`、标识符校验、RowMapper 和 `ApplicationRunner` 委托。
 
-- [ ] **Step 3: 保持读查询 SQL 不变并补错误边界**
+- [x] **Step 3: 保持读查询 SQL 不变并补错误边界**
 
   继续使用固定 `gis.gis_monitor_history` 元数据；查询前校验数据库/超级表标识符。TDengine 查询异常直接向上抛出，不转换为空列表。
 
-- [ ] **Step 4: 运行 Store 聚焦测试**
+- [x] **Step 4: 运行 Store 聚焦测试**
 
   ```bash
   mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisTdengineMonitorDataHistoryStoreTest,GisTdengineSqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test
   ```
 
-- [ ] **Step 5: 提交 Store 收口**
+- [x] **Step 5: 提交 Store 收口**
 
   ```bash
   git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisTdengineMonitorDataHistoryStore.java \
@@ -245,7 +245,7 @@
 - Consumes: Store 查询接口和 MySQL 设备 Mapper 的 `deviceCode` 解析。
 - Produces: 所有线上历史入口不再调用 `readEnabled()`，设备不存在/编码为空返回空结果，不调用 MySQL history mapper。
 
-- [ ] **Step 1: 写固定 TDengine 路由测试**
+- [x] **Step 1: 写固定 TDengine 路由测试**
 
   在历史查询测试中覆盖：
 
@@ -256,15 +256,15 @@
 
   在看板和地图测试中验证 `sumMetricValue`、`countExceededToday`、`selectDrainageRank`、地图历史查询均调用 Store；在 latest 测试中验证时间桶读取调用 Store。
 
-- [ ] **Step 2: 删除历史查询开关分支**
+- [x] **Step 2: 删除历史查询开关分支**
 
   `GisMonitorDataHistoryServiceImpl` 删除 `shouldReadTdengine` 和所有 `readEnabled()` 判断；固定调用 Store。设备 ID 解析为空时返回空结果，不能把空 `deviceCode` 传入无设备限制查询。删除该类对 `GisMonitorDataHistoryMapper` 的注入；`GisMonitorDataHistoryMapper` 本身保留迁移和存量校验方法。
 
-- [ ] **Step 3: 收口看板/地图/latest**
+- [x] **Step 3: 收口看板/地图/latest**
 
   把 `tdengineStore != null && tdengineStore.readEnabled() ? ... : historyMapper...` 改为直接调用 Store，并将可选注入改为必需构造器依赖。删除不再使用的 history mapper import/字段；保留非历史业务 mapper。
 
-- [ ] **Step 4: 运行查询聚焦测试**
+- [x] **Step 4: 运行查询聚焦测试**
 
   ```bash
   mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMonitorDataQueryServiceImplTest,GisDashboardServiceImplTest,GisMapServiceImplTest -Dsurefire.failIfNoSpecifiedTests=false test
@@ -272,7 +272,7 @@
 
   `GisMonitorDataQueryServiceImplTest` 已包含 `queryDeviceLatest` 的 HOUR/DAY 历史桶测试，直接在该测试类中补充固定 TDengine 的断言。
 
-- [ ] **Step 5: 提交固定查询路由**
+- [x] **Step 5: 提交固定查询路由**
 
   ```bash
   git add ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisMonitorDataHistoryServiceImpl.java \
@@ -300,7 +300,7 @@
 - Consumes: 固定表名实体、dynamic datasource、Store 查询/写入门面。
 - Produces: 全仓 GIS 生产/测试代码不再引用 `GisTdengineProperties`、`readEnabled()`、`read-enabled` 或线上 MySQL 历史 fallback。
 
-- [ ] **Step 1: 写配置和遗留引用扫描测试**
+- [x] **Step 1: 写配置和遗留引用扫描测试**
 
   在 `GisTdengineSqlPolicyTest` 增加源码扫描断言，检查 GIS Java 源码和 profile：
 
@@ -311,19 +311,19 @@
 
   同时保留 `tdengine` dynamic datasource 的 REST 驱动断言。
 
-- [ ] **Step 2: 删除配置类和 profile 段**
+- [x] **Step 2: 删除配置类和 profile 段**
 
   删除 `GisTdengineProperties.java`；从 dev/prod profile 删除顶层 `gis.tdengine` 的 database、stable-name、read-enabled 三项，不删除 `gis.mqtt`、`gis.hj212` 等其他配置。
 
-- [ ] **Step 3: 清理 history mapper 线上方法**
+- [x] **Step 3: 清理 history mapper 线上方法**
 
   用 `rg` 确认 `sumMetricValue`、`countExceededToday`、`selectDrainageRank` 没有生产调用后，再从 MySQL history mapper 删除这些仅供 fallback 的 default 方法和对应 import；保留迁移/校验仍实际使用的方法。
 
-- [ ] **Step 4: 清理写入服务注入边界**
+- [x] **Step 4: 清理写入服务注入边界**
 
   `GisMonitorDataWriteServiceImpl` 保留设备编号为空和 TDengine 写入失败的业务异常；仅在 Store 构造器变化时同步注入类型，不恢复 MySQL history 写入。
 
-- [ ] **Step 5: 运行全仓引用扫描和聚焦测试**
+- [x] **Step 5: 运行全仓引用扫描和聚焦测试**
 
   ```bash
   rg -n "GisTdengineProperties|readEnabled\(|read-enabled|writeToMysql|writeToTdengine|strictWrite" ruoyi-modules/ruoyi-gis ruoyi-admin/src/main/resources
@@ -332,7 +332,7 @@
 
   Expected: `rg` 无输出；聚焦测试全部通过。
 
-- [ ] **Step 6: 提交配置和遗留清理**
+- [x] **Step 6: 提交配置和遗留清理**
 
   ```bash
   git add -u ruoyi-admin/src/main/resources/application-dev.yml ruoyi-admin/src/main/resources/application-prod.yml ruoyi-modules/ruoyi-gis
@@ -351,7 +351,7 @@
 - Consumes: Tasks 1-5 的实现和测试结果。
 - Produces: 可复现的 JDK 25 验收记录，设计变更状态从“待实施”更新为“已处理”。
 
-- [ ] **Step 1: 运行 GIS 聚焦回归**
+- [x] **Step 1: 运行 GIS 聚焦回归**
 
   ```bash
   JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -365,7 +365,7 @@ GisPhase3ControllerPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test
 
   Expected: 所有指定测试通过；历史 Service 行为由 `GisMonitorDataQueryServiceImplTest` 覆盖，最终测试列表不新增独立历史 Service 测试类。
 
-- [ ] **Step 2: 编译 GIS 及依赖模块**
+- [x] **Step 2: 编译 GIS 及依赖模块**
 
   ```bash
   JAVA_HOME=/Users/ahao/Library/Java/JavaVirtualMachines/azul-25.0.3/Contents/Home \
@@ -373,7 +373,7 @@ GisPhase3ControllerPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test
   mvn -pl ruoyi-modules/ruoyi-gis -am -DskipTests compile
   ```
 
-- [ ] **Step 3: 做静态和差异检查**
+- [x] **Step 3: 做静态和差异检查**
 
   ```bash
   rg -n "GisTdengineProperties|readEnabled\(|read-enabled|writeToMysql|writeToTdengine|strictWrite" ruoyi-modules/ruoyi-gis ruoyi-admin/src/main/resources
@@ -383,15 +383,15 @@ GisPhase3ControllerPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test
 
   Expected：第一条 `rg` 无输出，`git diff --check` 无输出，工作区只包含本次实现和文档变更。
 
-- [ ] **Step 4: 更新设计变更和阶段台账**
+- [x] **Step 4: 更新设计变更和阶段台账**
 
   将 `GIS-CHANGE-0142` 的状态改为 `✅ 已处理`，补充实际提交号、测试数量、编译结果和“未连接真实 TDengine；部署、回填、比对待环境验收”；将三期 README 对应任务改为 `✅ 已完成` 并链接实施提交。
 
-- [ ] **Step 5: 记录实际集成问题**
+- [x] **Step 5: 记录实际集成问题**
 
   只有在本轮确实遇到公共基类字段反射、批次数量、TDengine SQL 或 dynamic datasource 运行问题时，才按“现象 → 根因 → 解决方案 → 相关文件”追加 `GIS-INTEGRATION-PITFALLS.md`，并在 `SKILL.md` 当前进度/已知问题中同步；不得凭空新增问题记录。
 
-- [ ] **Step 6: 提交最终验证和文档**
+- [x] **Step 6: 提交最终验证和文档**
 
   ```bash
   git add docs/superpowers/GIS-DESIGN-CHANGES.md docs/superpowers/gis-phase3/README.md \
