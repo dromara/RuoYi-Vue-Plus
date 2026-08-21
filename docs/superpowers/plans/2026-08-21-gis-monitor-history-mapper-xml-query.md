@@ -40,7 +40,7 @@
 - Consumes: 当前 Store 的查询方法签名和 `GisMonitorDataHistoryTaosMapper` 现有空接口。
 - Produces: 后续实现必须满足的 Mapper 方法名、参数名、XML namespace、固定表名和无 `${}` 契约。
 
-- [ ] **Step 1: 将 Store 测试依赖改为 Mapper mock，并新增一个委托失败测试**
+- [x] **Step 1: 将 Store 测试依赖改为 Mapper mock，并新增一个委托失败测试**
 
 在 `GisTdengineMonitorDataHistoryStoreTest` 中把 `JdbcTemplate jdbcTemplate` 替换为 `GisMonitorDataHistoryTaosMapper mapper`，构造 Store 时传入 `mapper, taosService`。新增测试：
 
@@ -61,7 +61,7 @@ void queryHistoryDelegatesToTaosMapper() {
 
 同时保留并改写初始化、写入测试，断言不再验证 `JdbcTemplate` 调用。
 
-- [ ] **Step 2: 增加 XML/Mapper 契约失败测试**
+- [x] **Step 2: 增加 XML/Mapper 契约失败测试**
 
 在 `GisTdengineSqlPolicyTest` 增加以下断言：
 
@@ -82,7 +82,7 @@ assertThat(content)
 
 通过反射确认 Mapper 声明 10 个方法，方法名与 XML id 一一对应。
 
-- [ ] **Step 3: 运行 RED 测试**
+- [x] **Step 3: 运行 RED 测试**
 
 Run:
 
@@ -105,7 +105,7 @@ Expected: FAIL，原因应是 Store 构造器仍接收 `JdbcTemplate`、Mapper �
 - Consumes: Task 1 中锁定的 10 个方法名和现有 `GisMonitorDataHistoryBo`、`GisDashboardQueryBo`、VO 类型。
 - Produces: Store 可直接调用的 Mapper 查询 API；MyBatis XML 在 `mapperLocations: classpath*:mapper/**/*Mapper.xml` 下可加载。
 
-- [ ] **Step 1: 在 Mapper 中声明查询方法**
+- [x] **Step 1: 在 Mapper 中声明查询方法**
 
 补充以下精确方法签名（全部添加 `@Param`）：
 
@@ -146,7 +146,7 @@ List<GisMonitorDataHistoryVo> selectTargetHistory(@Param("targetType") String ta
 
 保留现有 `BaseTaosMapper` 继承和 `@Mapper` 注解。
 
-- [ ] **Step 2: 编写 XML 公共 resultMap、字段和条件片段**
+- [x] **Step 2: 编写 XML 公共 resultMap、字段和条件片段**
 
 XML 顶层使用标准 MyBatis DTD，namespace 精确匹配 Mapper 全限定名。创建：
 
@@ -159,7 +159,7 @@ XML 顶层使用标准 MyBatis DTD，namespace 精确匹配 Mapper 全限定名�
 
 `historyResultMap` 映射上述字段到 `GisMonitorDataHistoryVo`；聚合结果单独映射 `collect_time`、`metric_value_num` 别名和其余 `last(...)` 字段。后台条件片段覆盖 `deviceCode`、`deptId`、`enterpriseId`、`targetType`、`targetId`、`metricCode`、`dataStatus`、`sourceType` 以及 `query.params.beginTime/endTime`；看板条件片段覆盖 `deptId`、`enterpriseId`、`beginTime`、`endTime`。
 
-- [ ] **Step 3: 实现 10 个 XML 查询**
+- [x] **Step 3: 实现 10 个 XML 查询**
 
 按当前 Store SQL 原样迁移并只做参数化：
 
@@ -176,7 +176,7 @@ XML 顶层使用标准 MyBatis DTD，namespace 精确匹配 Mapper 全限定名�
 
 XML 中不得出现 `${}`；表名、列名、排序和 interval 只能是字面量。
 
-- [ ] **Step 4: 运行 XML 契约测试确认 GREEN**
+- [x] **Step 4: 运行 XML 契约测试确认 GREEN**
 
 Run:
 
@@ -198,7 +198,7 @@ Expected: XML 文件、namespace、查询 id、固定表名、interval 分支和
 - Consumes: Task 2 的 `GisMonitorDataHistoryTaosMapper` 查询 API。
 - Produces: 既有 `GisMonitorDataHistoryStore` 全部方法的行为兼容实现。
 
-- [ ] **Step 1: 替换构造器依赖并删除 JDBC 查询代码**
+- [x] **Step 1: 替换构造器依赖并删除 JDBC 查询代码**
 
 Store 字段和构造器改为：
 
@@ -216,7 +216,7 @@ public GisTdengineMonitorDataHistoryStore(
 
 删除 `JdbcTemplate`、`ResultSet`、`SQLException`、`ArrayList`、`Pattern`、`DATABASE_NAME`、`STABLE_NAME`、`qualified`、`validIdentifier`、`mapRow`、`nullableLong` 及所有 `append*Where` 方法。保留 `@DS("tdengine")`、`@Transactional(propagation = NOT_SUPPORTED)`、`ApplicationRunner`、`stableReady`、`insertBatch`、`run`、`initializeTaosService` 和 `childTable`。
 
-- [ ] **Step 2: 将 Store 查询方法改成最小委托**
+- [x] **Step 2: 将 Store 查询方法改成最小委托**
 
 替换为以下行为：
 
@@ -247,7 +247,7 @@ return historyMapper.countExceeded(today, today.plusDays(1), query);
 
 该方法的“今日”计算留在 Java，具体 SQL 留在 XML。
 
-- [ ] **Step 3: 更新 Store 单测并验证委托参数**
+- [x] **Step 3: 更新 Store 单测并验证委托参数**
 
 为设备历史、bucket、average、count、sum、exceeded、rank、target 各增加至少一个 Mockito `verify`，并为以下边界增加断言：
 
@@ -259,7 +259,7 @@ assertThat(store.countDeviceHistory("", "FLOW", begin, end)).isZero();
 
 保留写入委托、启动初始化只调用一次和 Taos 实体 SQL 契约测试。
 
-- [ ] **Step 4: 运行 Store 测试确认 GREEN**
+- [x] **Step 4: 运行 Store 测试确认 GREEN**
 
 Run:
 
@@ -284,7 +284,7 @@ Expected: 两个目标测试类通过，且 Store 源码不再包含 `JdbcTempla
 - Consumes: Task 3 已通过的 Store/Mapper/XML 实现。
 - Produces: 可审计的验证记录、复盘记录和阶段状态。
 
-- [ ] **Step 1: 运行历史查询相关聚焦回归**
+- [x] **Step 1: 运行历史查询相关聚焦回归**
 
 Run:
 
@@ -297,7 +297,7 @@ GisDashboardServiceImplTest,GisMapServiceImplTest \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-- [ ] **Step 2: 编译 GIS 模块及依赖**
+- [x] **Step 2: 编译 GIS 模块及依赖**
 
 Run:
 
@@ -308,7 +308,7 @@ JAVA_HOME=$(/usr/libexec/java_home -v 25) PATH="$JAVA_HOME/bin:$PATH" \
 
 Expected: `ruoyi-gis` 及依赖模块主代码编译通过。
 
-- [ ] **Step 3: 执行静态边界检查**
+- [x] **Step 3: 执行静态边界检查**
 
 Run:
 
@@ -321,7 +321,7 @@ git diff --check
 
 Expected：Store 无 JDBC/SQL 拼装命中；XML 无 `${}`；`git diff --check` 无输出。
 
-- [ ] **Step 4: 更新 GIS 复盘和台账**
+- [x] **Step 4: 更新 GIS 复盘和台账**
 
 在 `.codex/skills/gis/GIS-INTEGRATION-PITFALLS.md` 追加四段式记录：
 

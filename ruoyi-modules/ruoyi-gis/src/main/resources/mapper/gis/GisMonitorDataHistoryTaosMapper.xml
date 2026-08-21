@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper">
+
+    <resultMap id="historyResultMap" type="org.dromara.gis.domain.vo.GisMonitorDataHistoryVo">
+        <id property="historyId" column="history_id" />
+        <result property="collectTime" column="collect_time" />
+        <result property="deviceId" column="device_id" />
+        <result property="metricValue" column="metric_value_raw" />
+        <result property="metricName" column="metric_name" />
+        <result property="metricUnit" column="metric_unit" />
+        <result property="dataStatus" column="data_status" />
+        <result property="sourceType" column="source_type" />
+        <result property="rawDataId" column="raw_data_id" />
+        <result property="targetType" column="target_type" />
+        <result property="targetId" column="target_id" />
+        <result property="enterpriseId" column="enterprise_id" />
+        <result property="deptId" column="dept_id" />
+        <result property="metricCode" column="metric_code" />
+    </resultMap>
+
+    <resultMap id="averageResultMap" type="org.dromara.gis.domain.vo.GisMonitorDataHistoryVo">
+        <result property="collectTime" column="collect_time" />
+        <result property="deviceId" column="device_id" />
+        <result property="metricValue" column="metric_value_num" />
+        <result property="metricName" column="metric_name" />
+        <result property="metricUnit" column="metric_unit" />
+        <result property="dataStatus" column="data_status" />
+        <result property="sourceType" column="source_type" />
+        <result property="targetType" column="target_type" />
+        <result property="targetId" column="target_id" />
+        <result property="enterpriseId" column="enterprise_id" />
+        <result property="deptId" column="dept_id" />
+        <result property="metricCode" column="metric_code" />
+    </resultMap>
+
+    <resultMap id="drainageRankResultMap" type="org.dromara.gis.domain.vo.GisDashboardChartItemVo">
+        <result property="code" column="code" />
+        <result property="name" column="name" />
+        <result property="value" column="value" />
+        <result property="unit" column="unit" />
+    </resultMap>
+
+    <sql id="historyColumns">
+        collect_time, history_id, device_id, metric_value_raw, metric_name, metric_unit,
+        data_status, source_type, raw_data_id, target_type, target_id, enterprise_id, dept_id, metric_code
+    </sql>
+
+    <sql id="historyWhere">
+        <if test="deviceCode != null and deviceCode.trim() != ''">
+            and device_code = #{deviceCode}
+        </if>
+        <if test="query != null and query.deptId != null">
+            and dept_id = #{query.deptId}
+        </if>
+        <if test="query != null and query.enterpriseId != null">
+            and enterprise_id = #{query.enterpriseId}
+        </if>
+        <if test="query != null and query.targetType != null and query.targetType.trim() != ''">
+            and target_type = #{query.targetType}
+        </if>
+        <if test="query != null and query.targetId != null">
+            and target_id = #{query.targetId}
+        </if>
+        <if test="query != null and query.metricCode != null and query.metricCode.trim() != ''">
+            and metric_code = #{query.metricCode}
+        </if>
+        <if test="query != null and query.dataStatus != null and query.dataStatus.trim() != ''">
+            and data_status = #{query.dataStatus}
+        </if>
+        <if test="query != null and query.sourceType != null and query.sourceType.trim() != ''">
+            and source_type = #{query.sourceType}
+        </if>
+        <if test="query != null and query.params != null and query.params.beginTime != null">
+            and collect_time &gt;= #{query.params.beginTime}
+        </if>
+        <if test="query != null and query.params != null and query.params.endTime != null">
+            and collect_time &lt;= #{query.params.endTime}
+        </if>
+    </sql>
+
+    <sql id="dashboardWhere">
+        <if test="query != null and query.deptId != null">
+            and dept_id = #{query.deptId}
+        </if>
+        <if test="query != null and query.enterpriseId != null">
+            and enterprise_id = #{query.enterpriseId}
+        </if>
+        <if test="query != null and query.beginTime != null">
+            and collect_time &gt;= #{query.beginTime}
+        </if>
+        <if test="query != null and query.endTime != null">
+            and collect_time &lt;= #{query.endTime}
+        </if>
+    </sql>
+
+    <select id="selectHistory" resultMap="historyResultMap">
+        select <include refid="historyColumns" />
+        from gis.gis_monitor_history
+        where 1 = 1
+        <include refid="historyWhere" />
+        order by collect_time desc, history_id desc
+        <if test="limit != null">
+            limit #{limit} offset #{offset}
+        </if>
+    </select>
+
+    <select id="countHistory" resultType="long">
+        select count(*)
+        from gis.gis_monitor_history
+        where 1 = 1
+        <include refid="historyWhere" />
+    </select>
+
+    <select id="selectDeviceHistory" resultMap="historyResultMap">
+        select <include refid="historyColumns" />
+        from gis.gis_monitor_history
+        where device_code = #{deviceCode}
+        <if test="metricCode != null and metricCode.trim() != ''">
+            and metric_code = #{metricCode}
+        </if>
+        <if test="beginTime != null">
+            and collect_time &gt;= #{beginTime}
+        </if>
+        <if test="endTime != null">
+            and collect_time &lt;= #{endTime}
+        </if>
+        order by collect_time desc, history_id desc
+        limit #{limit} offset #{offset}
+    </select>
+
+    <select id="countDeviceHistory" resultType="long">
+        select count(*)
+        from gis.gis_monitor_history
+        where device_code = #{deviceCode}
+        <if test="metricCode != null and metricCode.trim() != ''">
+            and metric_code = #{metricCode}
+        </if>
+        <if test="beginTime != null">
+            and collect_time &gt;= #{beginTime}
+        </if>
+        <if test="endTime != null">
+            and collect_time &lt;= #{endTime}
+        </if>
+    </select>
+
+    <select id="selectBucket" resultMap="historyResultMap">
+        select <include refid="historyColumns" />
+        from gis.gis_monitor_history
+        where device_code = #{deviceCode}
+          and metric_code = #{metricCode}
+          and collect_time &gt;= #{beginTime}
+          and collect_time &lt; #{endTime}
+        order by collect_time desc, history_id desc
+    </select>
+
+    <select id="selectDeviceAverage" resultMap="averageResultMap">
+        select _wstart as collect_time, avg(metric_value_num) as metric_value_num,
+               last(device_id) as device_id, last(metric_name) as metric_name,
+               last(metric_unit) as metric_unit, last(data_status) as data_status,
+               last(source_type) as source_type, last(target_type) as target_type,
+               last(target_id) as target_id, last(enterprise_id) as enterprise_id,
+               last(dept_id) as dept_id, metric_code
+        from gis.gis_monitor_history
+        where device_code = #{deviceCode}
+          and metric_value_num is not null
+        <if test="metricCode != null and metricCode.trim() != ''">
+            and metric_code = #{metricCode}
+        </if>
+        <if test="beginTime != null">
+            and collect_time &gt;= #{beginTime}
+        </if>
+        <if test="endTime != null">
+            and collect_time &lt;= #{endTime}
+        </if>
+        partition by metric_code
+        <choose>
+            <when test="type == 'DAY'">
+                interval(1d)
+            </when>
+            <otherwise>
+                interval(1h)
+            </otherwise>
+        </choose>
+        order by _wstart desc, metric_code
+    </select>
+
+    <select id="sumMetricValue" resultType="double">
+        select sum(metric_value_num)
+        from gis.gis_monitor_history
+        where metric_code = #{metricCode}
+          and metric_value_num is not null
+        <include refid="dashboardWhere" />
+    </select>
+
+    <select id="countExceeded" resultType="long">
+        select count(*)
+        from gis.gis_monitor_history
+        where data_status = 'EXCEEDED'
+          and collect_time &gt;= #{beginTime}
+          and collect_time &lt; #{endTime}
+        <include refid="dashboardWhere" />
+    </select>
+
+    <select id="selectDrainageRank" resultMap="drainageRankResultMap">
+        select case when enterprise_id is null then '未知企业'
+                    else cast(enterprise_id as varchar(32)) end as code,
+               case when enterprise_id is null then '未知企业'
+                    else cast(enterprise_id as varchar(32)) end as name,
+               sum(metric_value_num) as value,
+               'm3' as unit
+        from gis.gis_monitor_history
+        where metric_code = 'FLOW'
+          and metric_value_num is not null
+        <include refid="dashboardWhere" />
+        group by enterprise_id
+        order by value desc
+        limit 10
+    </select>
+
+    <select id="selectTargetHistory" resultMap="historyResultMap">
+        select <include refid="historyColumns" />
+        from gis.gis_monitor_history
+        where target_type = #{targetType}
+          and target_id = #{targetId}
+        order by collect_time desc, history_id desc
+    </select>
+
+</mapper>

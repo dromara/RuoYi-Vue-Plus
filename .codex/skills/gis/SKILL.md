@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-21：TDengine 历史读取 SQL 已全部迁移到现有 `GisMonitorDataHistoryTaosMapper` 与 XML，覆盖后台分页/count、设备分钟历史/count、latest 时间桶、小时/日聚合、看板合计/超标/排行和目标查询；Store 已删除 `JdbcTemplate`、动态 SQL 与结果集映射，只保留参数边界、当天范围、初始化和 Mapper 委托。XML 固定表名且无 `${}`，MyBatis 实际解析与 `BoundSql` 测试通过；JDK 25 聚焦回归 89 个、`ruoyi-gis` 全量 577 个测试通过，19 个 reactor 模块编译通过。
 - 2026-08-21：历史监测数据已接入 `ruoyi-common-tdengine` 通用模型、Mapper 和 Service，严格未修改公共模块；GIS 实体覆写既有 `collect_time` 超级表契约，Store 写入与初始化委托通用 Service，批次使用 `999` 适配公共边界；已删除 `GisTdengineProperties`、`gis.tdengine.read-enabled` 和线上 MySQL 历史 fallback，历史分页、设备趋势、latest 时间桶、看板和地图固定查询 TDengine。JDK 25 聚焦回归 123 个测试通过，19 个 reactor 模块编译通过；真实 TDengine 部署、回填和数据比对待环境验收。
 - 2026-08-21：历史监测数据 TDengine 接入已按 `uav-cloud` 方案调整；dynamic-datasource 注册 `tdengine` lazy 数据源，使用 `jdbc:TAOS-RS` 和 `RestfulDriver`，GIS Store 通过 `@DS("tdengine")` 切换并挂起 MySQL 事务；业务对象转换为携带 `tableName/deviceCode/metricCode` 的 Taos 实体，再由 `insertBatch` 按子表分组、每1000行批量执行原生 `INSERT ... USING ... TAGS ... VALUES`。真实 TDengine 联调仍待部署环境验证。
 - 2026-08-21：历史写入口径收紧为只写 TDengine；`GisMonitorDataWriteServiceImpl` 直接转换 Taos 实体并调用 `insertBatch`，已删除旧 `write/writeBatch`、写入模式枚举、`write-mode` 和 MySQL history mapper 写入依赖；TDengine 连接不可用、设备编码为空或写入失败直接报错，MySQL 历史表仅保留存量查询和迁移校验用途。
@@ -195,6 +196,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 已知问题
 
+- 历史查询 Mapper XML 已通过 MyBatis 解析、动态 `BoundSql`、聚焦和全量单测，但本地未连接真实 TDengine 执行分页、interval 聚合和排行 SQL；部署环境仍需验证 TDengine 版本对 `cast(... as varchar)`、`partition by ... interval(...)` 和 Java `LocalDateTime` 参数绑定的实际兼容性。
 - `ruoyi-common-tdengine` 默认以 `ts` 生成时间列，GIS 既有超级表使用 `collect_time`；GIS Taos 实体必须覆写建表和值列 SQL 并同步 `collectTime` 与基类 `ts`，不能直接采用公共默认 DDL。公共批量实现以严格大于批次数量触发拆批，GIS 当前传入 `999` 保证单条 SQL 不超过 1000 行；禁止为此修改公共模块。
 - TDengine 原生批量写入不能直接复用 MySQL 占位符批处理思路；当前参考 `uav-cloud` 生成完整 `INSERT ... USING ... TAGS ... VALUES` SQL，因此任何新增 stable 字段都必须同步更新 Taos 实体、SQL列顺序和值序列化，并保证字符串单引号转义、时间毫秒格式和空值 `NULL` 语义一致。
 - MQTT Task 3 只负责 Topic 路由和厂商报文到统一模型的转换；数据库规则热加载、共享订阅消费、原始消息日志和 `IGisMonitorDataWriteService` 调用属于 Task 4，不能在适配器内直接写业务表。通用 JSON 当前兼容 `messageId/id` 与 `collectTime/ts`，其他厂商字段别名应通过独立适配器或后续明确配置扩展，不能无限堆叠硬编码别名。

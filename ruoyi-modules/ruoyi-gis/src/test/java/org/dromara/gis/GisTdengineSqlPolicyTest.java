@@ -6,10 +6,14 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import org.dromara.common.tdengine.core.BaseTaosMapper;
 import org.dromara.common.tdengine.core.BaseTaosModel;
 import org.dromara.common.tdengine.core.BaseTaosServiceImpl;
+import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.taos.GisMonitorDataHistoryTaos;
 import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
 import org.dromara.gis.service.impl.GisMonitorDataHistoryTaosService;
 import org.dromara.gis.service.impl.GisTdengineMonitorDataHistoryStore;
+import org.apache.ibatis.builder.xml.XMLMapperBuilder;
+import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.session.Configuration;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.annotation.Propagation;
@@ -17,8 +21,13 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -85,6 +94,68 @@ class GisTdengineSqlPolicyTest {
     }
 
     @Test
+    void historyQueriesUseMapperXmlWithoutDynamicSqlInjection() throws Exception {
+        Set<String> queryMethods = Arrays.stream(GisMonitorDataHistoryTaosMapper.class.getDeclaredMethods())
+            .map(java.lang.reflect.Method::getName)
+            .collect(Collectors.toSet());
+        assertThat(queryMethods).containsExactlyInAnyOrder(
+            "selectHistory", "countHistory", "selectDeviceHistory", "countDeviceHistory", "selectBucket",
+            "selectDeviceAverage", "sumMetricValue", "countExceeded", "selectDrainageRank", "selectTargetHistory");
+
+        Path xml = REPO_ROOT.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/resources/mapper/gis/GisMonitorDataHistoryTaosMapper.xml");
+        assertThat(xml).exists();
+        String content = Files.readString(xml);
+        assertThat(content)
+            .contains("namespace=\"org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper\"")
+            .contains("gis.gis_monitor_history")
+            .contains("id=\"selectHistory\"", "id=\"countHistory\"")
+            .contains("id=\"selectDeviceHistory\"", "id=\"countDeviceHistory\"")
+            .contains("id=\"selectBucket\"", "id=\"selectDeviceAverage\"")
+            .contains("id=\"sumMetricValue\"", "id=\"countExceeded\"")
+            .contains("id=\"selectDrainageRank\"", "id=\"selectTargetHistory\"")
+            .contains("<choose>", "interval(1h)", "interval(1d)")
+            .doesNotContain("${");
+    }
+
+    @Test
+    void historyMapperXmlParsesAndBuildsBoundSql() throws Exception {
+        Path xml = REPO_ROOT.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/resources/mapper/gis/GisMonitorDataHistoryTaosMapper.xml");
+        Configuration configuration = new Configuration();
+        try (var input = Files.newInputStream(xml)) {
+            new XMLMapperBuilder(input, configuration, xml.toString(), configuration.getSqlFragments()).parse();
+        }
+
+        String namespace = "org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper.";
+        GisMonitorDataHistoryBo query = new GisMonitorDataHistoryBo();
+        query.setDeptId(30L);
+        query.getParams().put("beginTime", LocalDateTime.of(2026, 8, 20, 0, 0));
+        Map<String, Object> historyParams = new HashMap<>();
+        historyParams.put("query", query);
+        historyParams.put("deviceCode", "DEV-001");
+        historyParams.put("offset", 20);
+        historyParams.put("limit", 10);
+        BoundSql historySql = configuration.getMappedStatement(namespace + "selectHistory")
+            .getBoundSql(historyParams);
+        assertThat(normalizeSql(historySql.getSql()))
+            .contains("from gis.gis_monitor_history", "device_code = ?", "dept_id = ?", "collect_time >= ?")
+            .endsWith("limit ? offset ?");
+
+        Map<String, Object> averageParams = new HashMap<>();
+        averageParams.put("deviceCode", "DEV-001");
+        averageParams.put("metricCode", "FLOW");
+        averageParams.put("type", "DAY");
+        averageParams.put("beginTime", null);
+        averageParams.put("endTime", null);
+        BoundSql averageSql = configuration.getMappedStatement(namespace + "selectDeviceAverage")
+            .getBoundSql(averageParams);
+        assertThat(normalizeSql(averageSql.getSql()))
+            .contains("partition by metric_code interval(1d)")
+            .doesNotContain("interval(1h)");
+    }
+
+    @Test
     void applicationProfilesUseTdengineRestDynamicDatasource() throws Exception {
         for (String profile : List.of("application-dev.yml", "application-prod.yml")) {
             String yaml = Files.readString(REPO_ROOT.resolve("ruoyi-admin/src/main/resources").resolve(profile));
@@ -125,5 +196,10 @@ class GisTdengineSqlPolicyTest {
             current = current.getParent();
         }
         throw new IllegalStateException("无法定位仓库根目录");
+    }
+
+    /** 规整动态SQL空白字符。 */
+    private static String normalizeSql(String sql) {
+        return sql.replaceAll("\\s+", " ").trim();
     }
 }

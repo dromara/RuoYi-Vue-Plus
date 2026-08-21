@@ -1008,3 +1008,13 @@
 **解决方案**：GIS Taos 实体继续同步 `collectTime` 与基类 `ts`，但覆写 `getCreateSql/getValues/getTags`，显式生成 `collect_time` DDL、列和值；GIS Taos Service 调用 `super.insertBatch(rows, 999)`，把单批上限控制在 1000 行以内。相关契约测试直接调用实体 `init` 验证 DDL、毫秒时间、NULL 和单引号转义，且 `ruoyi-common-tdengine` 源码保持零改动。
 
 **相关文件**：`GisMonitorDataHistoryTaos.java`、`GisMonitorDataHistoryTaosService.java`、`GisTdengineMonitorDataHistoryStoreTest.java`、`GisTdengineSqlPolicyTest.java`、`ruoyi-common-tdengine/BaseTaosModel.java`、`ruoyi-common-tdengine/BaseTaosServiceImpl.java`。
+
+## 2026-08-21 历史监测查询统一使用 Mapper XML
+
+**现象**：TDengine 历史分页、计数、设备趋势、时间聚合、看板统计和目标查询 SQL 全部集中在 `GisTdengineMonitorDataHistoryStore` Java 代码中，条件拼装、结果集映射和业务门面职责混杂。
+
+**根因**：历史数据首次接入 TDengine 时优先完成数据源切换和读写闭环，读取实现继续沿用 `JdbcTemplate` 适配器，没有同步对齐项目 Mapper 加 XML 的查询维护方式。
+
+**解决方案**：扩展现有 `GisMonitorDataHistoryTaosMapper` 并新增 Mapper XML，统一承载全部历史读取 SQL；固定使用 `gis.gis_monitor_history`，动态条件只使用 `#{}`，小时/日 interval 通过固定 `<choose>` 分支生成。Store 删除 `JdbcTemplate`、SQL 拼装和 `ResultSet` 映射，只保留空参数短路、当天统计范围、初始化和 Mapper 委托。策略测试使用 MyBatis `XMLMapperBuilder` 实际解析 XML 并生成 `BoundSql`，避免仅靠文本断言遗漏 OGNL 或 statement 装载问题。
+
+**相关文件**：`GisMonitorDataHistoryTaosMapper.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineMonitorDataHistoryStore.java`、`GisTdengineMonitorDataHistoryStoreTest.java`、`GisTdengineSqlPolicyTest.java`。
