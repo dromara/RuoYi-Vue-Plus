@@ -273,6 +273,42 @@ class GisMonitorDeviceServiceImplTest {
     }
 
     @Test
+    void updateByBoRejectsChangedDeviceCode() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceId(21L);
+        bo.setDeviceCode("DEV-002");
+        GisMonitorDevice existing = new GisMonitorDevice();
+        existing.setDeviceId(21L);
+        existing.setDeviceCode("DEV-001");
+        when(monitorDeviceMapper.selectById(21L)).thenReturn(existing);
+
+        assertThatThrownBy(() -> service.updateByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备编号创建后不允许修改");
+
+        verify(monitorDeviceMapper, never()).updateById(any(GisMonitorDevice.class));
+    }
+
+    @Test
+    void updateByBoPreservesDeviceCodeWhenBlankValueIsSubmitted() {
+        GisMonitorDeviceBo bo = buildBo();
+        bo.setDeviceId(21L);
+        bo.setDeviceCode("");
+        GisMonitorDevice existing = new GisMonitorDevice();
+        existing.setDeviceId(21L);
+        existing.setDeviceCode("DEV-001");
+        when(monitorDeviceMapper.selectById(21L)).thenReturn(existing);
+        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", 21L)).thenReturn(false);
+        when(monitorDeviceMapper.updateById(any(GisMonitorDevice.class))).thenReturn(1);
+
+        assertThat(service.updateByBo(bo)).isTrue();
+
+        var deviceCaptor = forClass(GisMonitorDevice.class);
+        verify(monitorDeviceMapper).updateById(deviceCaptor.capture());
+        assertThat(deviceCaptor.getValue().getDeviceCode()).isEqualTo("DEV-001");
+    }
+
+    @Test
     void updateByBoUpdatesExistingBindInsteadOfReplacingIt() {
         GisMonitorDeviceBo bo = buildBo();
         bo.setDeviceId(21L);

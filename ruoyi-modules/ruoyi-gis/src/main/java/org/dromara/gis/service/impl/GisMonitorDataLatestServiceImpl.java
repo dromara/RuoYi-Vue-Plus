@@ -54,6 +54,10 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisEnterpriseMapper enterpriseMapper;
 
+    /** TDengine历史数据存储。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
+
     /**
      * 分页查询最新监测数据。
      *
@@ -263,6 +267,11 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         String metricCode,
         LocalDateTime beginTime,
         LocalDateTime endTime) {
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(deviceId);
+        if (tdengineStore != null && tdengineStore.readEnabled() && device != null
+            && StringUtils.isNotBlank(device.getDeviceCode())) {
+            return tdengineStore.queryBucket(device.getDeviceCode(), metricCode, beginTime, endTime);
+        }
         return historyMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
             .eq(GisMonitorDataHistory::getDeviceId, deviceId)
             .eq(GisMonitorDataHistory::getMetricCode, metricCode)

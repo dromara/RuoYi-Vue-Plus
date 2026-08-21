@@ -1,6 +1,7 @@
 package org.dromara.gis.service.impl;
 
 import lombok.RequiredArgsConstructor;
+import cn.hutool.core.util.IdUtil;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
@@ -9,6 +10,7 @@ import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
+import org.dromara.gis.domain.taos.GisMonitorDataHistoryTaos;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
@@ -19,7 +21,6 @@ import org.dromara.gis.enums.GisMonitorDataStatusEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
@@ -32,6 +33,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -44,13 +46,16 @@ import java.util.Objects;
 public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteService {
 
     private final GisDeviceRawDataMapper rawDataMapper;
-    private final GisMonitorDataHistoryMapper historyMapper;
     private final GisMonitorDataLatestMapper latestMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisDeviceMetricConfigCacheService metricConfigCacheService;
     private final IGisWarningEvaluateService warningEvaluateService;
     private final GisMonitorTargetResolveService targetResolveService;
+
+    /** TDengine历史数据存储。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
 
     /**
      * 写入监测数据。
@@ -68,7 +73,10 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
         GisDeviceRawData raw = resolveRawData(bo, device, collectTime);
         GisMonitorDataHistory history = buildHistory(bo, device, metric, raw.getRawDataId(), collectTime, target);
-        historyMapper.insert(history);
+        if (history.getHistoryId() == null) {
+            history.setHistoryId(IdUtil.getSnowflakeNextId());
+        }
+        writeHistory(history, device.getDeviceCode());
         if (GisMonitorDataStatusEnum.NORMAL.getCode().equals(history.getDataStatus())) {
             upsertLatest(history);
         }
@@ -77,6 +85,26 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         fillWarningEvaluateContext(vo, device, target);
         warningEvaluateService.evaluateMonitorData(vo);
         return vo;
+    }
+
+    /**
+     * 按配置写入历史监测数据。
+     *
+     * @param history 历史数据
+     * @param deviceCode 设备编号
+     */
+    private void writeHistory(GisMonitorDataHistory history, String deviceCode) {
+        if (tdengineStore == null) {
+            throw new ServiceException("TDengine历史数据存储不可用");
+        }
+        if (StringUtils.isBlank(deviceCode)) {
+            throw new ServiceException("设备编号不能为空，无法写入TDengine历史数据");
+        }
+        try {
+            tdengineStore.insertBatch(List.of(GisMonitorDataHistoryTaos.from(history, deviceCode)));
+        } catch (RuntimeException e) {
+            throw new ServiceException("TDengine历史数据写入失败", e);
+        }
     }
 
     /**

@@ -23,6 +23,10 @@ gis:
   hj212:
     enabled: true
     port: 9021
+  tdengine:
+    database: gis
+    stable-name: gis_monitor_history
+    read-enabled: false
 
 --- # snail-job 配置
 snail-job:
@@ -116,6 +120,14 @@ spring:
           url: jdbc:mysql://192.168.1.171:3306/nanda_gis?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
           username: root
           password: muniu@2022
+        # TDengine历史监测数据源
+        tdengine:
+          lazy: true
+          type: ${spring.datasource.type}
+          driverClassName: com.taosdata.jdbc.rs.RestfulDriver
+          url: jdbc:TAOS-RS://127.0.0.1:6041/gis
+          username: root
+          password: taosdata
       hikari:
         # 最大连接池数量
         maxPoolSize: 20

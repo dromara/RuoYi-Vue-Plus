@@ -4,9 +4,9 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisDeviceRawData;
-import org.dromara.gis.domain.GisMonitorDataHistory;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.taos.GisMonitorDataHistoryTaos;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
@@ -21,7 +21,6 @@ import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
-import org.dromara.gis.mapper.GisMonitorDataHistoryMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
@@ -40,12 +39,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -66,9 +67,6 @@ class GisMonitorDataWriteServiceImplTest {
 
     @Autowired
     private GisDeviceRawDataMapper rawDataMapper;
-
-    @Autowired
-    private GisMonitorDataHistoryMapper historyMapper;
 
     @Autowired
     private GisMonitorDataLatestMapper latestMapper;
@@ -97,13 +95,17 @@ class GisMonitorDataWriteServiceImplTest {
     @Autowired
     private GisMonitorDataWriteServiceImpl service;
 
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
+
     /**
      * 重置Mock。
      */
     @BeforeEach
     void resetMock() {
-        reset(rawDataMapper, historyMapper, latestMapper, monitorDeviceMapper, metricConfigMapper,
+        reset(rawDataMapper, latestMapper, monitorDeviceMapper, metricConfigMapper,
             warningEvaluateService, deviceBindMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper);
+        tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
+        ReflectionTestUtils.setField(service, "tdengineStore", tdengineStore);
     }
 
     /**
@@ -135,22 +137,65 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenAnswer(invocation -> {
-            GisMonitorDataHistory history = invocation.getArgument(0);
-            history.setHistoryId(200L);
-            return 1;
-        });
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
         when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
         when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
 
         GisMonitorDataHistoryVo result = service.write(writeBo());
 
-        assertThat(result.getHistoryId()).isEqualTo(200L);
+        assertThat(result.getHistoryId()).isNotNull();
         verify(rawDataMapper).insert(ArgumentMatchers.<GisDeviceRawData>argThat(raw -> "SUCCESS".equals(raw.getParseStatus())));
-        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>argThat(history -> "NORMAL".equals(history.getDataStatus())));
+        verify(tdengineStore).insertBatch(ArgumentMatchers.<List<GisMonitorDataHistoryTaos>>argThat(rows ->
+            rows.size() == 1
+                && "NORMAL".equals(rows.get(0).getDataStatus())
+                && "DEV-001".equals(rows.get(0).getDeviceCode())));
         verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest -> latest.getRawDataId().equals(100L)));
         verify(warningEvaluateService).evaluateMonitorData(ArgumentMatchers.<GisMonitorDataHistoryVo>any());
+    }
+
+    /** 历史数据直接通过Taos实体批量入口写入TDengine。 */
+    @Test
+    void writeNeverStoresHistoryInMysqlWhenTdengineIsAvailable() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        doAnswer(invocation -> null).when(tdengineStore).insertBatch(ArgumentMatchers.anyList());
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataHistoryVo result = service.write(writeBo());
+
+        assertThat(result.getHistoryId()).isNotNull();
+        verify(tdengineStore).insertBatch(ArgumentMatchers.<List<GisMonitorDataHistoryTaos>>argThat(rows ->
+            rows.size() == 1 && "DEV-001".equals(rows.get(0).getDeviceCode())));
+    }
+
+    /**
+     * TDengine模式遇到空设备编码时拒绝写入，避免历史数据落回MySQL。
+     */
+    @Test
+    void writeRejectsBlankDeviceCodeWithoutMysqlFallback() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        device.setDeviceCode(null);
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        assertThatThrownBy(() -> service.write(writeBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备编号不能为空，无法写入TDengine历史数据");
+
+        verify(tdengineStore, never()).insertBatch(ArgumentMatchers.anyList());
     }
 
     /**
@@ -181,19 +226,15 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(3001L);
             return 1;
         });
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenAnswer(invocation -> {
-            GisMonitorDataHistory history = invocation.getArgument(0);
-            history.setHistoryId(4001L);
-            return 1;
-        });
 
         service.write(writeBo());
 
-        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>argThat(history ->
-            "OUTFALL".equals(history.getTargetType())
+        verify(tdengineStore).insertBatch(ArgumentMatchers.<List<GisMonitorDataHistoryTaos>>argThat(rows -> {
+            GisMonitorDataHistoryTaos history = rows.get(0);
+            return "OUTFALL".equals(history.getTargetType())
                 && Long.valueOf(1001L).equals(history.getTargetId())
-                && Long.valueOf(2001L).equals(history.getEnterpriseId())
-        ));
+                && Long.valueOf(2001L).equals(history.getEnterpriseId());
+        }));
         verify(warningEvaluateService).evaluateMonitorData(ArgumentMatchers.<GisMonitorDataHistoryVo>argThat(history ->
             "OUTFALL".equals(history.getTargetType())
                 && Long.valueOf(1001L).equals(history.getTargetId())
@@ -223,22 +264,18 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenAnswer(invocation -> {
-            GisMonitorDataHistory history = invocation.getArgument(0);
-            history.setHistoryId(201L);
-            return 1;
-        });
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
         when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
 
         GisMonitorDataHistoryVo result = service.write(writeBo());
 
-        assertThat(result.getHistoryId()).isEqualTo(201L);
-        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>argThat(history ->
-            history.getDeviceId().equals(10L)
+        assertThat(result.getHistoryId()).isNotNull();
+        verify(tdengineStore).insertBatch(ArgumentMatchers.<List<GisMonitorDataHistoryTaos>>argThat(rows -> {
+            GisMonitorDataHistoryTaos history = rows.get(0);
+            return history.getDeviceId().equals(10L)
                 && "FLOW".equals(history.getMetricCode())
-                && COLLECT_TIME.equals(history.getCollectTime())
-        ));
+                && COLLECT_TIME.equals(history.getCollectTime());
+        }));
     }
 
     /**
@@ -255,7 +292,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
 
         GisMonitorDataWriteBo bo = writeBo();
@@ -282,7 +318,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(monitorDeviceMapper.updateById(ArgumentMatchers.<GisMonitorDevice>any())).thenReturn(1);
 
         GisMonitorDataWriteBo bo = writeBo();
@@ -312,7 +347,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(latest);
 
         service.write(writeBo());
@@ -338,7 +372,6 @@ class GisMonitorDataWriteServiceImplTest {
             raw.setRawDataId(100L);
             return 1;
         });
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(latest);
 
         service.write(writeBo());
@@ -362,14 +395,13 @@ class GisMonitorDataWriteServiceImplTest {
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
         when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
         when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenReturn(1);
-        when(historyMapper.insert(ArgumentMatchers.<GisMonitorDataHistory>any())).thenReturn(1);
         when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null, latest);
         when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any()))
             .thenThrow(new DuplicateKeyException("latest duplicate"));
 
         service.write(writeBo());
 
-        verify(historyMapper).insert(ArgumentMatchers.<GisMonitorDataHistory>any());
+        verify(tdengineStore).insertBatch(ArgumentMatchers.anyList());
         verify(latestMapper).updateLatestByIdWithoutDataPermission(
             ArgumentMatchers.<GisMonitorDataLatest>argThat(save -> save.getLatestId().equals(300L))
         );
@@ -449,16 +481,6 @@ class GisMonitorDataWriteServiceImplTest {
         @Bean
         GisDeviceRawDataMapper rawDataMapper() {
             return mock(GisDeviceRawDataMapper.class);
-        }
-
-        /**
-         * 历史数据Mapper。
-         *
-         * @return 历史数据Mapper
-         */
-        @Bean
-        GisMonitorDataHistoryMapper historyMapper() {
-            return mock(GisMonitorDataHistoryMapper.class);
         }
 
         /**
@@ -632,7 +654,6 @@ class GisMonitorDataWriteServiceImplTest {
          * 监测数据统一写入服务。
          *
          * @param rawDataMapper 原始数据Mapper
-         * @param historyMapper 历史数据Mapper
          * @param latestMapper 最新数据Mapper
          * @param monitorDeviceMapper 监测设备Mapper
          * @param metricConfigMapper 指标配置Mapper
@@ -644,7 +665,6 @@ class GisMonitorDataWriteServiceImplTest {
         @Bean
         GisMonitorDataWriteServiceImpl service(
             GisDeviceRawDataMapper rawDataMapper,
-            GisMonitorDataHistoryMapper historyMapper,
             GisMonitorDataLatestMapper latestMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
             GisDeviceMetricConfigMapper metricConfigMapper,
@@ -654,7 +674,6 @@ class GisMonitorDataWriteServiceImplTest {
         ) {
             return new GisMonitorDataWriteServiceImpl(
                 rawDataMapper,
-                historyMapper,
                 latestMapper,
                 monitorDeviceMapper,
                 metricConfigMapper,

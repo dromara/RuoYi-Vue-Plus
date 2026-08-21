@@ -1,6 +1,12 @@
 --- # 临时文件存储位置 避免临时文件被系统清理报错
 spring.servlet.multipart.location: /ruoyi/server/temp
 
+gis:
+  tdengine:
+    database: gis
+    stable-name: gis_monitor_history
+    read-enabled: false
+
 --- # 监控中心配置
 spring.boot.admin.client:
   # 增加客户端开关
@@ -106,6 +112,14 @@ spring:
           url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
           username: root
           password: root
+        # TDengine历史监测数据源
+        tdengine:
+          lazy: true
+          type: ${spring.datasource.type}
+          driverClassName: com.taosdata.jdbc.rs.RestfulDriver
+          url: jdbc:TAOS-RS://127.0.0.1:6041/gis
+          username: root
+          password: taosdata
 #        # 从库数据源
 #        slave:
 #          lazy: true

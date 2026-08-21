@@ -156,6 +156,16 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     public Boolean updateByBo(GisMonitorDeviceBo bo) {
         validOptionalBind(bo);
         GisMonitorDevice update = MapstructUtils.convert(bo, GisMonitorDevice.class);
+        if (bo.getDeviceCode() != null) {
+            GisMonitorDevice existing = monitorDeviceMapper.selectById(bo.getDeviceId());
+            if (existing != null && StringUtils.isNotBlank(bo.getDeviceCode())
+                && !StringUtils.equals(bo.getDeviceCode(), existing.getDeviceCode())) {
+                throw new ServiceException("设备编号创建后不允许修改");
+            }
+            if (existing != null) {
+                update.setDeviceCode(existing.getDeviceCode());
+            }
+        }
         validEntityBeforeSave(update);
         boolean flag = monitorDeviceMapper.updateById(update) > 0;
         if (flag) {

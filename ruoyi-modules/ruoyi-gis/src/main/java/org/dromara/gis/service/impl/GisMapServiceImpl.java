@@ -157,6 +157,10 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisMapNearbyCandidateCacheService nearbyCandidateCacheService;
     private final GisMapFeatureCodeResolver featureCodeResolver;
 
+    /** TDengine历史数据存储。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
+
     /**
      * 检索地图要素。
      *
@@ -846,9 +850,11 @@ public class GisMapServiceImpl implements IGisMapService {
             .orderByAsc(GisMonitorDataLatest::getMetricCode)
             .orderByDesc(GisMonitorDataLatest::getCollectTime)
             .orderByDesc(GisMonitorDataLatest::getLatestId)));
-        List<GisMonitorDataHistoryVo> histories = safeList(monitorDataHistoryMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
-            .eq(GisMonitorDataHistory::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
-            .eq(GisMonitorDataHistory::getTargetId, outfallId)));
+        List<GisMonitorDataHistoryVo> histories = tdengineStore != null && tdengineStore.readEnabled()
+            ? tdengineStore.queryTarget(GisDeviceBindTargetTypeEnum.OUTFALL.getCode(), outfallId)
+            : safeList(monitorDataHistoryMapper.selectVoList(Wrappers.lambdaQuery(GisMonitorDataHistory.class)
+                .eq(GisMonitorDataHistory::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
+                .eq(GisMonitorDataHistory::getTargetId, outfallId)));
         List<GisWarningRecordVo> warnings = safeList(warningRecordMapper.selectVoList(Wrappers.lambdaQuery(GisWarningRecord.class)
             .eq(GisWarningRecord::getTargetType, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())
             .eq(GisWarningRecord::getTargetId, outfallId)

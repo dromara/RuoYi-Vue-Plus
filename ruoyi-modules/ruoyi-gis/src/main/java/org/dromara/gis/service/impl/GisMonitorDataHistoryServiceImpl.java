@@ -41,6 +41,10 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisEnterpriseMapper enterpriseMapper;
 
+    /** TDengine历史数据存储。 */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private GisTdengineMonitorDataHistoryStore tdengineStore;
+
     /**
      * 分页查询历史监测数据。
      *
@@ -50,6 +54,15 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
      */
     @Override
     public PageResult<GisMonitorDataHistoryVo> queryPageList(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
+        String deviceCode = resolveTdengineDeviceCode(bo);
+        if (shouldReadTdengine(bo, deviceCode)) {
+            int offset = pageQuery.getFirstNum();
+            int limit = pageQuery.getPageSize() == null ? PageQuery.DEFAULT_PAGE_SIZE : pageQuery.getPageSize();
+            List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCode, offset, limit);
+            fillDevice(records);
+            fillEnterprise(records);
+            return PageResult.build(records, tdengineStore.countHistory(bo, deviceCode));
+        }
         return queryPageList(bo, pageQuery, true);
     }
 
@@ -81,10 +94,45 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
      */
     @Override
     public List<GisMonitorDataHistoryVo> queryList(GisMonitorDataHistoryBo bo) {
+        String deviceCode = resolveTdengineDeviceCode(bo);
+        if (shouldReadTdengine(bo, deviceCode)) {
+            List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCode, 0, null);
+            fillDevice(records);
+            fillEnterprise(records);
+            return records;
+        }
         List<GisMonitorDataHistoryVo> records = historyMapper.selectVoList(buildQueryWrapper(bo));
         fillDevice(records);
         fillEnterprise(records);
         return records;
+    }
+
+    /**
+     * 解析后台历史查询使用的设备编码。
+     *
+     * @param bo 查询条件
+     * @return 设备编码，无设备条件或设备不存在时返回null
+     */
+    private String resolveTdengineDeviceCode(GisMonitorDataHistoryBo bo) {
+        if (bo == null || bo.getDeviceId() == null) {
+            return null;
+        }
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
+        return device == null ? null : device.getDeviceCode();
+    }
+
+    /**
+     * 判断后台历史查询是否使用TDengine。
+     *
+     * @param bo 查询条件
+     * @param deviceCode 已解析设备编码
+     * @return true使用TDengine
+     */
+    private boolean shouldReadTdengine(GisMonitorDataHistoryBo bo, String deviceCode) {
+        if (tdengineStore == null || !tdengineStore.readEnabled()) {
+            return false;
+        }
+        return bo == null || bo.getDeviceId() == null || StringUtils.isNotBlank(deviceCode);
     }
 
     /**
@@ -108,6 +156,25 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         LocalDateTime endTime,
         PageQuery pageQuery) {
         GisMonitorDataTimeTypeEnum timeType = GisMonitorDataTimeTypeEnum.parse(type);
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(deviceId);
+        if (tdengineStore != null && tdengineStore.readEnabled() && device != null
+            && StringUtils.isNotBlank(device.getDeviceCode())) {
+            String deviceCode = device.getDeviceCode();
+            if (timeType != GisMonitorDataTimeTypeEnum.MINUTE) {
+                List<GisMonitorDataHistoryVo> averages = tdengineStore.queryDeviceAverage(
+                    deviceCode, metricCode, timeType.name(), beginTime, endTime);
+                PageResult<GisMonitorDataHistoryVo> result = GisMonitorDataTimeAggregationSupport.page(averages, pageQuery);
+                fillEnterprise(result.getRows().stream().toList());
+                return result;
+            }
+            int offset = pageQuery.getFirstNum();
+            int limit = pageQuery.getPageSize() == null ? PageQuery.DEFAULT_PAGE_SIZE : pageQuery.getPageSize();
+            List<GisMonitorDataHistoryVo> rows = tdengineStore.queryDeviceHistory(
+                deviceCode, metricCode, timeType.name(), beginTime, endTime, offset, limit);
+            fillDevice(rows);
+            fillEnterprise(rows);
+            return PageResult.build(rows, tdengineStore.countDeviceHistory(deviceCode, metricCode, beginTime, endTime));
+        }
         if (timeType != GisMonitorDataTimeTypeEnum.MINUTE) {
             List<GisMonitorDataHistoryVo> averages = queryDeviceAverageList(deviceId, metricCode, timeType, beginTime, endTime);
             PageResult<GisMonitorDataHistoryVo> result = GisMonitorDataTimeAggregationSupport.page(averages, pageQuery);

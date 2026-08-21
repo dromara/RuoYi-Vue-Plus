@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
@@ -99,6 +100,54 @@ class GisMonitorDataQueryServiceImplTest {
         Map<String, Object> params = wrapper.getParamNameValuePairs();
         assertThat(sqlSegment).contains("enterprise_id", "collect_time");
         assertThat(params).containsValue(200L).containsValue(beginTime).containsValue(endTime);
+    }
+
+    /**
+     * 开启TDengine读取后，后台历史分页通过设备ID解析设备编码并查询TDengine。
+     */
+    @Test
+    void historyPageRoutesToTdengineUsingResolvedDeviceCode() {
+        GisTdengineMonitorDataHistoryStore tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
+        ReflectionTestUtils.setField(historyService, "tdengineStore", tdengineStore);
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号设备");
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(10L);
+        bo.setMetricCode("PH");
+        PageQuery pageQuery = new PageQuery(20, 2);
+        GisMonitorDataHistoryVo row = history(1L, 10L, "PH", "7.0", LocalDateTime.of(2026, 8, 20, 9, 0));
+        when(tdengineStore.readEnabled()).thenReturn(true);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(tdengineStore.queryHistory(bo, "DEV-010", 20, 20)).thenReturn(List.of(row));
+        when(tdengineStore.countHistory(bo, "DEV-010")).thenReturn(41L);
+        when(monitorDeviceMapper.selectVoByIds(List.of(10L))).thenReturn(List.of(device));
+
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryPageList(bo, pageQuery);
+
+        assertThat(result.getTotal()).isEqualTo(41L);
+        assertThat(result.getRows()).singleElement().satisfies(item ->
+            assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-010"));
+        verify(historyMapper, never()).selectVoPage(any(), any());
+        verify(tdengineStore).queryHistory(bo, "DEV-010", 20, 20);
+    }
+
+    /**
+     * 空设备编码不进入TDengine，继续使用MySQL兼容存量数据。
+     */
+    @Test
+    void historyPageFallsBackToMysqlWhenDeviceCodeIsBlank() {
+        GisTdengineMonitorDataHistoryStore tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
+        ReflectionTestUtils.setField(historyService, "tdengineStore", tdengineStore);
+        GisMonitorDeviceVo device = device(10L, null, "十号设备");
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(10L);
+        when(tdengineStore.readEnabled()).thenReturn(true);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(historyMapper.selectVoPage(any(), any())).thenReturn(new Page<>());
+
+        historyService.queryPageList(bo, new PageQuery());
+
+        verify(historyMapper).selectVoPage(any(), any());
+        verify(tdengineStore, never()).queryHistory(any(), any(), any(Integer.class), any());
     }
 
     /**

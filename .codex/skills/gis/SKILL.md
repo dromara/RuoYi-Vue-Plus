@@ -31,6 +31,9 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-21：历史监测数据 TDengine 接入已按 `uav-cloud` 方案调整；dynamic-datasource 注册 `tdengine` lazy 数据源，使用 `jdbc:TAOS-RS` 和 `RestfulDriver`，GIS Store 通过 `@DS("tdengine")` 切换并挂起 MySQL 事务；业务对象转换为携带 `tableName/deviceCode/metricCode` 的 Taos 实体，再由 `insertBatch` 按子表分组、每1000行批量执行原生 `INSERT ... USING ... TAGS ... VALUES`。真实 TDengine 联调仍待部署环境验证。
+- 2026-08-21：历史写入口径收紧为只写 TDengine；`GisMonitorDataWriteServiceImpl` 直接转换 Taos 实体并调用 `insertBatch`，已删除旧 `write/writeBatch`、写入模式枚举、`write-mode` 和 MySQL history mapper 写入依赖；TDengine 连接不可用、设备编码为空或写入失败直接报错，MySQL 历史表仅保留存量查询和迁移校验用途。
+- 2026-08-21：TDengine 配置职责收口；删除 `gis.tdengine.enabled` 和顶层 `datasource.tdengine`，Store 始终注册，TDengine URL、账号、密码和驱动统一配置在 `spring.datasource.dynamic.datasource.tdengine`，`gis.tdengine` 仅保留数据库、超级表和 `read-enabled`。
 - 2026-08-20：水利设施关联设备与多设备最新指标接口完成；新增 `/gis/hydraulicFacility/{facilityId}/detail`，从 `gis_device_bind` 启用关系按泵站、电柜、视频类型分组设备；新增 `/gis/monitor-data/devices/latest`，支持设备 ID/编号合并去重并复用 `MINUTE/HOUR/DAY` 和指标空值占位逻辑。JDK 25 聚焦测试 26 个通过。
 - 2026-08-20：水利设施详情关联设备响应增强；泵站、电柜、视频设备统一返回设备对象和 `MINUTE` latest 指标列表，跨多个设备类型的同一设备只查询一次 latest 并复用结果；无指标数据时保留设备项和空指标列表。
 - 2026-08-20：检测记录 `queryByBiz` 查询接口由路径参数调整为 query param，现为 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`；`bizType` 继续使用 `GisInspectionBizTypeEnum`，Service 逻辑不变，契约测试 2 个通过。
@@ -191,6 +194,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 已知问题
 
+- TDengine 原生批量写入不能直接复用 MySQL 占位符批处理思路；当前参考 `uav-cloud` 生成完整 `INSERT ... USING ... TAGS ... VALUES` SQL，因此任何新增 stable 字段都必须同步更新 Taos 实体、SQL列顺序和值序列化，并保证字符串单引号转义、时间毫秒格式和空值 `NULL` 语义一致。
 - MQTT Task 3 只负责 Topic 路由和厂商报文到统一模型的转换；数据库规则热加载、共享订阅消费、原始消息日志和 `IGisMonitorDataWriteService` 调用属于 Task 4，不能在适配器内直接写业务表。通用 JSON 当前兼容 `messageId/id` 与 `collectTime/ts`，其他厂商字段别名应通过独立适配器或后续明确配置扩展，不能无限堆叠硬编码别名。
 - MQTT message_log 与 `gis_device_raw_data` 是两层审计，但处理结果必须一致：解析前失败也要写失败 raw，业务写入失败必须回写已插入 raw；重复消息仍只由 `(device_id, message_id)` 幂等键拦截，不能重复生成设备上报记录。
 - FBOX 设备表和指标配置使用的品牌/型号编码必须先在 `gis_device_brand/gis_device_model` 字典中初始化；新增现场设备时要同时更新全量 `gis.sql`、对应增量 SQL 和字典契约测试。

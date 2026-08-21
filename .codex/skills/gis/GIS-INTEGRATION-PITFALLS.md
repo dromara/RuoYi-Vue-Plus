@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-21 TDengine 配置职责收口
+
+**现象**：TDengine 连接信息同时存在于顶层 `datasource.tdengine` 和 `spring.datasource.dynamic.datasource.tdengine`，并通过 `gis.tdengine.enabled` 控制业务 Bean 注册，导致连接配置和业务开关重复表达，Store 是否存在与数据源生命周期耦合。
+
+**根因**：旧实现沿用了独立数据源配置和可选 Bean 的兼容层；本次已确定参考 `uav-cloud` 统一使用 dynamic-datasource 的 `tdengine` 数据源，且历史写入不再保留 MySQL 回退路径。
+
+**解决方案**：删除 `gis.tdengine.enabled` 与顶层 `datasource.tdengine`；TDengine URL、账号、密码和驱动直接配置在 `spring.datasource.dynamic.datasource.tdengine`，Store 始终注册，`lazy=true` 仅延迟连接池初始化；`gis.tdengine` 只保留 database、stable-name 和 read-enabled。启动建库/建超级表前必须确认环境可访问 TDengine。
+
+**相关文件**：`GisTdengineProperties`、`GisTdengineMonitorDataHistoryStore`、`application-dev.yml`、`application-prod.yml`、`GisTdengineSqlPolicyTest`、`GIS-DESIGN-CHANGES.md`
+
 ## 2026-08-19 FBOX MQTT 控制闭环
 
 **现象**：FBOX 控制回执包含未知的 `flexem_error_code`，设备不会返回独立执行成功回执。
@@ -958,3 +968,33 @@
 **解决方案**：将接口改为 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`，两个参数显式使用 `@RequestParam`；保留 `GisInspectionBizTypeEnum` 和既有 Service 字符串签名，并在策略测试中同时约束映射路径、参数注解和参数名。
 
 **相关文件**：`GisInspectionRecordController.java`、`GisInspectionRecordPolicyTest.java`、`2026-08-20-gis-inspection-query-param-design.md`、`2026-08-20-gis-inspection-query-param.md`。
+
+## 2026-08-21 TDengine 接入应复用统一动态数据源并批量写入
+
+**现象**：GIS 首版 TDengine 适配器自行创建 Hikari 数据源和专用 `JdbcTemplate`，每条历史数据先创建子表再单行插入，与既有 `uav-cloud` 的 TDengine 配置和高频 OSD 批量写入方式不一致。
+
+**根因**：首版实现只关注可切换的历史存储边界，没有先对齐集团项目已有的 dynamic-datasource、REST JDBC 驱动和 `INSERT ... USING ... TAGS ... VALUES` 批量写入约定，导致连接配置重复、单行写入往返次数偏高。
+
+**解决方案**：连接配置统一放到 dynamic-datasource 的 `tdengine` 数据源，使用 `jdbc:TAOS-RS`、`RestfulDriver` 和 `lazy=true`；GIS 存储服务通过 `@DS("tdengine")` 切换数据源并以 `NOT_SUPPORTED` 挂起 MySQL 事务。业务历史对象先转换为携带 `tableName/deviceCode/metricCode` 的 Taos 实体，Store 的 `insertBatch(entityList)` 再按子表分组，每个子表每1000行生成一条原生批量 SQL；单条写入复用同一实体批量入口。原生值必须统一处理字符串转义、毫秒时间格式和 `NULL`，不能直接拼接未转义的业务字段。
+
+**相关文件**：`application-dev.yml`、`application-prod.yml`、`GisTdengineProperties.java`、`GisMonitorDataHistoryTaos.java`、`GisTdengineMonitorDataHistoryStore.java`、`GisTdengineMonitorDataHistoryStoreTest.java`、`GisTdengineSqlPolicyTest.java`。
+
+## 2026-08-21 历史数据切换TDengine后禁止回退MySQL写入
+
+**现象**：TDengine历史存储切换后，旧的 `MYSQL/DUAL` 兼容分支仍可能调用 `gis_monitor_data_history` 的 MySQL Mapper，造成新历史数据同时存在两套存储。
+
+**根因**：此前为了联调保留双写和空设备编码回退，未及时收紧生产写入口径；但当前要求是历史数据只进入TDengine，MySQL只保留存量查询和迁移校验用途。
+
+**解决方案**：统一写入服务只允许可用的TDengine Store写入历史；TDengine连接不可用、设备编码为空或写入失败时直接抛出业务异常，不再调用MySQL history mapper。旧 `write-mode` 兼容字段和旧写入分支已删除，部署配置统一使用 dynamic-datasource 的 `tdengine` 数据源。
+
+**相关文件**：`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataWriteServiceImplTest.java`、`GisTdengineProperties.java`、`application-dev.yml`、`application-prod.yml`、TDengine设计与迁移文档。
+
+## 2026-08-21 TDengine新批量入口替代旧写入兼容层
+
+**现象**：新 Taos 实体和 `insertBatch(entityList)` 已覆盖历史写入，但 Store 仍保留旧 `write/writeBatch`、写入状态方法和 `write-mode` 配置，写入服务也保留 MySQL history mapper 依赖，容易让后续维护误以为仍支持双写。
+
+**根因**：首次切换阶段为了兼容旧配置和测试，暂时保留了旧写入 API；在明确“新实现完全替代旧实现”后，这些接口已没有实际业务语义。
+
+**解决方案**：写入服务直接将业务历史对象转换为 `GisMonitorDataHistoryTaos` 并调用 `insertBatch`；删除旧写入 API、写入模式枚举、`write-mode` 配置及 MySQL history mapper 写入依赖。MySQL history mapper 只保留查询、聚合、存量回退和迁移校验用途。
+
+**相关文件**：`GisMonitorDataHistoryStore.java`、`GisTdengineMonitorDataHistoryStore.java`、`GisMonitorDataWriteServiceImpl.java`、`GisMonitorDataHistoryTaos.java`、`GisTdengineSqlPolicyTest.java`、`GisMonitorDataWriteServiceImplTest.java`。
