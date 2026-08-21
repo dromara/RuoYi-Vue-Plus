@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -67,7 +68,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         StringBuilder sql = new StringBuilder("select collect_time, history_id, device_id, metric_value_raw, metric_name, metric_unit, "
             + "data_status, source_type, raw_data_id, target_type, target_id, enterprise_id, dept_id, metric_code from ")
             .append(qualified(STABLE_NAME)).append(" where 1 = 1");
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         appendHistoryWhere(sql, args, bo, deviceCode);
         sql.append(" order by collect_time desc, history_id desc");
         if (limit != null) {
@@ -82,7 +83,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     public long countHistory(GisMonitorDataHistoryBo bo, String deviceCode) {
         StringBuilder sql = new StringBuilder("select count(*) from ")
             .append(qualified(STABLE_NAME)).append(" where 1 = 1");
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         appendHistoryWhere(sql, args, bo, deviceCode);
         Long count = jdbcTemplate.queryForObject(sql.toString(), Long.class, args.toArray());
         return count == null ? 0L : count;
@@ -109,7 +110,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
             sql.append(" and collect_time <= ?");
         }
         sql.append(" order by collect_time desc, history_id desc limit ? offset ?");
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         args.add(deviceCode);
         if (metricCode != null && !metricCode.isBlank()) args.add(metricCode);
         if (beginTime != null) args.add(beginTime);
@@ -149,7 +150,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         if (endTime != null) sql.append(" and collect_time <= ?");
         sql.append(" partition by metric_code interval(").append(interval)
             .append(") order by _wstart desc, metric_code");
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         args.add(deviceCode);
         if (metricCode != null && !metricCode.isBlank()) args.add(metricCode);
         if (beginTime != null) args.add(beginTime);
@@ -181,7 +182,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         if (metricCode != null && !metricCode.isBlank()) sql.append(" and metric_code = ?");
         if (beginTime != null) sql.append(" and collect_time >= ?");
         if (endTime != null) sql.append(" and collect_time <= ?");
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         args.add(deviceCode);
         if (metricCode != null && !metricCode.isBlank()) args.add(metricCode);
         if (beginTime != null) args.add(beginTime);
@@ -194,7 +195,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     public Double sumMetricValue(String metricCode, GisDashboardQueryBo query) {
         StringBuilder sql = new StringBuilder("select sum(metric_value_num) from ")
             .append(qualified(STABLE_NAME)).append(" where metric_code = ? and metric_value_num is not null");
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         args.add(metricCode);
         appendDashboardWhere(sql, args, query);
         return jdbcTemplate.queryForObject(sql.toString(), Double.class, args.toArray());
@@ -205,7 +206,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
         StringBuilder sql = new StringBuilder("select count(*) from ").append(qualified(STABLE_NAME))
             .append(" where data_status = 'EXCEEDED' and collect_time >= ? and collect_time < ?");
         LocalDateTime today = LocalDateTime.now().toLocalDate().atStartOfDay();
-        List<Object> args = new java.util.ArrayList<>(List.of(today, today.plusDays(1)));
+        List<Object> args = new ArrayList<>(List.of(today, today.plusDays(1)));
         appendDashboardWhere(sql, args, query);
         return jdbcTemplate.queryForObject(sql.toString(), Long.class, args.toArray());
     }
@@ -214,7 +215,7 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     public List<GisDashboardChartItemVo> selectDrainageRank(GisDashboardQueryBo query) {
         StringBuilder sql = new StringBuilder("select enterprise_id, sum(metric_value_num) as total from ")
             .append(qualified(STABLE_NAME)).append(" where metric_code = 'FLOW' and metric_value_num is not null");
-        List<Object> args = new java.util.ArrayList<>();
+        List<Object> args = new ArrayList<>();
         appendDashboardWhere(sql, args, query);
         sql.append(" group by enterprise_id order by total desc limit 10");
         return jdbcTemplate.query(sql.toString(), (rs, rowNum) -> {

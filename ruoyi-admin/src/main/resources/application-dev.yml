@@ -120,9 +120,10 @@ spring:
           lazy: true
           type: ${spring.datasource.type}
           driverClassName: com.taosdata.jdbc.rs.RestfulDriver
-          url: jdbc:TAOS-RS://127.0.0.1:6041/gis
+          #url: jdbc:TAOS-RS://192.168.1.171:6041/gis
+          url: jdbc:TAOS-RS://192.168.1.171:6041?useSSL=false&user=root&password=muniu@2022
           username: root
-          password: taosdata
+          password: muniu@2022
       hikari:
         # 最大连接池数量
         maxPoolSize: 20
