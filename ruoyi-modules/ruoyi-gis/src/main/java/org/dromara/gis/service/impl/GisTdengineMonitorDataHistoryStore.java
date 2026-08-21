@@ -11,6 +11,7 @@ import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
 import org.dromara.gis.service.GisMonitorDataHistoryStore;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ import java.util.List;
 @Service
 @DS("tdengine")
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
+@Order(0)
 public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistoryStore, ApplicationRunner {
 
     private final GisMonitorDataHistoryTaosMapper historyMapper;
