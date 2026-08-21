@@ -834,6 +834,16 @@
 
 **相关文件**：`GisHydraulicFacilityDeviceVo.java`、`GisHydraulicFacilityDetailVo.java`、`GisHydraulicFacilityDetailService.java`、`GisHydraulicFacilityDetailServiceTest.java`。
 
+## 2026-08-21 TDengine TIMESTAMP 不能依赖 MyBatis 默认 LocalDateTime 映射
+
+**现象**：真实 TDengine 历史查询已成功执行 SQL，但 MyBatis 读取 `collect_time` 时抛出 `SQLFeatureNotSupportedException: this operation is NOT supported currently!`。
+
+**根因**：`collect_time` 是 TDengine `TIMESTAMP`，目标 VO 字段是 `LocalDateTime`。MyBatis 默认处理器会调用 `ResultSet.getObject(column, LocalDateTime.class)`，当前 `taos-jdbcdriver 3.2.8` 的 REST 驱动不支持该 JDBC 接口；驱动只保证 `getTimestamp` 等基础读取方法。
+
+**解决方案**：在 GIS 模块新增局部 `GisTdengineLocalDateTimeTypeHandler`，通过 `getTimestamp` 读取并调用 `Timestamp.toLocalDateTime()`；在历史明细和聚合 ResultMap 的 `collectTime` 映射上显式指定处理器。保留 VO/API 的 `LocalDateTime` 类型，不修改公共 TDengine 模块，也不在本次修复中升级驱动。
+
+**相关文件**：`GisTdengineLocalDateTimeTypeHandler.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineLocalDateTimeTypeHandlerTest.java`、`GisTdengineSqlPolicyTest.java`。
+
 ## 2026-08-20 指标响应复用完整设备对象
 
 **现象**：指标 latest/history 响应中的 `device` 复用了完整 `GisMonitorDeviceVo`；设备维度指标项已经由路径参数提供 `deviceId`，多设备和水利设施聚合又在外层和每条指标内层重复返回同一设备对象，响应体包含大量设备管理字段。

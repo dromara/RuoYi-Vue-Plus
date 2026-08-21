@@ -1018,3 +1018,13 @@
 **解决方案**：扩展现有 `GisMonitorDataHistoryTaosMapper` 并新增 Mapper XML，统一承载全部历史读取 SQL；固定使用 `gis.gis_monitor_history`，动态条件只使用 `#{}`，小时/日 interval 通过固定 `<choose>` 分支生成。Store 删除 `JdbcTemplate`、SQL 拼装和 `ResultSet` 映射，只保留空参数短路、当天统计范围、初始化和 Mapper 委托。策略测试使用 MyBatis `XMLMapperBuilder` 实际解析 XML 并生成 `BoundSql`，避免仅靠文本断言遗漏 OGNL 或 statement 装载问题。
 
 **相关文件**：`GisMonitorDataHistoryTaosMapper.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineMonitorDataHistoryStore.java`、`GisTdengineMonitorDataHistoryStoreTest.java`、`GisTdengineSqlPolicyTest.java`。
+
+## 2026-08-21 TDengine TIMESTAMP 结果不能使用默认 LocalDateTimeTypeHandler
+
+**现象**：TDengine 历史 SQL 正常返回后，MyBatis 在读取 `collect_time` 时抛出 `SQLFeatureNotSupportedException: this operation is NOT supported currently!`。
+
+**根因**：MyBatis 将 `TIMESTAMP` 自动映射到 `LocalDateTime` 时会调用 `ResultSet.getObject(column, LocalDateTime.class)`；项目当前 `taos-jdbcdriver 3.2.8` 的 REST 驱动不支持该带目标类型的 JDBC 方法，只保证 `getTimestamp` 等基础接口。
+
+**解决方案**：GIS 历史查询使用局部 `GisTdengineLocalDateTimeTypeHandler`，统一通过 `getTimestamp` 读取后转换为 `LocalDateTime`，并在 `historyResultMap`、`averageResultMap` 显式绑定。不要为绕开驱动限制把 VO/API 时间字段改成 `Timestamp`，也不要未经兼容性验证直接扩大到公共 TDengine 模块或全局注册处理器。
+
+**相关文件**：`GisTdengineLocalDateTimeTypeHandler.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineLocalDateTimeTypeHandlerTest.java`、`GisTdengineSqlPolicyTest.java`。

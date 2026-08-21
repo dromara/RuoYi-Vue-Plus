@@ -9,6 +9,7 @@ import org.dromara.common.tdengine.core.BaseTaosServiceImpl;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.taos.GisMonitorDataHistoryTaos;
 import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
+import org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler;
 import org.dromara.gis.service.impl.GisMonitorDataHistoryTaosService;
 import org.dromara.gis.service.impl.GisTdengineMonitorDataHistoryStore;
 import org.apache.ibatis.builder.xml.XMLMapperBuilder;
@@ -108,6 +109,9 @@ class GisTdengineSqlPolicyTest {
         String content = Files.readString(xml);
         assertThat(content)
             .contains("namespace=\"org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper\"")
+            .containsOnlyOnce("<resultMap id=\"historyResultMap\"")
+            .contains("<resultMap id=\"averageResultMap\"")
+            .containsOnlyOnce("<resultMap id=\"averageResultMap\"")
             .contains("gis.gis_monitor_history")
             .contains("id=\"selectHistory\"", "id=\"countHistory\"")
             .contains("id=\"selectDeviceHistory\"", "id=\"countDeviceHistory\"")
@@ -128,6 +132,15 @@ class GisTdengineSqlPolicyTest {
         }
 
         String namespace = "org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper.";
+        for (String resultMapId : List.of("historyResultMap", "averageResultMap")) {
+            var collectTimeMapping = configuration.getResultMap(namespace + resultMapId).getResultMappings().stream()
+                .filter(mapping -> "collectTime".equals(mapping.getProperty()))
+                .findFirst()
+                .orElseThrow();
+            assertThat(collectTimeMapping.getTypeHandler())
+                .isInstanceOf(GisTdengineLocalDateTimeTypeHandler.class);
+        }
+
         GisMonitorDataHistoryBo query = new GisMonitorDataHistoryBo();
         query.setDeptId(30L);
         query.getParams().put("beginTime", LocalDateTime.of(2026, 8, 20, 0, 0));

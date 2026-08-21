@@ -359,3 +359,11 @@ git commit -m "refactor(gis): 将历史查询下沉到Mapper XML"
 - XML 无 `${}`，动态 interval 仅允许固定小时/日分支。
 - `ruoyi-common-tdengine` 无源码变更。
 - 设计变更、三期台账和 GIS 复盘文档已同步。
+
+## 真实 TDengine 联调修正
+
+- [x] 真实查询发现 `collect_time TIMESTAMP -> LocalDateTime` 默认映射会触发驱动不支持的 `ResultSet.getObject(column, LocalDateTime.class)`。
+- [x] 新增 GIS 局部 `GisTdengineLocalDateTimeTypeHandler`，结果读取固定使用 `getTimestamp` 后转换。
+- [x] `historyResultMap` 与 `averageResultMap` 显式绑定该处理器，VO/API 时间类型保持 `LocalDateTime`。
+- [x] 单元测试约束处理器不调用带目标类型的 `getObject`，并通过 MyBatis XML 实际解析确认两个 ResultMap 的处理器实例。
+- [ ] 在真实 TDengine 环境重新验证历史明细、设备趋势及小时/日聚合查询。

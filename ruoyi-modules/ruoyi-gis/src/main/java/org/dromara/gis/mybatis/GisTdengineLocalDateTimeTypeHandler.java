@@ -1,0 +1,86 @@
+package org.dromara.gis.mybatis;
+
+import org.apache.ibatis.type.BaseTypeHandler;
+import org.apache.ibatis.type.JdbcType;
+
+import java.sql.CallableStatement;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+
+/**
+ * TDengine {@link LocalDateTime} 类型处理器。
+ *
+ * <p>TDengine JDBC 驱动不支持按目标类型读取时间列，因此统一通过
+ * {@link ResultSet#getTimestamp(String)} 获取后转换。</p>
+ *
+ * @author Liu Hao
+ */
+public class GisTdengineLocalDateTimeTypeHandler extends BaseTypeHandler<LocalDateTime> {
+
+    /**
+     * 将本地日期时间作为 JDBC 时间戳写入。
+     *
+     * @param ps 预编译语句
+     * @param index 参数序号
+     * @param parameter 本地日期时间
+     * @param jdbcType JDBC 类型
+     * @throws SQLException JDBC 操作失败时抛出
+     */
+    @Override
+    public void setNonNullParameter(PreparedStatement ps, int index, LocalDateTime parameter, JdbcType jdbcType)
+        throws SQLException {
+        ps.setTimestamp(index, Timestamp.valueOf(parameter));
+    }
+
+    /**
+     * 按列名读取 JDBC 时间戳。
+     *
+     * @param rs 结果集
+     * @param columnName 列名
+     * @return 本地日期时间
+     * @throws SQLException JDBC 操作失败时抛出
+     */
+    @Override
+    public LocalDateTime getNullableResult(ResultSet rs, String columnName) throws SQLException {
+        return toLocalDateTime(rs.getTimestamp(columnName));
+    }
+
+    /**
+     * 按列序号读取 JDBC 时间戳。
+     *
+     * @param rs 结果集
+     * @param columnIndex 列序号
+     * @return 本地日期时间
+     * @throws SQLException JDBC 操作失败时抛出
+     */
+    @Override
+    public LocalDateTime getNullableResult(ResultSet rs, int columnIndex) throws SQLException {
+        return toLocalDateTime(rs.getTimestamp(columnIndex));
+    }
+
+    /**
+     * 从存储过程结果读取 JDBC 时间戳。
+     *
+     * @param cs 存储过程语句
+     * @param columnIndex 列序号
+     * @return 本地日期时间
+     * @throws SQLException JDBC 操作失败时抛出
+     */
+    @Override
+    public LocalDateTime getNullableResult(CallableStatement cs, int columnIndex) throws SQLException {
+        return toLocalDateTime(cs.getTimestamp(columnIndex));
+    }
+
+    /**
+     * 将 JDBC 时间戳转换为本地日期时间。
+     *
+     * @param timestamp JDBC 时间戳
+     * @return 本地日期时间，时间戳为空时返回 {@code null}
+     */
+    private LocalDateTime toLocalDateTime(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toLocalDateTime();
+    }
+}

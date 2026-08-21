@@ -1,0 +1,88 @@
+package org.dromara.gis.mybatis;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Tag;
+
+import java.sql.CallableStatement;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Timestamp;
+import java.time.LocalDateTime;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * TDengine 时间结果映射处理器测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("local")
+@Tag("dev")
+class GisTdengineLocalDateTimeTypeHandlerTest {
+
+    @Test
+    void readsTimestampAndConvertsToLocalDateTimeWithoutTypedGetObject() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        Timestamp timestamp = Timestamp.valueOf(LocalDateTime.of(2026, 8, 21, 10, 20, 30));
+        when(resultSet.getTimestamp("collect_time")).thenReturn(timestamp);
+
+        LocalDateTime value = new GisTdengineLocalDateTimeTypeHandler()
+            .getNullableResult(resultSet, "collect_time");
+
+        assertThat(value).isEqualTo(timestamp.toLocalDateTime());
+        verify(resultSet).getTimestamp("collect_time");
+        verify(resultSet, never()).getObject(anyString(), eq(LocalDateTime.class));
+    }
+
+    @Test
+    void returnsNullWhenTimestampIsNull() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getTimestamp("collect_time")).thenReturn(null);
+
+        LocalDateTime value = new GisTdengineLocalDateTimeTypeHandler()
+            .getNullableResult(resultSet, "collect_time");
+
+        assertThat(value).isNull();
+        verify(resultSet).getTimestamp("collect_time");
+    }
+
+    @Test
+    void readsTimestampByColumnIndex() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        Timestamp timestamp = Timestamp.valueOf(LocalDateTime.of(2026, 8, 21, 11, 30));
+        when(resultSet.getTimestamp(1)).thenReturn(timestamp);
+
+        LocalDateTime value = new GisTdengineLocalDateTimeTypeHandler().getNullableResult(resultSet, 1);
+
+        assertThat(value).isEqualTo(timestamp.toLocalDateTime());
+        verify(resultSet).getTimestamp(1);
+    }
+
+    @Test
+    void readsTimestampFromCallableStatement() throws Exception {
+        CallableStatement statement = mock(CallableStatement.class);
+        Timestamp timestamp = Timestamp.valueOf(LocalDateTime.of(2026, 8, 21, 12, 40));
+        when(statement.getTimestamp(1)).thenReturn(timestamp);
+
+        LocalDateTime value = new GisTdengineLocalDateTimeTypeHandler().getNullableResult(statement, 1);
+
+        assertThat(value).isEqualTo(timestamp.toLocalDateTime());
+        verify(statement).getTimestamp(1);
+    }
+
+    @Test
+    void writesLocalDateTimeAsTimestamp() throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        LocalDateTime value = LocalDateTime.of(2026, 8, 21, 13, 50);
+
+        new GisTdengineLocalDateTimeTypeHandler().setNonNullParameter(statement, 1, value, null);
+
+        verify(statement).setTimestamp(1, Timestamp.valueOf(value));
+    }
+}

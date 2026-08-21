@@ -6,7 +6,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <resultMap id="historyResultMap" type="org.dromara.gis.domain.vo.GisMonitorDataHistoryVo">
         <id property="historyId" column="history_id" />
-        <result property="collectTime" column="collect_time" />
+        <result property="collectTime" column="collect_time"
+                typeHandler="org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler" />
         <result property="deviceId" column="device_id" />
         <result property="metricValue" column="metric_value_raw" />
         <result property="metricName" column="metric_name" />
@@ -22,7 +23,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <resultMap id="averageResultMap" type="org.dromara.gis.domain.vo.GisMonitorDataHistoryVo">
-        <result property="collectTime" column="collect_time" />
+        <result property="collectTime" column="collect_time"
+                typeHandler="org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler" />
         <result property="deviceId" column="device_id" />
         <result property="metricValue" column="metric_value_num" />
         <result property="metricName" column="metric_name" />
