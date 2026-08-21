@@ -41,6 +41,7 @@
         <module>ruoyi-common-mqtt</module>
         <module>ruoyi-common-ai</module>
         <module>ruoyi-common-mcp</module>
+        <module>ruoyi-common-tdengine</module>
     </modules>
 
 </project>
