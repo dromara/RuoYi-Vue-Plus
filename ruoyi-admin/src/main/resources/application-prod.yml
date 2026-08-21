@@ -14,6 +14,12 @@ spring.boot.admin.client:
   username: @monitor.username@
   password: @monitor.password@
 
+gis:
+  monitor-history-migration:
+    enabled: false
+    batch-size: 5000
+    start-history-id: 0
+
 --- # snail-job 配置
 snail-job:
   enabled: false

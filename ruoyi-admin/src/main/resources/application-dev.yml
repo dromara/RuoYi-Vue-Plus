@@ -11,6 +11,10 @@ spring.boot.admin.client:
   username: @monitor.username@
   password: @monitor.password@
 gis:
+  monitor-history-migration:
+    enabled: false
+    batch-size: 5000
+    start-history-id: 0
   mqtt:
     enabled: true
     shared-subscription-group: gis-access
