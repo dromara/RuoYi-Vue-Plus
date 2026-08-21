@@ -77,12 +77,18 @@ class GisTdengineLocalDateTimeTypeHandlerTest {
     }
 
     @Test
-    void writesLocalDateTimeAsTimestamp() throws Exception {
+    void writesLocalDateTimeAsQuotedCompatibleString() throws Exception {
         PreparedStatement statement = mock(PreparedStatement.class);
-        LocalDateTime value = LocalDateTime.of(2026, 8, 21, 13, 50);
+        LocalDateTime secondValue = LocalDateTime.of(2026, 8, 21, 13, 50);
+        LocalDateTime fractionalValue = LocalDateTime.of(2026, 8, 21, 13, 50, 0, 123_000_000);
 
-        new GisTdengineLocalDateTimeTypeHandler().setNonNullParameter(statement, 1, value, null);
+        GisTdengineLocalDateTimeTypeHandler handler = new GisTdengineLocalDateTimeTypeHandler();
+        handler.setNonNullParameter(statement, 1, secondValue, null);
+        handler.setNonNullParameter(statement, 2, fractionalValue, null);
 
-        verify(statement).setTimestamp(1, Timestamp.valueOf(value));
+        verify(statement).setString(1, "2026-08-21 13:50:00");
+        verify(statement).setString(2, "2026-08-21 13:50:00.123");
+        verify(statement, never()).setTimestamp(1, Timestamp.valueOf(secondValue));
+        verify(statement, never()).setTimestamp(2, Timestamp.valueOf(fractionalValue));
     }
 }

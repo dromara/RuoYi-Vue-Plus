@@ -37,6 +37,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-21：历史监测数据 TDengine 接入已按 `uav-cloud` 方案调整；dynamic-datasource 注册 `tdengine` lazy 数据源，使用 `jdbc:TAOS-RS` 和 `RestfulDriver`，GIS Store 通过 `@DS("tdengine")` 切换并挂起 MySQL 事务；业务对象转换为携带 `tableName/deviceCode/metricCode` 的 Taos 实体，再由 `insertBatch` 按子表分组、每1000行批量执行原生 `INSERT ... USING ... TAGS ... VALUES`。真实 TDengine 联调仍待部署环境验证。
 - 2026-08-21：历史写入口径收紧为只写 TDengine；`GisMonitorDataWriteServiceImpl` 直接转换 Taos 实体并调用 `insertBatch`，已删除旧 `write/writeBatch`、写入模式枚举、`write-mode` 和 MySQL history mapper 写入依赖；TDengine 连接不可用、设备编码为空或写入失败直接报错，MySQL 历史表仅保留存量查询和迁移校验用途。
 - 2026-08-21：TDengine 配置职责收口；删除 `gis.tdengine.enabled`、顶层 `datasource.tdengine` 以及后续已无业务语义的整个 `gis.tdengine` 配置对象，TDengine URL、账号、密码、驱动和固定数据库统一由 `spring.datasource.dynamic.datasource.tdengine` 管理。
+- 2026-08-21：TDengine 历史日期查询参数必须显式使用 GIS 局部 `GisTdengineLocalDateTimeTypeHandler`；处理器按 `yyyy-MM-dd HH:mm:ss[.SSS...]` 字符串绑定，避免 REST 驱动生成未加单引号的日期条件，并保留毫秒/纳秒精度；历史 Mapper XML 的 14 个 `collect_time` 日期占位符已全部绑定，聚焦 16 个、GIS 全量 610 个测试通过。
 - 2026-08-20：水利设施关联设备与多设备最新指标接口完成；新增 `/gis/hydraulicFacility/{facilityId}/detail`，从 `gis_device_bind` 启用关系按泵站、电柜、视频类型分组设备；新增 `/gis/monitor-data/devices/latest`，支持设备 ID/编号合并去重并复用 `MINUTE/HOUR/DAY` 和指标空值占位逻辑。JDK 25 聚焦测试 26 个通过。
 - 2026-08-20：水利设施详情关联设备响应增强；泵站、电柜、视频设备统一返回设备对象和 `MINUTE` latest 指标列表，跨多个设备类型的同一设备只查询一次 latest 并复用结果；无指标数据时保留设备项和空指标列表。
 - 2026-08-20：检测记录 `queryByBiz` 查询接口由路径参数调整为 query param，现为 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`；`bizType` 继续使用 `GisInspectionBizTypeEnum`，Service 逻辑不变，契约测试 2 个通过。

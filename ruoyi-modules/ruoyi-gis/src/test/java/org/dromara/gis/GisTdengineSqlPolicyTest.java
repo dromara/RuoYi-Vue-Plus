@@ -169,6 +169,18 @@ class GisTdengineSqlPolicyTest {
     }
 
     @Test
+    void everyTdengineDatePredicateUsesQuotedDateHandler() throws Exception {
+        Path xml = REPO_ROOT.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/resources/mapper/gis/GisMonitorDataHistoryTaosMapper.xml");
+        String handler = "typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler";
+        List<String> datePredicates = Files.readAllLines(xml).stream()
+            .filter(line -> line.contains("collect_time") && line.contains("#{"))
+            .toList();
+
+        assertThat(datePredicates).hasSize(14).allMatch(line -> line.contains(handler));
+    }
+
+    @Test
     void applicationProfilesUseTdengineRestDynamicDatasource() throws Exception {
         for (String profile : List.of("application-dev.yml", "application-prod.yml")) {
             String yaml = Files.readString(REPO_ROOT.resolve("ruoyi-admin/src/main/resources").resolve(profile));

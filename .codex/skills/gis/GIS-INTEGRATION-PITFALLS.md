@@ -1028,3 +1028,13 @@
 **解决方案**：GIS 历史查询使用局部 `GisTdengineLocalDateTimeTypeHandler`，统一通过 `getTimestamp` 读取后转换为 `LocalDateTime`，并在 `historyResultMap`、`averageResultMap` 显式绑定。不要为绕开驱动限制把 VO/API 时间字段改成 `Timestamp`，也不要未经兼容性验证直接扩大到公共 TDengine 模块或全局注册处理器。
 
 **相关文件**：`GisTdengineLocalDateTimeTypeHandler.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineLocalDateTimeTypeHandlerTest.java`、`GisTdengineSqlPolicyTest.java`。
+
+## 2026-08-21 TDengine 日期查询参数必须使用字符串绑定
+
+**现象**：TDengine 历史监测数据查询的日期条件未加单引号，REST 驱动执行 SQL 时将日期参数识别为未引用表达式并报错；只修复 ResultMap 的读取处理器不能解决查询入参问题。
+
+**根因**：历史 Mapper XML 的全部 `collect_time` 条件仍使用默认 `LocalDateTime` 参数处理器，TDengine REST 驱动对 `setTimestamp` 的 SQL 参数展开与日期字面量兼容性不足。
+
+**解决方案**：扩展 GIS 局部 `GisTdengineLocalDateTimeTypeHandler`，将 `LocalDateTime` 按 `yyyy-MM-dd HH:mm:ss[.SSS...]` 格式化后调用 `PreparedStatement.setString`，由驱动按字符串字面量生成带单引号的日期条件；历史 Mapper XML 的 14 个日期占位符全部显式绑定该处理器，并以契约测试锁定覆盖范围，同时保留纳秒精度和原有 `LocalDateTime` API。
+
+**相关文件**：`GisTdengineLocalDateTimeTypeHandler.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineLocalDateTimeTypeHandlerTest.java`、`GisTdengineSqlPolicyTest.java`。

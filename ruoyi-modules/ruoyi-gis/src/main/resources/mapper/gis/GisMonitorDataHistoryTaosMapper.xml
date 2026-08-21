@@ -76,10 +76,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             and source_type = #{query.sourceType}
         </if>
         <if test="query != null and query.params != null and query.params.beginTime != null">
-            and collect_time &gt;= #{query.params.beginTime}
+            and collect_time &gt;= #{query.params.beginTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
         <if test="query != null and query.params != null and query.params.endTime != null">
-            and collect_time &lt;= #{query.params.endTime}
+            and collect_time &lt;= #{query.params.endTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
     </sql>
 
@@ -91,10 +91,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             and enterprise_id = #{query.enterpriseId}
         </if>
         <if test="query != null and query.beginTime != null">
-            and collect_time &gt;= #{query.beginTime}
+            and collect_time &gt;= #{query.beginTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
         <if test="query != null and query.endTime != null">
-            and collect_time &lt;= #{query.endTime}
+            and collect_time &lt;= #{query.endTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
     </sql>
 
@@ -124,10 +124,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             and metric_code = #{metricCode}
         </if>
         <if test="beginTime != null">
-            and collect_time &gt;= #{beginTime}
+            and collect_time &gt;= #{beginTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
         <if test="endTime != null">
-            and collect_time &lt;= #{endTime}
+            and collect_time &lt;= #{endTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
         order by collect_time desc, history_id desc
         limit #{limit} offset #{offset}
@@ -141,10 +141,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             and metric_code = #{metricCode}
         </if>
         <if test="beginTime != null">
-            and collect_time &gt;= #{beginTime}
+            and collect_time &gt;= #{beginTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
         <if test="endTime != null">
-            and collect_time &lt;= #{endTime}
+            and collect_time &lt;= #{endTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
     </select>
 
@@ -153,8 +153,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from gis.gis_monitor_history
         where device_code = #{deviceCode}
           and metric_code = #{metricCode}
-          and collect_time &gt;= #{beginTime}
-          and collect_time &lt; #{endTime}
+          and collect_time &gt;= #{beginTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
+          and collect_time &lt; #{endTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         order by collect_time desc, history_id desc
     </select>
 
@@ -172,10 +172,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             and metric_code = #{metricCode}
         </if>
         <if test="beginTime != null">
-            and collect_time &gt;= #{beginTime}
+            and collect_time &gt;= #{beginTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
         <if test="endTime != null">
-            and collect_time &lt;= #{endTime}
+            and collect_time &lt;= #{endTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         </if>
         partition by metric_code
         <choose>
@@ -201,8 +201,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         select count(*)
         from gis.gis_monitor_history
         where data_status = 'EXCEEDED'
-          and collect_time &gt;= #{beginTime}
-          and collect_time &lt; #{endTime}
+          and collect_time &gt;= #{beginTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
+          and collect_time &lt; #{endTime,typeHandler=org.dromara.gis.mybatis.GisTdengineLocalDateTimeTypeHandler}
         <include refid="dashboardWhere" />
     </select>
 

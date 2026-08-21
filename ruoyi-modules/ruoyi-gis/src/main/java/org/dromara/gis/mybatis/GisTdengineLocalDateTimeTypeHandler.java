@@ -9,6 +9,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.temporal.ChronoField;
 
 /**
  * TDengine {@link LocalDateTime} 类型处理器。
@@ -20,8 +23,15 @@ import java.time.LocalDateTime;
  */
 public class GisTdengineLocalDateTimeTypeHandler extends BaseTypeHandler<LocalDateTime> {
 
+    private static final DateTimeFormatter TDENGINE_DATE_TIME_FORMATTER = new DateTimeFormatterBuilder()
+        .appendPattern("yyyy-MM-dd HH:mm:ss")
+        .optionalStart()
+        .appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
+        .optionalEnd()
+        .toFormatter();
+
     /**
-     * 将本地日期时间作为 JDBC 时间戳写入。
+     * 将本地日期时间作为 TDengine 日期字符串写入。
      *
      * @param ps 预编译语句
      * @param index 参数序号
@@ -32,7 +42,7 @@ public class GisTdengineLocalDateTimeTypeHandler extends BaseTypeHandler<LocalDa
     @Override
     public void setNonNullParameter(PreparedStatement ps, int index, LocalDateTime parameter, JdbcType jdbcType)
         throws SQLException {
-        ps.setTimestamp(index, Timestamp.valueOf(parameter));
+        ps.setString(index, parameter.format(TDENGINE_DATE_TIME_FORMATTER));
     }
 
     /**
