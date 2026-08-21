@@ -42,6 +42,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-20：检测记录 `queryByBiz` 查询接口由路径参数调整为 query param，现为 `GET /gis/inspection-record/by-biz?bizType={bizType}&bizId={bizId}`；`bizType` 继续使用 `GisInspectionBizTypeEnum`，Service 逻辑不变，契约测试 2 个通过。
 - 2026-08-20：检测信息按关联对象查询接口的 `bizType` 已收紧为 `GisInspectionBizTypeEnum` 路径参数，Controller 转换为编码后复用既有 Service；查询接口契约测试与 SQL 回归测试共 4 个通过。
 - 2026-08-20：通用要素运维记录重构完成；`GisPipelineOperationRecord` 生产代码统一更名为 `GisOperationRecord`，新增 `gis_operation_record` 及旧管网数据幂等同步 SQL，接口改为 `/gis/operation-record`，服务按九类 GIS 要素校验目标和权限。前端地图弹窗运维记录组件改为通用命名，节点新增运维记录和附件资料页签并移除历史数据、现场图片页签；运维记录内部继续支持现场图片。后端聚焦测试 24 个、前端聚焦测试 24 个通过，前端目标目录 ESLint 通过，相关路径类型检查无新增诊断。
+- 2026-08-21：设备和接入配置上报记录留存开关完成；统一按未知设备默认记录、设备关闭优先、接入配置关闭次之判定，关闭时仅跳过 raw 并让监测数据 `rawDataId` 为空，latest/history/设备采集时间/预警不受影响；新增按设备和按接入配置逻辑删除接口及前端批量删除和无 raw ID 提示。后端聚焦 75 个测试、前端 schema 22 个测试通过；全量前端 typecheck 仍有既有地图/工作流等无关诊断。
 
 - 2026-08-18：MQTT 设备接入计划 Task 1 完成运行配置底座，新增 `GisMqttProperties` 绑定、默认关闭策略和 `gis.mqtt.enabled` 条件客户端 Bean；JDK 25 聚焦测试 11 个通过，`ruoyi-common-mqtt` 与 `ruoyi-gis` reactor 编译通过。
 - 2026-08-18：MQTT 设备接入计划 Task 2 完成领域模型底座，补齐 Topic/指标/控制映射、入站消息日志、控制 Outbox 和设备回执六类 Entity/BO/VO/Mapper；入站消息使用 `(device_id, message_id)` 幂等键，Mapper 提供启用规则优选、Outbox 行锁领取和回执按 `message_id` 关联；JDK 25 `GisMqttSqlPolicyTest,GisPhase3SqlPolicyTest` 13 个测试通过，ruoyi-gis 主代码编译和 `git diff --check` 通过。

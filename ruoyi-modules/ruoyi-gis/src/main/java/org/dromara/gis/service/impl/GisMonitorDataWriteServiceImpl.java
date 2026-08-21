@@ -20,6 +20,7 @@ import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisMonitorDataStatusEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
@@ -28,6 +29,7 @@ import org.dromara.gis.service.IGisWarningEvaluateService;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.support.GisMonitorTargetContext;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
+import org.dromara.gis.service.support.GisReportLogPolicySupport;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,6 +50,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
     private final GisDeviceRawDataMapper rawDataMapper;
     private final GisMonitorDataLatestMapper latestMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisDeviceAccessConfigMapper accessConfigMapper;
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisDeviceMetricConfigCacheService metricConfigCacheService;
     private final IGisWarningEvaluateService warningEvaluateService;
@@ -71,8 +74,9 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         GisMonitorDeviceVo device = requireDevice(bo.getDeviceId());
         GisDeviceMetricConfigVo metric = requireMetric(device, bo);
         GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
-        GisDeviceRawData raw = resolveRawData(bo, device, collectTime);
-        GisMonitorDataHistory history = buildHistory(bo, device, metric, raw.getRawDataId(), collectTime, target);
+        boolean recordReportLog = shouldRecordReportLog(device);
+        GisDeviceRawData raw = recordReportLog ? resolveRawData(bo, device, collectTime) : null;
+        GisMonitorDataHistory history = buildHistory(bo, device, metric, raw == null ? null : raw.getRawDataId(), collectTime, target);
         if (history.getHistoryId() == null) {
             history.setHistoryId(IdUtil.getSnowflakeNextId());
         }
@@ -222,6 +226,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
     private GisDeviceRawData saveRawData(GisMonitorDataWriteBo bo, GisMonitorDeviceVo device, LocalDateTime collectTime) {
         GisDeviceRawData raw = new GisDeviceRawData();
         raw.setDeviceId(device.getDeviceId());
+        raw.setAccessConfigId(device.getAccessConfigId());
         raw.setProtocolType(device.getProtocolType());
         raw.setRawContent(StringUtils.defaultIfBlank(bo.getRawContent(), bo.getMetricValue()));
         raw.setReceiveTime(collectTime);
@@ -229,6 +234,20 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         raw.setRemark(bo.getRemark());
         rawDataMapper.insert(raw);
         return raw;
+    }
+
+    /**
+     * 判断当前设备是否需要记录上报原始数据。
+     *
+     * @param device 监测设备
+     * @return true 表示需要记录
+     */
+    private boolean shouldRecordReportLog(GisMonitorDeviceVo device) {
+        if (device.getAccessConfigId() == null) {
+            return GisReportLogPolicySupport.shouldRecord(device, null);
+        }
+        var accessConfig = accessConfigMapper.selectVoById(device.getAccessConfigId());
+        return GisReportLogPolicySupport.shouldRecord(device, accessConfig);
     }
 
     /**

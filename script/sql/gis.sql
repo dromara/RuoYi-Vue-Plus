@@ -321,6 +321,7 @@ create table gis_monitor_device
     device_model      varchar(64)  not null comment '设备型号',
     protocol_type     varchar(32)  null comment '协议类型',
     access_config_id  bigint       null comment '默认接入配置ID',
+    report_log_enabled char(1)     not null default '0' comment '是否记录上报记录，0是，1否',
     longitude         double       null comment '经度',
     latitude          double       null comment '纬度',
     install_date      date         null comment '安装日期',
@@ -387,6 +388,7 @@ create table gis_device_access_config
     collect_interval  int           null comment '采集间隔，单位秒',
     timeout_seconds   int           null comment '超时时间，单位秒',
     retry_count       int           null comment '重试次数',
+    report_log_enabled char(1)      not null default '0' comment '是否记录上报记录，0是，1否',
     last_test_time    datetime      null comment '最近测试时间',
     last_test_result  varchar(32)   null comment '最近测试结果',
     enabled           char(1)       not null default '0' comment '是否启用，0启用，1停用',
@@ -404,8 +406,8 @@ create table gis_device_access_config
     key idx_gis_device_access_config_enabled (enabled)
 ) comment = 'GIS设备接入配置表';
 
-insert into gis_device_access_config values(1762530000000000602, 'HTTP_GENERIC_JSON', '通用HTTP JSON主动上报', 'DIRECT', 'HTTP', '/data/upload', 'NONE', null, null, 10, 0, null, null, '0', '0', '字段扁平的HTTP JSON设备可通过通用适配器写入监测数据。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
-insert into gis_device_access_config values(1762530000000000603, 'HJ212_2017_TCP', 'HJ 212-2017 TCP主动上报', 'DIRECT', 'HJ212', 'tcp://0.0.0.0:9021', 'NONE', null, null, 30, 0, null, null, '0', '0', 'HJ 212-2017标准TCP长连接设备主动上报。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_device_access_config values(1762530000000000602, 'HTTP_GENERIC_JSON', '通用HTTP JSON主动上报', 'DIRECT', 'HTTP', '/data/upload', 'NONE', null, null, 10, 0, '0', null, null, '0', '0', '字段扁平的HTTP JSON设备可通过通用适配器写入监测数据。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_device_access_config values(1762530000000000603, 'HJ212_2017_TCP', 'HJ 212-2017 TCP主动上报', 'DIRECT', 'HJ212', 'tcp://0.0.0.0:9021', 'NONE', null, null, 30, 0, '0', null, null, '0', '0', 'HJ 212-2017标准TCP长连接设备主动上报。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
 
 -- ----------------------------
 -- GIS 设备指标配置表
@@ -1210,6 +1212,7 @@ insert into sys_menu values(1762500000000000333, '设备接入配置修改', 176
 insert into sys_menu values(1762500000000000334, '设备接入配置删除', 1762500000000000330, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000335, '设备接入配置测试', 1762500000000000330, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceAccessConfig:test', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000381, '设备上报记录查询', 1762500000000000380, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceRawData:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000382, '设备上报记录删除', 1762500000000000380, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceRawData:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000341, '设备指标配置查询', 1762500000000000340, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000342, '设备指标配置新增', 1762500000000000340, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000343, '设备指标配置修改', 1762500000000000340, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:deviceMetricConfig:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

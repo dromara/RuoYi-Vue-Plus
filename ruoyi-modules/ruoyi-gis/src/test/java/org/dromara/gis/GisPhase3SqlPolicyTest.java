@@ -169,6 +169,7 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("gis:deviceAccessConfig:list");
         assertThat(sql).contains("gis:deviceRawData:list");
         assertThat(sql).contains("gis:deviceRawData:query");
+        assertThat(sql).contains("gis:deviceRawData:remove");
         assertThat(sql).contains("gis:deviceMetricConfig:list");
         assertThat(sql).contains("gis:deviceCollectTask:list");
         assertThat(sql).contains("gis:monitorData:latest");
@@ -188,6 +189,25 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验上报记录开关和删除权限同步到全量及增量SQL。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void reportLogRetentionSqlDefinesSwitchesAndRemovePermission() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve(
+            "script/sql/update/2026-08-21-gis-report-log-retention.sql"));
+
+        assertThat(tableBlock(gisSql, "gis_device_access_config"))
+            .containsPattern("report_log_enabled\\s+char\\(1\\)\\s+not null default '0'");
+        assertThat(tableBlock(gisSql, "gis_monitor_device"))
+            .containsPattern("report_log_enabled\\s+char\\(1\\)\\s+not null default '0'");
+        assertThat(gisSql).contains("gis:deviceRawData:remove");
+        assertThat(updateSql).contains("report_log_enabled", "gis:deviceRawData:remove", "where not exists");
+    }
+
+    /**
      * 校验三期控制器权限完整同步到全量SQL和更新SQL。
      *
      * @throws Exception 读取SQL失败时抛出
@@ -195,7 +215,8 @@ class GisPhase3SqlPolicyTest {
     @Test
     void phase3SqlScriptsDefineAllControllerPermissions() throws Exception {
         String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
-        String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"))
+            + Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-21-gis-report-log-retention.sql"));
 
         for (String permission : phase3ControllerPermissions()) {
             assertThat(gisSql).contains(permission);

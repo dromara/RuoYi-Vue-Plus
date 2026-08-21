@@ -129,6 +129,38 @@ class GisDeviceRawDataServiceImplTest {
     }
 
     /**
+     * 按设备删除使用设备ID过滤，并且无匹配记录时仍保持幂等成功。
+     */
+    @Test
+    void deleteByDeviceIdFiltersDeviceAndIsIdempotent() {
+        when(rawDataMapper.delete(any(LambdaQueryWrapper.class))).thenReturn(0);
+
+        Boolean result = service.deleteByDeviceId(11L);
+
+        ArgumentCaptor<LambdaQueryWrapper<GisDeviceRawData>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(rawDataMapper).delete(captor.capture());
+        assertThat(result).isTrue();
+        assertThat(captor.getValue().getSqlSegment()).contains("device_id");
+        assertThat(captor.getValue().getParamNameValuePairs()).containsValue(11L);
+    }
+
+    /**
+     * 按接入配置删除使用配置ID过滤，并且无匹配记录时仍保持幂等成功。
+     */
+    @Test
+    void deleteByAccessConfigIdFiltersConfigAndIsIdempotent() {
+        when(rawDataMapper.delete(any(LambdaQueryWrapper.class))).thenReturn(0);
+
+        Boolean result = service.deleteByAccessConfigId(21L);
+
+        ArgumentCaptor<LambdaQueryWrapper<GisDeviceRawData>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
+        verify(rawDataMapper).delete(captor.capture());
+        assertThat(result).isTrue();
+        assertThat(captor.getValue().getSqlSegment()).contains("access_config_id");
+        assertThat(captor.getValue().getParamNameValuePairs()).containsValue(21L);
+    }
+
+    /**
      * 构造原始数据响应对象。
      *
      * @param rawDataId 原始数据ID

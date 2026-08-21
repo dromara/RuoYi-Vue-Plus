@@ -17,6 +17,7 @@ import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisDeviceRawDataService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Map;
@@ -75,6 +76,40 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
         List<GisDeviceRawDataVo> records = rawDataMapper.selectVoList(buildQueryWrapper(bo));
         fillRelations(records);
         return records;
+    }
+
+    /**
+     * 按设备批量删除上报记录。
+     *
+     * @param deviceId 设备ID
+     * @return 是否删除成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean deleteByDeviceId(Long deviceId) {
+        if (deviceId == null) {
+            return false;
+        }
+        rawDataMapper.delete(Wrappers.lambdaQuery(GisDeviceRawData.class)
+            .eq(GisDeviceRawData::getDeviceId, deviceId));
+        return true;
+    }
+
+    /**
+     * 按接入配置批量删除上报记录。
+     *
+     * @param accessConfigId 接入配置ID
+     * @return 是否删除成功
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Boolean deleteByAccessConfigId(Long accessConfigId) {
+        if (accessConfigId == null) {
+            return false;
+        }
+        rawDataMapper.delete(Wrappers.lambdaQuery(GisDeviceRawData.class)
+            .eq(GisDeviceRawData::getAccessConfigId, accessConfigId));
+        return true;
     }
 
     /**

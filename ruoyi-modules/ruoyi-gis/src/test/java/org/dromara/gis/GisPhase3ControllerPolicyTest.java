@@ -37,6 +37,7 @@ import org.junit.jupiter.api.Test;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
@@ -74,6 +75,14 @@ class GisPhase3ControllerPolicyTest {
 
         Method rawInfo = GisDeviceRawDataController.class.getDeclaredMethod("getInfo", Long.class);
         assertThat(rawInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceRawData:query");
+
+        Method removeByDevice = GisDeviceRawDataController.class.getDeclaredMethod("removeByDevice", Long.class);
+        assertThat(removeByDevice.getAnnotation(DeleteMapping.class).value()).containsExactly("/device/{deviceId}");
+        assertThat(removeByDevice.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceRawData:remove");
+
+        Method removeByAccessConfig = GisDeviceRawDataController.class.getDeclaredMethod("removeByAccessConfig", Long.class);
+        assertThat(removeByAccessConfig.getAnnotation(DeleteMapping.class).value()).containsExactly("/access-config/{configId}");
+        assertThat(removeByAccessConfig.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceRawData:remove");
 
         Method test = GisDeviceAccessConfigController.class.getDeclaredMethod("test", Long.class);
         assertThat(test.getAnnotation(PostMapping.class).value()).containsExactly("/{configId}/test");

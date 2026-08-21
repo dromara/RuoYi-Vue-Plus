@@ -71,6 +71,11 @@ public class GisMonitorDevice extends BaseEntity {
     private Long accessConfigId;
 
     /**
+     * 是否记录上报记录，0是，1否。
+     */
+    private String reportLogEnabled;
+
+    /**
      * 经度。
      */
     private Double longitude;

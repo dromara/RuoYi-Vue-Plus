@@ -17,6 +17,7 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
@@ -75,6 +76,9 @@ class GisMonitorDataWriteServiceImplTest {
     private GisMonitorDeviceMapper monitorDeviceMapper;
 
     @Autowired
+    private GisDeviceAccessConfigMapper accessConfigMapper;
+
+    @Autowired
     private GisDeviceMetricConfigMapper metricConfigMapper;
 
     @Autowired
@@ -103,7 +107,7 @@ class GisMonitorDataWriteServiceImplTest {
     @BeforeEach
     void resetMock() {
         reset(rawDataMapper, latestMapper, monitorDeviceMapper, metricConfigMapper,
-            warningEvaluateService, deviceBindMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper);
+            accessConfigMapper, warningEvaluateService, deviceBindMapper, enterpriseMapper, outfallMapper, emergencyPoolMapper);
         tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
         ReflectionTestUtils.setField(service, "tdengineStore", tdengineStore);
     }
@@ -151,6 +155,45 @@ class GisMonitorDataWriteServiceImplTest {
                 && "DEV-001".equals(rows.get(0).getDeviceCode())));
         verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest -> latest.getRawDataId().equals(100L)));
         verify(warningEvaluateService).evaluateMonitorData(ArgumentMatchers.<GisMonitorDataHistoryVo>any());
+    }
+
+    /** 设备关闭上报记录后只保留监测数据，不生成原始数据。 */
+    @Test
+    void writeSkipsRawWhenDeviceReportLogDisabled() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        device.setReportLogEnabled("1");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataHistoryVo result = service.write(writeBo());
+
+        assertThat(result.getRawDataId()).isNull();
+        verify(rawDataMapper, never()).insert(ArgumentMatchers.<GisDeviceRawData>any());
+        verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest -> latest.getRawDataId() == null));
+    }
+
+    /** 接入配置关闭上报记录后只保留监测数据，不生成原始数据。 */
+    @Test
+    void writeSkipsRawWhenAccessConfigReportLogDisabled() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        device.setAccessConfigId(20L);
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        var accessConfig = new org.dromara.gis.domain.vo.GisDeviceAccessConfigVo();
+        accessConfig.setConfigId(20L);
+        accessConfig.setReportLogEnabled("1");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(accessConfigMapper.selectVoById(20L)).thenReturn(accessConfig);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataHistoryVo result = service.write(writeBo());
+
+        assertThat(result.getRawDataId()).isNull();
+        verify(rawDataMapper, never()).insert(ArgumentMatchers.<GisDeviceRawData>any());
     }
 
     /** 历史数据直接通过Taos实体批量入口写入TDengine。 */
@@ -560,6 +603,16 @@ class GisMonitorDataWriteServiceImplTest {
         }
 
         /**
+         * 设备接入配置Mapper。
+         *
+         * @return 设备接入配置Mapper
+         */
+        @Bean
+        GisDeviceAccessConfigMapper accessConfigMapper() {
+            return mock(GisDeviceAccessConfigMapper.class);
+        }
+
+        /**
          * 指标配置Mapper。
          *
          * @return 指标配置Mapper
@@ -723,6 +776,7 @@ class GisMonitorDataWriteServiceImplTest {
             GisDeviceRawDataMapper rawDataMapper,
             GisMonitorDataLatestMapper latestMapper,
             GisMonitorDeviceMapper monitorDeviceMapper,
+            GisDeviceAccessConfigMapper accessConfigMapper,
             GisDeviceMetricConfigMapper metricConfigMapper,
             GisDeviceMetricConfigCacheService metricConfigCacheService,
             IGisWarningEvaluateService warningEvaluateService,
@@ -732,6 +786,7 @@ class GisMonitorDataWriteServiceImplTest {
                 rawDataMapper,
                 latestMapper,
                 monitorDeviceMapper,
+                accessConfigMapper,
                 metricConfigMapper,
                 metricConfigCacheService,
                 warningEvaluateService,

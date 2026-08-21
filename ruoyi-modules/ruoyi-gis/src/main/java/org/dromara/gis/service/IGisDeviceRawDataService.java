@@ -38,4 +38,20 @@ public interface IGisDeviceRawDataService {
      * @return 设备原始数据列表
      */
     List<GisDeviceRawDataVo> queryList(GisDeviceRawDataBo bo);
+
+    /**
+     * 按设备批量删除上报记录。
+     *
+     * @param deviceId 设备ID
+     * @return 是否删除成功
+     */
+    Boolean deleteByDeviceId(Long deviceId);
+
+    /**
+     * 按接入配置批量删除上报记录。
+     *
+     * @param accessConfigId 接入配置ID
+     * @return 是否删除成功
+     */
+    Boolean deleteByAccessConfigId(Long accessConfigId);
 }

@@ -23,8 +23,17 @@ public class GisHttpDeviceAccessConfigResolver {
      * @return 接入配置ID
      */
     public Long resolveId(String configCode) {
-        GisDeviceAccessConfigVo config = accessConfigCacheService.selectEnabledByConfigCodeAndProtocol(
-            configCode, "HTTP");
+        GisDeviceAccessConfigVo config = resolveConfig(configCode);
         return config == null ? null : config.getConfigId();
+    }
+
+    /**
+     * 按配置编号解析接入配置。
+     *
+     * @param configCode 配置编号
+     * @return 接入配置
+     */
+    public GisDeviceAccessConfigVo resolveConfig(String configCode) {
+        return accessConfigCacheService.selectEnabledByConfigCodeAndProtocol(configCode, "HTTP");
     }
 }

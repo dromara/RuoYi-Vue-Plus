@@ -135,6 +135,9 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         if (add != null) {
             add.setDeviceCode(GisBusinessCodeSupport.generateWhenBlank(add.getDeviceCode(), businessCodeService,
                 GisMapBizTypeEnum.MONITOR_DEVICE, code -> monitorDeviceMapper.existsByDeviceCode(code, null)));
+            if (add.getReportLogEnabled() == null) {
+                add.setReportLogEnabled("0");
+            }
         }
         validEntityBeforeSave(add);
         boolean flag = monitorDeviceMapper.insert(add) > 0;
@@ -580,6 +583,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             throw new ServiceException("设备健康状态不合法");
         }
         GisValidationSupport.validStatus(entity.getStatus());
+        GisValidationSupport.validStatus(entity.getReportLogEnabled());
         GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
     }
 

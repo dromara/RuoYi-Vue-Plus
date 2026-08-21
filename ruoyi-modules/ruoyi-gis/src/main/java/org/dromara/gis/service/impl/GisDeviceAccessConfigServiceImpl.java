@@ -98,6 +98,9 @@ public class GisDeviceAccessConfigServiceImpl implements IGisDeviceAccessConfigS
     @Override
     public Boolean insertByBo(GisDeviceAccessConfigBo bo) {
         GisDeviceAccessConfig add = MapstructUtils.convert(bo, GisDeviceAccessConfig.class);
+        if (add != null && add.getReportLogEnabled() == null) {
+            add.setReportLogEnabled("0");
+        }
         validEntityBeforeSave(add);
         boolean flag = accessConfigMapper.insert(add) > 0;
         if (flag) {
@@ -187,6 +190,7 @@ public class GisDeviceAccessConfigServiceImpl implements IGisDeviceAccessConfigS
             throw new ServiceException("认证方式不合法");
         }
         GisValidationSupport.validStatus(entity.getEnabled());
+        GisValidationSupport.validStatus(entity.getReportLogEnabled());
         GisValidationSupport.validStatus(entity.getStatus());
         GisValidationSupport.validNonNegative(entity.getCollectInterval(), "采集间隔");
         GisValidationSupport.validNonNegative(entity.getTimeoutSeconds(), "超时时间");

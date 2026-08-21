@@ -89,6 +89,11 @@ public class GisMonitorDeviceBo implements Serializable {
     private Long accessConfigId;
 
     /**
+     * 是否记录上报记录，0是，1否。
+     */
+    private String reportLogEnabled;
+
+    /**
      * 绑定对象类型。
      */
     private String bindTargetType;

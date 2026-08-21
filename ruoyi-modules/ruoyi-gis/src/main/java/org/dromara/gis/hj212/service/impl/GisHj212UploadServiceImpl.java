@@ -24,6 +24,7 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
+import org.dromara.gis.service.support.GisReportLogPolicySupport;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -168,7 +169,8 @@ public class GisHj212UploadServiceImpl implements IGisHj212UploadService {
                 continue;
             }
             try {
-                monitorDataWriteService.write(buildWriteBo(message, device, metric, value, frame, raw.getRawDataId()));
+                monitorDataWriteService.write(buildWriteBo(message, device, metric, value, frame,
+                    raw == null ? null : raw.getRawDataId()));
                 successCount++;
             } catch (ServiceException exception) {
                 failures.add(value.pollutantCode() + ":写入失败");
@@ -180,7 +182,7 @@ public class GisHj212UploadServiceImpl implements IGisHj212UploadService {
             failures.add("未解析到可写入污染物指标");
         }
 
-        if (failures.isEmpty() && notices.isEmpty()) {
+        if (raw == null || failures.isEmpty() && notices.isEmpty()) {
             return;
         }
         List<String> messages = new ArrayList<>(failures);
@@ -237,6 +239,9 @@ public class GisHj212UploadServiceImpl implements IGisHj212UploadService {
      */
     private GisDeviceRawData saveRaw(GisMonitorDeviceVo device, GisDeviceAccessConfigVo accessConfig,
                                      GisHj212Frame frame, String status, String errorMessage) {
+        if (!GisReportLogPolicySupport.shouldRecord(device, accessConfig)) {
+            return null;
+        }
         GisDeviceRawData raw = new GisDeviceRawData();
         raw.setDeviceId(device == null ? null : device.getDeviceId());
         raw.setAccessConfigId(accessConfig == null ? null : accessConfig.getConfigId());

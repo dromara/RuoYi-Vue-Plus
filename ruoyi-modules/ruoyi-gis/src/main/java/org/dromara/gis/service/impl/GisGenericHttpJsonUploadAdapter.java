@@ -6,6 +6,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
@@ -15,6 +16,7 @@ import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.dromara.gis.service.http.IGisHttpDeviceUploadAdapter;
+import org.dromara.gis.service.support.GisReportLogPolicySupport;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
@@ -72,20 +74,21 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
     public Map<String, Object> handle(GisHttpDeviceUploadContext context) {
         Map<String, Object> ack = buildAck(context);
         String deviceCode = resolveDeviceCode(context);
+        GisDeviceAccessConfigVo accessConfig = resolveAccessConfig();
         if (StringUtils.isBlank(deviceCode)) {
-            saveRaw(null, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备编号不能为空", context.receivedAt(), resolveAccessConfigId());
+            saveRaw(null, accessConfig, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备编号不能为空", context.receivedAt());
             return ack;
         }
         GisMonitorDeviceVo device = monitorDeviceMapper.selectByDeviceCode(deviceCode);
         if (device == null) {
-            saveRaw(null, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备不存在：" + deviceCode, context.receivedAt(), resolveAccessConfigId());
+            saveRaw(null, accessConfig, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备不存在：" + deviceCode, context.receivedAt());
             return ack;
         }
         if (!"HTTP".equalsIgnoreCase(device.getProtocolType())) {
-            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备协议不是HTTP：" + deviceCode, context.receivedAt(), resolveAccessConfigId());
+            saveRaw(device, accessConfig, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "设备协议不是HTTP：" + deviceCode, context.receivedAt());
             return ack;
         }
-        writeConfiguredMetrics(device, context, resolveAccessConfigId());
+        writeConfiguredMetrics(device, context, accessConfig);
         return ack;
     }
 
@@ -94,9 +97,9 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      *
      * @param device 监测设备
      * @param context 上传上下文
-     * @param accessConfigId 接入配置ID
+     * @param accessConfig 接入配置
      */
-    private void writeConfiguredMetrics(GisMonitorDeviceVo device, GisHttpDeviceUploadContext context, Long accessConfigId) {
+    private void writeConfiguredMetrics(GisMonitorDeviceVo device, GisHttpDeviceUploadContext context, GisDeviceAccessConfigVo accessConfig) {
         List<GisDeviceMetricConfigVo> metrics = Optional.ofNullable(
             metricConfigCacheService.selectEnabledByDeviceBrandModel(device).getItems()
         ).orElse(List.of());
@@ -106,21 +109,22 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
             .filter(entry -> StringUtils.isNotBlank(context.valueAsText(entry.getKey())))
             .toList();
         if (writableMetrics.isEmpty()) {
-            saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", context.receivedAt(), accessConfigId);
+            saveRaw(device, accessConfig, context.rawContent(), GisRawDataParseStatusEnum.FAILED.getCode(), "未匹配到可写入指标", context.receivedAt());
             return;
         }
-        GisDeviceRawData raw = saveRaw(device, context.rawContent(), GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime, accessConfigId);
+        GisDeviceRawData raw = saveRaw(device, accessConfig, context.rawContent(), GisRawDataParseStatusEnum.SUCCESS.getCode(), null, collectTime);
+        Long rawDataId = raw == null ? null : raw.getRawDataId();
         List<String> failures = new ArrayList<>();
         for (Map.Entry<String, GisDeviceMetricConfigVo> entry : writableMetrics) {
             try {
-                monitorDataWriteService.write(buildWriteBo(device, entry.getValue(), context.valueAsText(entry.getKey()), collectTime, context, raw.getRawDataId()));
+                monitorDataWriteService.write(buildWriteBo(device, entry.getValue(), context.valueAsText(entry.getKey()), collectTime, context, rawDataId));
             } catch (ServiceException e) {
                 failures.add(entry.getValue().getMetricCode() + ":" + e.getMessage());
             } catch (RuntimeException e) {
                 failures.add(entry.getValue().getMetricCode() + ":" + e.getClass().getSimpleName());
             }
         }
-        if (!failures.isEmpty()) {
+        if (raw != null && !failures.isEmpty()) {
             raw.setParseStatus(GisRawDataParseStatusEnum.PARTIAL_SUCCESS.getCode());
             raw.setErrorMessage(StringUtils.substring(String.join("；", failures), 0, 2000));
             rawDataMapper.updateById(raw);
@@ -188,20 +192,23 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      * @param parseStatus 解析状态
      * @param errorMessage 错误信息
      * @param receiveTime 接收时间
-     * @param accessConfigId 接入配置ID
+     * @param accessConfig 接入配置
      * @return 原始数据
      */
     private GisDeviceRawData saveRaw(
         GisMonitorDeviceVo device,
+        GisDeviceAccessConfigVo accessConfig,
         String rawContent,
         String parseStatus,
         String errorMessage,
-        LocalDateTime receiveTime,
-        Long accessConfigId
+        LocalDateTime receiveTime
     ) {
+        if (!GisReportLogPolicySupport.shouldRecord(device, accessConfig)) {
+            return null;
+        }
         GisDeviceRawData raw = new GisDeviceRawData();
         raw.setDeviceId(Optional.ofNullable(device).map(GisMonitorDeviceVo::getDeviceId).orElse(null));
-        raw.setAccessConfigId(accessConfigId);
+        raw.setAccessConfigId(accessConfig == null ? null : accessConfig.getConfigId());
         raw.setProtocolType("HTTP");
         raw.setRawContent(rawContent);
         raw.setReceiveTime(receiveTime);
@@ -216,8 +223,18 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      *
      * @return 接入配置ID
      */
-    private Long resolveAccessConfigId() {
-        return accessConfigResolver.resolveId("HTTP_GENERIC_JSON");
+    private GisDeviceAccessConfigVo resolveAccessConfig() {
+        GisDeviceAccessConfigVo config = accessConfigResolver.resolveConfig("HTTP_GENERIC_JSON");
+        if (config != null) {
+            return config;
+        }
+        Long configId = accessConfigResolver.resolveId("HTTP_GENERIC_JSON");
+        if (configId == null) {
+            return null;
+        }
+        GisDeviceAccessConfigVo fallback = new GisDeviceAccessConfigVo();
+        fallback.setConfigId(configId);
+        return fallback;
     }
 
     /**

@@ -80,6 +80,11 @@ public class GisDeviceAccessConfig extends BaseEntity {
     private Integer retryCount;
 
     /**
+     * 是否记录上报记录，0是，1否。
+     */
+    private String reportLogEnabled;
+
+    /**
      * 最近测试时间。
      */
     private LocalDateTime lastTestTime;

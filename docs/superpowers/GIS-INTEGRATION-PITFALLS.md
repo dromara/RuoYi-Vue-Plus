@@ -10,6 +10,16 @@
 
 **相关文件**：`GisDeviceMetricConfig.java`、`GisDeviceMetricConfigBo.java`、`GisDeviceMetricConfigVo.java`、`GisDeviceMetricConfigServiceImpl.java`、`GisMonitorDataWriteServiceImpl.java`、`2026-08-21-gis-device-metric-history-retention.sql`、前端设备指标配置页面及聚焦测试。
 
+## 2026-08-21 上报记录开关不能阻断监测数据写入
+
+**现象**：设备或接入配置关闭上报记录后，仍需保留 latest、历史监测数据、设备采集时间和预警；但监测数据不能再反查不存在的原始报文。
+
+**根因**：原始报文保存和统一监测写入共用一个 raw ID 生命周期，若仅跳过 raw 插入而继续传递临时 ID，会产生悬空关联；若在入口层直接丢弃整条消息，又会误伤监测数据链路。
+
+**解决方案**：统一策略按“未知设备默认记录、设备关闭优先、配置关闭次之”判定；关闭时不创建/复用 raw，并向 history/latest 传 `null` raw ID，其他写入和预警流程不变。前端监测数据操作列始终保留入口，无 ID 时明确提示“未开启数据上报记录”。删除接口按设备和接入配置使用逻辑删除并保持幂等成功。
+
+**相关文件**：`GisReportLogPolicySupport.java`、`GisMonitorDataWriteServiceImpl.java`、HTTP/HJ212/MQTT 入站服务、`GisDeviceRawDataController.java`、前端监测数据/设备/接入配置页面。
+
 ## 2026-08-20 聚合查询不能猜测设备安装位置字段或复制 latest 算法
 
 **现象**：水利设施详情需要关联泵站、电柜和视频设备，需求沟通过程中一度考虑直接按监测设备“安装位置”字段查询；批量 latest 如果简单循环已有 public 方法，又会为每台设备重复查询设备基础信息。

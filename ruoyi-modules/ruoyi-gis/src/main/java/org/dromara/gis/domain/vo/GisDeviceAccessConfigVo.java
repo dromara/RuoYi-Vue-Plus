@@ -42,6 +42,8 @@ public class GisDeviceAccessConfigVo implements Serializable {
     private Integer timeoutSeconds;
     /** 重试次数。 */
     private Integer retryCount;
+    /** 是否记录上报记录，0是，1否。 */
+    private String reportLogEnabled;
     /** 最近测试时间。 */
     private LocalDateTime lastTestTime;
     /** 最近测试结果。 */

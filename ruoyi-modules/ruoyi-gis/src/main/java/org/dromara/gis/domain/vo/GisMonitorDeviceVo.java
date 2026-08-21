@@ -87,6 +87,11 @@ public class GisMonitorDeviceVo implements Serializable {
     private Long accessConfigId;
 
     /**
+     * 是否记录上报记录，0是，1否。
+     */
+    private String reportLogEnabled;
+
+    /**
      * 默认接入配置对象。
      */
     @ExcelIgnore
