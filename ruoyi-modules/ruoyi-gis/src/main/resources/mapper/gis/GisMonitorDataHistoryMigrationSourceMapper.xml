@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.dromara.gis.mapper.GisMonitorDataHistoryMigrationSourceMapper">
+
+    <resultMap id="snapshotResultMap" type="org.dromara.gis.domain.vo.GisMonitorHistoryMigrationSnapshot">
+        <result property="sourceTotal" column="source_total"/>
+        <result property="sourceMaxHistoryId" column="source_max_history_id"/>
+        <result property="minCollectTime" column="min_collect_time"/>
+        <result property="maxCollectTime" column="max_collect_time"/>
+        <result property="invalidDeviceCodeCount" column="invalid_device_code_count"/>
+    </resultMap>
+
+    <resultMap id="migrationRowResultMap" type="org.dromara.gis.domain.param.GisMonitorDataHistoryMigrationRow">
+        <id property="historyId" column="history_id"/>
+        <result property="deviceId" column="device_id"/>
+        <result property="deviceCode" column="device_code"/>
+        <result property="deptId" column="dept_id"/>
+        <result property="enterpriseId" column="enterprise_id"/>
+        <result property="targetType" column="target_type"/>
+        <result property="targetId" column="target_id"/>
+        <result property="metricCode" column="metric_code"/>
+        <result property="metricName" column="metric_name"/>
+        <result property="metricValue" column="metric_value"/>
+        <result property="metricUnit" column="metric_unit"/>
+        <result property="collectTime" column="collect_time"/>
+        <result property="dataStatus" column="data_status"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="rawDataId" column="raw_data_id"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <select id="selectSourceSnapshot" resultMap="snapshotResultMap">
+        select count(*) as source_total,
+               coalesce(max(h.history_id), 0) as source_max_history_id,
+               min(h.collect_time) as min_collect_time,
+               max(h.collect_time) as max_collect_time,
+               coalesce(sum(case
+                   when d.device_id is null or d.device_code is null or trim(d.device_code) = '' then 1
+                   else 0 end), 0) as invalid_device_code_count
+        from gis_monitor_data_history h
+        left join gis_monitor_device d on d.device_id = h.device_id
+        where h.del_flag = '0'
+    </select>
+
+    <select id="selectAfterHistoryId" resultMap="migrationRowResultMap">
+        select h.history_id,
+               h.device_id,
+               d.device_code,
+               h.dept_id,
+               h.enterprise_id,
+               h.target_type,
+               h.target_id,
+               h.metric_code,
+               h.metric_name,
+               h.metric_value,
+               h.metric_unit,
+               h.collect_time,
+               h.data_status,
+               h.source_type,
+               h.raw_data_id,
+               h.remark
+        from gis_monitor_data_history h
+        join gis_monitor_device d on d.device_id = h.device_id
+        where h.del_flag = '0'
+          and h.history_id &gt; #{lastHistoryId}
+          and h.history_id &lt;= #{sourceMaxHistoryId}
+        order by h.history_id asc
+        limit #{limit}
+    </select>
+
+</mapper>
