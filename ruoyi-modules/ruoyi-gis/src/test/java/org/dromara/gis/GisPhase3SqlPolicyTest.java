@@ -408,6 +408,7 @@ class GisPhase3SqlPolicyTest {
         assertThat(block).doesNotContain("device_type");
         assertThat(block).contains("device_brand     varchar(64)  not null comment '设备品牌'");
         assertThat(block).contains("device_model     varchar(64)  not null comment '设备型号'");
+        assertThat(block).contains("history_enabled  char(1)      not null default '0' comment '是否记录历史数据，0是，1否'");
         assertThat(block).contains("unique key uk_gis_device_metric_config_brand_model_metric (device_brand, device_model, metric_code)");
     }
 }

@@ -245,7 +245,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 的设计变更和验收口径调整不能只写在聊天或临时 commit 说明里，必须同步维护 `docs/superpowers/GIS-DESIGN-CHANGES.md`；各阶段任务状态、待确认事项和验收记录再同步维护对应 `docs/superpowers/gis-phase-期数/README.md`。
 - GIS 后端控制器新增或调整 `@SaCheckPermission` 后，必须同步回查 `script/sql/gis.sql`、对应 `script/sql/update/*.sql` 和控制器/SQL 契约测试；三期监测数据曾在新增 `gis:monitor-data:simulate` 时漏补 SQL 按钮权限。
 - GIS 三期后续新增或调整字典时，必须同时同步 `script/sql/gis.sql` 和对应 update SQL 的 `sys_dict_type/sys_dict_data` 删除与初始化清单，并让 `GisPhase3SqlPolicyTest` 覆盖完整字典类型，不只抽样检查代表字典。
-- GIS 三期监测数据 latest 只能表示同设备同指标的最新正常采集值；乱序旧数据只能保留 raw/history，不能回退 latest 或设备 `lastCollectTime`。历史/最新监测数据 Mapper 必须继承 `GisDeptDataPermissionMapper` 并覆盖更新入口数据权限，列表查询需保留所属企业和采集时间范围过滤。
+- GIS 三期监测数据 latest 表示同设备同指标的最新采集值，`NORMAL/EXCEEDED/ABNORMAL` 均应更新；乱序旧数据不能回退 latest 或设备 `lastCollectTime`。历史/最新监测数据 Mapper 必须继承 `GisDeptDataPermissionMapper` 并覆盖更新入口数据权限，列表查询需保留所属企业和采集时间范围过滤。
+- 指标配置的 `historyEnabled` 使用 GIS 通用状态口径，`0=是`、`1=否`，空值按 `0` 处理；关闭历史只允许跳过 TDengine 写入，raw、latest、设备最新采集时间和预警评估必须继续执行，不得把该开关扩大为整条监测写入链路的开关。
 - GIS 指标响应不得直接复用完整 `GisMonitorDeviceVo`；后台列表使用 `GisMonitorDeviceBriefVo` 展示设备关系，设备维度 latest/history 的指标项不返回 `device`，多设备和水利设施聚合只在外层保留一次设备对象，避免重复响应和接入配置等设备管理字段外泄。
 - GIS 三期历史监测数据必须保留设备重复上报事实，不得再按 `(deviceId, metricCode, collectTime, sourceType)` 做服务层重复判断或数据库唯一约束；只有 `gis_monitor_data_latest` 继续保留同设备同指标唯一键来维护最新值快照。
 - GIS 三期 SCJ-RTU01 真实 HTTP 设备接入已落地到 `/data/upload`；后续新增 HTTP、MQTT、WebSocket、Modbus、GB28181 或第三方视频平台适配器不得直接写散表，监测数据必须进入 `IGisMonitorDataWriteService`，视频和控制网关联调不得在无明确平台协议和授权前加入真实调用。

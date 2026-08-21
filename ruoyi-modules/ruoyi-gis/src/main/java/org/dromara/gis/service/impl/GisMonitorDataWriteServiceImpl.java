@@ -76,10 +76,10 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         if (history.getHistoryId() == null) {
             history.setHistoryId(IdUtil.getSnowflakeNextId());
         }
-        writeHistory(history, device.getDeviceCode());
-        if (GisMonitorDataStatusEnum.NORMAL.getCode().equals(history.getDataStatus())) {
-            upsertLatest(history);
+        if (!"1".equals(metric.getHistoryEnabled())) {
+            writeHistory(history, device.getDeviceCode());
         }
+        upsertLatest(history);
         updateDeviceLastCollectTime(device.getDeviceId(), collectTime);
         GisMonitorDataHistoryVo vo = MapstructUtils.convert(history, GisMonitorDataHistoryVo.class);
         fillWarningEvaluateContext(vo, device, target);

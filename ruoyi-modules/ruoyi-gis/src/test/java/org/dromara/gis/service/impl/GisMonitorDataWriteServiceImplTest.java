@@ -279,10 +279,10 @@ class GisMonitorDataWriteServiceImplTest {
     }
 
     /**
-     * 超范围数据保留历史数据但不覆盖最新数据。
+     * 超范围数据保留历史数据并更新最新数据。
      */
     @Test
-    void writeOutOfRangeDataDoesNotUpdateLatestButKeepsHistory() {
+    void writeOutOfRangeDataUpdatesLatestAndKeepsHistory() {
         GisMonitorDeviceVo device = device("FLOW", "0");
         GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
@@ -299,8 +299,64 @@ class GisMonitorDataWriteServiceImplTest {
         GisMonitorDataHistoryVo result = service.write(bo);
 
         assertThat(result.getDataStatus()).isEqualTo("EXCEEDED");
-        verify(latestMapper, never()).insert(ArgumentMatchers.<GisMonitorDataLatest>any());
-        verify(latestMapper, never()).updateById(ArgumentMatchers.<GisMonitorDataLatest>any());
+        verify(tdengineStore).insertBatch(ArgumentMatchers.anyList());
+        verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest ->
+            "EXCEEDED".equals(latest.getDataStatus())));
+    }
+
+    /**
+     * 不记录历史时仍更新最新数据、设备采集时间并执行预警。
+     */
+    @Test
+    void writeWithoutHistoryStillUpdatesLatestAndEvaluatesWarning() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
+        metric.setHistoryEnabled("1");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataWriteBo bo = writeBo();
+        bo.setMetricValue("20");
+        service.write(bo);
+
+        verify(tdengineStore, never()).insertBatch(ArgumentMatchers.anyList());
+        verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest ->
+            "EXCEEDED".equals(latest.getDataStatus())));
+        verify(monitorDeviceMapper).updateLastCollectTimeIfNewer(10L, COLLECT_TIME);
+        verify(warningEvaluateService).evaluateMonitorData(ArgumentMatchers.any(GisMonitorDataHistoryVo.class));
+    }
+
+    /**
+     * 异常数据也应更新最新数据。
+     */
+    @Test
+    void writeAbnormalDataUpdatesLatest() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataWriteBo bo = writeBo();
+        bo.setMetricValue("not-a-number");
+        service.write(bo);
+
+        verify(tdengineStore).insertBatch(ArgumentMatchers.anyList());
+        verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest ->
+            "ABNORMAL".equals(latest.getDataStatus())));
     }
 
     /**

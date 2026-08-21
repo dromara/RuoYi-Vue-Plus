@@ -70,6 +70,9 @@ public class GisDeviceMetricConfigBo implements Serializable {
     /** 是否在看板展示，0是，1否。 */
     private String dashboardVisible;
 
+    /** 是否记录历史数据，0是，1否。 */
+    private String historyEnabled;
+
     /** 状态，0启用，1禁用。 */
     private String status;
 

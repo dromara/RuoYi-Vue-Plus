@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-21 历史留存开关不能阻断最新值和预警链路
+
+**现象**：部分高频指标只需要保留最新值，不需要持续写入 TDengine；同时旧实现仅在数据状态为 `NORMAL` 时更新 latest，导致超限和异常值无法成为设备当前快照。
+
+**根因**：历史持久化、latest 更新、设备采集时间和预警评估被放在同一写入流程中，但缺少独立的历史留存策略；latest 又被误当成“最新正常值”，而不是“最新采集值”。
+
+**解决方案**：指标配置新增 `historyEnabled`，默认 `0=是`；仅当值为 `1=否` 时跳过 TDengine 历史写入，raw、latest、设备最新采集时间和预警评估保持执行。`NORMAL/EXCEEDED/ABNORMAL` 均更新 latest，且继续复用采集时间比较、并发插入冲突处理和设备采集时间只前进逻辑，旧数据不能覆盖新快照。
+
+**相关文件**：`GisDeviceMetricConfig.java`、`GisDeviceMetricConfigBo.java`、`GisDeviceMetricConfigVo.java`、`GisDeviceMetricConfigServiceImpl.java`、`GisMonitorDataWriteServiceImpl.java`、`2026-08-21-gis-device-metric-history-retention.sql`、前端设备指标配置页面及聚焦测试。
+
 ## 2026-08-20 聚合查询不能猜测设备安装位置字段或复制 latest 算法
 
 **现象**：水利设施详情需要关联泵站、电柜和视频设备，需求沟通过程中一度考虑直接按监测设备“安装位置”字段查询；批量 latest 如果简单循环已有 public 方法，又会为每台设备重复查询设备基础信息。

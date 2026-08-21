@@ -427,6 +427,7 @@ create table gis_device_metric_config
     warning_enabled  char(1)      not null default '1' comment '是否参与预警，0是，1否',
     popup_visible    char(1)      not null default '1' comment '是否在弹窗展示，0是，1否',
     dashboard_visible char(1)     not null default '1' comment '是否在看板展示，0是，1否',
+    history_enabled  char(1)      not null default '0' comment '是否记录历史数据，0是，1否',
     status           char(1)      not null default '0' comment '状态，0启用，1禁用',
     remark           varchar(500) null comment '备注',
     create_dept      bigint       null comment '创建部门',

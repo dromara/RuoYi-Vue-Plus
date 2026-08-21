@@ -4,6 +4,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisDeviceCollectTask;
+import org.dromara.gis.domain.GisDeviceMetricConfig;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBoToGisDeviceAccessConfigMapper;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBoToGisDeviceAccessConfigMapperImpl;
@@ -133,6 +134,52 @@ class GisDeviceConfigServiceImplTest {
         assertThatThrownBy(() -> metricConfigService.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
             .hasMessage("同一品牌型号下指标编码已存在");
+    }
+
+    /**
+     * 指标配置默认记录历史数据。
+     */
+    @Test
+    void metricConfigDefaultsHistoryEnabledToYes() {
+        GisDeviceMetricConfigBo bo = validMetricConfigBo();
+        when(metricConfigMapper.existsByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW", null)).thenReturn(false);
+        when(metricConfigMapper.insert(any(GisDeviceMetricConfig.class))).thenAnswer(invocation -> {
+            GisDeviceMetricConfig entity = invocation.getArgument(0);
+            assertThat(entity.getHistoryEnabled()).isEqualTo("0");
+            return 1;
+        });
+
+        assertThat(metricConfigService.insertByBo(bo)).isTrue();
+    }
+
+    /**
+     * 指标配置拒绝非法历史记录状态。
+     */
+    @Test
+    void metricConfigRejectsInvalidHistoryEnabled() {
+        GisDeviceMetricConfigBo bo = validMetricConfigBo();
+        bo.setHistoryEnabled("2");
+
+        assertThatThrownBy(() -> metricConfigService.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("状态值不合法");
+    }
+
+    /**
+     * 构造合法指标配置。
+     *
+     * @return 指标配置
+     */
+    private GisDeviceMetricConfigBo validMetricConfigBo() {
+        GisDeviceMetricConfigBo bo = new GisDeviceMetricConfigBo();
+        bo.setDeviceBrand("SCJ");
+        bo.setDeviceModel("RTU01");
+        bo.setMetricCode("FLOW");
+        bo.setMetricName("瞬时流量");
+        bo.setDataType("NUMBER");
+        bo.setWarningEnabled("1");
+        bo.setStatus("0");
+        return bo;
     }
 
     /**

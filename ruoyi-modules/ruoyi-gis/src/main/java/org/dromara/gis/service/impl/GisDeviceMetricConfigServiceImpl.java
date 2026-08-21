@@ -12,6 +12,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisDeviceMetricConfig;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMetricDataTypeEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.service.IGisDeviceMetricConfigService;
@@ -172,9 +173,13 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
         if (StringUtils.isNotBlank(entity.getDataType()) && !GisMetricDataTypeEnum.isValid(entity.getDataType())) {
             throw new ServiceException("指标数据类型不合法");
         }
+        if (StringUtils.isBlank(entity.getHistoryEnabled())) {
+            entity.setHistoryEnabled(GisCommonStatusEnum.ENABLED.getCode());
+        }
         GisValidationSupport.validStatus(entity.getWarningEnabled());
         GisValidationSupport.validStatus(entity.getPopupVisible());
         GisValidationSupport.validStatus(entity.getDashboardVisible());
+        GisValidationSupport.validStatus(entity.getHistoryEnabled());
         GisValidationSupport.validStatus(entity.getStatus());
     }
 }
