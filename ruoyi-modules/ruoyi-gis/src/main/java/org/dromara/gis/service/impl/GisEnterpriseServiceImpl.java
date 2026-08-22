@@ -179,7 +179,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
                 GisImportResultStatusEnum.FAIL.getCode(), message);
             throw new ServiceException(message);
         }
-        if (root == null || !"FeatureCollection".equals(root.path("type").asText()) || !root.path("features").isArray()) {
+        if (root == null || !"FeatureCollection".equals(root.path("type").asString()) || !root.path("features").isArray()) {
             String message = "GeoJSON 必须是 FeatureCollection 格式";
             auditLogService.recordImport("enterprise-geojson", fileName, 0, 0, 0,
                 GisImportResultStatusEnum.FAIL.getCode(), message);
@@ -196,7 +196,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         List<String> ignored = new ArrayList<>();
         Map<String, List<JsonNode>> geometriesByName = new LinkedHashMap<>();
         for (JsonNode feature : features) {
-            String name = feature.path("properties").path("name").asText(null);
+            String name = feature.path("properties").path("name").asString(null);
             String normalizedName = StringUtils.trim(name);
             JsonNode geometry = feature.path("geometry");
             if (StringUtils.isBlank(normalizedName) || geometry.isMissingNode() || geometry.isNull() || geometry.isEmpty()) {
