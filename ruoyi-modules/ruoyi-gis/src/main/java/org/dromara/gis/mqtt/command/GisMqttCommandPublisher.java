@@ -1,6 +1,7 @@
 package org.dromara.gis.mqtt.command;
 
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
 import org.dromara.mica.mqtt.spring.client.MqttClientTemplate;
@@ -67,13 +68,13 @@ public class GisMqttCommandPublisher {
      * @return 是否发布成功
      */
     public boolean publish(GisControlCommandOutbox outbox) {
-        if (outbox == null || !"PENDING".equals(outbox.getExecuteStatus())) return false;
+        if (outbox == null || !GisControlOutboxStatusEnum.PENDING.getCode().equals(outbox.getExecuteStatus())) return false;
         try {
             boolean accepted = publishPort.publish(outbox.getTopic(), outbox.getPayload(),
                 outbox.getQos() == null ? 1 : outbox.getQos());
             if (accepted) {
                 metrics.published();
-                outbox.setExecuteStatus("SENT");
+                outbox.setExecuteStatus(GisControlOutboxStatusEnum.SENT.getCode());
                 outbox.setPublishedTime(LocalDateTime.now());
                 outbox.setLastError(null);
             } else {

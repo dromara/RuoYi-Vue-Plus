@@ -780,7 +780,9 @@ insert into sys_dict_data values(1762520000000000493, 3, '认证失败', 'FAILED
 insert into sys_dict_data values(1762520000000000494, 4, '无需认证', 'NOT_REQUIRED', 'gis_control_auth_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '无需认证');
 insert into sys_dict_data values(1762520000000000501, 1, '待执行', 'PENDING', 'gis_control_execute_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待执行');
 insert into sys_dict_data values(1762520000000000502, 2, '执行中', 'EXECUTING', 'gis_control_execute_status', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '执行中');
-insert into sys_dict_data values(1762520000000000503, 3, '成功', 'SUCCESS', 'gis_control_execute_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '成功');
-insert into sys_dict_data values(1762520000000000504, 4, '失败', 'FAILED', 'gis_control_execute_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '失败');
-insert into sys_dict_data values(1762520000000000505, 5, '超时', 'TIMEOUT', 'gis_control_execute_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '超时');
-insert into sys_dict_data values(1762520000000000506, 6, '撤销', 'CANCELED', 'gis_control_execute_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '撤销');
+insert into sys_dict_data values(1762520000000000507, 3, '已收到回执', 'REPLIED', 'gis_control_execute_status', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已收到回执');
+insert into sys_dict_data values(1762520000000000508, 4, '等待状态确认', 'WAITING_STATE', 'gis_control_execute_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '等待状态确认');
+insert into sys_dict_data values(1762520000000000503, 5, '成功', 'SUCCESS', 'gis_control_execute_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '成功');
+insert into sys_dict_data values(1762520000000000504, 6, '失败', 'FAILED', 'gis_control_execute_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '失败');
+insert into sys_dict_data values(1762520000000000505, 7, '超时', 'TIMEOUT', 'gis_control_execute_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '超时');
+insert into sys_dict_data values(1762520000000000506, 8, '撤销', 'CANCELED', 'gis_control_execute_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '撤销');

@@ -2,6 +2,8 @@ package org.dromara.gis.mqtt.command;
 
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,11 +44,11 @@ public class GisFboxCommandStateConfirmer {
         for (GisControlCommandOutbox outbox : outboxMapper.selectWaitingForState(deviceId, 100)) {
             if (outbox.getPublishedTime() != null && collectTime.isBefore(outbox.getPublishedTime())) continue;
             if (!matches(outbox.getPayload(), metrics)) continue;
-            outbox.setExecuteStatus("SUCCESS");
+            outbox.setExecuteStatus(GisControlOutboxStatusEnum.SUCCESS.getCode());
             outboxMapper.updateById(outbox);
             GisControlCommand command = new GisControlCommand();
             command.setCommandId(outbox.getCommandId());
-            command.setExecuteStatus("SUCCESS");
+            command.setExecuteStatus(GisControlExecuteStatusEnum.SUCCESS.getCode());
             command.setExecuteResult("设备状态已确认");
             command.setFeedbackTime(LocalDateTime.now());
             commandMapper.updateById(command);

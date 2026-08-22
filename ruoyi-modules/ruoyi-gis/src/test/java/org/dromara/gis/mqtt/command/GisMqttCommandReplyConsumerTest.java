@@ -1,6 +1,8 @@
 package org.dromara.gis.mqtt.command;
 
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.*;
 import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
@@ -21,7 +23,7 @@ class GisMqttCommandReplyConsumerTest {
         GisControlCommandMapper commands=mock(GisControlCommandMapper.class); GisControlCommandReplyMapper replies=mock(GisControlCommandReplyMapper.class); GisControlCommandOutboxMapper outboxes=mock(GisControlCommandOutboxMapper.class); GisMqttProtocolAdapter adapter=mock(GisMqttProtocolAdapter.class);
         when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m1", true, null)); GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(9L); outbox.setDeviceId(2L); when(outboxes.selectOne(any())).thenReturn(outbox);
         GisMqttCommandReplyConsumer consumer=new GisMqttCommandReplyConsumer(commands,replies,outboxes,adapter);
-        assertThat(consumer.consume(2L,"reply","{}")).isTrue(); verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> "SUCCESS".equals(c.getExecuteStatus())));
+        assertThat(consumer.consume(2L,"reply","{}")).isTrue(); verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> GisControlExecuteStatusEnum.SUCCESS.getCode().equals(c.getExecuteStatus())));
         when(replies.selectByMessageId("m1")).thenReturn(mock(org.dromara.gis.domain.vo.GisControlCommandReplyVo.class)); assertThat(consumer.consume(2L,"reply","{}")).isFalse();
     }
 
@@ -30,7 +32,7 @@ class GisMqttCommandReplyConsumerTest {
         when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m2", null, true, "已处理", "7", 1L)); GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(10L); outbox.setDeviceId(2L); when(outboxes.selectOne(any())).thenReturn(outbox);
         GisMqttCommandReplyConsumer consumer=new GisMqttCommandReplyConsumer(commands,replies,outboxes,adapter);
         assertThat(consumer.consume(2L,"reply","{}" )).isTrue();
-        verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> "WAITING_STATE".equals(c.getExecuteStatus())));
-        verify(outboxes).updateById(argThat((GisControlCommandOutbox o) -> "WAITING_STATE".equals(o.getExecuteStatus())));
+        verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> GisControlExecuteStatusEnum.WAITING_STATE.getCode().equals(c.getExecuteStatus())));
+        verify(outboxes).updateById(argThat((GisControlCommandOutbox o) -> GisControlOutboxStatusEnum.WAITING_STATE.getCode().equals(o.getExecuteStatus())));
     }
 }

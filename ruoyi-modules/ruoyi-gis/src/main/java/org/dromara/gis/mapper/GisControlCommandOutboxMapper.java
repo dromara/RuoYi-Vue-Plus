@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -20,7 +21,7 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
     default List<GisControlCommandOutbox> selectPendingForUpdate(LocalDateTime now, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 500));
         return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
-            .eq(GisControlCommandOutbox::getExecuteStatus, "PENDING")
+            .eq(GisControlCommandOutbox::getExecuteStatus, GisControlOutboxStatusEnum.PENDING.getCode())
             .and(wrapper -> wrapper.isNull(GisControlCommandOutbox::getNextRetryTime)
                 .or().le(GisControlCommandOutbox::getNextRetryTime, now))
             .orderByAsc(GisControlCommandOutbox::getOutboxId)
@@ -33,7 +34,9 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
     default List<GisControlCommandOutbox> selectExpiredForUpdate(LocalDateTime now, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 500));
         return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
-            .in(GisControlCommandOutbox::getExecuteStatus, "PENDING", "SENT", "WAITING_STATE")
+            .in(GisControlCommandOutbox::getExecuteStatus,
+                GisControlOutboxStatusEnum.PENDING.getCode(), GisControlOutboxStatusEnum.SENT.getCode(),
+                GisControlOutboxStatusEnum.WAITING_STATE.getCode())
             .isNotNull(GisControlCommandOutbox::getTimeoutTime)
             .le(GisControlCommandOutbox::getTimeoutTime, now)
             .orderByAsc(GisControlCommandOutbox::getOutboxId)
@@ -45,7 +48,7 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
         int safeLimit = Math.max(1, Math.min(limit, 500));
         return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
             .eq(GisControlCommandOutbox::getDeviceId, deviceId)
-            .eq(GisControlCommandOutbox::getExecuteStatus, "WAITING_STATE")
+            .eq(GisControlCommandOutbox::getExecuteStatus, GisControlOutboxStatusEnum.WAITING_STATE.getCode())
             .orderByAsc(GisControlCommandOutbox::getOutboxId)
             .last("limit " + safeLimit));
     }

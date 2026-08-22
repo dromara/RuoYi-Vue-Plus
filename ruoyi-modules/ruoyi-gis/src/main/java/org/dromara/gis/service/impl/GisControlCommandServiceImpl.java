@@ -17,6 +17,10 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisControlAuthStatusEnum;
 import org.dromara.gis.enums.GisControlCommandTypeEnum;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisDeviceBrandEnum;
+import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
@@ -203,10 +207,11 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         if (device == null) {
             throw new ServiceException("设备不存在");
         }
-        if (!"0".equals(device.getStatus())) {
+        if (!GisCommonStatusEnum.ENABLED.getCode().equals(device.getStatus())) {
             throw new ServiceException("禁用设备不允许远程控制");
         }
-        if ("OFFLINE".equals(device.getHealthStatus()) || "FAULT".equals(device.getHealthStatus())) {
+        if (GisDeviceHealthStatusEnum.OFFLINE.getCode().equals(device.getHealthStatus())
+            || GisDeviceHealthStatusEnum.FAULT.getCode().equals(device.getHealthStatus())) {
             throw new ServiceException("离线或故障设备不允许远程控制");
         }
         return true;
@@ -227,7 +232,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         String topic = "gis/control/" + bo.getDeviceId();
         String payload = bo.getCommandPayload();
         if (fboxCommandFactory != null && device != null
-            && "FLEXEM".equalsIgnoreCase(device.getDeviceBrand())
+            && GisDeviceBrandEnum.FLEXEM.getCode().equalsIgnoreCase(device.getDeviceBrand())
             && StringUtils.isNotBlank(device.getDeviceCode())) {
             GisMqttCommandMessage mqttCommand = fboxCommandFactory.create(device, bo.getCommandType(), messageId);
             messageId = mqttCommand.messageId();
@@ -255,7 +260,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         outbox.setTopic(topic);
         outbox.setPayload(payload);
         outbox.setQos(1);
-        outbox.setExecuteStatus("PENDING");
+        outbox.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode());
         outbox.setRetryCount(0);
         int timeoutSeconds = mqttProperties == null ? 30 : mqttProperties.getCommandTimeoutSeconds();
         outbox.setTimeoutTime(LocalDateTime.now().plusSeconds(timeoutSeconds));
@@ -285,11 +290,12 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         update.setExecuteStatus(GisControlExecuteStatusEnum.CANCELED.getCode());
         update.setFeedbackTime(LocalDateTime.now());
         org.dromara.gis.domain.GisControlCommandOutbox outboxUpdate = new org.dromara.gis.domain.GisControlCommandOutbox();
-        outboxUpdate.setExecuteStatus("CANCELED");
+        outboxUpdate.setExecuteStatus(GisControlOutboxStatusEnum.CANCELED.getCode());
         if (controlCommandOutboxMapper != null) {
             controlCommandOutboxMapper.update(outboxUpdate, Wrappers.lambdaUpdate(org.dromara.gis.domain.GisControlCommandOutbox.class)
                 .eq(org.dromara.gis.domain.GisControlCommandOutbox::getCommandId, commandId)
-                .eq(org.dromara.gis.domain.GisControlCommandOutbox::getExecuteStatus, "PENDING"));
+                .eq(org.dromara.gis.domain.GisControlCommandOutbox::getExecuteStatus,
+                    GisControlOutboxStatusEnum.PENDING.getCode()));
         }
         return controlCommandMapper.updateById(update) > 0;
     }

@@ -335,3 +335,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - 监测数据 `type=HOUR/DAY` 聚合只能在后端按历史表数据库侧查询，不能让前端拉原始历史自行平均；latest 聚合也必须继续以设备启用指标配置为展示基准补齐空值占位。聚合平均只纳入数值型 `metricValue`，非数值采集值不参与平均。
 - GIS 缓存必须区分静态配置、短 TTL 聚合和数据权限敏感查询：普通 `queryPageList/queryById` 不做全局缓存；涉及当前用户、部门数据权限或偏好的结果，缓存 key 必须包含用户/权限范围，或只缓存不含用户语义的基础配置数据。Spring Cache 注解需放在其他 Bean 调用的 public 方法上，避免 self-invocation 失效。
 - FBOX MQTT 接入已完成配置、FBOX_JSON 适配器、共享订阅、控制映射和回执/OSD 双阶段确认；控制回执不得直接视为最终成功，`flexem_error_code` 成功值待现场联调后配置，且不得自动发送真实设备命令。
+- 控制指令状态治理：主表/回执使用 `GisControlExecuteStatusEnum`，Outbox 使用 `GisControlOutboxStatusEnum`；设备启用/健康状态、设备类型、控制类型和 FBOX 品牌判断使用对应枚举编码，保持 API、数据库编码及 MQTT Topic/payload 不变。

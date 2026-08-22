@@ -1,6 +1,7 @@
 package org.dromara.gis;
 
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.enums.GisDeviceAccessProtocolEnum;
 import org.dromara.gis.enums.GisDeviceAuthTypeEnum;
 import org.dromara.gis.enums.GisDeviceCollectModeEnum;
@@ -49,6 +50,10 @@ class GisPhase3EnumPolicyTest {
         assertThat(GisWarningLevelEnum.isValid("LEVEL_1")).isTrue();
         assertThat(GisWarningStatusEnum.isValid("PENDING")).isTrue();
         assertThat(GisControlExecuteStatusEnum.isValid("PENDING")).isTrue();
+        assertThat(GisControlExecuteStatusEnum.isValid("REPLIED")).isTrue();
+        assertThat(GisControlExecuteStatusEnum.isValid("WAITING_STATE")).isTrue();
         assertThat(GisControlExecuteStatusEnum.isValid("SUCCESS")).isTrue();
+        assertThat(GisControlOutboxStatusEnum.isValid("WAITING_STATE")).isTrue();
+        assertThat(GisControlOutboxStatusEnum.isValid("UNKNOWN")).isFalse();
     }
 }

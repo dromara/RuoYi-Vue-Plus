@@ -2,6 +2,8 @@ package org.dromara.gis.mqtt.command;
 
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
@@ -87,12 +89,12 @@ public class GisMqttCommandOutboxScheduler {
 
     private void timeout(GisControlCommandOutbox outbox) {
         metrics.timedOut();
-        outbox.setExecuteStatus("TIMEOUT");
+        outbox.setExecuteStatus(GisControlOutboxStatusEnum.TIMEOUT.getCode());
         outbox.setLastError("MQTT发布重试次数耗尽");
         outboxMapper.updateById(outbox);
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());
-        command.setExecuteStatus("TIMEOUT");
+        command.setExecuteStatus(GisControlExecuteStatusEnum.TIMEOUT.getCode());
         command.setExecuteResult(outbox.getLastError());
         command.setFeedbackTime(LocalDateTime.now());
         commandMapper.updateById(command);

@@ -883,3 +883,7 @@
 **解决方案**：新增 `GisMonitorDeviceBriefVo`，仅保留设备 ID、编号、名称、类型、健康状态和最新采集时间。后台 latest/history 列表回填精简设备，设备维度指标项不再填充 `device`，多设备和水利设施只在分组外层返回精简设备；通用设备管理接口继续使用完整 `GisMonitorDeviceVo`。
 
 **相关文件**：`GisMonitorDeviceBriefVo.java`、`GisMonitorDataLatestVo.java`、`GisMonitorDataHistoryVo.java`、`GisMonitorDataLatestServiceImpl.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisHydraulicFacilityDetailService.java`、`nanda-gis-web/src/api/gis/monitor-data/model.d.ts`。
+
+## 2026-08-22 控制指令状态必须区分主表与 Outbox
+
+控制主表和回执表的执行状态统一使用 `GisControlExecuteStatusEnum`，Outbox 投递状态统一使用 `GisControlOutboxStatusEnum`；设备启用/健康状态、设备类型、控制类型和 FBOX 品牌判断使用对应枚举编码。API 字段、数据库编码以及 MQTT Topic/payload 协议保持不变，禁止在控制服务和 MQTT 控制闭环中直接比较业务状态字符串。

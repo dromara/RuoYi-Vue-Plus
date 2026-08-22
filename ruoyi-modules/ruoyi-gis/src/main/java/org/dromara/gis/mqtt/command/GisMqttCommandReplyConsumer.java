@@ -3,6 +3,8 @@ package org.dromara.gis.mqtt.command;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandReply;
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
@@ -107,18 +109,24 @@ public class GisMqttCommandReplyConsumer {
         saved.setTopic(topic);
         saved.setPayload(payload);
         boolean waitingState = reply.stateConfirmationRequired() && (reply.success() == null || reply.success());
-        String executeStatus = waitingState ? "REPLIED" : (Boolean.TRUE.equals(reply.success()) ? "SUCCESS" : "FAILED");
+        String executeStatus = waitingState ? GisControlExecuteStatusEnum.REPLIED.getCode()
+            : (Boolean.TRUE.equals(reply.success()) ? GisControlExecuteStatusEnum.SUCCESS.getCode()
+            : GisControlExecuteStatusEnum.FAILED.getCode());
         saved.setExecuteStatus(executeStatus);
         saved.setReason(reply.reason());
         saved.setReplyTime(LocalDateTime.now());
         replyMapper.insert(saved);
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());
-        command.setExecuteStatus(waitingState ? "WAITING_STATE" : (Boolean.TRUE.equals(reply.success()) ? "SUCCESS" : "FAILED"));
+        command.setExecuteStatus(waitingState ? GisControlExecuteStatusEnum.WAITING_STATE.getCode()
+            : (Boolean.TRUE.equals(reply.success()) ? GisControlExecuteStatusEnum.SUCCESS.getCode()
+            : GisControlExecuteStatusEnum.FAILED.getCode()));
         command.setExecuteResult(reply.reason());
         command.setFeedbackTime(LocalDateTime.now());
         commandMapper.updateById(command);
-        outbox.setExecuteStatus(waitingState ? "WAITING_STATE" : (Boolean.TRUE.equals(reply.success()) ? "SUCCESS" : "FAILED"));
+        outbox.setExecuteStatus(waitingState ? GisControlOutboxStatusEnum.WAITING_STATE.getCode()
+            : (Boolean.TRUE.equals(reply.success()) ? GisControlOutboxStatusEnum.SUCCESS.getCode()
+            : GisControlOutboxStatusEnum.FAILED.getCode()));
         outboxMapper.updateById(outbox);
         metrics.replied();
         return true;

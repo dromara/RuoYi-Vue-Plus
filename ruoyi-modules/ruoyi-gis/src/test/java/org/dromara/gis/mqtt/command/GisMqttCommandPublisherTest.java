@@ -1,6 +1,7 @@
 package org.dromara.gis.mqtt.command;
 
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
@@ -19,8 +20,8 @@ class GisMqttCommandPublisherTest {
         GisMqttCommandPublisher publisher = new GisMqttCommandPublisher(mapper, (GisMqttPublishPort) (t, p, q) -> true);
         GisControlCommandOutbox outbox = pending();
         assertThat(publisher.publish(outbox)).isTrue();
-        assertThat(outbox.getExecuteStatus()).isEqualTo("SENT");
+        assertThat(outbox.getExecuteStatus()).isEqualTo(GisControlOutboxStatusEnum.SENT.getCode());
         verify(mapper).updateById(outbox);
     }
-    private GisControlCommandOutbox pending() { GisControlCommandOutbox value = new GisControlCommandOutbox(); value.setExecuteStatus("PENDING"); value.setQos(1); value.setTopic("a"); value.setPayload("{}"); return value; }
+    private GisControlCommandOutbox pending() { GisControlCommandOutbox value = new GisControlCommandOutbox(); value.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode()); value.setQos(1); value.setTopic("a"); value.setPayload("{}"); return value; }
 }

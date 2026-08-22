@@ -93,6 +93,17 @@ class GisMqttSqlPolicyTest {
         assertThat(sql).contains("unique key uk_gis_mqtt_message_device_id (device_id, message_id)");
     }
 
+    @Test
+    void controlExecuteStatusDictionaryIncludesReplyAndStateConfirmation() throws Exception {
+        String fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String phase3Sql = Files.readString(repositoryRoot()
+            .resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"));
+        for (String sql : List.of(fullSql, phase3Sql)) {
+            assertThat(sql).contains("'REPLIED', 'gis_control_execute_status'")
+                .contains("'WAITING_STATE', 'gis_control_execute_status'");
+        }
+    }
+
     /**
      * 校验MQTT增量SQL的每个字段均包含中文列注释。
      *
