@@ -140,6 +140,21 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Override
     public Boolean insertByBo(GisControlCommandBo bo) {
         GisControlCommand add = MapstructUtils.convert(bo, GisControlCommand.class);
+        if (add == null) {
+            throw new ServiceException("远程控制指令不能为空");
+        }
+        if (StringUtils.isBlank(add.getCommandCode())) {
+            add.setCommandCode(generateCommandCode());
+        }
+        if (add.getRequestTime() == null) {
+            add.setRequestTime(LocalDateTime.now());
+        }
+        if (StringUtils.isBlank(add.getAuthStatus())) {
+            add.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
+        }
+        if (StringUtils.isBlank(add.getExecuteStatus())) {
+            add.setExecuteStatus(GisControlExecuteStatusEnum.PENDING.getCode());
+        }
         validEntityBeforeSave(add);
         boolean flag = controlCommandMapper.insert(add) > 0;
         if (flag) {

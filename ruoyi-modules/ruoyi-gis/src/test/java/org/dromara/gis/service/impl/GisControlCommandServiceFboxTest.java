@@ -10,6 +10,8 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mqtt.command.GisFboxMqttCommandFactory;
 import org.dromara.gis.mqtt.config.GisMqttProperties;
 import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
+import org.dromara.gis.enums.GisControlAuthStatusEnum;
+import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -69,5 +71,26 @@ class GisControlCommandServiceFboxTest {
         assertThat(outbox.getTopic()).isEqualTo("device/SN1787118957/server");
         assertThat(outbox.getPayload()).contains("remote_open", "fixed-id");
         assertThat(outbox.getTimeoutTime()).isNotNull();
+    }
+
+    @Test
+    void insertInitializesRequiredLifecycleFields() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setDeviceId(20L);
+        bo.setCommandType("START");
+
+        when(commands.existsByCommandCode(any(), org.mockito.ArgumentMatchers.isNull())).thenReturn(false);
+        when(commands.insert(any(GisControlCommand.class))).thenReturn(1);
+
+        new GisControlCommandServiceImpl(commands, null, devices).insertByBo(bo);
+
+        ArgumentCaptor<GisControlCommand> captor = ArgumentCaptor.forClass(GisControlCommand.class);
+        verify(commands).insert(captor.capture());
+        GisControlCommand command = captor.getValue();
+        assertThat(command.getRequestTime()).isNotNull();
+        assertThat(command.getAuthStatus()).isEqualTo(GisControlAuthStatusEnum.PENDING.getCode());
+        assertThat(command.getExecuteStatus()).isEqualTo(GisControlExecuteStatusEnum.PENDING.getCode());
     }
 }

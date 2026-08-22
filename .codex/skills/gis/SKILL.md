@@ -31,6 +31,8 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-22：修复远程控制指令普通新增缺少 `request_time` 导致数据库插入失败的问题；新增链路自动初始化指令编号、发起时间、认证状态和执行状态，并用服务内显式字段映射降低测试与运行时转换器耦合；JDK 25 聚焦 `GisControlCommandServiceFboxTest` 2 个通过。
+
 - 2026-08-22：企业 Excel 导入已按全库企业名称实现幂等更新；名称去除首尾空格后匹配已有企业，命中时保留原 ID 并走带数据权限的更新入口，未命中时复用新增和企业编号生成逻辑；手工新增语义不变，名称查询不依赖数据库 `limit` 方言。JDK 25 聚焦回归 `GisEnterpriseServiceImplTest,GisPermissionIsolationPolicyTest,GisExcelImportServiceTest` 共 24 个通过。
 - 2026-08-21：真实 TDengine 历史查询暴露 `collect_time` 结果映射兼容问题；已新增 GIS 局部 `GisTdengineLocalDateTimeTypeHandler`，使用驱动支持的 `getTimestamp` 后转换为 `LocalDateTime`，并在历史明细与聚合 ResultMap 显式绑定。未修改公共 TDengine 模块、未升级 `taos-jdbcdriver 3.2.8`，VO/API 契约保持不变；聚焦测试覆盖 JDBC 调用和 MyBatis ResultMap 实际绑定，真实环境复测待执行。
 - 2026-08-21：TDengine 历史读取 SQL 已全部迁移到现有 `GisMonitorDataHistoryTaosMapper` 与 XML，覆盖后台分页/count、设备分钟历史/count、latest 时间桶、小时/日聚合、看板合计/超标/排行和目标查询；Store 已删除 `JdbcTemplate`、动态 SQL 与结果集映射，只保留参数边界、当天范围、初始化和 Mapper 委托。XML 固定表名且无 `${}`，MyBatis 实际解析与 `BoundSql` 测试通过；JDK 25 聚焦回归 89 个、`ruoyi-gis` 全量 577 个测试通过，19 个 reactor 模块编译通过。

@@ -794,6 +794,16 @@
 
 **相关文件**：`GisMqttTelemetryServiceImpl.java`、`GisMqttTelemetryServiceImplTest.java`、`gis_mqtt_message_log`、`gis_device_raw_data`。
 
+## 2026-08-22 远程控制指令创建必须初始化发起时间和生命周期状态
+
+**现象**：后台创建远程控制指令时报错 `Field 'request_time' doesn't have a default value`。
+
+**根因**：`gis_control_command.request_time` 是非空字段，但普通新增接口 `insertByBo` 只将 BO 转换后直接插入，没有像发送接口一样补齐发起时间、指令编号、认证状态和执行状态。
+
+**解决方案**：新增接口统一生成缺失的指令编号，写入当前发起时间，并默认设置 `PENDING` 认证状态和 `PENDING` 执行状态；同时使用服务内显式字段映射，避免该链路依赖未初始化 Spring 上下文的静态转换器。发送接口保持原有 MQTT Outbox 下发流程不变。
+
+**相关文件**：`GisControlCommandServiceImpl.java`、`GisControlCommandServiceFboxTest.java`、`script/sql/gis.sql`。
+
 ## 2026-08-19 FBOX设备字段值必须同步初始化品牌型号字典
 
 **现象**：FBOX 设备初始化 SQL 已将设备品牌写为 `FLEXEM`、型号写为 `FBOX_GATE/FBOX_PUMP/FBOX_CABINET`，但后台设备和指标配置页面无法通过 `gis_device_brand/gis_device_model` 正常显示或选择这些值。
