@@ -87,7 +87,7 @@ public class GisControlCommandController extends BaseController {
     @RepeatSubmit
     @PostMapping("/auth")
     public R<Void> auth(@RequestBody GisControlCommandBo bo) {
-        return toAjax(controlCommandService.updateByBo(bo));
+        return toAjax(controlCommandService.auth(bo));
     }
 
     /** 发送远程控制指令。 */

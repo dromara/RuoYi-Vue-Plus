@@ -12,11 +12,13 @@ import org.dromara.gis.mqtt.config.GisMqttProperties;
 import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.enums.GisControlAuthStatusEnum;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.common.core.exception.ServiceException;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -92,5 +94,41 @@ class GisControlCommandServiceFboxTest {
         assertThat(command.getRequestTime()).isNotNull();
         assertThat(command.getAuthStatus()).isEqualTo(GisControlAuthStatusEnum.PENDING.getCode());
         assertThat(command.getExecuteStatus()).isEqualTo(GisControlExecuteStatusEnum.PENDING.getCode());
+    }
+
+    @Test
+    void authMovesPendingCommandToPassed() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(100L);
+        command.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
+        command.setCommandCode("CTRL100");
+        command.setCommandType("START");
+        when(commands.selectById(100L)).thenReturn(command);
+        when(commands.updateById(any(GisControlCommand.class))).thenReturn(1);
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setCommandId(100L);
+        Boolean result = new GisControlCommandServiceImpl(commands, null, mock(GisMonitorDeviceMapper.class)).auth(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisControlCommand> captor = ArgumentCaptor.forClass(GisControlCommand.class);
+        verify(commands).updateById(captor.capture());
+        assertThat(captor.getValue().getAuthStatus()).isEqualTo(GisControlAuthStatusEnum.PASSED.getCode());
+    }
+
+    @Test
+    void authRejectsAlreadyFailedCommand() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(100L);
+        command.setAuthStatus(GisControlAuthStatusEnum.FAILED.getCode());
+        when(commands.selectById(100L)).thenReturn(command);
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setCommandId(100L);
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, null, mock(GisMonitorDeviceMapper.class)).auth(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("仅待认证指令允许认证");
     }
 }

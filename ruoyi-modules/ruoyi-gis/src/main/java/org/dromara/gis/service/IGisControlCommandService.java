@@ -41,6 +41,14 @@ public interface IGisControlCommandService {
     Boolean updateByBo(GisControlCommandBo bo);
 
     /**
+     * 认证远程控制指令。
+     *
+     * @param bo 指令标识
+     * @return 是否认证成功
+     */
+    Boolean auth(GisControlCommandBo bo);
+
+    /**
      * 删除远程控制指令。
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);

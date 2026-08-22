@@ -181,6 +181,30 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     }
 
     /**
+     * 将待认证控制指令标记为认证通过。
+     *
+     * @param bo 指令标识
+     * @return 是否认证成功
+     */
+    @Override
+    public Boolean auth(GisControlCommandBo bo) {
+        if (bo == null || bo.getCommandId() == null) {
+            throw new ServiceException("指令ID不能为空");
+        }
+        GisControlCommand command = controlCommandMapper.selectById(bo.getCommandId());
+        if (command == null) {
+            throw new ServiceException("远程控制指令不存在");
+        }
+        if (!GisControlAuthStatusEnum.PENDING.getCode().equals(command.getAuthStatus())) {
+            throw new ServiceException("仅待认证指令允许认证");
+        }
+        GisControlCommand update = new GisControlCommand();
+        update.setCommandId(command.getCommandId());
+        update.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        return controlCommandMapper.updateById(update) > 0;
+    }
+
+    /**
      * 删除远程控制指令。
      *
      * @param ids 指令ID集合
