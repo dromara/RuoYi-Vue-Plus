@@ -130,6 +130,27 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
+     * 导入企业基础信息，按企业名称匹配后更新或新增。
+     *
+     * @param bo 企业基础信息
+     * @return 是否保存成功
+     */
+    @Override
+    public Boolean importByBo(GisEnterpriseBo bo) {
+        String normalizedName = StringUtils.trim(bo == null ? null : bo.getEnterpriseName());
+        if (bo != null) {
+            bo.setEnterpriseName(normalizedName);
+        }
+        GisEnterprise existing = StringUtils.isBlank(normalizedName)
+            ? null : enterpriseMapper.selectByEnterpriseName(normalizedName);
+        if (existing != null) {
+            bo.setEnterpriseId(existing.getEnterpriseId());
+            return updateByBo(bo);
+        }
+        return insertByBo(bo);
+    }
+
+    /**
      * 修改企业基础信息。
      *
      * @param bo 企业基础信息

@@ -191,6 +191,68 @@ public class GisEnterpriseServiceImplTest {
     }
 
     @Test
+    public void importByBoUpdatesExistingEnterpriseByTrimmedName() {
+        GisEnterpriseBo bo = buildBo();
+        bo.setEnterpriseName("  南京测试企业  ");
+        GisEnterprise existing = new GisEnterprise();
+        existing.setEnterpriseId(9L);
+        existing.setEnterpriseName("南京测试企业");
+        when(enterpriseMapper.selectByEnterpriseName("南京测试企业")).thenReturn(existing);
+        when(enterpriseMapper.updateById(any(GisEnterprise.class))).thenReturn(1);
+
+        Boolean result = service.importByBo(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
+        verify(enterpriseMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getEnterpriseId()).isEqualTo(9L);
+        assertThat(captor.getValue().getEnterpriseName()).isEqualTo("南京测试企业");
+        verify(enterpriseMapper, never()).insert(any(GisEnterprise.class));
+    }
+
+    @Test
+    public void importByBoInsertsWhenEnterpriseNameDoesNotExist() {
+        GisEnterpriseBo bo = buildBo();
+        when(enterpriseMapper.selectByEnterpriseName("南京测试企业")).thenReturn(null);
+        when(enterpriseMapper.existsByEnterpriseCode("ENT-001", null)).thenReturn(false);
+        when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
+        when(enterpriseMapper.insert(any(GisEnterprise.class))).thenReturn(1);
+
+        Boolean result = service.importByBo(bo);
+
+        assertThat(result).isTrue();
+        verify(enterpriseMapper).insert(any(GisEnterprise.class));
+        verify(enterpriseMapper, never()).updateById(any(GisEnterprise.class));
+    }
+
+    @Test
+    public void importByBoUpdatesTheLaterRowForDuplicateName() {
+        GisEnterpriseBo first = buildBo();
+        GisEnterpriseBo second = buildBo();
+        second.setAddress("第二行地址");
+        GisEnterprise created = new GisEnterprise();
+        created.setEnterpriseId(12L);
+        when(enterpriseMapper.selectByEnterpriseName("南京测试企业"))
+            .thenReturn(null, created);
+        when(enterpriseMapper.existsByEnterpriseCode("ENT-001", null)).thenReturn(false);
+        when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
+        when(enterpriseMapper.insert(any(GisEnterprise.class))).thenAnswer(invocation -> {
+            GisEnterprise entity = invocation.getArgument(0);
+            entity.setEnterpriseId(12L);
+            return 1;
+        });
+        when(enterpriseMapper.updateById(any(GisEnterprise.class))).thenReturn(1);
+
+        assertThat(service.importByBo(first)).isTrue();
+        assertThat(service.importByBo(second)).isTrue();
+
+        ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
+        verify(enterpriseMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getEnterpriseId()).isEqualTo(12L);
+        assertThat(captor.getValue().getAddress()).isEqualTo("第二行地址");
+    }
+
+    @Test
     public void deleteWithValidByIdsRejectsAssociatedEnterprise() {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(1L);

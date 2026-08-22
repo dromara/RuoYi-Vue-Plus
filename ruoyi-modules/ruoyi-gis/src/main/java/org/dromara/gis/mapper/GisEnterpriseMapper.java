@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 
+import java.util.List;
+
 /**
  * 企业基础信息Mapper接口。
  *
@@ -16,6 +18,19 @@ import org.dromara.gis.domain.vo.GisEnterpriseVo;
  */
 @Mapper
 public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnterprise, GisEnterpriseVo> {
+
+    /**
+     * 按企业名称查询企业基础信息，不受当前部门数据权限过滤。
+     *
+     * @param enterpriseName 企业名称
+     * @return 企业基础信息，未找到时返回 {@code null}
+     */
+    default GisEnterprise selectByEnterpriseName(String enterpriseName) {
+        List<GisEnterprise> records = selectList(Wrappers.lambdaQuery(GisEnterprise.class)
+            .eq(GisEnterprise::getEnterpriseName, enterpriseName)
+            .orderByAsc(GisEnterprise::getEnterpriseId));
+        return records.isEmpty() ? null : records.get(0);
+    }
 
     /**
      * 按主键更新企业基础信息并应用部门数据权限。

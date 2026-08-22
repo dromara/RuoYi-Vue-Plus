@@ -50,6 +50,14 @@ public interface IGisEnterpriseService {
     Boolean insertByBo(GisEnterpriseBo bo);
 
     /**
+     * 导入企业基础信息，按企业名称匹配后更新或新增。
+     *
+     * @param bo 企业基础信息
+     * @return 是否保存成功
+     */
+    Boolean importByBo(GisEnterpriseBo bo);
+
+    /**
      * 修改企业基础信息。
      *
      * @param bo 企业基础信息

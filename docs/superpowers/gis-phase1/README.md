@@ -92,6 +92,7 @@
 | 导入导出 | 管网和节点导入所属园区解析 | 管网、节点 Excel 导入时从当前登录部门向上查找最近 `deptCategory=region` 的部门 ID，作为写入 `deptId` 的所属园区 ID | [GIS-CHANGE-0068](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisPipelineServiceImplTest,GisPipelineNodeServiceImplTest` 共 18 个测试通过；`git diff --check` 通过 | ✅ 已完成 |
 | 导入导出 | 管网导入长度补算 | 管网 Excel 导入优先使用 `length`；`length` 为空时按起点和终点节点经纬度计算两点距离并写入管网长度 | [GIS-CHANGE-0069](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisPipelineServiceImplTest` 新增 Excel 长度优先和空值坐标补算回归测试 | ✅ 已完成 |
 | 导入导出 | 管网导入坐标合法性校验 | 管网 Excel 导入按节点坐标补算长度前校验经纬度范围，非法经纬度不参与距离计算 | [GIS-CHANGE-0070](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisPipelineServiceImplTest` 新增非法经度和非法纬度回归测试；管网和节点导入目标测试 21 个通过 | ✅ 已完成 |
+| 导入导出 | 企业导入按名称更新 | 企业 Excel 按全库企业名称去空格精确匹配，重复记录更新原企业，未匹配记录继续新增；同批重复以后者覆盖 | [设计](../specs/2026-08-22-gis-enterprise-import-name-upsert-design.md) / [计划](../plans/2026-08-22-gis-enterprise-import-name-upsert.md) / [GIS-CHANGE-0149](../GIS-DESIGN-CHANGES.md) | 当前工作区 | JDK 25 `GisEnterpriseServiceImplTest,GisPermissionIsolationPolicyTest,GisExcelImportServiceTest` 共 24 个通过；企业导入不再调用 `insertByBo`；`git diff --check` 通过 | ✅ 已完成 |
 
 ## 前端任务台账
 
@@ -148,7 +149,7 @@
 | 2026-06-24 | 管网端点节点只展示基础坐标类字段 | 管网端点用于标识管网头尾位置，不具备井深、管径、井室尺寸、井底高程、地面高程等井类业务含义 | 节点管理新增/编辑弹窗、`PIPELINE_ENDPOINT` 节点类型 | 后续新增节点类型时，应按节点类型明确字段展示和校验边界 |
 | 2026-06-24 | GIS 前端编码预览只做展示和锁定，不正式取号 | 正式编码必须由后端新增链路生成；前端预览用于提升新增页可见性，有规则时锁定字段可避免用户提交不符合规则的编码，无规则时仍允许为空或手工录入 | 9 类 GIS 新增/编辑弹窗、业务编码预览接口、编码字段校验 | 后续新增带编码的 GIS 表单时复用共享预览 helper，新增模式调用 `/preview`，编辑模式不重新预览 |
 | 2026-06-25 | GIS 删除成功后回收可补偿业务编码 | 启用断号补偿的规则需要在业务删除后复用空出的流水号；未启用补偿或编码不匹配规则时由系统编码服务无副作用返回 | 9 类 GIS 带编码业务删除链路、业务编码断号池 | 后续新增带编码 GIS 业务表时，删除成功后同步调用 `BusinessCodeService.recycleCode` |
-| 2026-08-22 | 企业 Excel 导入按全库企业名称匹配，命中后更新已有企业 | 多次导入同一企业不应重复增加数据；名称是本次导入唯一匹配键，且用户明确选择全库范围 | 企业 Excel 导入、企业 Service/Mapper、导入测试 | 后续若需治理历史重复数据、数据库唯一索引或并发导入，再单独设计 |
+| 2026-08-22 | 企业 Excel 导入按全库企业名称更新 | 用户确认跨园区按企业名称唯一，重复导入更新已有记录；名称判重查询不受部门过滤，更新仍受数据权限保护 | 企业导入 Service/Mapper/Controller、导入权限契约和回归测试 | 后续若需治理历史重复数据、并发导入或数据库唯一索引，再单独设计 |
 
 ## 待确认事项
 

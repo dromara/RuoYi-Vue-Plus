@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-22 企业 Excel 导入按名称更新
+
+**现象**：企业 Excel 重复导入时，已有企业没有被识别，导入链路持续执行新增，导致同一企业名称产生多条企业记录。
+
+**根因**：企业 Controller 的 Excel 导入直接复用 `enterpriseService::insertByBo`，企业 Service 只按企业编号和统一社会信用代码校验，没有把企业名称作为导入匹配键；同时简单使用数据库方言限制语句会给多数据库脚本带来兼容风险。
+
+**解决方案**：新增企业专用 `importByBo`，对企业名称去除首尾空格后执行全库精确查询；命中时保留原企业 ID 并复用带数据权限的 `updateById`，未命中时复用现有新增和编号生成逻辑；名称查询使用排序后的 `selectList` 取首条，不拼接 `limit` 方言。企业手工新增保持原语义，历史重复数据和数据库唯一索引不在本次范围内。
+
+**相关文件**：`GisEnterpriseController`、`IGisEnterpriseService`、`GisEnterpriseServiceImpl`、`GisEnterpriseMapper`、`GisEnterpriseServiceImplTest`、`GisPermissionIsolationPolicyTest`
+
 ## 2026-08-21 TDengine 配置职责收口
 
 **现象**：TDengine 连接信息同时存在于顶层 `datasource.tdengine` 和 `spring.datasource.dynamic.datasource.tdengine`，并通过 `gis.tdengine.enabled` 控制业务 Bean 注册，导致连接配置和业务开关重复表达，Store 是否存在与数据源生命周期耦合。

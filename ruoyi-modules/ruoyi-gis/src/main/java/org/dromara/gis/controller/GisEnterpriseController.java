@@ -116,7 +116,7 @@ public class GisEnterpriseController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData("enterprise", file.getOriginalFilename(), result, enterpriseService::insertByBo, GisEnterpriseBo::getEnterpriseCode));
+        return R.ok(excelImportService.importData("enterprise", file.getOriginalFilename(), result, enterpriseService::importByBo, GisEnterpriseBo::getEnterpriseCode));
     }
 
     /**

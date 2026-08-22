@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-22：企业 Excel 导入已按全库企业名称实现幂等更新；名称去除首尾空格后匹配已有企业，命中时保留原 ID 并走带数据权限的更新入口，未命中时复用新增和企业编号生成逻辑；手工新增语义不变，名称查询不依赖数据库 `limit` 方言。JDK 25 聚焦回归 `GisEnterpriseServiceImplTest,GisPermissionIsolationPolicyTest,GisExcelImportServiceTest` 共 24 个通过。
 - 2026-08-21：真实 TDengine 历史查询暴露 `collect_time` 结果映射兼容问题；已新增 GIS 局部 `GisTdengineLocalDateTimeTypeHandler`，使用驱动支持的 `getTimestamp` 后转换为 `LocalDateTime`，并在历史明细与聚合 ResultMap 显式绑定。未修改公共 TDengine 模块、未升级 `taos-jdbcdriver 3.2.8`，VO/API 契约保持不变；聚焦测试覆盖 JDBC 调用和 MyBatis ResultMap 实际绑定，真实环境复测待执行。
 - 2026-08-21：TDengine 历史读取 SQL 已全部迁移到现有 `GisMonitorDataHistoryTaosMapper` 与 XML，覆盖后台分页/count、设备分钟历史/count、latest 时间桶、小时/日聚合、看板合计/超标/排行和目标查询；Store 已删除 `JdbcTemplate`、动态 SQL 与结果集映射，只保留参数边界、当天范围、初始化和 Mapper 委托。XML 固定表名且无 `${}`，MyBatis 实际解析与 `BoundSql` 测试通过；JDK 25 聚焦回归 89 个、`ruoyi-gis` 全量 577 个测试通过，19 个 reactor 模块编译通过。
 - 2026-08-21：历史监测数据已接入 `ruoyi-common-tdengine` 通用模型、Mapper 和 Service，严格未修改公共模块；GIS 实体覆写既有 `collect_time` 超级表契约，Store 写入与初始化委托通用 Service，批次使用 `999` 适配公共边界；已删除 `GisTdengineProperties`、`gis.tdengine.read-enabled` 和线上 MySQL 历史 fallback，历史分页、设备趋势、latest 时间桶、看板和地图固定查询 TDengine。JDK 25 聚焦回归 123 个测试通过，19 个 reactor 模块编译通过；真实 TDengine 部署、回填和数据比对待环境验收。
