@@ -14,6 +14,7 @@ import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -24,6 +25,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -360,7 +362,8 @@ public class GisEnterpriseServiceImplTest {
             GisEmergencyPoolMapper emergencyPoolMapper,
             GisEnterpriseArchiveMapper archiveMapper,
             GisDeviceBindMapper deviceBindMapper,
-            BusinessCodeService businessCodeService
+            BusinessCodeService businessCodeService,
+            GisAuditLogService auditLogService
         ) {
             return new GisEnterpriseServiceImpl(
                 enterpriseMapper,
@@ -368,8 +371,15 @@ public class GisEnterpriseServiceImplTest {
                 emergencyPoolMapper,
                 archiveMapper,
                 deviceBindMapper,
-                businessCodeService
+                businessCodeService,
+                auditLogService,
+                JsonMapper.builder().build()
             );
+        }
+
+        @Bean
+        GisAuditLogService gisAuditLogService() {
+            return mock(GisAuditLogService.class);
         }
 
         @Bean

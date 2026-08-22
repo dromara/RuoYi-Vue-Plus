@@ -5,6 +5,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 
+import java.io.InputStream;
 import java.util.Collection;
 import java.util.List;
 
@@ -64,6 +65,15 @@ public interface IGisEnterpriseService {
      * @return 是否修改成功
      */
     Boolean updateStatus(Long enterpriseId, String status);
+
+    /**
+     * 导入企业边界 GeoJSON。
+     *
+     * @param fileName    文件名称
+     * @param inputStream GeoJSON 输入流
+     * @return 导入结果摘要
+     */
+    String importBoundaryGeoJson(String fileName, InputStream inputStream);
 
     /**
      * 校验并批量删除企业基础信息。

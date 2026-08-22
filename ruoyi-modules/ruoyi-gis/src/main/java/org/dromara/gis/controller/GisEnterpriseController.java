@@ -120,6 +120,22 @@ public class GisEnterpriseController extends BaseController {
     }
 
     /**
+     * 导入企业边界 GeoJSON。
+     *
+     * @param file GeoJSON 文件
+     * @return 导入结果提示
+     */
+    @SaCheckPermission("gis:enterprise:import")
+    @Log(title = "企业边界 GeoJSON", businessType = BusinessType.IMPORT)
+    @PostMapping(value = "/import-geojson", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<Void> importGeoJson(@RequestPart("file") MultipartFile file) throws Exception {
+        if (file == null || file.isEmpty()) {
+            return R.fail("GeoJSON 文件不能为空");
+        }
+        return R.ok(enterpriseService.importBoundaryGeoJson(file.getOriginalFilename(), file.getInputStream()));
+    }
+
+    /**
      * 获取企业基础信息详情。
      *
      * @param enterpriseId 企业ID

@@ -15,18 +15,29 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisImportResultStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.IGisEnterpriseService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
+import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 企业基础信息Service业务层处理。
@@ -38,12 +49,17 @@ import java.util.List;
 @RequiredArgsConstructor
 public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
 
+    private static final int IMPORT_LOG_REMARK_MAX_LENGTH = 2000;
+    private static final String IMPORT_LOG_TRUNCATED_SUFFIX = "...（内容过长，完整清单见导入结果弹窗）";
+
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisEnterpriseArchiveMapper archiveMapper;
     private final GisDeviceBindMapper deviceBindMapper;
     private final BusinessCodeService businessCodeService;
+    private final GisAuditLogService auditLogService;
+    private final JsonMapper jsonMapper;
 
     /**
      * 查询企业基础信息。
@@ -141,6 +157,119 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         update.setEnterpriseId(enterpriseId);
         update.setStatus(status);
         return enterpriseMapper.updateById(update) > 0;
+    }
+
+    /**
+     * 导入企业边界 GeoJSON。
+     */
+    @Override
+    public String importBoundaryGeoJson(String fileName, InputStream inputStream) {
+        if (inputStream == null) {
+            String message = "GeoJSON 文件不能为空";
+            auditLogService.recordImport("enterprise-geojson", fileName, 0, 0, 0,
+                GisImportResultStatusEnum.FAIL.getCode(), message);
+            throw new ServiceException(message);
+        }
+        JsonNode root;
+        try {
+            root = jsonMapper.readTree(inputStream);
+        } catch (Exception e) {
+            String message = "GeoJSON 文件解析失败：" + StringUtils.blankToDefault(e.getMessage(), "格式无效");
+            auditLogService.recordImport("enterprise-geojson", fileName, 0, 0, 0,
+                GisImportResultStatusEnum.FAIL.getCode(), message);
+            throw new ServiceException(message);
+        }
+        if (root == null || !"FeatureCollection".equals(root.path("type").asText()) || !root.path("features").isArray()) {
+            String message = "GeoJSON 必须是 FeatureCollection 格式";
+            auditLogService.recordImport("enterprise-geojson", fileName, 0, 0, 0,
+                GisImportResultStatusEnum.FAIL.getCode(), message);
+            throw new ServiceException(message);
+        }
+        List<JsonNode> features = new ArrayList<>();
+        root.path("features").forEach(features::add);
+        Map<String, GisEnterpriseVo> enterpriseMap = new LinkedHashMap<>();
+        for (GisEnterpriseVo enterprise : enterpriseMapper.selectVoList(Wrappers.lambdaQuery(GisEnterprise.class))) {
+            if (StringUtils.isNotBlank(enterprise.getEnterpriseName())) {
+                enterpriseMap.putIfAbsent(enterprise.getEnterpriseName().trim(), enterprise);
+            }
+        }
+        List<String> ignored = new ArrayList<>();
+        Map<String, List<JsonNode>> geometriesByName = new LinkedHashMap<>();
+        for (JsonNode feature : features) {
+            String name = feature.path("properties").path("name").asText(null);
+            String normalizedName = StringUtils.trim(name);
+            JsonNode geometry = feature.path("geometry");
+            if (StringUtils.isBlank(normalizedName) || geometry.isMissingNode() || geometry.isNull() || geometry.isEmpty()) {
+                ignored.add(StringUtils.isBlank(normalizedName) ? "(名称为空)" : normalizedName);
+                continue;
+            }
+            geometriesByName.computeIfAbsent(normalizedName, key -> new ArrayList<>()).add(geometry);
+        }
+        int successCount = 0;
+        for (Map.Entry<String, List<JsonNode>> entry : geometriesByName.entrySet()) {
+            String enterpriseName = entry.getKey();
+            List<JsonNode> geometries = entry.getValue();
+            String recordLabel = geometries.size() > 1
+                ? enterpriseName + "（" + geometries.size() + "个要素）" : enterpriseName;
+            GisEnterpriseVo enterprise = enterpriseMap.get(enterpriseName);
+            if (enterprise == null) {
+                ignored.add(recordLabel);
+                continue;
+            }
+            try {
+                GisEnterprise update = new GisEnterprise();
+                update.setEnterpriseId(enterprise.getEnterpriseId());
+                update.setBoundaryJson(toBoundaryJson(geometries));
+                if (enterpriseMapper.updateById(update) > 0) {
+                    successCount += geometries.size();
+                    continue;
+                }
+            } catch (Exception e) {
+                log.warn("更新企业 GeoJSON 失败，enterpriseId={}", enterprise.getEnterpriseId(), e);
+            }
+            ignored.add(recordLabel + "（更新失败）");
+        }
+        int totalCount = features.size();
+        int ignoredCount = totalCount - successCount;
+        StringBuilder message = new StringBuilder("GeoJSON 导入完成：共 ")
+            .append(totalCount).append(" 条，成功更新 ").append(successCount)
+            .append(" 条，忽略 ").append(ignoredCount).append(" 条");
+        if (!ignored.isEmpty()) {
+            message.append("。未匹配/忽略记录：").append(String.join("、", ignored));
+        }
+        auditLogService.recordImport("enterprise-geojson", fileName, totalCount, successCount, ignoredCount,
+            successCount > 0 ? GisImportResultStatusEnum.SUCCESS.getCode() : GisImportResultStatusEnum.FAIL.getCode(),
+            toImportLogRemark(message.toString()));
+        if (successCount == 0) {
+            throw new ServiceException(message.toString());
+        }
+        return message.toString();
+    }
+
+    /**
+     * 将同名企业的多个几何合并为 GeoJSON GeometryCollection。
+     */
+    private String toBoundaryJson(List<JsonNode> geometries) {
+        if (geometries.size() == 1) {
+            return jsonMapper.writeValueAsString(geometries.getFirst());
+        }
+        ObjectNode geometryCollection = jsonMapper.createObjectNode();
+        geometryCollection.put("type", "GeometryCollection");
+        ArrayNode geometryArray = jsonMapper.createArrayNode();
+        geometries.forEach(geometryArray::add);
+        geometryCollection.set("geometries", geometryArray);
+        return jsonMapper.writeValueAsString(geometryCollection);
+    }
+
+    /**
+     * 限制导入日志备注长度，完整结果仍由接口返回给前端。
+     */
+    private String toImportLogRemark(String message) {
+        if (message.length() <= IMPORT_LOG_REMARK_MAX_LENGTH) {
+            return message;
+        }
+        int contentLength = IMPORT_LOG_REMARK_MAX_LENGTH - IMPORT_LOG_TRUNCATED_SUFFIX.length();
+        return message.substring(0, contentLength) + IMPORT_LOG_TRUNCATED_SUFFIX;
     }
 
     /**
