@@ -110,10 +110,15 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
     @Override
     public GisMqttCommandMessage buildCommand(GisMqttDeviceContext context, String messageId,
                                               Map<String, Object> command) {
-        if (messageId == null || messageId.isBlank() || command == null || command.size() != 1
-            || command.entrySet().stream().anyMatch(entry -> !entry.getKey().startsWith("remote_")
-            || !(entry.getValue() instanceof Number number) || number.intValue() != 1)) {
-            throw new IllegalArgumentException("FBOX控制报文必须只有一个值为1的remote字段");
+        long actionCount = command == null ? 0 : command.entrySet().stream()
+            .filter(entry -> entry.getKey().startsWith("remote_")
+                && entry.getValue() instanceof Number number && number.intValue() == 1)
+            .count();
+        boolean invalidRemoteField = command != null && command.entrySet().stream()
+            .anyMatch(entry -> entry.getKey().startsWith("remote_")
+                && (!(entry.getValue() instanceof Number number) || number.intValue() != 1));
+        if (messageId == null || messageId.isBlank() || command == null || actionCount != 1 || invalidRemoteField) {
+            throw new IllegalArgumentException("FBOX控制报文必须包含且仅包含一个值为1的remote动作字段");
         }
         try {
             Map<String, Object> body = new LinkedHashMap<>(command);

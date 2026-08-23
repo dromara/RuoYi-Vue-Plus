@@ -23,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -89,6 +90,53 @@ class GisControlCommandServiceFboxTest {
     }
 
     @Test
+    void sendReusesExistingCommandInsteadOfInsertingDuplicateCommandCode() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisDeviceControlActionResolver resolver = mock(GisDeviceControlActionResolver.class);
+        GisDeviceControlAdapterRegistry registry = mock(GisDeviceControlAdapterRegistry.class);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceCode("SN1787118957");
+        device.setStatus("0");
+        device.setHealthStatus("ONLINE");
+        device.setProtocolType("MQTT");
+        when(devices.selectVoById(20L)).thenReturn(device);
+        GisControlCommand existing = new GisControlCommand();
+        existing.setCommandId(100L);
+        existing.setCommandCode("CTRL-EXISTING");
+        existing.setDeviceId(20L);
+        existing.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        existing.setExecuteStatus(GisControlExecuteStatusEnum.PENDING.getCode());
+        when(commands.selectById(100L)).thenReturn(existing);
+        when(commands.updateById(any(GisControlCommand.class))).thenReturn(1);
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setTimeoutSeconds(30);
+        when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
+        when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any()))
+            .thenReturn(new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
+                "fixed-id", "device/SN1787118957/server", null,
+                "{\"remote_open\":1}", 30));
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setCommandId(100L);
+        bo.setDeviceId(20L);
+        bo.setActionCode("PUMP_START");
+
+        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(bo);
+
+        verify(commands, never()).insert(any(GisControlCommand.class));
+        verify(commands).updateById(any(GisControlCommand.class));
+        ArgumentCaptor<GisControlCommandOutbox> captor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
+        verify(outboxes).insert(captor.capture());
+        assertThat(captor.getValue().getCommandId()).isEqualTo(100L);
+        assertThat(captor.getValue().getAuthStatus()).isEqualTo(GisControlAuthStatusEnum.PASSED.getCode());
+    }
+
+    @Test
     void insertInitializesRequiredLifecycleFields() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
@@ -112,6 +160,7 @@ class GisControlCommandServiceFboxTest {
     @Test
     void authMovesPendingCommandToPassed() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(100L);
         command.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
@@ -122,12 +171,15 @@ class GisControlCommandServiceFboxTest {
 
         GisControlCommandBo bo = new GisControlCommandBo();
         bo.setCommandId(100L);
-        Boolean result = new GisControlCommandServiceImpl(commands, null, mock(GisMonitorDeviceMapper.class)).auth(bo);
+        Boolean result = new GisControlCommandServiceImpl(commands, outboxes, mock(GisMonitorDeviceMapper.class)).auth(bo);
 
         assertThat(result).isTrue();
         ArgumentCaptor<GisControlCommand> captor = ArgumentCaptor.forClass(GisControlCommand.class);
         verify(commands).updateById(captor.capture());
         assertThat(captor.getValue().getAuthStatus()).isEqualTo(GisControlAuthStatusEnum.PASSED.getCode());
+        ArgumentCaptor<GisControlCommandOutbox> outboxCaptor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
+        verify(outboxes).update(outboxCaptor.capture(), any());
+        assertThat(outboxCaptor.getValue().getAuthStatus()).isEqualTo(GisControlAuthStatusEnum.PASSED.getCode());
     }
 
     @Test

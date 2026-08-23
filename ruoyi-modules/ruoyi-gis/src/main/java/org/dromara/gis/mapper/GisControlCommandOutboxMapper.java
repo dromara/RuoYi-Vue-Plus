@@ -52,4 +52,22 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
             .orderByAsc(GisControlCommandOutbox::getOutboxId)
             .last("limit " + safeLimit));
     }
+
+    /**
+     * 查询指定控制指令尚未终结的Outbox记录。
+     *
+     * @param commandId 控制指令ID
+     * @return 尚未终结的Outbox记录，不存在时返回null
+     */
+    default GisControlCommandOutbox selectActiveByCommandId(Long commandId) {
+        if (commandId == null) {
+            return null;
+        }
+        return selectOne(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getCommandId, commandId)
+            .in(GisControlCommandOutbox::getExecuteStatus,
+                GisControlOutboxStatusEnum.PENDING.getCode(), GisControlOutboxStatusEnum.SENT.getCode(),
+                GisControlOutboxStatusEnum.WAITING_STATE.getCode())
+            .last("limit 1"));
+    }
 }

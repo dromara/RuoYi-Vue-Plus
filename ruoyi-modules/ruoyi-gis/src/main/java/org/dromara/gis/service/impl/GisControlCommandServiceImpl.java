@@ -10,6 +10,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisControlCommand;
+import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
@@ -207,6 +208,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      * @return 是否认证成功
      */
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Boolean auth(GisControlCommandBo bo) {
         if (bo == null || bo.getCommandId() == null) {
             throw new ServiceException("指令ID不能为空");
@@ -221,7 +223,16 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         GisControlCommand update = new GisControlCommand();
         update.setCommandId(command.getCommandId());
         update.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
-        return controlCommandMapper.updateById(update) > 0;
+        boolean updated = controlCommandMapper.updateById(update) > 0;
+        if (updated && controlCommandOutboxMapper != null) {
+            GisControlCommandOutbox outboxUpdate = new GisControlCommandOutbox();
+            outboxUpdate.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+            controlCommandOutboxMapper.update(outboxUpdate, Wrappers.lambdaUpdate(GisControlCommandOutbox.class)
+                .eq(GisControlCommandOutbox::getCommandId, command.getCommandId())
+                .eq(GisControlCommandOutbox::getAuthStatus, GisControlAuthStatusEnum.PENDING.getCode())
+                .eq(GisControlCommandOutbox::getExecuteStatus, GisControlOutboxStatusEnum.PENDING.getCode()));
+        }
+        return updated;
     }
 
     /**
@@ -270,43 +281,70 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public GisControlCommandVo send(GisControlCommandBo bo) {
+        GisControlCommand existing = bo == null || bo.getCommandId() == null
+            ? null : controlCommandMapper.selectById(bo.getCommandId());
+        if (bo != null && bo.getCommandId() != null && existing == null) {
+            throw new ServiceException("远程控制指令不存在");
+        }
+        if (existing != null) {
+            bo.setDeviceId(existing.getDeviceId());
+            if (controlCommandOutboxMapper != null
+                && controlCommandOutboxMapper.selectActiveByCommandId(existing.getCommandId()) != null) {
+                throw new ServiceException("远程控制指令已提交发送，请勿重复发送");
+            }
+        }
         precheck(bo);
         GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
-        String messageId = UUID.randomUUID().toString();
-        String actionCode = StringUtils.isBlank(bo.getActionCode()) ? bo.getCommandType() : bo.getActionCode();
+        String actionCode = StringUtils.isNotBlank(bo.getActionCode()) ? bo.getActionCode()
+            : (existing != null && StringUtils.isNotBlank(existing.getActionCode())
+            ? existing.getActionCode() : bo.getCommandType());
         if (actionResolver == null || controlAdapterRegistry == null) {
             throw new ServiceException("设备控制动作配置能力未启用");
         }
         GisDeviceControlActionVo action = actionResolver.resolve(device, actionCode);
-        String actionParams = StringUtils.isBlank(bo.getActionParams()) ? bo.getCommandPayload() : bo.getActionParams();
+        String actionParams = StringUtils.isNotBlank(bo.getActionParams()) ? bo.getActionParams()
+            : (existing != null && StringUtils.isNotBlank(existing.getActionParams())
+            ? existing.getActionParams() : bo.getCommandPayload());
         if (actionParameterValidator != null) {
             actionParameterValidator.validate(action, actionParams);
         }
+        String initialMessageId = UUID.randomUUID().toString();
         GisDeviceControlRequest request = controlAdapterRegistry.prepare(action.getAdapterCode(), device, action,
-            actionParams, messageId);
+            actionParams, initialMessageId);
         if (StringUtils.isBlank(request.endpoint()) || StringUtils.isBlank(request.requestPayload())) {
             throw new ServiceException("控制动作请求模板不完整: " + actionCode);
         }
-        if (StringUtils.isNotBlank(request.correlationId())) {
-            messageId = request.correlationId();
-        }
+        String messageId = StringUtils.isNotBlank(request.correlationId())
+            ? request.correlationId() : UUID.randomUUID().toString();
         GisControlCommand command = new GisControlCommand();
-        command.setCommandCode(StringUtils.isBlank(bo.getCommandCode()) ? generateCommandCode() : bo.getCommandCode());
+        command.setCommandId(existing == null ? null : existing.getCommandId());
+        command.setCommandCode(existing != null ? existing.getCommandCode()
+            : (StringUtils.isBlank(bo.getCommandCode()) ? generateCommandCode() : bo.getCommandCode()));
         command.setDeviceId(bo.getDeviceId());
-        command.setTargetType(bo.getTargetType());
-        command.setTargetId(bo.getTargetId());
+        command.setTargetType(StringUtils.isNotBlank(bo.getTargetType()) ? bo.getTargetType()
+            : (existing == null ? null : existing.getTargetType()));
+        command.setTargetId(bo.getTargetId() != null ? bo.getTargetId()
+            : (existing == null ? null : existing.getTargetId()));
         command.setCommandType(actionCode);
         command.setActionCode(actionCode);
         command.setActionParams(actionParams);
         command.setCommandPayload(request.requestPayload());
-        command.setRequestUserId(currentUserId());
-        command.setRequestTime(LocalDateTime.now());
-        command.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
+        command.setRequestUserId(existing != null && existing.getRequestUserId() != null
+            ? existing.getRequestUserId() : currentUserId());
+        command.setRequestTime(existing != null && existing.getRequestTime() != null
+            ? existing.getRequestTime() : LocalDateTime.now());
+        command.setAuthStatus(existing != null && StringUtils.isNotBlank(existing.getAuthStatus())
+            ? existing.getAuthStatus() : GisControlAuthStatusEnum.PENDING.getCode());
         command.setExecuteStatus(GisControlExecuteStatusEnum.PENDING.getCode());
-        command.setRemark(bo.getRemark());
+        command.setRemark(StringUtils.isNotBlank(bo.getRemark()) ? bo.getRemark()
+            : (existing == null ? null : existing.getRemark()));
         validEntityBeforeSave(command);
-        controlCommandMapper.insert(command);
-        org.dromara.gis.domain.GisControlCommandOutbox outbox = new org.dromara.gis.domain.GisControlCommandOutbox();
+        if (existing == null) {
+            controlCommandMapper.insert(command);
+        } else {
+            controlCommandMapper.updateById(command);
+        }
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
         outbox.setCommandId(command.getCommandId());
         outbox.setDeviceId(command.getDeviceId());
         outbox.setProtocolType(device.getProtocolType());
@@ -350,12 +388,12 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         update.setCommandId(commandId);
         update.setExecuteStatus(GisControlExecuteStatusEnum.CANCELED.getCode());
         update.setFeedbackTime(LocalDateTime.now());
-        org.dromara.gis.domain.GisControlCommandOutbox outboxUpdate = new org.dromara.gis.domain.GisControlCommandOutbox();
+        GisControlCommandOutbox outboxUpdate = new GisControlCommandOutbox();
         outboxUpdate.setExecuteStatus(GisControlOutboxStatusEnum.CANCELED.getCode());
         if (controlCommandOutboxMapper != null) {
-            controlCommandOutboxMapper.update(outboxUpdate, Wrappers.lambdaUpdate(org.dromara.gis.domain.GisControlCommandOutbox.class)
-                .eq(org.dromara.gis.domain.GisControlCommandOutbox::getCommandId, commandId)
-                .eq(org.dromara.gis.domain.GisControlCommandOutbox::getExecuteStatus,
+            controlCommandOutboxMapper.update(outboxUpdate, Wrappers.lambdaUpdate(GisControlCommandOutbox.class)
+                .eq(GisControlCommandOutbox::getCommandId, commandId)
+                .eq(GisControlCommandOutbox::getExecuteStatus,
                     GisControlOutboxStatusEnum.PENDING.getCode()));
         }
         return controlCommandMapper.updateById(update) > 0;
@@ -393,7 +431,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      * @return 指令编号
      */
     private String generateCommandCode() {
-        return "CTRL" + System.currentTimeMillis();
+        return "CTRL" + System.currentTimeMillis() + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
     }
 
     /**

@@ -197,6 +197,23 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("gis_control_execute_status");
     }
 
+    /** 校验远程控制指令菜单归属设备管理目录。 */
+    @Test
+    void controlCommandMenuBelongsToDeviceManagement() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve(
+            "script/sql/update/2026-08-23-gis-control-command-menu.sql"));
+
+        assertThat(gisSql).contains(
+            "insert into sys_menu values(1762500000000000540, '远程控制指令', 1762500000000000300, 9,");
+        assertThat(gisSql).doesNotContain(
+            "insert into sys_menu values(1762500000000000540, '远程控制指令', 1762500000000000500,");
+        assertThat(updateSql).contains("update sys_menu");
+        assertThat(updateSql).contains("menu_id = 1762500000000000540");
+        assertThat(updateSql).contains("parent_id = 1762500000000000300");
+        assertThat(updateSql).contains("order_num = 9");
+    }
+
     /** 校验设备协议配置增量脚本和菜单权限范围。 */
     @Test
     void deviceProtocolConfigIncrementalSqlIsPresentAndExcludesLegacyMappingMenu() throws Exception {

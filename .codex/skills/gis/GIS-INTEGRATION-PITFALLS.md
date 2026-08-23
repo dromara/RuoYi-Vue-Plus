@@ -1039,6 +1039,16 @@
 
 **相关文件**：`GisTdengineLocalDateTimeTypeHandler.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineLocalDateTimeTypeHandlerTest.java`、`GisTdengineSqlPolicyTest.java`。
 
+## 2026-08-23 菜单移动必须同时覆盖全量与存量环境
+
+**现象**：只修改 `script/sql/gis.sql` 可以让新环境得到正确菜单树，但已经执行过历史初始化脚本的环境仍会把远程控制指令显示在监测预警目录。
+
+**根因**：全量初始化 SQL 负责新建环境，存量数据库不会自动重新执行整份全量脚本；菜单父级又是数据库动态路由数据，不是前端静态路由配置。
+
+**解决方案**：全量 SQL 直接写入新的父级和排序，同时新增按固定菜单 ID 更新的幂等日期增量脚本；保留菜单 ID、路由、权限码和按钮子节点，使既有 `sys_role_menu` 授权无需迁移。SQL 契约测试必须同时读取两份脚本。
+
+**相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-08-23-gis-control-command-menu.sql`、`GisPhase3SqlPolicyTest.java`。
+
 ## 2026-08-21 TDengine 日期查询参数必须使用字符串绑定
 
 **现象**：TDengine 历史监测数据查询的日期条件未加单引号，REST 驱动执行 SQL 时将日期参数识别为未引用表达式并报错；只修复 ResultMap 的读取处理器不能解决查询入参问题。
@@ -1048,3 +1058,13 @@
 **解决方案**：扩展 GIS 局部 `GisTdengineLocalDateTimeTypeHandler`，将 `LocalDateTime` 按 `yyyy-MM-dd HH:mm:ss[.SSS...]` 格式化后调用 `PreparedStatement.setString`，由驱动按字符串字面量生成带单引号的日期条件；历史 Mapper XML 的 14 个日期占位符全部显式绑定该处理器，并以契约测试锁定覆盖范围，同时保留纳秒精度和原有 `LocalDateTime` API。
 
 **相关文件**：`GisTdengineLocalDateTimeTypeHandler.java`、`GisMonitorDataHistoryTaosMapper.xml`、`GisTdengineLocalDateTimeTypeHandlerTest.java`、`GisTdengineSqlPolicyTest.java`。
+
+## 2026-08-23 控制指令主记录、认证状态与请求模板必须保持同一发送语义
+
+**现象**：对后台已新增的远程控制记录点击发送时，服务再次插入相同指令编号并报“远程控制指令编号已存在”；发送后执行认证只更新主表，Outbox 仍为 `PENDING` 认证状态，调度器不会发布；动作配置中的动态 UUID 和毫秒时间戳也无法进入请求端点、元数据或载荷。
+
+**根因**：发送服务没有区分“直接发送新请求”和“发送已有草稿记录”，认证状态在主表和 Outbox 之间缺少事务同步；MQTT 控制适配器只替换 `{deviceCode}`，FBOX 报文校验又把载荷限制为只有一个字段，阻断协议辅助参数。
+
+**解决方案**：`send` 携带 `commandId` 时加载并更新原主记录，沿用原指令编号和认证状态，存在未终结 Outbox 时拒绝重复发送；不带 `commandId` 时生成“毫秒时间+随机后缀”的编号。`auth` 在事务内同步更新主表和待投递 Outbox。MQTT 模板统一支持 `{deviceCode}`、`{uuid}`、`{timestamp}`，单次请求在端点、元数据和载荷中复用同一组值；FBOX 继续要求恰好一个值为 `1` 的 `remote_*` 动作字段，但允许其他配置参数随报文发送。
+
+**相关文件**：`GisControlCommandServiceImpl.java`、`GisControlCommandOutboxMapper.java`、`GisMqttDeviceControlAdapter.java`、`FboxJsonMqttProtocolAdapter.java`、`GisControlCommandServiceFboxTest.java`、`GisMqttDeviceControlAdapterTest.java`。

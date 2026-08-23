@@ -31,6 +31,8 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-23：修复控制指令发送可靠性；已有控制记录发送时复用原主记录和指令编号，认证通过同步更新待投递 Outbox，自动编号增加随机后缀；MQTT 动作模板支持 `{deviceCode}`、`{uuid}`、`{timestamp}` 并在单次请求内一致替换，FBOX 允许携带动作外的协议辅助参数。JDK 25 控制服务、模板、调度、发布、回执和状态确认聚焦回归通过。
+- 2026-08-23：远程控制指令菜单归属调整已完成；保持菜单 ID、路由、权限和按钮不变，将父级从监测预警改为设备管理，并通过独立增量 SQL 兼容已部署环境；JDK 25 SQL 契约测试 13 个通过，`git diff --check` 通过。
 - 2026-08-23：设备协议配置管理页面已补齐；后端新增设备控制动作和 MQTT Topic 路由两套 CRUD、菜单权限及幂等增量 SQL，前端新增对应 API、模型和 `Phase3CrudPage` 页面。动作编码保持自由字符串，状态确认使用业务语义选项，旧 `gis_mqtt_command_mapping` 不新增管理页；后端全量 642 个测试、前端聚焦 12 个测试通过，全量 typecheck 仍仅受既有地图/大屏/工作流路径阻塞。提交：后端 `3611b9de6`、前端 `97c37ea18`。
 - 2026-08-23：复核设备协议配置页面后修正 MQTT 动态 Topic 运行时边界：监听器使用共享 `#` 兜底订阅并按规则消息类型分派，Topic matcher 保存阶段拒绝未知占位符；页面增量 SQL 自包含创建动作/Topic 配置表，菜单使用 `insert ignore` 保留管理员已有调整；新增回归测试，后端动态路由/SQL 聚焦测试通过。
 - 2026-08-22：修复远程控制指令普通新增缺少 `request_time` 导致数据库插入失败的问题；新增链路自动初始化指令编号、发起时间、认证状态和执行状态，并用服务内显式字段映射降低测试与运行时转换器耦合；JDK 25 聚焦 `GisControlCommandServiceFboxTest` 2 个通过。
@@ -204,6 +206,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 已知问题
 
+- 控制请求模板当前由 `FBOX_JSON` MQTT 控制适配器支持 `{deviceCode}`、`{uuid}`、`{timestamp}`；HTTP/HJ212 控制适配器尚未实现，后续接入时需要复用同一模板变量语义，不能各自定义不兼容占位符。
 - 历史查询 Mapper XML 已通过 MyBatis 解析、动态 `BoundSql`、聚焦和全量单测；真实 TDengine 已确认默认 `LocalDateTimeTypeHandler` 不兼容，现已改为 `getTimestamp` 局部处理器，但仍需在部署环境复测分页、interval 聚合和排行 SQL，并验证 `cast(... as varchar)`、`partition by ... interval(...)` 和 Java `LocalDateTime` 参数绑定的实际兼容性。
 - `ruoyi-common-tdengine` 默认以 `ts` 生成时间列，GIS 既有超级表使用 `collect_time`；GIS Taos 实体必须覆写建表和值列 SQL 并同步 `collectTime` 与基类 `ts`，不能直接采用公共默认 DDL。公共批量实现以严格大于批次数量触发拆批，GIS 当前传入 `999` 保证单条 SQL 不超过 1000 行；禁止为此修改公共模块。
 - TDengine 原生批量写入不能直接复用 MySQL 占位符批处理思路；当前参考 `uav-cloud` 生成完整 `INSERT ... USING ... TAGS ... VALUES` SQL，因此任何新增 stable 字段都必须同步更新 Taos 实体、SQL列顺序和值序列化，并保证字符串单引号转义、时间毫秒格式和空值 `NULL` 语义一致。

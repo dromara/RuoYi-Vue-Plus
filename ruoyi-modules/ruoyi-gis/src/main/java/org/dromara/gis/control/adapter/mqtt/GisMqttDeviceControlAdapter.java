@@ -13,6 +13,7 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * GIS MQTT设备控制适配器。
@@ -46,17 +47,21 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
         if (request == null || request.device() == null || StringUtils.isBlank(request.requestPayload())) {
             throw new ServiceException("MQTT控制请求模板不能为空");
         }
-        String payload = request.requestPayload().replace("{deviceCode}", request.device().getDeviceCode());
+        String uuid = UUID.randomUUID().toString();
+        String timestamp = String.valueOf(System.currentTimeMillis());
+        String payload = replaceVariables(request.requestPayload(), request.device().getDeviceCode(), uuid, timestamp);
         try {
             Map<String, Object> body = jsonMapper.readValue(payload, new TypeReference<>() { });
             String endpointTemplate = request.endpoint() == null ? null
-                : request.endpoint().replace("{deviceCode}", request.device().getDeviceCode());
+                : replaceVariables(request.endpoint(), request.device().getDeviceCode(), uuid, timestamp);
             String endpoint = endpointTemplate == null
                 ? "device/" + request.device().getDeviceCode() + "/server" : endpointTemplate;
+            String requestMeta = request.requestMeta() == null ? null
+                : replaceVariables(request.requestMeta(), request.device().getDeviceCode(), uuid, timestamp);
             GisMqttDeviceContext context = new GisMqttDeviceContext(request.device().getDeviceCode(), "COMMAND",
                 "FBOX_JSON", endpoint);
             GisMqttCommandMessage command = fboxAdapter.buildCommand(context, request.correlationId(), body);
-            return request.withTransport(command.topic(), request.requestMeta(), command.payload());
+            return request.withTransport(command.topic(), requestMeta, command.payload());
         } catch (RuntimeException ex) {
             throw new ServiceException("MQTT控制请求模板解析失败", ex);
         }
@@ -65,5 +70,20 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
     @Override
     public GisDeviceControlResult send(GisDeviceControlRequest request) {
         return GisDeviceControlResult.accepted(request.correlationId());
+    }
+
+    /**
+     * 替换单次控制请求的动态模板变量。
+     *
+     * @param value 模板内容
+     * @param deviceCode 设备编号
+     * @param uuid 本次请求UUID
+     * @param timestamp 本次请求毫秒时间戳
+     * @return 替换后的模板内容
+     */
+    private String replaceVariables(String value, String deviceCode, String uuid, String timestamp) {
+        return value.replace("{deviceCode}", deviceCode == null ? "" : deviceCode)
+            .replace("{uuid}", uuid)
+            .replace("{timestamp}", timestamp);
     }
 }

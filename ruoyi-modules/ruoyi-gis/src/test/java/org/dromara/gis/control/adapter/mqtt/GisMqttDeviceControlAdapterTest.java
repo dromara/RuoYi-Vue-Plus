@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
  * GIS MQTT设备控制适配器测试。
@@ -59,5 +60,31 @@ class GisMqttDeviceControlAdapterTest {
 
         assertThat(prepared.endpoint()).isEqualTo("custom/SN-2/command");
         assertThat(prepared.requestPayload()).contains("remote_custom", "m-2", "flexem_timestamp");
+    }
+
+    @Test
+    void replacesUuidAndTimestampAcrossConfiguredTransportTemplates() {
+        GisMqttProperties properties = new GisMqttProperties();
+        FboxJsonMqttProtocolAdapter fbox = new FboxJsonMqttProtocolAdapter(JsonMapper.builder().build(), properties);
+        GisMqttDeviceControlAdapter adapter = new GisMqttDeviceControlAdapter(JsonMapper.builder().build(), fbox);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-3");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("现场自定义动作");
+        action.setAdapterCode("FBOX_JSON");
+        action.setEndpointTemplate("device/{deviceCode}/{uuid}/{timestamp}");
+        action.setRequestMeta("{\"uuid\":\"{uuid}\",\"timestamp\":{timestamp}}");
+        action.setRequestTemplate("{\"remote_ascent\":1,\"request_uuid\":\"{uuid}\",\"request_timestamp\":{timestamp}}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action, "{}", "m-3"));
+
+        assertThat(prepared.endpoint()).matches("device/SN-3/[0-9a-fA-F-]{36}/[0-9]{13}");
+        assertThat(prepared.requestMeta()).matches("\\{\\\"uuid\\\":\\\"[0-9a-fA-F-]{36}\\\",\\\"timestamp\\\":[0-9]{13}\\}");
+        String uuid = prepared.endpoint().split("/")[2];
+        String timestamp = prepared.endpoint().split("/")[3];
+        assertThat(prepared.requestMeta()).contains(uuid, timestamp);
+        assertThat(prepared.requestPayload()).contains("\"request_uuid\":\"" + uuid + "\"",
+            "\"request_timestamp\":" + timestamp);
+        assertThatCode(() -> java.util.UUID.fromString(uuid)).doesNotThrowAnyException();
     }
 }
