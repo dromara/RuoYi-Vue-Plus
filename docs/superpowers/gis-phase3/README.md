@@ -29,6 +29,7 @@
 | 计划 | [GIS MQTT 设备接入与控制实施计划](../plans/2026-08-18-gis-mqtt-device-access-and-control.md) | 按运行配置、领域模型、协议适配、上报消费、认证状态和控制闭环分步实施 |
 | 设计 | [GIS MQTT 与 EMQX 认证边界调整](../specs/2026-08-19-gis-mqtt-emqx-auth-boundary-design.md) | EMQX 负责可选认证授权，GIS 移除 HTTP 认证与 ACL 并保留独立状态事件 |
 | 计划 | [GIS MQTT 与 EMQX 认证边界调整实施计划](../plans/2026-08-19-gis-mqtt-emqx-auth-boundary.md) | 测试先行删除认证实现、统一连接配置来源并更新部署口径 |
+| 设计 | [GIS设备协议配置管理页面设计](../specs/2026-08-23-gis-device-control-config-pages-design.md) | 补齐设备控制动作配置和 MQTT Topic 路由规则的后端 CRUD、权限与前端管理页面 |
 | 设计 | [水泵、闸门和电柜 FBOX MQTT 接入设计](../specs/2026-08-19-fbox-mqtt-device-access-design.md) | 5 台现场设备的 Topic、指标缩放、控制字段、`flexem_*` 回执和状态确认口径 |
 | 计划 | [水泵、闸门和电柜 FBOX MQTT 接入实施计划](../plans/2026-08-19-fbox-mqtt-device-access.md) | 按配置 SQL、协议适配、共享订阅、控制构建、双阶段确认和验收复盘分步实施 |
 | 计划 | [设备上报异常记录实施计划](../plans/2026-07-21-gis-device-raw-data-exception-records.md) | 复用 `gis_device_raw_data` 记录 HTTP 上报早期异常，并新增后台只读展示页面 |
@@ -59,6 +60,7 @@
 
 | 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 配置管理 | 设备协议配置页面补齐 | 新增设备控制动作配置与 MQTT Topic 路由规则的后端 CRUD、菜单权限和前端页面；旧 MQTT 指令映射不再新增管理入口 | [设计](../specs/2026-08-23-gis-device-control-config-pages-design.md) / [GIS-CHANGE-0150](../GIS-DESIGN-CHANGES.md) | 待实施 | 待实施计划与聚焦验证 | 🔄 设计已确认 |
 | 远程控制 | 设备反控配置化与协议适配边界 | 动作编码全部由设备/接入配置提供，不保留平台标准动作；控制核心按适配器路由，Outbox 保存协议、端点、元数据和请求载荷，MQTT 调度器不处理 HTTP/HJ212 | [设计](../specs/2026-08-23-gis-device-control-configurable-adapters-design.md) / [计划](../plans/2026-08-23-gis-device-control-configurable-adapters.md) / [GIS-CHANGE-0119](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 设备控制/MQTT聚焦回归 39 个通过；GIS 主代码编译通过；HTTP/HJ212真实发送适配器待后续实现与现场联调 | ✅ 已完成本轮核心边界 |
 | 三期底座 | 第 1 步设计 | 确认三期首轮采用全量底座方案：设备接入配置、指标配置、采集任务、监测数据、设备状态、预警、通知、视频通道、控制指令和监测汇总后端接口 | [设计](../specs/2026-07-15-gis-phase3-monitoring-foundation-design.md) / [GIS-CHANGE-0066](../GIS-DESIGN-CHANGES.md) | `470082e85` | 文档自检通过 | ✅ 已完成 |
 | 三期底座 | 实施计划 | 将全量底座拆分为数据库/枚举、配置 CRUD、监测写入、状态日志、预警闭环、视频控制记录、看板汇总和验证复盘 | [计划](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `ccd92e69c` | 计划自检通过 | ✅ 已完成 |
