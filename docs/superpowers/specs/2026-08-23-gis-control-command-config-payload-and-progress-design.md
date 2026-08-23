@@ -10,7 +10,7 @@
 
 - 最终协议请求载荷中的字段只能来自设备控制动作的请求模板，协议适配器不得自动新增或覆盖字段。
 - 继续支持 `{deviceCode}`、`{uuid}`、`{timestamp}` 模板变量，其中 `{uuid}` 必须与 Outbox 的请求关联 ID 一致。
-- 现有 FBOX 配置显式声明协议需要的 `flexem_message_id` 和 `flexem_timestamp`，保证升级后的现场控制与回执关联能力不丢失。
+- 现有 FBOX 专用配置显式声明协议需要的 `flexem_message_id` 和 `flexem_timestamp`，保证升级后的现场控制与回执关联能力不丢失。
 - 后端提供单条控制指令的聚合进度查询，统一返回主指令、最新 Outbox、关联回执和终态标志。
 - 前端列表和进度弹窗通过有限轮询展示异步投递与设备执行过程，不引入 SSE 或 WebSocket。
 
@@ -49,14 +49,14 @@ body.put("flexem_timestamp", System.currentTimeMillis());
 
 ### 3.3 存量配置升级
 
-全量 `gis.sql`、FBOX 初始化 SQL 和新增幂等升级 SQL 需要将五个 FBOX 动作的请求模板显式调整为：
+FBOX 专用初始化 SQL 和新增幂等升级 SQL 需要将五个 FBOX 动作的请求模板显式调整为：
 
 - 水泵启动：`remote_open=1` 加两个 `flexem_*` 配置字段。
 - 水泵停止、闸门停止：`remote_stop=1` 加两个 `flexem_*` 配置字段。
 - 闸门上升：`remote_ascent=1` 加两个 `flexem_*` 配置字段。
 - 闸门下降：`remote_descent=1` 加两个 `flexem_*` 配置字段。
 
-升级脚本只更新既有 FBOX 动作和旧 MQTT 控制映射，不修改其他协议或用户自定义动作。
+升级脚本只更新既有 FBOX 动作和旧 MQTT 控制映射，不修改通用 `gis.sql`、其他协议或用户自定义动作。
 
 ## 4. 进度查询设计
 
@@ -111,7 +111,7 @@ MQTT 发布成功只代表传输层接受发布，不能直接标记设备执行
 - 配置显式包含 `{uuid}`、`{timestamp}` 时正确替换，且 `{uuid}` 与 Outbox `messageId` 一致。
 - 进度接口返回最新 Outbox、对应 Reply 和正确终态标志。
 - MQTT 发布成功只将待执行主指令推进为 `EXECUTING`。
-- 全量与增量 SQL 显式配置 FBOX 协议字段。
+- FBOX 专用初始化与存量升级 SQL 显式配置协议字段。
 
 ### 7.2 前端
 
