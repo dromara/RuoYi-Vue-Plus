@@ -52,12 +52,26 @@ class FboxJsonMqttProtocolAdapterTest {
     }
 
     @Test
-    void buildsFlexemControlAndParsesUnknownReplyCode() {
+    void preservesConfiguredControlFieldsWithoutInjectingFlexemFields() {
         GisMqttCommandMessage command = adapter.buildCommand(gateContext,
             "550e8400-e29b-41d4-a716-446655440000", Map.of("remote_ascent", 1));
         assertThat(command.topic()).isEqualTo("device/SN1787116630/server");
-        assertThat(command.payload()).contains("\"remote_ascent\":1", "\"flexem_message_id\"",
-            "\"flexem_timestamp\"");
+        assertThat(command.payload()).isEqualTo("{\"remote_ascent\":1}");
+
+        GisMqttCommandMessage configured = adapter.buildCommand(gateContext,
+            "550e8400-e29b-41d4-a716-446655440000", Map.of(
+                "remote_ascent", 1,
+                "flexem_message_id", "configured-message",
+                "flexem_timestamp", 1787112345678L));
+        assertThat(configured.payload()).contains(
+            "\"remote_ascent\":1",
+            "\"flexem_message_id\":\"configured-message\"",
+            "\"flexem_timestamp\":1787112345678");
+
+    }
+
+    @Test
+    void parsesUnknownReplyCode() {
 
         GisMqttReplyMessage reply = adapter.parseReply(
             "{\"remote_ascent\":1,\"flexem_message_id\":\"550e8400-e29b-41d4-a716-446655440000\","

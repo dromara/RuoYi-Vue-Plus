@@ -13,6 +13,9 @@ import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
+import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
+import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
+import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.control.GisDeviceControlActionParameterValidator;
@@ -25,6 +28,7 @@ import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisControlCommandService;
 import org.dromara.gis.service.GisDeviceControlActionResolver;
@@ -36,6 +40,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 /**
  * GIS远程控制指令Service业务层处理。
@@ -45,8 +50,15 @@ import java.util.List;
 @Service
 public class GisControlCommandServiceImpl implements IGisControlCommandService {
 
+    private static final Set<String> TERMINAL_STATUSES = Set.of(
+        GisControlExecuteStatusEnum.SUCCESS.getCode(),
+        GisControlExecuteStatusEnum.FAILED.getCode(),
+        GisControlExecuteStatusEnum.TIMEOUT.getCode(),
+        GisControlExecuteStatusEnum.CANCELED.getCode());
+
     private final GisControlCommandMapper controlCommandMapper;
     private final GisControlCommandOutboxMapper controlCommandOutboxMapper;
+    private final GisControlCommandReplyMapper controlCommandReplyMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceControlActionResolver actionResolver;
     private final GisDeviceControlAdapterRegistry controlAdapterRegistry;
@@ -57,6 +69,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      *
      * @param controlCommandMapper 控制指令Mapper
      * @param controlCommandOutboxMapper 控制指令发件箱Mapper
+     * @param controlCommandReplyMapper 控制指令回执Mapper
      * @param monitorDeviceMapper 监测设备Mapper
      * @param actionResolver 动作配置解析器
      * @param controlAdapterRegistry 控制协议适配器注册表
@@ -65,16 +78,38 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Autowired
     public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
                                         GisControlCommandOutboxMapper controlCommandOutboxMapper,
+                                        GisControlCommandReplyMapper controlCommandReplyMapper,
                                         GisMonitorDeviceMapper monitorDeviceMapper,
                                         GisDeviceControlActionResolver actionResolver,
                                         GisDeviceControlAdapterRegistry controlAdapterRegistry,
                                         GisDeviceControlActionParameterValidator actionParameterValidator) {
         this.controlCommandMapper = controlCommandMapper;
         this.controlCommandOutboxMapper = controlCommandOutboxMapper;
+        this.controlCommandReplyMapper = controlCommandReplyMapper;
         this.monitorDeviceMapper = monitorDeviceMapper;
         this.actionResolver = actionResolver;
         this.controlAdapterRegistry = controlAdapterRegistry;
         this.actionParameterValidator = actionParameterValidator;
+    }
+
+    /**
+     * 保持旧控制服务构造签名兼容。
+     *
+     * @param controlCommandMapper 控制指令Mapper
+     * @param controlCommandOutboxMapper 控制指令发件箱Mapper
+     * @param monitorDeviceMapper 监测设备Mapper
+     * @param actionResolver 动作配置解析器
+     * @param controlAdapterRegistry 控制协议适配器注册表
+     * @param actionParameterValidator 动作参数校验器
+     */
+    public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
+                                        GisControlCommandOutboxMapper controlCommandOutboxMapper,
+                                        GisMonitorDeviceMapper monitorDeviceMapper,
+                                        GisDeviceControlActionResolver actionResolver,
+                                        GisDeviceControlAdapterRegistry controlAdapterRegistry,
+                                        GisDeviceControlActionParameterValidator actionParameterValidator) {
+        this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, actionResolver,
+            controlAdapterRegistry, actionParameterValidator);
     }
 
     /**
@@ -83,7 +118,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
                                         GisControlCommandOutboxMapper controlCommandOutboxMapper,
                                         GisMonitorDeviceMapper monitorDeviceMapper) {
-        this(controlCommandMapper, controlCommandOutboxMapper, monitorDeviceMapper, null, null, null);
+        this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, null, null, null);
     }
 
     /**
@@ -100,7 +135,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                                         GisMonitorDeviceMapper monitorDeviceMapper,
                                         Object ignoredFactory,
                                         Object ignoredProperties) {
-        this(controlCommandMapper, controlCommandOutboxMapper, monitorDeviceMapper, null, null, null);
+        this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, null, null, null);
     }
 
     /**
@@ -112,6 +147,36 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Override
     public GisControlCommandVo queryById(Long commandId) {
         return controlCommandMapper.selectVoById(commandId);
+    }
+
+    /**
+     * 查询远程控制指令投递与回执进度。
+     *
+     * @param commandId 指令ID
+     * @return 控制指令进度
+     */
+    @Override
+    public GisControlCommandProgressVo queryProgress(Long commandId) {
+        GisControlCommandVo command = controlCommandMapper.selectVoById(commandId);
+        if (command == null) {
+            throw new ServiceException("远程控制指令不存在");
+        }
+        GisControlCommandOutboxVo outbox = controlCommandOutboxMapper == null
+            ? null : controlCommandOutboxMapper.selectLatestByCommandId(commandId);
+        GisControlCommandReplyVo reply = outbox == null || controlCommandReplyMapper == null
+            || StringUtils.isBlank(outbox.getMessageId())
+            ? null : controlCommandReplyMapper.selectByMessageId(outbox.getMessageId());
+        GisControlCommandProgressVo progress = new GisControlCommandProgressVo();
+        progress.setCommand(command);
+        progress.setOutbox(outbox);
+        progress.setReply(reply);
+        progress.setTerminal(isTerminal(command.getExecuteStatus())
+            || (outbox != null && isTerminal(outbox.getExecuteStatus())));
+        return progress;
+    }
+
+    private boolean isTerminal(String status) {
+        return StringUtils.isNotBlank(status) && TERMINAL_STATUSES.contains(status);
     }
 
     /**

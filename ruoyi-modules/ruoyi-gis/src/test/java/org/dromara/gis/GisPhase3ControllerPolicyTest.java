@@ -266,6 +266,11 @@ class GisPhase3ControllerPolicyTest {
         Method send = GisControlCommandController.class.getDeclaredMethod("send", GisControlCommandBo.class);
         assertThat(send.getAnnotation(PostMapping.class).value()).containsExactly("/send");
 
+        Method progress = GisControlCommandController.class.getDeclaredMethod("progress", Long.class);
+        assertThat(progress.getAnnotation(GetMapping.class).value()).containsExactly("/{commandId}/progress");
+        assertThat(progress.getAnnotation(SaCheckPermission.class).value())
+            .containsExactly("gis:controlCommand:query");
+
         Method cancel = GisControlCommandController.class.getDeclaredMethod("cancel", Long.class);
         assertThat(cancel.getAnnotation(PostMapping.class).value()).containsExactly("/{commandId}/cancel");
     }

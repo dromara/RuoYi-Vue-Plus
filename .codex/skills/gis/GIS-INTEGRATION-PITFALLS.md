@@ -1068,3 +1068,13 @@
 **解决方案**：`send` 携带 `commandId` 时加载并更新原主记录，沿用原指令编号和认证状态，存在未终结 Outbox 时拒绝重复发送；不带 `commandId` 时生成“毫秒时间+随机后缀”的编号。`auth` 在事务内同步更新主表和待投递 Outbox。MQTT 模板统一支持 `{deviceCode}`、`{uuid}`、`{timestamp}`，单次请求在端点、元数据和载荷中复用同一组值；FBOX 继续要求恰好一个值为 `1` 的 `remote_*` 动作字段，但允许其他配置参数随报文发送。
 
 **相关文件**：`GisControlCommandServiceImpl.java`、`GisControlCommandOutboxMapper.java`、`GisMqttDeviceControlAdapter.java`、`FboxJsonMqttProtocolAdapter.java`、`GisControlCommandServiceFboxTest.java`、`GisMqttDeviceControlAdapterTest.java`。
+
+## 2026-08-23 控制载荷必须完全由动作配置决定且投递进度必须可观测
+
+**现象**：动作配置没有声明 `flexem_message_id`、`flexem_timestamp`，但 FBOX 请求仍出现这些字段；前端控制列表只能看到主指令状态，无法查看 Outbox 的实际请求载荷、重试/超时和设备原始回执。
+
+**根因**：FBOX 协议适配器曾在通用构建阶段补写协议辅助字段，造成配置模板与最终报文不一致；`gis_control_command_outbox`、`gis_control_command_reply` 只参与后台处理，没有统一的只读聚合接口和前端刷新入口。
+
+**解决方案**：FBOX `buildCommand` 原样序列化动作模板字段，不再自动新增或覆盖任何 `flexem_*` 字段；如现场协议需要这些字段，由动作模板显式配置并使用 `{uuid}`、`{timestamp}` 变量。新增控制进度聚合接口，按主指令、最新 Outbox 和 `message_id` 对应 Reply 返回状态与载荷；列表页对当前页未终态指令每 2 秒刷新，进度弹窗对打开的未终态指令每 1 秒刷新，并通过请求代际、打开状态和同代请求互斥避免关闭泄漏、乱序覆盖和并发轮询。
+
+**相关文件**：`FboxJsonMqttProtocolAdapter.java`、`GisMqttDeviceControlAdapter.java`、`GisControlCommandProgressVo.java`、`GisControlCommandServiceImpl.java`、`GisControlCommandController.java`、`GisMqttCommandPublisher.java`、`control-command-progress-modal.vue`、`phase3-crud-page.vue`、FBOX 模板初始化/升级 SQL。

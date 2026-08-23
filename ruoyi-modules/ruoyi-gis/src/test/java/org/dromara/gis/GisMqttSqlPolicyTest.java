@@ -79,6 +79,28 @@ class GisMqttSqlPolicyTest {
     }
 
     /**
+     * 校验FBOX控制协议字段由动作配置显式声明，并提供存量升级脚本。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void fboxControlTemplatesExplicitlyConfigureCorrelationFields() throws Exception {
+        Path migrationPath = repositoryRoot()
+            .resolve("script/sql/update/2026-08-23-gis-fbox-control-template-fields.sql");
+        assertThat(migrationPath).isRegularFile();
+
+        String initialSql = Files.readString(repositoryRoot()
+            .resolve("script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql"));
+        String migrationSql = Files.readString(migrationPath);
+        for (String sql : List.of(initialSql, migrationSql)) {
+            assertThat(sql).contains(
+                "\"flexem_message_id\":\"{uuid}\"",
+                "\"flexem_timestamp\":{timestamp}",
+                "PUMP_START", "PUMP_STOP", "GATE_ASCENT", "GATE_STOP", "GATE_DESCENT");
+        }
+    }
+
+    /**
      * 校验消息幂等、Topic、设备和Outbox查询索引。
      *
      * @throws Exception 读取SQL失败时抛出

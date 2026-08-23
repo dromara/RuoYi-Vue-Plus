@@ -3,6 +3,7 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 
 import java.util.Collection;
@@ -19,6 +20,14 @@ public interface IGisControlCommandService {
      * 查询远程控制指令。
      */
     GisControlCommandVo queryById(Long commandId);
+
+    /**
+     * 查询远程控制指令投递与回执进度。
+     *
+     * @param commandId 指令ID
+     * @return 控制指令进度
+     */
+    GisControlCommandProgressVo queryProgress(Long commandId);
 
     /**
      * 分页查询远程控制指令。

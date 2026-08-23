@@ -70,4 +70,20 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
                 GisControlOutboxStatusEnum.WAITING_STATE.getCode())
             .last("limit 1"));
     }
+
+    /**
+     * 查询指定控制指令最新一条Outbox记录。
+     *
+     * @param commandId 控制指令ID
+     * @return 最新Outbox记录，不存在时返回null
+     */
+    default GisControlCommandOutboxVo selectLatestByCommandId(Long commandId) {
+        if (commandId == null) {
+            return null;
+        }
+        return selectVoOne(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getCommandId, commandId)
+            .orderByDesc(GisControlCommandOutbox::getOutboxId)
+            .last("limit 1"));
+    }
 }

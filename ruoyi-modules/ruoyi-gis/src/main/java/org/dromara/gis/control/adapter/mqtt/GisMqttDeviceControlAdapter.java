@@ -13,7 +13,6 @@ import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
-import java.util.UUID;
 
 /**
  * GIS MQTT设备控制适配器。
@@ -47,17 +46,17 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
         if (request == null || request.device() == null || StringUtils.isBlank(request.requestPayload())) {
             throw new ServiceException("MQTT控制请求模板不能为空");
         }
-        String uuid = UUID.randomUUID().toString();
+        String correlationId = request.correlationId() == null ? "" : request.correlationId();
         String timestamp = String.valueOf(System.currentTimeMillis());
-        String payload = replaceVariables(request.requestPayload(), request.device().getDeviceCode(), uuid, timestamp);
+        String payload = replaceVariables(request.requestPayload(), request.device().getDeviceCode(), correlationId, timestamp);
         try {
             Map<String, Object> body = jsonMapper.readValue(payload, new TypeReference<>() { });
             String endpointTemplate = request.endpoint() == null ? null
-                : replaceVariables(request.endpoint(), request.device().getDeviceCode(), uuid, timestamp);
+                : replaceVariables(request.endpoint(), request.device().getDeviceCode(), correlationId, timestamp);
             String endpoint = endpointTemplate == null
                 ? "device/" + request.device().getDeviceCode() + "/server" : endpointTemplate;
             String requestMeta = request.requestMeta() == null ? null
-                : replaceVariables(request.requestMeta(), request.device().getDeviceCode(), uuid, timestamp);
+                : replaceVariables(request.requestMeta(), request.device().getDeviceCode(), correlationId, timestamp);
             GisMqttDeviceContext context = new GisMqttDeviceContext(request.device().getDeviceCode(), "COMMAND",
                 "FBOX_JSON", endpoint);
             GisMqttCommandMessage command = fboxAdapter.buildCommand(context, request.correlationId(), body);

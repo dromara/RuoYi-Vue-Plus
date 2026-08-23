@@ -14,6 +14,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.service.IGisControlCommandService;
 import org.springframework.validation.annotation.Validated;
@@ -46,6 +47,14 @@ public class GisControlCommandController extends BaseController {
     @GetMapping("/{commandId}")
     public R<GisControlCommandVo> getInfo(@NotNull(message = "主键不能为空") @PathVariable Long commandId) {
         return R.ok(controlCommandService.queryById(commandId));
+    }
+
+    /** 查询远程控制指令投递与回执进度。 */
+    @SaCheckPermission("gis:controlCommand:query")
+    @GetMapping("/{commandId}/progress")
+    public R<GisControlCommandProgressVo> progress(
+        @NotNull(message = "主键不能为空") @PathVariable Long commandId) {
+        return R.ok(controlCommandService.queryProgress(commandId));
     }
 
     /** 新增远程控制指令。 */

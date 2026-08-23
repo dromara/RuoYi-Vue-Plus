@@ -5,10 +5,15 @@ import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
+import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
+import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
+import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
+import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.control.adapter.GisDeviceControlAdapterRegistry;
 import org.dromara.gis.control.adapter.GisDeviceControlRequest;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.GisDeviceControlActionResolver;
 import org.dromara.gis.enums.GisControlAuthStatusEnum;
@@ -195,5 +200,45 @@ class GisControlCommandServiceFboxTest {
         assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, null, mock(GisMonitorDeviceMapper.class)).auth(bo))
             .isInstanceOf(ServiceException.class)
             .hasMessage("仅待认证指令允许认证");
+    }
+
+    @Test
+    void queryProgressReturnsLatestOutboxReplyAndTerminalState() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
+        GisControlCommandVo command = new GisControlCommandVo();
+        command.setCommandId(100L);
+        command.setExecuteStatus(GisControlExecuteStatusEnum.SUCCESS.getCode());
+        GisControlCommandOutboxVo outbox = new GisControlCommandOutboxVo();
+        outbox.setOutboxId(300L);
+        outbox.setCommandId(100L);
+        outbox.setMessageId("m-100");
+        outbox.setExecuteStatus("SUCCESS");
+        GisControlCommandReplyVo reply = new GisControlCommandReplyVo();
+        reply.setMessageId("m-100");
+        when(commands.selectVoById(100L)).thenReturn(command);
+        when(outboxes.selectLatestByCommandId(100L)).thenReturn(outbox);
+        when(replies.selectByMessageId("m-100")).thenReturn(reply);
+
+        GisControlCommandProgressVo progress = new GisControlCommandServiceImpl(
+            commands, outboxes, replies, mock(GisMonitorDeviceMapper.class), null, null, null).queryProgress(100L);
+
+        assertThat(progress.getCommand()).isSameAs(command);
+        assertThat(progress.getOutbox()).isSameAs(outbox);
+        assertThat(progress.getReply()).isSameAs(reply);
+        assertThat(progress.getTerminal()).isTrue();
+    }
+
+    @Test
+    void queryProgressRejectsMissingCommand() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        when(commands.selectVoById(404L)).thenReturn(null);
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(
+            commands, mock(GisControlCommandOutboxMapper.class), mock(GisControlCommandReplyMapper.class),
+            mock(GisMonitorDeviceMapper.class), null, null, null).queryProgress(404L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("远程控制指令不存在");
     }
 }

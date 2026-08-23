@@ -11,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
  * GIS MQTT设备控制适配器测试。
@@ -39,7 +38,7 @@ class GisMqttDeviceControlAdapterTest {
         GisDeviceControlRequest prepared = adapter.prepare(request);
 
         assertThat(prepared.endpoint()).isEqualTo("device/SN-1/server");
-        assertThat(prepared.requestPayload()).contains("remote_ascent", "m-1", "flexem_timestamp");
+        assertThat(prepared.requestPayload()).isEqualTo("{\"remote_ascent\":1}");
         assertThat(adapter.send(prepared)).extracting(GisDeviceControlResult::accepted).isEqualTo(true);
     }
 
@@ -59,7 +58,7 @@ class GisMqttDeviceControlAdapterTest {
         GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action, "{}", "m-2"));
 
         assertThat(prepared.endpoint()).isEqualTo("custom/SN-2/command");
-        assertThat(prepared.requestPayload()).contains("remote_custom", "m-2", "flexem_timestamp");
+        assertThat(prepared.requestPayload()).isEqualTo("{\"remote_custom\":1}");
     }
 
     @Test
@@ -74,17 +73,15 @@ class GisMqttDeviceControlAdapterTest {
         action.setAdapterCode("FBOX_JSON");
         action.setEndpointTemplate("device/{deviceCode}/{uuid}/{timestamp}");
         action.setRequestMeta("{\"uuid\":\"{uuid}\",\"timestamp\":{timestamp}}");
-        action.setRequestTemplate("{\"remote_ascent\":1,\"request_uuid\":\"{uuid}\",\"request_timestamp\":{timestamp}}");
+        action.setRequestTemplate("{\"remote_ascent\":1,\"flexem_message_id\":\"{uuid}\",\"flexem_timestamp\":{timestamp}}");
 
         GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action, "{}", "m-3"));
 
-        assertThat(prepared.endpoint()).matches("device/SN-3/[0-9a-fA-F-]{36}/[0-9]{13}");
-        assertThat(prepared.requestMeta()).matches("\\{\\\"uuid\\\":\\\"[0-9a-fA-F-]{36}\\\",\\\"timestamp\\\":[0-9]{13}\\}");
-        String uuid = prepared.endpoint().split("/")[2];
+        assertThat(prepared.endpoint()).matches("device/SN-3/m-3/[0-9]{13}");
+        assertThat(prepared.requestMeta()).matches("\\{\\\"uuid\\\":\\\"m-3\\\",\\\"timestamp\\\":[0-9]{13}\\}");
         String timestamp = prepared.endpoint().split("/")[3];
-        assertThat(prepared.requestMeta()).contains(uuid, timestamp);
-        assertThat(prepared.requestPayload()).contains("\"request_uuid\":\"" + uuid + "\"",
-            "\"request_timestamp\":" + timestamp);
-        assertThatCode(() -> java.util.UUID.fromString(uuid)).doesNotThrowAnyException();
+        assertThat(prepared.requestMeta()).contains("m-3", timestamp);
+        assertThat(prepared.requestPayload()).contains("\"flexem_message_id\":\"m-3\"",
+            "\"flexem_timestamp\":" + timestamp);
     }
 }

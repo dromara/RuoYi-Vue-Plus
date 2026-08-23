@@ -22,11 +22,11 @@ on duplicate key update rule_name = values(rule_name), topic_template = values(t
 insert into gis_mqtt_command_mapping
 (mapping_id, rule_id, command_code, command_topic_template, payload_template, reply_topic_template, status, del_flag)
 values
-(1762540000000000301, 1762540000000000101, 'PUMP_START', 'device/{deviceCode}/server', '{"remote_open":1}', 'device/{deviceCode}/server_reply', '0', '0'),
-(1762540000000000302, 1762540000000000101, 'PUMP_STOP', 'device/{deviceCode}/server', '{"remote_stop":1}', 'device/{deviceCode}/server_reply', '0', '0'),
-(1762540000000000311, 1762540000000000101, 'GATE_ASCENT', 'device/{deviceCode}/server', '{"remote_ascent":1}', 'device/{deviceCode}/server_reply', '0', '0'),
-(1762540000000000312, 1762540000000000101, 'GATE_STOP', 'device/{deviceCode}/server', '{"remote_stop":1}', 'device/{deviceCode}/server_reply', '0', '0'),
-(1762540000000000313, 1762540000000000101, 'GATE_DESCENT', 'device/{deviceCode}/server', '{"remote_descent":1}', 'device/{deviceCode}/server_reply', '0', '0')
+(1762540000000000301, 1762540000000000101, 'PUMP_START', 'device/{deviceCode}/server', '{"remote_open":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 'device/{deviceCode}/server_reply', '0', '0'),
+(1762540000000000302, 1762540000000000101, 'PUMP_STOP', 'device/{deviceCode}/server', '{"remote_stop":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 'device/{deviceCode}/server_reply', '0', '0'),
+(1762540000000000311, 1762540000000000101, 'GATE_ASCENT', 'device/{deviceCode}/server', '{"remote_ascent":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 'device/{deviceCode}/server_reply', '0', '0'),
+(1762540000000000312, 1762540000000000101, 'GATE_STOP', 'device/{deviceCode}/server', '{"remote_stop":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 'device/{deviceCode}/server_reply', '0', '0'),
+(1762540000000000313, 1762540000000000101, 'GATE_DESCENT', 'device/{deviceCode}/server', '{"remote_descent":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 'device/{deviceCode}/server_reply', '0', '0')
 on duplicate key update command_topic_template = values(command_topic_template), payload_template = values(payload_template),
  reply_topic_template = values(reply_topic_template), status = '0', del_flag = '0';
 
@@ -36,15 +36,15 @@ insert into gis_device_control_action
  state_confirmation_required, status, remark, del_flag)
 values
 (1762540000000000401, 'PUMP_STATION', 1762530000000000604, 'FLEXEM', 'FBOX_PUMP', 'PUMP_START', '水泵启动',
- 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_open":1}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
+ 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_open":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
 (1762540000000000402, 'PUMP_STATION', 1762530000000000604, 'FLEXEM', 'FBOX_PUMP', 'PUMP_STOP', '水泵停止',
- 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_stop":1}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
+ 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_stop":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
 (1762540000000000411, 'GATE', 1762530000000000604, 'FLEXEM', 'FBOX_GATE', 'GATE_ASCENT', '闸门上升',
- 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_ascent":1}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
+ 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_ascent":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
 (1762540000000000412, 'GATE', 1762530000000000604, 'FLEXEM', 'FBOX_GATE', 'GATE_STOP', '闸门停止',
- 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_stop":1}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
+ 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_stop":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0'),
 (1762540000000000413, 'GATE', 1762530000000000604, 'FLEXEM', 'FBOX_GATE', 'GATE_DESCENT', '闸门下降',
- 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_descent":1}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0')
+ 'FBOX_JSON', 100, 'device/{deviceCode}/server', '{"remote_descent":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}', 30, 3, '0', '0', 'FBOX设备配置动作。', '0')
 on duplicate key update action_name = values(action_name), adapter_code = values(adapter_code),
  priority = values(priority), endpoint_template = values(endpoint_template), request_template = values(request_template),
  timeout_seconds = values(timeout_seconds), retry_count = values(retry_count),
