@@ -37,22 +37,21 @@ public class GisFboxMqttInboundListener {
         this.replyConsumer = replyConsumer;
     }
 
-    /** 接收FBOX遥测上报。 */
-    @MqttClientSubscribe(value = "$share/${GIS_MQTT_SHARED_GROUP:gis-access}/device/+/osd", qos = MqttQoS.QOS1)
-    public void onTelemetry(String topic, byte[] payload) {
+    /** 接收配置范围内的 MQTT 消息并按消息类型分派。 */
+    @MqttClientSubscribe(value = "$share/${GIS_MQTT_SHARED_GROUP:gis-access}/#", qos = MqttQoS.QOS1)
+    public void onMessage(String topic, byte[] payload) {
         GisMqttRouteService.ResolvedRoute route = routeService.resolve(topic);
-        if (route != null && payload != null) {
-            telemetryService.handle(route.context(), new String(payload, StandardCharsets.UTF_8));
+        if (route == null || payload == null) {
+            return;
         }
-    }
-
-    /** 接收FBOX控制回执。 */
-    @MqttClientSubscribe(value = "$share/${GIS_MQTT_SHARED_GROUP:gis-access}/device/+/server_reply", qos = MqttQoS.QOS1)
-    public void onReply(String topic, byte[] payload) {
-        GisMqttRouteService.ResolvedRoute route = routeService.resolve(topic);
-        if (route != null && payload != null) {
+        String message = new String(payload, StandardCharsets.UTF_8);
+        if ("TELEMETRY".equalsIgnoreCase(route.context().messageType())) {
+            telemetryService.handle(route.context(), message);
+        } else if ("SERVER_REPLY".equalsIgnoreCase(route.context().messageType())
+            || "REPLY".equalsIgnoreCase(route.context().messageType())
+            || "CONTROL_REPLY".equalsIgnoreCase(route.context().messageType())) {
             replyConsumer.consume(null, route.context().adapterCode(), topic,
-                new String(payload, StandardCharsets.UTF_8));
+                message);
         }
     }
 }

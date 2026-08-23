@@ -60,7 +60,7 @@
 
 | 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 配置管理 | 设备协议配置页面补齐 | 新增设备控制动作配置与 MQTT Topic 路由规则的后端 CRUD、菜单权限和前端页面；旧 MQTT 指令映射不再新增管理入口 | [设计](../specs/2026-08-23-gis-device-control-config-pages-design.md) / [GIS-CHANGE-0150](../GIS-DESIGN-CHANGES.md) | 待实施 | 待实施计划与聚焦验证 | 🔄 设计已确认 |
+| 配置管理 | 设备协议配置页面补齐 | 新增设备控制动作配置与 MQTT Topic 路由规则的后端 CRUD、菜单权限和前端页面；旧 MQTT 指令映射不再新增管理入口；动态 Topic 使用共享 `#` 订阅并按规则分派 | [设计](../specs/2026-08-23-gis-device-control-config-pages-design.md) / [计划](../plans/2026-08-23-gis-device-control-config-pages.md) / [GIS-CHANGE-0150](../GIS-DESIGN-CHANGES.md) | `8147956f1`（计划）/当前工作区待提交 | 后端配置/路由/SQL 聚焦测试通过；前端 12 个聚焦测试、Prettier、ESLint 通过；全量 typecheck 仅有既有地图/大屏/工作流等非本次诊断；双仓库 diff 待最终提交复核 | ✅ 已完成 |
 | 远程控制 | 设备反控配置化与协议适配边界 | 动作编码全部由设备/接入配置提供，不保留平台标准动作；控制核心按适配器路由，Outbox 保存协议、端点、元数据和请求载荷，MQTT 调度器不处理 HTTP/HJ212 | [设计](../specs/2026-08-23-gis-device-control-configurable-adapters-design.md) / [计划](../plans/2026-08-23-gis-device-control-configurable-adapters.md) / [GIS-CHANGE-0119](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 设备控制/MQTT聚焦回归 39 个通过；GIS 主代码编译通过；HTTP/HJ212真实发送适配器待后续实现与现场联调 | ✅ 已完成本轮核心边界 |
 | 三期底座 | 第 1 步设计 | 确认三期首轮采用全量底座方案：设备接入配置、指标配置、采集任务、监测数据、设备状态、预警、通知、视频通道、控制指令和监测汇总后端接口 | [设计](../specs/2026-07-15-gis-phase3-monitoring-foundation-design.md) / [GIS-CHANGE-0066](../GIS-DESIGN-CHANGES.md) | `470082e85` | 文档自检通过 | ✅ 已完成 |
 | 三期底座 | 实施计划 | 将全量底座拆分为数据库/枚举、配置 CRUD、监测写入、状态日志、预警闭环、视频控制记录、看板汇总和验证复盘 | [计划](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | `ccd92e69c` | 计划自检通过 | ✅ 已完成 |

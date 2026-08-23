@@ -21,20 +21,39 @@ import static org.mockito.Mockito.*;
 @Tag("dev")
 class GisFboxMqttInboundListenerTest {
     @Test
-    void delegatesOsdAndReplyToDifferentConsumers() {
+    void routesDynamicTopicByConfiguredMessageType() {
         GisMqttRouteService routeService = mock(GisMqttRouteService.class);
         IGisMqttTelemetryService telemetryService = mock(IGisMqttTelemetryService.class);
         GisMqttCommandReplyConsumer replyConsumer = mock(GisMqttCommandReplyConsumer.class);
-        GisMqttDeviceContext context = new GisMqttDeviceContext("SN1787118957", "TELEMETRY", "FBOX_JSON",
-            "device/SN1787118957/osd");
-        when(routeService.resolve(anyString())).thenReturn(new GisMqttRouteService.ResolvedRoute(context));
+        GisMqttDeviceContext telemetryContext = new GisMqttDeviceContext("SN1787118957", "TELEMETRY", "FBOX_JSON",
+            "device/SN1787118957/custom-osd");
+        GisMqttDeviceContext replyContext = new GisMqttDeviceContext("SN1787118957", "SERVER_REPLY", "FBOX_JSON",
+            "device/SN1787118957/custom-reply");
+        when(routeService.resolve("device/SN1787118957/custom-osd"))
+            .thenReturn(new GisMqttRouteService.ResolvedRoute(telemetryContext));
+        when(routeService.resolve("device/SN1787118957/custom-reply"))
+            .thenReturn(new GisMqttRouteService.ResolvedRoute(replyContext));
         GisFboxMqttInboundListener listener = new GisFboxMqttInboundListener(routeService, telemetryService, replyConsumer);
 
-        listener.onTelemetry("device/SN1787118957/osd", "{\"status\":1}".getBytes());
-        verify(telemetryService).handle(eq(context), eq("{\"status\":1}"));
+        listener.onMessage("device/SN1787118957/custom-osd", "{\"status\":1}".getBytes());
+        verify(telemetryService).handle(eq(telemetryContext), eq("{\"status\":1}"));
 
-        listener.onReply("device/SN1787118957/server_reply", "{}".getBytes());
+        listener.onMessage("device/SN1787118957/custom-reply", "{}".getBytes());
         verify(replyConsumer).consume(isNull(), eq("FBOX_JSON"),
-            eq("device/SN1787118957/server_reply"), eq("{}"));
+            eq("device/SN1787118957/custom-reply"), eq("{}"));
+    }
+
+    @Test
+    void ignoresUnsupportedMessageTypeFailClosed() {
+        GisMqttRouteService routeService = mock(GisMqttRouteService.class);
+        IGisMqttTelemetryService telemetryService = mock(IGisMqttTelemetryService.class);
+        GisMqttCommandReplyConsumer replyConsumer = mock(GisMqttCommandReplyConsumer.class);
+        GisMqttDeviceContext context = new GisMqttDeviceContext("SN1787118957", "CUSTOM", "FBOX_JSON", "device/custom");
+        when(routeService.resolve("device/custom")).thenReturn(new GisMqttRouteService.ResolvedRoute(context));
+        GisFboxMqttInboundListener listener = new GisFboxMqttInboundListener(routeService, telemetryService, replyConsumer);
+
+        listener.onMessage("device/custom", "{}".getBytes());
+
+        verifyNoInteractions(telemetryService, replyConsumer);
     }
 }

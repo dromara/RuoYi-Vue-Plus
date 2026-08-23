@@ -20,7 +20,7 @@ gis:
     shared-subscription-group: gis-access
     qos: 1
     receive-topic-filters:
-      - '$share/gis-access/+/+/telemetry'
+      - '$share/gis-access/#'
     command-timeout-seconds: 30
     max-retry-count: 3
     max-payload-bytes: 1048576

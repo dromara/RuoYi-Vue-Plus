@@ -4,6 +4,7 @@ import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.gis.domain.GisDeviceControlAction;
 
@@ -36,13 +37,13 @@ public class GisDeviceControlActionBo implements Serializable {
     /** 设备型号作用域。 */
     private String deviceModel;
     /** 设备动作编码。 */
-    @NotBlank(message = "控制动作编码不能为空")
+    @NotBlank(message = "控制动作编码不能为空", groups = {AddGroup.class, EditGroup.class})
     private String actionCode;
     /** 设备动作名称。 */
-    @NotBlank(message = "控制动作名称不能为空")
+    @NotBlank(message = "控制动作名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String actionName;
     /** 协议适配器编码。 */
-    @NotBlank(message = "协议适配器编码不能为空")
+    @NotBlank(message = "协议适配器编码不能为空", groups = {AddGroup.class, EditGroup.class})
     private String adapterCode;
     /** 动作匹配优先级。 */
     private Integer priority;
@@ -53,6 +54,7 @@ public class GisDeviceControlActionBo implements Serializable {
     /** 请求元数据模板。 */
     private String requestMeta;
     /** 请求载荷模板。 */
+    @NotBlank(message = "请求载荷模板不能为空", groups = {AddGroup.class, EditGroup.class})
     private String requestTemplate;
     /** 回执规则配置。 */
     private String replyRule;

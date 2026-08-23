@@ -108,6 +108,11 @@ public final class GisMqttTopicMatcher {
                 if (part.contains("+") && !"+".equals(part)) {
                     throw new IllegalArgumentException("MQTT单级通配符+必须独占Topic层级");
                 }
+                if (part.startsWith("{") || part.endsWith("}")) {
+                    if (!"{deviceCode}".equals(part)) {
+                        throw new IllegalArgumentException("MQTT Topic占位符仅支持{deviceCode}");
+                    }
+                }
             }
             return new Rule(template, messageType, adapterCode, List.copyOf(compiled),
                 "#".equals(compiled.get(compiled.size() - 1)));

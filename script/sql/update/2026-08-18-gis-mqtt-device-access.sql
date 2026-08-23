@@ -9,6 +9,7 @@ create table if not exists gis_mqtt_topic_rule
     adapter_code   varchar(64)  not null comment '适配器编码',
     priority       int          not null default 100 comment '优先级',
     status         char(1)      not null default '0' comment '状态',
+    remark         varchar(500)          default null comment '备注',
     create_dept    bigint                default null comment '创建部门',
     create_by      bigint                default null comment '创建人',
     create_time    datetime              default null comment '创建时间',

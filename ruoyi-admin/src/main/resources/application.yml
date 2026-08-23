@@ -392,8 +392,8 @@ gis:
     shared-subscription-group: ${GIS_MQTT_SHARED_GROUP:gis-access}
     qos: 1
     receive-topic-filters:
-      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/device/+/osd'
-      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/device/+/server_reply'
+      # 使用共享订阅兜底接收消息，具体 Topic 和消息类型由 GIS Topic 规则表路由
+      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/#'
     command-timeout-seconds: 30
     max-retry-count: 3
     max-payload-bytes: 1048576

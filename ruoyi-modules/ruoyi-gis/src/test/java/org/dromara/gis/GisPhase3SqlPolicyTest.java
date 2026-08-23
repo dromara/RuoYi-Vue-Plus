@@ -4,11 +4,13 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import org.dromara.gis.controller.GisControlCommandController;
 import org.dromara.gis.controller.GisDashboardController;
 import org.dromara.gis.controller.GisDeviceAccessConfigController;
+import org.dromara.gis.controller.GisDeviceControlActionController;
 import org.dromara.gis.controller.GisDeviceCollectTaskController;
 import org.dromara.gis.controller.GisDeviceMetricConfigController;
 import org.dromara.gis.controller.GisDeviceRawDataController;
 import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
+import org.dromara.gis.controller.GisMqttTopicRuleController;
 import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
 import org.dromara.gis.controller.GisWarningRuleController;
@@ -51,7 +53,9 @@ class GisPhase3SqlPolicyTest {
         "gis_warning_process_record",
         "gis_notification_log",
         "gis_video_channel",
-        "gis_control_command"
+        "gis_control_command",
+        "gis_device_control_action",
+        "gis_mqtt_topic_rule"
     );
 
     private static final List<Class<?>> PHASE3_CONTROLLERS = List.of(
@@ -59,6 +63,8 @@ class GisPhase3SqlPolicyTest {
         GisDeviceRawDataController.class,
         GisDeviceMetricConfigController.class,
         GisDeviceCollectTaskController.class,
+        GisDeviceControlActionController.class,
+        GisMqttTopicRuleController.class,
         GisMonitorDataController.class,
         GisDeviceStatusController.class,
         GisWarningRuleController.class,
@@ -182,9 +188,30 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("gis:controlCommand:auth");
         assertThat(sql).contains("gis:controlCommand:cancel");
         assertThat(sql).contains("gis:dashboard:query");
+        assertThat(sql).contains("gisControl/device-control-action/index");
+        assertThat(sql).contains("gis:deviceControlAction:list");
+        assertThat(sql).contains("gisControl/mqtt-topic-rule/index");
+        assertThat(sql).contains("gis:mqttTopicRule:list");
         assertThat(sql).contains("gis_warning_level");
         assertThat(sql).contains("gis_monitor_data_status");
         assertThat(sql).contains("gis_control_execute_status");
+    }
+
+    /** 校验设备协议配置增量脚本和菜单权限范围。 */
+    @Test
+    void deviceProtocolConfigIncrementalSqlIsPresentAndExcludesLegacyMappingMenu() throws Exception {
+        Path update = repositoryRoot().resolve("script/sql/update/2026-08-23-gis-device-protocol-config-pages.sql");
+        assertThat(Files.exists(update)).isTrue();
+        String sql = Files.readString(update);
+        assertThat(sql).contains("gisControl/device-control-action/index");
+        assertThat(sql).contains("gis:deviceControlAction:list");
+        assertThat(sql).contains("gisControl/mqtt-topic-rule/index");
+        assertThat(sql).contains("gis:mqttTopicRule:list");
+        assertThat(sql).contains("create table if not exists gis_device_control_action");
+        assertThat(sql).contains("create table if not exists gis_mqtt_topic_rule");
+        assertThat(sql).contains("insert ignore into sys_menu");
+        assertThat(sql).doesNotContain("on duplicate key update");
+        assertThat(sql).doesNotContain("gis:mqttCommandMapping:list");
     }
 
     /**
@@ -215,7 +242,8 @@ class GisPhase3SqlPolicyTest {
     void phase3SqlScriptsDefineAllControllerPermissions() throws Exception {
         String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
         String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"))
-            + Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-21-gis-report-log-retention.sql"));
+            + Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-21-gis-report-log-retention.sql"))
+            + Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-23-gis-device-protocol-config-pages.sql"));
 
         for (String permission : phase3ControllerPermissions()) {
             assertThat(gisSql).contains(permission);

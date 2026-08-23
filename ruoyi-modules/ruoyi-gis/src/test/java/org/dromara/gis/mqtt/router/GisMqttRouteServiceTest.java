@@ -11,6 +11,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 /**
@@ -22,6 +23,14 @@ import static org.mockito.Mockito.when;
 @Tag("dev")
 @ExtendWith(MockitoExtension.class)
 class GisMqttRouteServiceTest {
+
+    @Test
+    void rejectsUnknownTopicPlaceholder() {
+        assertThatThrownBy(() -> new GisMqttTopicMatcher(List.of(
+            new GisMqttTopicMatcher.Rule("device/{serialNo}/osd", "TELEMETRY", "FBOX_JSON"))))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("deviceCode");
+    }
     @Mock private GisMqttTopicRuleMapper topicRuleMapper;
 
     @Test

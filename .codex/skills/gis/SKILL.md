@@ -31,6 +31,8 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-23：设备协议配置管理页面已补齐；后端新增设备控制动作和 MQTT Topic 路由两套 CRUD、菜单权限及幂等增量 SQL，前端新增对应 API、模型和 `Phase3CrudPage` 页面。动作编码保持自由字符串，状态确认使用业务语义选项，旧 `gis_mqtt_command_mapping` 不新增管理页；后端聚焦 38 个测试、前端聚焦 13 个测试通过，全量 typecheck 仍仅受既有地图/大屏/工作流路径阻塞。
+- 2026-08-23：复核设备协议配置页面后修正 MQTT 动态 Topic 运行时边界：监听器使用共享 `#` 兜底订阅并按规则消息类型分派，Topic matcher 保存阶段拒绝未知占位符；页面增量 SQL 自包含创建动作/Topic 配置表，菜单使用 `insert ignore` 保留管理员已有调整；新增回归测试，后端动态路由/SQL 聚焦测试通过。
 - 2026-08-22：修复远程控制指令普通新增缺少 `request_time` 导致数据库插入失败的问题；新增链路自动初始化指令编号、发起时间、认证状态和执行状态，并用服务内显式字段映射降低测试与运行时转换器耦合；JDK 25 聚焦 `GisControlCommandServiceFboxTest` 2 个通过。
 
 - 2026-08-22：企业 Excel 导入已按全库企业名称实现幂等更新；名称去除首尾空格后匹配已有企业，命中时保留原 ID 并走带数据权限的更新入口，未命中时复用新增和企业编号生成逻辑；手工新增语义不变，名称查询不依赖数据库 `limit` 方言。JDK 25 聚焦回归 `GisEnterpriseServiceImplTest,GisPermissionIsolationPolicyTest,GisExcelImportServiceTest` 共 24 个通过。

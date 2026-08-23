@@ -897,3 +897,33 @@
 **解决方案**：动作编码改为设备/接入配置的透明字符串，由动作解析器按设备、接入配置、品牌型号和设备类型作用域选择；控制服务只经过协议适配器注册表。Outbox补充协议类型、适配器、接入配置、关联ID、端点、元数据和请求载荷；MQTT调度器跳过非MQTT记录，未注册HTTP/HJ212适配器明确失败；动作参数按配置Schema校验，并删除标准动作字典、枚举和固定FBOX映射。
 
 **相关文件**：`GisControlCommandServiceImpl.java`、`GisDeviceControlActionResolver.java`、`GisDeviceControlActionParameterValidator.java`、`IGisDeviceControlAdapter.java`、`GisControlCommandOutbox.java`、`GisMqttCommandOutboxScheduler.java`、`2026-08-23-gis-device-control-neutral-outbox.sql`。
+
+## 2026-08-23 设备协议配置页面必须与运行时配置边界分离
+
+**现象**：运行时已经具备设备控制动作和 MQTT Topic 规则模型，但后台没有可维护入口；直接复用旧 MQTT 指令映射页面会把出站控制重新绑定到单一 MQTT 配置来源。
+
+**根因**：前期只完成协议运行时和数据库模型，未同步补齐配置 CRUD、菜单权限、增量 SQL 与前端动态路由页面；同时动作编码的语义被误认为可以使用平台标准动作字典。
+
+**解决方案**：新增设备控制动作配置和 MQTT Topic 路由两个独立 CRUD 模块。动作编码、适配器、端点、请求/回执模板全部保持自由配置；Topic 模板复用 matcher 校验 `{deviceCode}`、`+` 和末尾 `#`。旧 `gis_mqtt_command_mapping` 不新增管理页，Java SPI 适配器注册也不下沉为数据库配置。全量 `gis.sql` 与日期增量脚本同步菜单、按钮权限和 `remark` 字段迁移。
+
+**相关文件**：`GisDeviceControlActionController.java`、`GisDeviceControlActionServiceImpl.java`、`GisMqttTopicRuleController.java`、`GisMqttTopicRuleServiceImpl.java`、`2026-08-23-gis-device-protocol-config-pages.sql`、`nanda-gis-web/src/views/gisControl/device-control-action/index.vue`、`nanda-gis-web/src/views/gisControl/mqtt-topic-rule/index.vue`。
+
+## 2026-08-23 MQTT动态Topic必须覆盖订阅和运行时分派
+
+**现象**：后台可以保存任意 Topic 路由规则，但 MQTT 监听器只订阅固定的 `osd` 和 `server_reply`，自定义 Topic 收不到；未知 `{...}` 占位符也能保存，运行时永远匹配不到。
+
+**根因**：注解订阅在应用启动时固定注册，数据库规则只能参与收到消息后的匹配；Topic matcher 保存校验没有复用运行时占位符白名单。
+
+**解决方案**：监听入口改为共享 `#` 兜底订阅，收到消息后统一按数据库规则解析，再按 `TELEMETRY`、`SERVER_REPLY/REPLY/CONTROL_REPLY` 分派，其他消息类型 fail-closed；matcher 保存阶段只允许 `{deviceCode}`、`+` 和末尾 `#`。同步将 `receive-topic-filters` 配置改为共享 `#`。
+
+**相关文件**：`GisFboxMqttInboundListener.java`、`GisMqttTopicMatcher.java`、`GisFboxMqttInboundListenerTest.java`、`GisMqttRouteServiceTest.java`、`application.yml`、`application-dev.yml`。
+
+## 2026-08-23 页面增量SQL必须自包含且不覆盖菜单
+
+**现象**：单独执行页面增量脚本时可能因动作表或 Topic 表尚未创建而失败；重复执行脚本会覆盖管理员已调整的菜单名称、排序、权限和可见状态。
+
+**根因**：脚本只补 Topic 备注字段并假定前置建表脚本已执行，菜单使用了会更新已有行的 `ON DUPLICATE KEY UPDATE`。
+
+**解决方案**：页面增量脚本内置两张配置表的 `create table if not exists` 和备注兼容迁移，菜单改为 `insert ignore`，重复执行只补缺失菜单，不修改已有菜单配置；SQL 契约测试覆盖自包含和不覆盖边界。
+
+**相关文件**：`2026-08-23-gis-device-protocol-config-pages.sql`、`GisPhase3SqlPolicyTest.java`。

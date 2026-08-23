@@ -10,6 +10,8 @@ import org.dromara.gis.controller.GisDeviceStatusController;
 import org.dromara.gis.controller.GisMonitorDataController;
 import org.dromara.gis.controller.GisMonitorDeviceController;
 import org.dromara.gis.controller.GisControlCommandController;
+import org.dromara.gis.controller.GisDeviceControlActionController;
+import org.dromara.gis.controller.GisMqttTopicRuleController;
 import org.dromara.gis.controller.GisDashboardController;
 import org.dromara.gis.controller.GisHydraulicFacilityController;
 import org.dromara.gis.controller.GisHttpDeviceDataUploadController;
@@ -27,6 +29,8 @@ import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
 import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
+import org.dromara.gis.domain.bo.GisMqttTopicRuleBo;
 import org.dromara.gis.domain.bo.GisDashboardQueryBo;
 import org.dromara.gis.domain.bo.GisVideoChannelBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
@@ -72,6 +76,18 @@ class GisPhase3ControllerPolicyTest {
             "/gis/device-collect-task", "gis:deviceCollectTask:list");
         assertController(GisDeviceRawDataController.class, GisDeviceRawDataBo.class,
             "/gis/device-raw-data", "gis:deviceRawData:list");
+        assertController(GisDeviceControlActionController.class, GisDeviceControlActionBo.class,
+            "/gis/device-control-action", "gis:deviceControlAction:list");
+        assertController(GisMqttTopicRuleController.class, GisMqttTopicRuleBo.class,
+            "/gis/mqtt-topic-rule", "gis:mqttTopicRule:list");
+
+        Method actionStatus = GisDeviceControlActionController.class.getDeclaredMethod("changeStatus", GisDeviceControlActionBo.class);
+        assertThat(actionStatus.getAnnotation(PutMapping.class).value()).containsExactly("/status");
+        assertThat(actionStatus.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceControlAction:edit");
+
+        Method topicStatus = GisMqttTopicRuleController.class.getDeclaredMethod("changeStatus", GisMqttTopicRuleBo.class);
+        assertThat(topicStatus.getAnnotation(PutMapping.class).value()).containsExactly("/status");
+        assertThat(topicStatus.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:mqttTopicRule:edit");
 
         Method rawInfo = GisDeviceRawDataController.class.getDeclaredMethod("getInfo", Long.class);
         assertThat(rawInfo.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:deviceRawData:query");
