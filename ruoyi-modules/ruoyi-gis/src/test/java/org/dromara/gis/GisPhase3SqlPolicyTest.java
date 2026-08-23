@@ -86,7 +86,6 @@ class GisPhase3SqlPolicyTest {
         "gis_notification_channel",
         "gis_notification_send_status",
         "gis_video_platform_type",
-        "gis_control_command_type",
         "gis_control_auth_status",
         "gis_control_execute_status"
     );

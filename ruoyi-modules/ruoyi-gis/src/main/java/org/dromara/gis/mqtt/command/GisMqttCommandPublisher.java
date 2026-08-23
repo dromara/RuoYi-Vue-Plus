@@ -70,7 +70,9 @@ public class GisMqttCommandPublisher {
     public boolean publish(GisControlCommandOutbox outbox) {
         if (outbox == null || !GisControlOutboxStatusEnum.PENDING.getCode().equals(outbox.getExecuteStatus())) return false;
         try {
-            boolean accepted = publishPort.publish(outbox.getTopic(), outbox.getPayload(),
+            String endpoint = outbox.getEndpoint() == null ? outbox.getTopic() : outbox.getEndpoint();
+            String requestPayload = outbox.getRequestPayload() == null ? outbox.getPayload() : outbox.getRequestPayload();
+            boolean accepted = publishPort.publish(endpoint, requestPayload,
                 outbox.getQos() == null ? 1 : outbox.getQos());
             if (accepted) {
                 metrics.published();

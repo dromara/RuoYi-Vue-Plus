@@ -1,0 +1,33 @@
+-- GIS设备控制动作配置
+create table if not exists gis_device_control_action
+(
+    action_config_id             bigint        not null comment '控制动作配置ID',
+    device_type                 varchar(32)   null comment '设备类型作用域',
+    device_id                   bigint        null comment '设备ID作用域',
+    access_config_id            bigint        null comment '接入配置ID作用域',
+    device_brand                varchar(64)   null comment '设备品牌作用域',
+    device_model                varchar(64)   null comment '设备型号作用域',
+    action_code                 varchar(128)  not null comment '设备动作编码',
+    action_name                 varchar(128)  not null comment '设备动作名称',
+    adapter_code                varchar(64)   not null comment '协议适配器编码',
+    priority                    int           not null default 0 comment '动作匹配优先级',
+    parameter_schema            text          null comment '请求参数JSON Schema',
+    endpoint_template           varchar(500)  null comment '请求端点模板',
+    request_meta                text          null comment '请求元数据模板',
+    request_template            text          not null comment '请求载荷模板',
+    reply_rule                  text          null comment '回执规则配置',
+    timeout_seconds             int           null comment '超时时间，单位秒',
+    retry_count                 int           null comment '最大重试次数',
+    state_confirmation_required char(1)       not null default '1' comment '是否需要设备状态确认，0是，1否',
+    status                      char(1)       not null default '0' comment '状态，0启用，1禁用',
+    remark                      varchar(500)  null comment '备注',
+    create_dept                 bigint        null comment '创建部门',
+    create_by                   bigint        null comment '创建者',
+    create_time                 datetime      null comment '创建时间',
+    update_by                   bigint        null comment '更新者',
+    update_time                 datetime      null comment '更新时间',
+    del_flag                    char(1)       not null default '0' comment '删除标志，0存在，1删除',
+    primary key (action_config_id),
+    key idx_gis_device_control_action_scope (device_type, device_id, access_config_id, device_brand, device_model),
+    key idx_gis_device_control_action_code (action_code, adapter_code, status)
+) engine = innodb comment = 'GIS设备控制动作配置表';

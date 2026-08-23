@@ -4,12 +4,13 @@ import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
+import org.dromara.gis.control.adapter.GisDeviceControlAdapterRegistry;
+import org.dromara.gis.control.adapter.GisDeviceControlRequest;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
-import org.dromara.gis.mqtt.command.GisFboxMqttCommandFactory;
-import org.dromara.gis.mqtt.config.GisMqttProperties;
-import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
+import org.dromara.gis.service.GisDeviceControlActionResolver;
 import org.dromara.gis.enums.GisControlAuthStatusEnum;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.common.core.exception.ServiceException;
@@ -20,6 +21,7 @@ import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,14 +40,15 @@ class GisControlCommandServiceFboxTest {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
-        GisFboxMqttCommandFactory factory = mock(GisFboxMqttCommandFactory.class);
-        GisMqttProperties properties = new GisMqttProperties();
-        properties.setCommandTimeoutSeconds(17);
+        GisDeviceControlActionResolver resolver = mock(GisDeviceControlActionResolver.class);
+        GisDeviceControlAdapterRegistry registry = mock(GisDeviceControlAdapterRegistry.class);
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(20L);
         device.setDeviceCode("SN1787118957");
         device.setDeviceType("PUMP_STATION");
         device.setDeviceBrand("FLEXEM");
+        device.setProtocolType("MQTT");
+        device.setAccessConfigId(30L);
         device.setStatus("0");
         device.setHealthStatus("ONLINE");
         when(devices.selectVoById(20L)).thenReturn(device);
@@ -53,18 +56,24 @@ class GisControlCommandServiceFboxTest {
             invocation.<GisControlCommand>getArgument(0).setCommandId(100L);
             return 1;
         });
-        when(factory.create(any(), any(), any()))
-            .thenReturn(new GisMqttCommandMessage("fixed-id", "device/SN1787118957/server",
-                "{\"remote_open\":1,\"flexem_message_id\":\"fixed-id\",\"flexem_timestamp\":1}"));
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setTimeoutSeconds(17);
+        when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
+        GisDeviceControlRequest request = new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
+            "fixed-id", "device/SN1787118957/server", "{}",
+            "{\"remote_open\":1,\"flexem_message_id\":\"fixed-id\",\"flexem_timestamp\":1}", 17);
+        when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any())).thenReturn(request);
 
         GisControlCommandBo bo = new GisControlCommandBo();
         bo.setDeviceId(20L);
         bo.setTargetType("MONITOR_DEVICE");
         bo.setTargetId(20L);
-        bo.setCommandType("START");
+        bo.setActionCode("PUMP_START");
         bo.setCommandPayload("ignored");
 
-        new GisControlCommandServiceImpl(commands, outboxes, devices, factory, properties).send(bo);
+        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(bo);
 
         ArgumentCaptor<GisControlCommandOutbox> captor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
         verify(outboxes).insert(captor.capture());
@@ -72,6 +81,10 @@ class GisControlCommandServiceFboxTest {
         assertThat(outbox.getMessageId()).isEqualTo("fixed-id");
         assertThat(outbox.getTopic()).isEqualTo("device/SN1787118957/server");
         assertThat(outbox.getPayload()).contains("remote_open", "fixed-id");
+        assertThat(outbox.getProtocolType()).isEqualTo("MQTT");
+        assertThat(outbox.getAdapterCode()).isEqualTo("FBOX_JSON");
+        assertThat(outbox.getAccessConfigId()).isEqualTo(30L);
+        assertThat(outbox.getEndpoint()).isEqualTo(outbox.getTopic());
         assertThat(outbox.getTimeoutTime()).isNotNull();
     }
 
@@ -81,7 +94,7 @@ class GisControlCommandServiceFboxTest {
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
         GisControlCommandBo bo = new GisControlCommandBo();
         bo.setDeviceId(20L);
-        bo.setCommandType("START");
+        bo.setActionCode("DEVICE_START_CUSTOM");
 
         when(commands.existsByCommandCode(any(), org.mockito.ArgumentMatchers.isNull())).thenReturn(false);
         when(commands.insert(any(GisControlCommand.class))).thenReturn(1);
@@ -103,7 +116,7 @@ class GisControlCommandServiceFboxTest {
         command.setCommandId(100L);
         command.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
         command.setCommandCode("CTRL100");
-        command.setCommandType("START");
+        command.setActionCode("DEVICE_START_CUSTOM");
         when(commands.selectById(100L)).thenReturn(command);
         when(commands.updateById(any(GisControlCommand.class))).thenReturn(1);
 

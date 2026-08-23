@@ -16,7 +16,15 @@ public class GisControlCommandOutboxVo implements Serializable {
     /** Outbox记录ID。 */ private Long outboxId;
     /** 控制指令ID。 */ private Long commandId;
     /** 设备ID。 */ private Long deviceId;
+    /** 协议类型。 */ private String protocolType;
+    /** 控制协议适配器编码。 */ private String adapterCode;
+    /** 接入配置ID。 */ private Long accessConfigId;
+    /** 控制指令认证状态。 */ private String authStatus;
     /** 消息唯一ID。 */ private String messageId;
+    /** 请求关联ID。 */ private String correlationId;
+    /** 协议请求端点。 */ private String endpoint;
+    /** 协议请求元数据。 */ private String requestMeta;
+    /** 协议请求载荷。 */ private String requestPayload;
     /** 发布Topic。 */ private String topic;
     /** 发布报文。 */ private String payload;
     /** QoS等级。 */ private Integer qos;

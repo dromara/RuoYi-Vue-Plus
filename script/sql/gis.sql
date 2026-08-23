@@ -410,6 +410,43 @@ insert into gis_device_access_config values(1762530000000000602, 'HTTP_GENERIC_J
 insert into gis_device_access_config values(1762530000000000603, 'HJ212_2017_TCP', 'HJ 212-2017 TCP主动上报', 'DIRECT', 'HJ212', 'tcp://0.0.0.0:9021', 'NONE', null, null, 30, 0, '0', null, null, '0', '0', 'HJ 212-2017标准TCP长连接设备主动上报。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
 
 -- ----------------------------
+-- GIS 设备控制动作配置表
+-- ----------------------------
+drop table if exists gis_device_control_action;
+create table gis_device_control_action
+(
+    action_config_id             bigint        not null comment '控制动作配置ID',
+    device_type                 varchar(32)   null comment '设备类型作用域',
+    device_id                   bigint        null comment '设备ID作用域',
+    access_config_id            bigint        null comment '接入配置ID作用域',
+    device_brand                varchar(64)   null comment '设备品牌作用域',
+    device_model                varchar(64)   null comment '设备型号作用域',
+    action_code                 varchar(128)  not null comment '设备动作编码',
+    action_name                 varchar(128)  not null comment '设备动作名称',
+    adapter_code                varchar(64)   not null comment '协议适配器编码',
+    priority                    int           not null default 0 comment '动作匹配优先级',
+    parameter_schema            text          null comment '请求参数JSON Schema',
+    endpoint_template           varchar(500)  null comment '请求端点模板',
+    request_meta                text          null comment '请求元数据模板',
+    request_template            text          not null comment '请求载荷模板',
+    reply_rule                  text          null comment '回执规则配置',
+    timeout_seconds             int           null comment '超时时间，单位秒',
+    retry_count                 int           null comment '最大重试次数',
+    state_confirmation_required char(1)       not null default '1' comment '是否需要设备状态确认，0是，1否',
+    status                      char(1)       not null default '0' comment '状态，0启用，1禁用',
+    remark                      varchar(500)  null comment '备注',
+    create_dept                 bigint        null comment '创建部门',
+    create_by                   bigint        null comment '创建者',
+    create_time                 datetime      null comment '创建时间',
+    update_by                   bigint        null comment '更新者',
+    update_time                 datetime      null comment '更新时间',
+    del_flag                    char(1)       not null default '0' comment '删除标志，0存在，1删除',
+    primary key (action_config_id),
+    key idx_gis_device_control_action_scope (device_type, device_id, access_config_id, device_brand, device_model),
+    key idx_gis_device_control_action_code (action_code, adapter_code, status)
+) comment = 'GIS设备控制动作配置表';
+
+-- ----------------------------
 -- GIS 设备指标配置表
 -- ----------------------------
 drop table if exists gis_device_metric_config;
@@ -776,7 +813,9 @@ create table gis_control_command
     device_id       bigint        not null comment '设备ID',
     target_type     varchar(32)   null comment '控制对象类型',
     target_id       bigint        null comment '控制对象ID',
-    command_type    varchar(32)   not null comment '指令类型',
+    command_type    varchar(128)  not null comment '兼容旧接口的动作编码',
+    action_code     varchar(128)  null comment '设备动作编码',
+    action_params   text          null comment '设备动作参数JSON',
     command_payload varchar(2000) null comment '指令参数',
     request_user_id bigint        null comment '发起人ID',
     request_time    datetime      not null comment '发起时间',
@@ -796,6 +835,46 @@ create table gis_control_command
     key idx_gis_control_command_device (device_id),
     key idx_gis_control_command_status (execute_status)
 ) comment = 'GIS远程控制指令表';
+
+-- ----------------------------
+-- GIS 设备控制协议无关Outbox表
+-- ----------------------------
+drop table if exists gis_control_command_outbox;
+create table gis_control_command_outbox
+(
+    outbox_id        bigint        not null comment 'Outbox记录ID',
+    command_id       bigint        not null comment '控制指令ID',
+    device_id        bigint        not null comment '监测设备ID',
+    protocol_type    varchar(32)   null comment '协议类型',
+    adapter_code     varchar(64)   null comment '控制协议适配器编码',
+    access_config_id bigint        null comment '接入配置ID',
+    auth_status      varchar(32)   not null default 'PENDING' comment '控制指令认证状态',
+    message_id       varchar(128)  not null comment '消息ID',
+    correlation_id   varchar(128)  null comment '请求关联ID',
+    endpoint         varchar(500)  null comment '协议请求端点',
+    request_meta     text          null comment '协议请求元数据',
+    request_payload  mediumtext    null comment '协议请求载荷',
+    topic            varchar(255)  null comment '兼容旧MQTT发布Topic',
+    payload          mediumtext    null comment '兼容旧MQTT控制载荷',
+    qos              tinyint       null comment '兼容旧MQTT服务质量等级',
+    execute_status   varchar(32)   not null default 'PENDING' comment '执行状态',
+    retry_count      int           not null default 0 comment '重试次数',
+    next_retry_time  datetime      null comment '下次重试时间',
+    published_time   datetime      null comment '发布时间',
+    timeout_time     datetime      not null comment '超时时间',
+    last_error       varchar(500)  null comment '最近一次错误信息',
+    create_dept      bigint        null comment '创建部门',
+    create_by        bigint        null comment '创建人',
+    create_time      datetime      null comment '创建时间',
+    update_by        bigint        null comment '更新人',
+    update_time      datetime      null comment '更新时间',
+    del_flag         char(1)       not null default '0' comment '删除标志',
+    primary key (outbox_id),
+    unique key uk_gis_control_outbox_message (message_id),
+    key idx_gis_control_outbox_execute (execute_status, next_retry_time),
+    key idx_gis_control_outbox_device (device_id),
+    key idx_gis_control_outbox_protocol (protocol_type, adapter_code, execute_status)
+) comment = 'GIS控制指令协议无关Outbox表';
 
 -- ----------------------------
 -- GIS 导入日志表
@@ -1301,7 +1380,6 @@ delete from sys_dict_data where dict_type in (
     'gis_notification_channel',
     'gis_notification_send_status',
     'gis_video_platform_type',
-    'gis_control_command_type',
     'gis_control_auth_status',
     'gis_control_execute_status'
 );
@@ -1350,7 +1428,6 @@ delete from sys_dict_type where dict_type in (
     'gis_notification_channel',
     'gis_notification_send_status',
     'gis_video_platform_type',
-    'gis_control_command_type',
     'gis_control_auth_status',
     'gis_control_execute_status'
 );
@@ -1401,7 +1478,6 @@ insert into sys_dict_type values(1762510000000000051, 'GIS预警规则范围', '
 insert into sys_dict_type values(1762510000000000045, 'GIS通知渠道', 'gis_notification_channel', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知渠道');
 insert into sys_dict_type values(1762510000000000046, 'GIS通知发送状态', 'gis_notification_send_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知发送状态');
 insert into sys_dict_type values(1762510000000000047, 'GIS视频平台类型', 'gis_video_platform_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频平台类型');
-insert into sys_dict_type values(1762510000000000048, 'GIS远程控制指令类型', 'gis_control_command_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制指令类型');
 insert into sys_dict_type values(1762510000000000049, 'GIS远程控制认证状态', 'gis_control_auth_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制认证状态');
 insert into sys_dict_type values(1762510000000000050, 'GIS远程控制执行状态', 'gis_control_execute_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制执行状态');
 
@@ -1625,12 +1701,6 @@ insert into sys_dict_data values(1762520000000000472, 2, '海康平台', 'HIKVIS
 insert into sys_dict_data values(1762520000000000473, 3, '大华平台', 'DAHUA', 'gis_video_platform_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '大华平台');
 insert into sys_dict_data values(1762520000000000474, 4, '直播流', 'STREAM_URL', 'gis_video_platform_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '直播流');
 insert into sys_dict_data values(1762520000000000475, 5, '其他', 'OTHER', 'gis_video_platform_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他');
-insert into sys_dict_data values(1762520000000000481, 1, '开启', 'OPEN', 'gis_control_command_type', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '开启');
-insert into sys_dict_data values(1762520000000000482, 2, '关闭', 'CLOSE', 'gis_control_command_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关闭');
-insert into sys_dict_data values(1762520000000000483, 3, '启动', 'START', 'gis_control_command_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启动');
-insert into sys_dict_data values(1762520000000000484, 4, '停止', 'STOP', 'gis_control_command_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '停止');
-insert into sys_dict_data values(1762520000000000485, 5, '开度调节', 'ADJUST_OPENING', 'gis_control_command_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '开度调节');
-insert into sys_dict_data values(1762520000000000486, 6, '复位', 'RESET', 'gis_control_command_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '复位');
 insert into sys_dict_data values(1762520000000000491, 1, '待认证', 'PENDING', 'gis_control_auth_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待认证');
 insert into sys_dict_data values(1762520000000000492, 2, '认证通过', 'PASSED', 'gis_control_auth_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '认证通过');
 insert into sys_dict_data values(1762520000000000493, 3, '认证失败', 'FAILED', 'gis_control_auth_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '认证失败');

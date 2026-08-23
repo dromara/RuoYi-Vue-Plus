@@ -336,3 +336,4 @@ description: nanda-gis AI 编码规范、关键约束等
 - GIS 缓存必须区分静态配置、短 TTL 聚合和数据权限敏感查询：普通 `queryPageList/queryById` 不做全局缓存；涉及当前用户、部门数据权限或偏好的结果，缓存 key 必须包含用户/权限范围，或只缓存不含用户语义的基础配置数据。Spring Cache 注解需放在其他 Bean 调用的 public 方法上，避免 self-invocation 失效。
 - FBOX MQTT 接入已完成配置、FBOX_JSON 适配器、共享订阅、控制映射和回执/OSD 双阶段确认；控制回执不得直接视为最终成功，`flexem_error_code` 成功值待现场联调后配置，且不得自动发送真实设备命令。
 - 控制指令状态治理：主表/回执使用 `GisControlExecuteStatusEnum`，Outbox 使用 `GisControlOutboxStatusEnum`；设备启用/健康状态、设备类型、控制类型和 FBOX 品牌判断使用对应枚举编码，保持 API、数据库编码及 MQTT Topic/payload 不变。
+- 设备反控动作编码不再使用平台标准动作枚举或固定字典，统一由设备/接入配置提供；控制服务只依赖动作解析器和协议适配器注册表。Outbox 必须保存协议类型、适配器、端点、元数据和请求载荷，MQTT 调度器不得发送 HTTP/HJ212 记录；未注册适配器必须 fail-closed。动作配置启用 `parameterSchema` 时，发送前校验必填字段和未知字段。

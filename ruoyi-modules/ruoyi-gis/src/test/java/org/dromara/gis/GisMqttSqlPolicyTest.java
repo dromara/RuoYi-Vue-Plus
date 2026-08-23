@@ -94,6 +94,18 @@ class GisMqttSqlPolicyTest {
     }
 
     @Test
+    void outboxCarriesProtocolNeutralRequestFields() throws Exception {
+        String mqttSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-18-gis-mqtt-device-access.sql"));
+        String neutralSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-23-gis-device-control-neutral-outbox.sql"));
+        String fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        for (String sql : List.of(mqttSql, neutralSql, fullSql)) {
+            assertThat(sql).contains("protocol_type", "adapter_code", "access_config_id", "correlation_id",
+                "endpoint", "request_meta", "request_payload");
+        }
+        assertThat(fullSql).doesNotContain("gis_control_command_type");
+    }
+
+    @Test
     void controlExecuteStatusDictionaryIncludesReplyAndStateConfirmation() throws Exception {
         String fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
         String phase3Sql = Files.readString(repositoryRoot()

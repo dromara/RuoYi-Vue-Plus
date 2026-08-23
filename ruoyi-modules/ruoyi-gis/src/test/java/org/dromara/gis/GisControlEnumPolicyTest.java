@@ -31,7 +31,6 @@ class GisControlEnumPolicyTest {
         Path root = repositoryRoot().resolve("ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis");
         List<String> files = List.of(
             "service/impl/GisControlCommandServiceImpl.java",
-            "mqtt/command/GisFboxMqttCommandFactory.java",
             "mapper/GisControlCommandOutboxMapper.java",
             "mqtt/command/GisMqttCommandPublisher.java",
             "mqtt/command/GisMqttCommandOutboxScheduler.java",

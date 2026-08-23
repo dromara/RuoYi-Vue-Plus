@@ -3,6 +3,7 @@ package org.dromara.gis.mqtt.command;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlAuthStatusEnum;
 import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
@@ -79,6 +80,12 @@ public class GisMqttCommandOutboxScheduler {
             timeout(outbox);
         }
         for (GisControlCommandOutbox outbox : outboxMapper.selectPendingForUpdate(LocalDateTime.now(), 100)) {
+            if (!isMqtt(outbox)) {
+                continue;
+            }
+            if (!isAuthorized(outbox)) {
+                continue;
+            }
             if (outbox.getRetryCount() != null && outbox.getRetryCount() >= maxRetryCount) {
                 timeout(outbox);
                 continue;
@@ -87,10 +94,27 @@ public class GisMqttCommandOutboxScheduler {
         }
     }
 
+    private boolean isAuthorized(GisControlCommandOutbox outbox) {
+        return outbox != null && (outbox.getAuthStatus() == null
+            || GisControlAuthStatusEnum.PASSED.getCode().equals(outbox.getAuthStatus())
+            || GisControlAuthStatusEnum.NOT_REQUIRED.getCode().equals(outbox.getAuthStatus()));
+    }
+
+    /**
+     * 判断Outbox是否属于MQTT传输。空值仅为兼容历史MQTT记录。
+     *
+     * @param outbox Outbox记录
+     * @return true表示由MQTT调度器处理
+     */
+    private boolean isMqtt(GisControlCommandOutbox outbox) {
+        return outbox != null && (outbox.getProtocolType() == null || outbox.getProtocolType().isBlank()
+            || "MQTT".equalsIgnoreCase(outbox.getProtocolType()));
+    }
+
     private void timeout(GisControlCommandOutbox outbox) {
         metrics.timedOut();
         outbox.setExecuteStatus(GisControlOutboxStatusEnum.TIMEOUT.getCode());
-        outbox.setLastError("MQTT发布重试次数耗尽");
+        outbox.setLastError("协议请求重试次数耗尽");
         outboxMapper.updateById(outbox);
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());

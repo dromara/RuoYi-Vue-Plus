@@ -30,8 +30,12 @@ public class GisControlCommandVo implements Serializable {
     private String targetType;
     /** 控制对象ID。 */
     private Long targetId;
-    /** 指令类型。 */
+    /** 兼容旧接口的动作编码字段，发送链路以actionCode为准。 */
     private String commandType;
+    /** 设备动作编码。 */
+    private String actionCode;
+    /** 设备动作参数JSON。 */
+    private String actionParams;
     /** 指令参数。 */
     private String commandPayload;
     /** 发起人ID。 */

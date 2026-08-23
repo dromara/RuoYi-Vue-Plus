@@ -69,9 +69,17 @@ create table if not exists gis_control_command_outbox
     outbox_id       bigint       not null comment 'Outbox记录ID',
     command_id      bigint       not null comment '控制指令ID',
     device_id       bigint       not null comment '监测设备ID',
+    protocol_type   varchar(32)  null comment '协议类型',
+    adapter_code    varchar(64)  null comment '控制协议适配器编码',
+    access_config_id bigint      null comment '接入配置ID',
+    auth_status     varchar(32)  not null default 'PENDING' comment '控制指令认证状态',
     message_id      varchar(128) not null comment '消息ID',
-    topic           varchar(255) not null comment '发布Topic',
-    payload         mediumtext   not null comment '控制载荷',
+    correlation_id  varchar(128) null comment '请求关联ID',
+    endpoint        varchar(500) null comment '协议请求端点',
+    request_meta    text         null comment '协议请求元数据',
+    request_payload mediumtext   null comment '协议请求载荷',
+    topic           varchar(255) null comment '兼容旧MQTT发布Topic',
+    payload         mediumtext   null comment '兼容旧MQTT控制载荷',
     qos             tinyint      not null default 1 comment 'MQTT服务质量等级',
     execute_status  varchar(32)  not null default 'PENDING' comment '执行状态',
     retry_count     int          not null default 0 comment '重试次数',
@@ -88,7 +96,8 @@ create table if not exists gis_control_command_outbox
     primary key (outbox_id),
     unique key uk_gis_control_outbox_message (message_id),
     key idx_gis_control_outbox_execute (execute_status, next_retry_time),
-    key idx_gis_control_outbox_device (device_id)
+    key idx_gis_control_outbox_device (device_id),
+    key idx_gis_control_outbox_protocol (protocol_type, adapter_code, execute_status)
 ) engine = innodb comment ='GIS控制指令Outbox';
 
 create table if not exists gis_control_command_reply

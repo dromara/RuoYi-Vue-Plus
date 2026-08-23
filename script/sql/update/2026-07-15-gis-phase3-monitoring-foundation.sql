@@ -416,7 +416,9 @@ create table if not exists gis_control_command
     device_id       bigint        not null comment '设备ID',
     target_type     varchar(32)   null comment '控制对象类型',
     target_id       bigint        null comment '控制对象ID',
-    command_type    varchar(32)   not null comment '指令类型',
+    command_type    varchar(128)  not null comment '兼容旧接口的动作编码',
+    action_code     varchar(128)  null comment '设备动作编码',
+    action_params   text          null comment '设备动作参数JSON',
     command_payload varchar(2000) null comment '指令参数',
     request_user_id bigint        null comment '发起人ID',
     request_time    datetime      not null comment '发起时间',
@@ -629,7 +631,6 @@ delete from sys_dict_data where dict_type in (
     'gis_notification_channel',
     'gis_notification_send_status',
     'gis_video_platform_type',
-    'gis_control_command_type',
     'gis_control_auth_status',
     'gis_control_execute_status'
 );
@@ -654,7 +655,6 @@ delete from sys_dict_type where dict_type in (
     'gis_notification_channel',
     'gis_notification_send_status',
     'gis_video_platform_type',
-    'gis_control_command_type',
     'gis_control_auth_status',
     'gis_control_execute_status'
 );
@@ -678,7 +678,6 @@ insert into sys_dict_type values(1762510000000000044, 'GIS预警处置动作', '
 insert into sys_dict_type values(1762510000000000045, 'GIS通知渠道', 'gis_notification_channel', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知渠道');
 insert into sys_dict_type values(1762510000000000046, 'GIS通知发送状态', 'gis_notification_send_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知发送状态');
 insert into sys_dict_type values(1762510000000000047, 'GIS视频平台类型', 'gis_video_platform_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频平台类型');
-insert into sys_dict_type values(1762510000000000048, 'GIS远程控制指令类型', 'gis_control_command_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制指令类型');
 insert into sys_dict_type values(1762510000000000049, 'GIS远程控制认证状态', 'gis_control_auth_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制认证状态');
 insert into sys_dict_type values(1762510000000000050, 'GIS远程控制执行状态', 'gis_control_execute_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制执行状态');
 
@@ -768,12 +767,6 @@ insert into sys_dict_data values(1762520000000000472, 2, '海康平台', 'HIKVIS
 insert into sys_dict_data values(1762520000000000473, 3, '大华平台', 'DAHUA', 'gis_video_platform_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '大华平台');
 insert into sys_dict_data values(1762520000000000474, 4, '直播流', 'STREAM_URL', 'gis_video_platform_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '直播流');
 insert into sys_dict_data values(1762520000000000475, 5, '其他', 'OTHER', 'gis_video_platform_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他');
-insert into sys_dict_data values(1762520000000000481, 1, '开启', 'OPEN', 'gis_control_command_type', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '开启');
-insert into sys_dict_data values(1762520000000000482, 2, '关闭', 'CLOSE', 'gis_control_command_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关闭');
-insert into sys_dict_data values(1762520000000000483, 3, '启动', 'START', 'gis_control_command_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启动');
-insert into sys_dict_data values(1762520000000000484, 4, '停止', 'STOP', 'gis_control_command_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '停止');
-insert into sys_dict_data values(1762520000000000485, 5, '开度调节', 'ADJUST_OPENING', 'gis_control_command_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '开度调节');
-insert into sys_dict_data values(1762520000000000486, 6, '复位', 'RESET', 'gis_control_command_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '复位');
 insert into sys_dict_data values(1762520000000000491, 1, '待认证', 'PENDING', 'gis_control_auth_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '待认证');
 insert into sys_dict_data values(1762520000000000492, 2, '认证通过', 'PASSED', 'gis_control_auth_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '认证通过');
 insert into sys_dict_data values(1762520000000000493, 3, '认证失败', 'FAILED', 'gis_control_auth_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '认证失败');

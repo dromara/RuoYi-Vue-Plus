@@ -119,7 +119,7 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
             Map<String, Object> body = new LinkedHashMap<>(command);
             body.put("flexem_message_id", messageId);
             body.put("flexem_timestamp", System.currentTimeMillis());
-            return new GisMqttCommandMessage(messageId, "device/" + context.deviceCode() + "/server",
+            return new GisMqttCommandMessage(messageId, context.topic(),
                 jsonMapper.writeValueAsString(body));
         } catch (Exception ex) {
             throw new IllegalArgumentException("FBOX MQTT控制报文构建失败", ex);

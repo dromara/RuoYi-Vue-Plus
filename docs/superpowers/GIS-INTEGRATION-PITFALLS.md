@@ -887,3 +887,13 @@
 ## 2026-08-22 控制指令状态必须区分主表与 Outbox
 
 控制主表和回执表的执行状态统一使用 `GisControlExecuteStatusEnum`，Outbox 投递状态统一使用 `GisControlOutboxStatusEnum`；设备启用/健康状态、设备类型、控制类型和 FBOX 品牌判断使用对应枚举编码。API 字段、数据库编码以及 MQTT Topic/payload 协议保持不变，禁止在控制服务和 MQTT 控制闭环中直接比较业务状态字符串。
+
+## 2026-08-23 设备反控必须配置化并按协议路由
+
+**现象**：原控制发送链路按FBOX设备类型推断 `START/STOP/OPEN/CLOSE` 和 MQTT报文，HTTP、HJ212等协议无法接入。
+
+**根因**：动作身份、协议端点和载荷被平台标准枚举及FBOX工厂硬编码，Outbox只有MQTT Topic/payload字段，缺少适配器和协议上下文。
+
+**解决方案**：动作编码改为设备/接入配置的透明字符串，由动作解析器按设备、接入配置、品牌型号和设备类型作用域选择；控制服务只经过协议适配器注册表。Outbox补充协议类型、适配器、接入配置、关联ID、端点、元数据和请求载荷；MQTT调度器跳过非MQTT记录，未注册HTTP/HJ212适配器明确失败；动作参数按配置Schema校验，并删除标准动作字典、枚举和固定FBOX映射。
+
+**相关文件**：`GisControlCommandServiceImpl.java`、`GisDeviceControlActionResolver.java`、`GisDeviceControlActionParameterValidator.java`、`IGisDeviceControlAdapter.java`、`GisControlCommandOutbox.java`、`GisMqttCommandOutboxScheduler.java`、`2026-08-23-gis-device-control-neutral-outbox.sql`。

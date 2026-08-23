@@ -5,13 +5,17 @@ import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisVideoChannel;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
+import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.control.adapter.GisDeviceControlAdapterRegistry;
+import org.dromara.gis.control.adapter.GisDeviceControlRequest;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisVideoChannelMapper;
 import org.dromara.gis.service.IGisControlCommandService;
 import org.dromara.gis.service.IGisVideoChannelService;
+import org.dromara.gis.service.GisDeviceControlActionResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -76,7 +80,7 @@ class GisVideoControlServiceImplTest {
         bo.setDeviceId(20L);
         bo.setTargetType("MONITOR_DEVICE");
         bo.setTargetId(20L);
-        bo.setCommandType("RESET");
+        bo.setActionCode("VIDEO_RESET_CUSTOM");
         bo.setCommandPayload("{\"reason\":\"test\"}");
         when(monitorDeviceMapper.selectVoById(20L)).thenReturn(enabledDevice());
         when(controlCommandMapper.insert(org.mockito.ArgumentMatchers.<GisControlCommand>any())).thenAnswer(invocation -> {
@@ -91,7 +95,7 @@ class GisVideoControlServiceImplTest {
         assertThat(result.getAuthStatus()).isEqualTo("PENDING");
         verify(controlCommandMapper).insert(org.mockito.ArgumentMatchers.<GisControlCommand>argThat(command ->
             command.getCommandCode() != null
-                && "RESET".equals(command.getCommandType())
+                && "VIDEO_RESET_CUSTOM".equals(command.getCommandType())
                 && "PENDING".equals(command.getExecuteStatus())
         ));
     }
@@ -142,6 +146,34 @@ class GisVideoControlServiceImplTest {
         }
 
         @Bean
+        GisDeviceControlActionResolver actionResolver() {
+            GisDeviceControlActionResolver resolver = mock(GisDeviceControlActionResolver.class);
+            GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+            action.setActionCode("VIDEO_RESET_CUSTOM");
+            action.setAdapterCode("VIDEO_TEST");
+            action.setEndpointTemplate("video/test");
+            action.setRequestTemplate("{\"reason\":\"test\"}");
+            when(resolver.resolve(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("VIDEO_RESET_CUSTOM")))
+                .thenReturn(action);
+            return resolver;
+        }
+
+        @Bean
+        GisDeviceControlAdapterRegistry controlAdapterRegistry() {
+            GisDeviceControlAdapterRegistry registry = mock(GisDeviceControlAdapterRegistry.class);
+            when(registry.prepare(org.mockito.ArgumentMatchers.eq("VIDEO_TEST"), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenAnswer(invocation -> {
+                    GisDeviceControlActionVo action = invocation.getArgument(2);
+                    GisMonitorDeviceVo device = invocation.getArgument(1);
+                    String correlationId = invocation.getArgument(4);
+                    return new GisDeviceControlRequest(device, action.getActionCode(), action.getAdapterCode(), "{}",
+                        correlationId, "video/test", "{}", "{\"reason\":\"test\"}", 30);
+                });
+            return registry;
+        }
+
+        @Bean
         IGisVideoChannelService videoChannelService(GisVideoChannelMapper videoChannelMapper) {
             return new GisVideoChannelServiceImpl(videoChannelMapper);
         }
@@ -151,7 +183,7 @@ class GisVideoControlServiceImplTest {
                                                         GisControlCommandOutboxMapper controlCommandOutboxMapper,
                                                         GisMonitorDeviceMapper monitorDeviceMapper) {
             return new GisControlCommandServiceImpl(controlCommandMapper, controlCommandOutboxMapper,
-                monitorDeviceMapper);
+                monitorDeviceMapper, actionResolver(), controlAdapterRegistry(), null);
         }
     }
 }

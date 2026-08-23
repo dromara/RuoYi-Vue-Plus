@@ -24,4 +24,19 @@ class GisMqttCommandOutboxSchedulerTest {
         new GisMqttCommandOutboxScheduler(outboxes,commands,publisher,3).dispatch();
         verify(outboxes).updateById(argThat((GisControlCommandOutbox o) -> GisControlOutboxStatusEnum.TIMEOUT.getCode().equals(o.getExecuteStatus()))); verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> GisControlExecuteStatusEnum.TIMEOUT.getCode().equals(c.getExecuteStatus()))); verifyNoInteractions(publisher);
     }
+
+    @Test void nonMqttProtocolIsNotPublishedByMqttScheduler() {
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMqttCommandPublisher publisher = mock(GisMqttCommandPublisher.class);
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
+        outbox.setProtocolType("HTTP");
+        outbox.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode());
+        when(outboxes.selectExpiredForUpdate(any(LocalDateTime.class), eq(100))).thenReturn(List.of());
+        when(outboxes.selectPendingForUpdate(any(LocalDateTime.class), eq(100))).thenReturn(List.of(outbox));
+
+        new GisMqttCommandOutboxScheduler(outboxes, commands, publisher, 3).dispatch();
+
+        verifyNoInteractions(publisher);
+    }
 }
