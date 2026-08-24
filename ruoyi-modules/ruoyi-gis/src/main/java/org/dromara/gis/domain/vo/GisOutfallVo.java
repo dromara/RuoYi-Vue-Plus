@@ -4,6 +4,8 @@ import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.domain.GisOutfall;
@@ -19,7 +21,7 @@ import java.util.List;
  */
 @Data
 @AutoMapper(target = GisOutfall.class)
-public class GisOutfallVo extends LayerBaseVO implements Serializable {
+public class GisOutfallVo implements Serializable {
 
     @Serial
     private static final long serialVersionUID = 1L;
@@ -27,13 +29,13 @@ public class GisOutfallVo extends LayerBaseVO implements Serializable {
     /**
      * 排口ID。
      */
-    @ExcelProperty(value = "排口ID")
+    @ExcelIgnore
     private Long outfallId;
 
     /**
      * 所属园区ID（部门ID）。
      */
-    @ExcelProperty(value = "所属园区ID（部门ID）")
+    @ExcelIgnore
     private Long deptId;
 
     /**
@@ -57,8 +59,10 @@ public class GisOutfallVo extends LayerBaseVO implements Serializable {
 
     /**
      * 所属对象类型。
+     * 导出时转换为字典标签（企业、河道等）。
      */
-    @ExcelProperty(value = "所属对象类型")
+    @ExcelProperty(value = "所属对象类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_device_bind_target_type")
     private String targetType;
 
     /**
@@ -81,14 +85,18 @@ public class GisOutfallVo extends LayerBaseVO implements Serializable {
 
     /**
      * 排口类型。
+     * 导出时转换为字典标签（雨水、污水等）。
      */
-    @ExcelProperty(value = "排口类型")
+    @ExcelProperty(value = "排口类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_outfall_type")
     private String outfallType;
 
     /**
      * 排放类型。
+     * 导出时转换为字典标签（连续、间歇等）。
      */
-    @ExcelProperty(value = "排放类型")
+    @ExcelProperty(value = "排放类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_outfall_discharge_type")
     private String dischargeType;
 
     /**
@@ -159,8 +167,10 @@ public class GisOutfallVo extends LayerBaseVO implements Serializable {
 
     /**
      * 状态。
+     * 导出时转换为字典标签（启用、禁用）。
      */
-    @ExcelProperty(value = "状态")
+    @ExcelProperty(value = "状态", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_common_status")
     private String status;
 
     /**

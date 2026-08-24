@@ -46,6 +46,21 @@ class GisOutfallExcelImportPolicyTest {
     }
 
     @Test
+    void outfallVoExportConvertsDictFieldsToLabels() throws IOException {
+        String source = read("src/main/java/org/dromara/gis/domain/vo/GisOutfallVo.java");
+
+        assertThat(source)
+            .contains("@ExcelProperty(value = \"所属对象类型\", converter = ExcelDictConvert.class)")
+            .contains("@ExcelDictFormat(dictType = \"gis_device_bind_target_type\")")
+            .contains("@ExcelProperty(value = \"排口类型\", converter = ExcelDictConvert.class)")
+            .contains("@ExcelDictFormat(dictType = \"gis_outfall_type\")")
+            .contains("@ExcelProperty(value = \"排放类型\", converter = ExcelDictConvert.class)")
+            .contains("@ExcelDictFormat(dictType = \"gis_outfall_discharge_type\")")
+            .contains("@ExcelProperty(value = \"状态\", converter = ExcelDictConvert.class)")
+            .contains("@ExcelDictFormat(dictType = \"gis_common_status\")");
+    }
+
+    @Test
     void excelConvertErrorSurfacesUnderlyingReason() throws Exception {
         DefaultExcelListener<Object> listener = new DefaultExcelListener<>(false, false);
         ExcelDataConvertException exception = new ExcelDataConvertException(

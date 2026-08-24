@@ -58,6 +58,12 @@ FastExcel 会把 Converter 抛出的异常包装为 `ExcelDataConvertException`�
 丢失了“企业不存在：某某公司”等具体原因。本次在 `ruoyi-common-excel` 的
 `DefaultExcelListener` 中拼接 `cause.getMessage()`，让所有 Converter 类错误都能显示具体原因。
 
+### 4. 导出字典字段同步转标签
+
+`GisOutfallVo` 的所属对象类型、排口类型、排放类型、状态四个字典字段导出时
+同样接入 `ExcelDictConvert` + `@ExcelDictFormat`，与导入 BO 使用同一字典，
+导出文件直接展示“企业、雨水、连续、启用”等标签，保证“导出后再导入”口径一致。
+
 ## 错误处理
 
 - 名称为空：转换器返回 `null`，由 `GisOutfallServiceImpl.validEntityBeforeSave` 报“所属对象不能为空”。
@@ -72,5 +78,5 @@ FastExcel 会把 Converter 抛出的异常包装为 `ExcelDataConvertException`�
 - 排口导入模板“所属对象”列填写对象名称，按“所属对象类型”匹配对应表名称后写入 `target_id`。
 - 名称首尾空白不影响匹配。
 - 类型/名称未命中时导入失败信息包含具体原因和行号。
-- 手工新增/编辑、列表、导出行为不变。
+- 手工新增/编辑、列表行为不变；导出字典字段输出中文标签，可重新导入。
 - `ruoyi-gis` 聚焦测试和全量测试通过，`git diff --check` 无输出。

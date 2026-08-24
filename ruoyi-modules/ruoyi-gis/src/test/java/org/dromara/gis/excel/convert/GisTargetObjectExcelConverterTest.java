@@ -105,7 +105,7 @@ class GisTargetObjectExcelConverterTest {
 
         assertThatThrownBy(() -> converter.convertToJavaData(context("某某公司")))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("所属对象类型不能为空，无法解析所属对象");
+            .hasMessage("所属对象类型为空，无法解析所属对象");
     }
 
     @Test
