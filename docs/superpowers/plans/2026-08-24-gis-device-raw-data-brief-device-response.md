@@ -82,6 +82,6 @@
 
 运行后端全量测试、Reactor 编译、前端聚焦测试、ESLint 和双仓库 `git diff --check`。
 
-- [ ] **Step 3: 分仓库提交**
+- [x] **Step 3: 分仓库提交**
 
 后端和前端按逻辑范围分别创建中文 Conventional Commit。
