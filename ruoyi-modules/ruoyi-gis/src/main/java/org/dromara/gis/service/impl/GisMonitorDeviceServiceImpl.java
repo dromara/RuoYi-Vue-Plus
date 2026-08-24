@@ -65,7 +65,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 查询监测设备。
      *
-     * @param deviceCode 设备编号
+     * @param deviceId 设备编号
      * @return 监测设备
      */
     @Override
@@ -283,7 +283,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 根据设备新增/修改请求同步当前启用绑定。
      *
-     * @param deviceCode 设备编号
+     * @param deviceId 设备编号
      * @param bo       监测设备业务对象
      */
     private void syncOptionalDeviceBind(Long deviceId, GisMonitorDeviceBo bo) {
@@ -319,7 +319,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 修改监测设备状态。
      *
-     * @param deviceCode 设备编号
+     * @param deviceId 设备编号
      * @param status   状态
      * @return 是否修改成功
      */
@@ -351,7 +351,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     /**
      * 根据最新采集时间刷新设备健康状态。
      *
-     * @param deviceCode 设备编号
+     * @param deviceId 设备编号
      * @return 是否刷新成功
      */
     @Override
