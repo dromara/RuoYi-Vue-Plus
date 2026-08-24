@@ -52,26 +52,22 @@ public class GisOutfallBo implements Serializable {
     private String outfallName;
 
     /**
-     * 所属企业ID。
+     * 所属对象类型。
+     * 枚举值参考 GIS 设备绑定对象类型：ENTERPRISE=企业，RIVER=河道等。
      */
-    @ExcelProperty(value = "所属企业ID")
-    private Long enterpriseId;
+    @ExcelProperty(value = "所属对象类型")
+    private String targetType;
 
     /**
-     * 所属企业ID列表。
+     * 所属对象ID。
      */
-    private List<Long> enterpriseIds;
+    @ExcelProperty(value = "所属对象ID")
+    private Long targetId;
 
     /**
-     * 接入河道ID。
+     * 所属对象ID列表。
      */
-    @ExcelProperty(value = "接入河道ID")
-    private Long riverId;
-
-    /**
-     * 接入河道ID列表。
-     */
-    private List<Long> riverIds;
+    private List<Long> targetIds;
 
     /**
      * 排口类型。

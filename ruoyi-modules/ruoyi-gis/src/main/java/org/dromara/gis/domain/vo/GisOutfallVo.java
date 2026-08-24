@@ -56,40 +56,28 @@ public class GisOutfallVo extends LayerBaseVO implements Serializable {
     private String outfallName;
 
     /**
-     * 所属企业ID。
+     * 所属对象类型。
+     */
+    @ExcelProperty(value = "所属对象类型")
+    private String targetType;
+
+    /**
+     * 所属对象ID。
      */
     @ExcelIgnore
-    private Long enterpriseId;
+    private Long targetId;
 
     /**
-     * 所属企业名称。
+     * 所属对象名称。
      */
-    @ExcelProperty(value = "所属企业")
-    private String enterpriseName;
+    @ExcelProperty(value = "所属对象")
+    private String targetName;
 
     /**
-     * 接入河道ID。
-     */
-    @ExcelIgnore
-    private Long riverId;
-
-    /**
-     * 接入河道名称。
-     */
-    @ExcelProperty(value = "接入河道")
-    private String riverName;
-
-    /**
-     * 所属企业对象。
+     * 所属目标对象，按 targetType 返回对应 GIS 业务 VO。
      */
     @ExcelIgnore
-    private GisEnterpriseVo enterprise;
-
-    /**
-     * 接入河道对象。
-     */
-    @ExcelIgnore
-    private GisRiverVo river;
+    private Object target;
 
     /**
      * 排口类型。

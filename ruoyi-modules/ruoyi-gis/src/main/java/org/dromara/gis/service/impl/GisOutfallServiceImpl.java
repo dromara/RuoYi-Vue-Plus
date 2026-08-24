@@ -12,6 +12,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
@@ -86,12 +87,10 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         return Wrappers.lambdaQuery(GisOutfall.class)
             .like(StringUtils.isNotBlank(bo.getOutfallName()), GisOutfall::getOutfallName, bo.getOutfallName())
             .eq(StringUtils.isNotBlank(bo.getOutfallCode()), GisOutfall::getOutfallCode, bo.getOutfallCode())
-            .eq(bo.getEnterpriseId() != null, GisOutfall::getEnterpriseId, bo.getEnterpriseId())
-            .in(bo.getEnterpriseId() == null && bo.getEnterpriseIds() != null && !bo.getEnterpriseIds().isEmpty(),
-                GisOutfall::getEnterpriseId, bo.getEnterpriseIds())
-            .eq(bo.getRiverId() != null, GisOutfall::getRiverId, bo.getRiverId())
-            .in(bo.getRiverId() == null && bo.getRiverIds() != null && !bo.getRiverIds().isEmpty(),
-                GisOutfall::getRiverId, bo.getRiverIds())
+            .eq(StringUtils.isNotBlank(bo.getTargetType()), GisOutfall::getTargetType, bo.getTargetType())
+            .eq(bo.getTargetId() != null, GisOutfall::getTargetId, bo.getTargetId())
+            .in(bo.getTargetId() == null && bo.getTargetIds() != null && !bo.getTargetIds().isEmpty(),
+                GisOutfall::getTargetId, bo.getTargetIds())
             .eq(bo.getDeptId() != null, GisOutfall::getDeptId, bo.getDeptId())
             .eq(StringUtils.isNotBlank(bo.getOutfallType()), GisOutfall::getOutfallType, bo.getOutfallType())
             .eq(StringUtils.isNotBlank(bo.getDischargeType()), GisOutfall::getDischargeType, bo.getDischargeType())
@@ -167,6 +166,15 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         }
         if (StringUtils.isNotBlank(entity.getOutfallType()) && !GisOutfallTypeEnum.isValid(entity.getOutfallType())) {
             throw new ServiceException("排口类型不合法");
+        }
+        if (StringUtils.isBlank(entity.getTargetType())) {
+            throw new ServiceException("所属对象类型不能为空");
+        }
+        if (entity.getTargetId() == null) {
+            throw new ServiceException("所属对象不能为空");
+        }
+        if (!GisDeviceBindTargetTypeEnum.isValid(entity.getTargetType())) {
+            throw new ServiceException("所属对象类型不合法");
         }
         if (StringUtils.isNotBlank(entity.getDischargeType()) && !GisOutfallDischargeTypeEnum.isValid(entity.getDischargeType())) {
             throw new ServiceException("排放类型不合法");

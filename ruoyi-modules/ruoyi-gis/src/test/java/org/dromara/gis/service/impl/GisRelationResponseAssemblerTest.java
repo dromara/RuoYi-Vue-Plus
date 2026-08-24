@@ -63,10 +63,13 @@ class GisRelationResponseAssemblerTest {
     }
 
     @Test
-    void enrichOutfallsLoadsEnterpriseAndRiverByBatchIds() {
-        GisOutfallVo outfall = new GisOutfallVo();
-        outfall.setEnterpriseId(1L);
-        outfall.setRiverId(2L);
+    void enrichOutfallsLoadsTargetByTypeAndBatchIds() {
+        GisOutfallVo enterpriseOutfall = new GisOutfallVo();
+        enterpriseOutfall.setTargetType("ENTERPRISE");
+        enterpriseOutfall.setTargetId(1L);
+        GisOutfallVo riverOutfall = new GisOutfallVo();
+        riverOutfall.setTargetType("RIVER");
+        riverOutfall.setTargetId(2L);
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
         enterprise.setEnterpriseId(1L);
         enterprise.setEnterpriseName("企业A");
@@ -76,12 +79,12 @@ class GisRelationResponseAssemblerTest {
         when(enterpriseMapper.selectVoByIds(List.of(1L))).thenReturn(List.of(enterprise));
         when(riverMapper.selectVoByIds(List.of(2L))).thenReturn(List.of(river));
 
-        assembler.enrichOutfalls(List.of(outfall));
+        assembler.enrichOutfalls(List.of(enterpriseOutfall, riverOutfall));
 
-        assertThat(outfall.getEnterprise()).isSameAs(enterprise);
-        assertThat(outfall.getEnterpriseName()).isEqualTo("企业A");
-        assertThat(outfall.getRiver()).isSameAs(river);
-        assertThat(outfall.getRiverName()).isEqualTo("河道A");
+        assertThat(enterpriseOutfall.getTarget()).isSameAs(enterprise);
+        assertThat(enterpriseOutfall.getTargetName()).isEqualTo("企业A");
+        assertThat(riverOutfall.getTarget()).isSameAs(river);
+        assertThat(riverOutfall.getTargetName()).isEqualTo("河道A");
     }
 
     @Test
@@ -166,8 +169,6 @@ class GisRelationResponseAssemblerTest {
         GisOutfallVo target = new GisOutfallVo();
         target.setOutfallId(6L);
         target.setOutfallName("排口A");
-        target.setEnterpriseId(1L);
-        target.setRiverId(2L);
         when(monitorDeviceMapper.selectVoByIds(List.of(5L))).thenReturn(List.of(device));
         when(outfallMapper.selectVoByIds(List.of(6L))).thenReturn(List.of(target));
 
@@ -177,8 +178,8 @@ class GisRelationResponseAssemblerTest {
         assertThat(bind.getDeviceName()).isEqualTo("设备A");
         assertThat(bind.getTarget()).isSameAs(target);
         assertThat(bind.getTargetName()).isEqualTo("排口A");
-        assertThat(target.getEnterprise()).isNull();
-        assertThat(target.getRiver()).isNull();
+        assertThat(target.getTarget()).isNull();
+        assertThat(target.getTargetName()).isNull();
     }
 
     @Test

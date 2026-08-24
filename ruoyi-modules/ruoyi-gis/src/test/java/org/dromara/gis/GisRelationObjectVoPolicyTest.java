@@ -33,8 +33,7 @@ class GisRelationObjectVoPolicyTest {
 
     @Test
     void relationObjectFieldsUseActualVoTypesAndAreNotExcelFields() throws NoSuchFieldException {
-        assertRelationField(GisOutfallVo.class, "enterprise", GisEnterpriseVo.class);
-        assertRelationField(GisOutfallVo.class, "river", GisRiverVo.class);
+        assertRelationField(GisOutfallVo.class, "target", Object.class);
         assertRelationField(GisEmergencyPoolVo.class, "enterprise", GisEnterpriseVo.class);
         assertRelationField(GisHydraulicFacilityVo.class, "river", GisRiverVo.class);
         assertRelationField(GisPipelineVo.class, "startNode", GisPipelineNodeVo.class);
@@ -46,8 +45,7 @@ class GisRelationObjectVoPolicyTest {
 
     @Test
     void relationExportFieldsUseNamesAndKeepImportFieldsAsIds() throws NoSuchFieldException {
-        assertExportNameField(GisOutfallVo.class, "enterpriseId", "enterpriseName", "所属企业");
-        assertExportNameField(GisOutfallVo.class, "riverId", "riverName", "接入河道");
+        assertExportNameField(GisOutfallVo.class, "targetId", "targetName", "所属对象");
         assertExportNameField(GisEmergencyPoolVo.class, "enterpriseId", "enterpriseName", "所属企业");
         assertExportNameField(GisHydraulicFacilityVo.class, "riverId", "riverName", "所属河道");
         assertExportNameField(GisPipelineVo.class, "startNodeId", "startNodeName", "起点节点");
@@ -57,8 +55,7 @@ class GisRelationObjectVoPolicyTest {
         assertExportNameField(GisDeviceBindVo.class, "deviceId", "deviceName", "设备");
         assertExportNameField(GisDeviceBindVo.class, "targetId", "targetName", "绑定对象");
 
-        assertImportIdField(GisOutfallBo.class, "enterpriseId", "所属企业ID");
-        assertImportIdField(GisOutfallBo.class, "riverId", "接入河道ID");
+        assertImportIdField(GisOutfallBo.class, "targetId", "所属对象ID");
         assertImportIdField(GisEmergencyPoolBo.class, "enterpriseId", "所属企业ID");
         assertImportIdField(GisHydraulicFacilityBo.class, "riverId", "所属河道ID");
         assertNoField(GisPipelineNodeBo.class, "pipelineId");

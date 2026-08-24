@@ -153,6 +153,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisMarkerMapper markerMapper;
     private final GisMapNearbyCandidateCacheService nearbyCandidateCacheService;
     private final GisMapFeatureCodeResolver featureCodeResolver;
+    private final GisRelationResponseAssembler relationResponseAssembler;
 
     private final GisTdengineMonitorDataHistoryStore tdengineStore;
 
@@ -568,7 +569,8 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> enterpriseRelationGroups(GisEnterpriseVo enterprise) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long enterpriseId = enterprise.getEnterpriseId();
-        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseId(enterpriseId));
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByTarget(
+            GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(), enterpriseId));
         OutfallRelationFieldContext outfallFieldContext = outfallRelationFieldContext(outfalls);
         addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfalls.stream()
             .map(outfall -> outfallRelationItem(outfall, outfallFieldContext))
@@ -585,15 +587,23 @@ public class GisMapServiceImpl implements IGisMapService {
      */
     private List<GisMapRelationGroupVo> outfallRelationGroups(GisOutfallVo outfall) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
-        addRelationGroup(groups, GisMapBizTypeEnum.ENTERPRISE, oneOrEmpty(enterpriseMapper.selectVoById(outfall.getEnterpriseId())).stream()
-            .map(this::enterpriseSearchItem)
-            .toList());
-        addRelationGroup(groups, GisMapBizTypeEnum.RIVER, oneOrEmpty(riverMapper.selectVoById(outfall.getRiverId())).stream()
-            .map(this::riverSearchItem)
-            .toList());
-        addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, emergencyPoolMapper.selectByEnterpriseId(outfall.getEnterpriseId()).stream()
-            .map(this::emergencyPoolSearchItem)
-            .toList());
+        if (outfall.getTargetType() != null && outfall.getTargetId() != null) {
+            if (GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode().equals(outfall.getTargetType())) {
+                GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(outfall.getTargetId());
+                if (enterprise != null) {
+                    addRelationGroup(groups, GisMapBizTypeEnum.ENTERPRISE, List.of(enterpriseSearchItem(enterprise)));
+                    addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL,
+                        emergencyPoolMapper.selectByEnterpriseId(enterprise.getEnterpriseId()).stream()
+                            .map(this::emergencyPoolSearchItem)
+                            .toList());
+                }
+            } else if (GisDeviceBindTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())) {
+                GisRiverVo river = riverMapper.selectVoById(outfall.getTargetId());
+                if (river != null) {
+                    addRelationGroup(groups, GisMapBizTypeEnum.RIVER, List.of(riverSearchItem(river)));
+                }
+            }
+        }
         addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.OUTFALL, outfall.getOutfallId()));
         return groups;
     }
@@ -616,7 +626,8 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> riverRelationGroups(GisRiverVo river) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long riverId = river.getRiverId();
-        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByRiverId(riverId));
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectEnabledByTarget(
+            GisDeviceBindTargetTypeEnum.RIVER.getCode(), riverId));
         OutfallRelationFieldContext outfallFieldContext = outfallRelationFieldContext(outfalls);
         addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfalls.stream()
             .map(outfall -> outfallRelationItem(outfall, outfallFieldContext))
@@ -805,7 +816,8 @@ public class GisMapServiceImpl implements IGisMapService {
      * 补齐企业详情派生字段。
      */
     private void enrichEnterpriseDetail(GisEnterpriseVo enterprise) {
-        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseId(enterprise.getEnterpriseId()));
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByTarget(
+            GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(), enterprise.getEnterpriseId()));
         List<GisEmergencyPoolVo> pools = safeList(emergencyPoolMapper.selectByEnterpriseId(enterprise.getEnterpriseId()));
         enterprise.setOutfallCount((long) outfalls.size());
         enterprise.setEmergencyPoolCount((long) pools.size());
@@ -1032,22 +1044,7 @@ public class GisMapServiceImpl implements IGisMapService {
      * 补齐排口详情中的关联对象展示名称。
      */
     private void enrichOutfallRelations(GisOutfallVo outfall) {
-        if (outfall.getEnterpriseId() != null
-            && (StringUtils.isBlank(outfall.getEnterpriseName()) || outfall.getEnterprise() == null)) {
-            GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(outfall.getEnterpriseId());
-            if (enterprise != null) {
-                outfall.setEnterprise(enterprise);
-                outfall.setEnterpriseName(enterprise.getEnterpriseName());
-            }
-        }
-        if (outfall.getRiverId() != null
-            && (StringUtils.isBlank(outfall.getRiverName()) || outfall.getRiver() == null)) {
-            GisRiverVo river = riverMapper.selectVoById(outfall.getRiverId());
-            if (river != null) {
-                outfall.setRiver(river);
-                outfall.setRiverName(river.getRiverName());
-            }
-        }
+        relationResponseAssembler.enrichOutfalls(List.of(outfall));
     }
 
     /**
@@ -1259,8 +1256,12 @@ public class GisMapServiceImpl implements IGisMapService {
                 .like(GisOutfall::getOutfallName, keyword)
                 .or()
                 .like(GisOutfall::getOutfallCode, keyword))
-            .in(criteria.hasEnterpriseIds(), GisOutfall::getEnterpriseId, criteria.enterpriseIds())
-            .in(criteria.hasRiverIds(), GisOutfall::getRiverId, criteria.riverIds());
+            .and(criteria.hasEnterpriseIds(), item -> item
+                .eq(GisOutfall::getTargetType, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode())
+                .in(GisOutfall::getTargetId, criteria.enterpriseIds()))
+            .and(criteria.hasRiverIds(), item -> item
+                .eq(GisOutfall::getTargetType, GisDeviceBindTargetTypeEnum.RIVER.getCode())
+                .in(GisOutfall::getTargetId, criteria.riverIds()));
         applySearchStatus(wrapper, includeDisabled, criteria, GisOutfall::getStatus);
         return outfallMapper.selectVoList(wrapper)
             .stream()

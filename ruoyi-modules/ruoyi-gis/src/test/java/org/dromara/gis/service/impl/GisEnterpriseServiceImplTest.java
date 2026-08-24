@@ -258,7 +258,7 @@ public class GisEnterpriseServiceImplTest {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(1L);
         when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
-        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(1L);
+        when(outfallMapper.countByTarget("ENTERPRISE", 1L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
             .isInstanceOf(ServiceException.class)
@@ -272,7 +272,7 @@ public class GisEnterpriseServiceImplTest {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(1L);
         when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
-        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(outfallMapper.countByTarget("ENTERPRISE", 1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
@@ -287,7 +287,7 @@ public class GisEnterpriseServiceImplTest {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(1L);
         when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
-        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(outfallMapper.countByTarget("ENTERPRISE", 1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(archiveMapper.countByEnterpriseId(1L)).thenReturn(1L);
 
@@ -303,7 +303,7 @@ public class GisEnterpriseServiceImplTest {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(1L);
         when(enterpriseMapper.selectByIds(List.of(1L))).thenReturn(List.of(enterprise));
-        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(outfallMapper.countByTarget("ENTERPRISE", 1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(archiveMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(deviceBindMapper.countEnabledByTarget("ENTERPRISE", 1L)).thenReturn(1L);
@@ -320,7 +320,7 @@ public class GisEnterpriseServiceImplTest {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(1L);
         enterprise.setEnterpriseCode("ENT-001");
-        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(outfallMapper.countByTarget("ENTERPRISE", 1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(archiveMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(deviceBindMapper.countEnabledByTarget("ENTERPRISE", 1L)).thenReturn(0L);
@@ -338,7 +338,7 @@ public class GisEnterpriseServiceImplTest {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(1L);
         enterprise.setEnterpriseCode("ENT-001");
-        when(outfallMapper.countByEnterpriseId(1L)).thenReturn(0L);
+        when(outfallMapper.countByTarget("ENTERPRISE", 1L)).thenReturn(0L);
         when(emergencyPoolMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(archiveMapper.countByEnterpriseId(1L)).thenReturn(0L);
         when(deviceBindMapper.countEnabledByTarget("ENTERPRISE", 1L)).thenReturn(0L);

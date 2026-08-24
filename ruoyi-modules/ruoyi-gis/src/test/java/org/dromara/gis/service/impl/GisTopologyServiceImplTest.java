@@ -122,14 +122,15 @@ class GisTopologyServiceImplTest {
     }
 
     @Test
-    void queryTopologyDerivesOutfallEnterpriseRiverAndSiblingOutfalls() {
+    void queryTopologyDerivesOutfallOwnerAndSiblingOutfalls() {
         GisOutfallVo outfall = outfall(100L);
-        outfall.setEnterpriseId(10L);
-        outfall.setRiverId(20L);
+        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetId(10L);
         GisOutfallVo sibling = outfall(101L);
-        sibling.setOutfallName("同河道排口");
+        sibling.setOutfallName("同企业排口");
         sibling.setOutfallCode("OF-002");
-        sibling.setRiverId(20L);
+        sibling.setTargetType("ENTERPRISE");
+        sibling.setTargetId(10L);
 
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
         enterprise.setEnterpriseId(10L);
@@ -137,24 +138,16 @@ class GisTopologyServiceImplTest {
         enterprise.setEnterpriseCode("ENT-001");
         enterprise.setStatus("0");
 
-        GisRiverVo river = new GisRiverVo();
-        river.setRiverId(20L);
-        river.setRiverName("河道A");
-        river.setRiverCode("RV-001");
-        river.setStatus("0");
-
         when(outfallMapper.selectVoById(100L)).thenReturn(outfall);
         when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise);
-        when(riverMapper.selectVoById(20L)).thenReturn(river);
-        when(outfallMapper.selectByRiverId(20L)).thenReturn(List.of(outfall, sibling));
+        when(outfallMapper.selectByTarget("ENTERPRISE", 10L)).thenReturn(List.of(outfall, sibling));
 
         GisTopologyResultVo result = service.queryTopology("OUTFALL", 100L);
 
         assertThat(group(result, "UPSTREAM", "OUTFALL_ENTERPRISE").getItems().getFirst().getSourceName()).isEqualTo("排水户A");
-        assertThat(group(result, "DOWNSTREAM", "OUTFALL_RIVER").getItems().getFirst().getTargetName()).isEqualTo("河道A");
-        assertThat(group(result, "RELATED", "SAME_RIVER_OUTFALL").getItems())
+        assertThat(group(result, "RELATED", "SAME_ENTERPRISE_OUTFALL").getItems())
             .extracting(GisTopologyEdgeVo::getTargetName)
-            .containsExactly("同河道排口");
+            .containsExactly("同企业排口");
     }
 
     @Test
@@ -165,7 +158,7 @@ class GisTopologyServiceImplTest {
         river.setRiverCode("RV-001");
         river.setStatus("0");
         when(riverMapper.selectVoById(20L)).thenReturn(river);
-        when(outfallMapper.selectByRiverId(20L)).thenReturn(List.of(outfall(100L), outfall(101L)));
+        when(outfallMapper.selectEnabledByTarget("RIVER", 20L)).thenReturn(List.of(outfall(100L), outfall(101L)));
 
         GisTopologyResultVo result = service.queryTopology("RIVER", 20L);
 

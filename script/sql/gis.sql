@@ -171,8 +171,8 @@ create table gis_outfall
     dept_id                 bigint       null comment '所属园区ID（部门ID）',
     outfall_code            varchar(64)  null comment '排口编号',
     outfall_name            varchar(128) not null comment '排口名称',
-    enterprise_id           bigint       null comment '所属企业ID',
-    river_id                bigint       null comment '接入河道ID',
+    target_type             varchar(32)  null comment '所属对象类型，参考GIS设备绑定对象类型',
+    target_id               bigint       null comment '所属对象ID',
     outfall_type            varchar(32)  null comment '排口类型',
     discharge_type          varchar(32)  null comment '排放类型',
     discharge_destination   varchar(255) null comment '排放去向',
@@ -197,8 +197,7 @@ create table gis_outfall
     primary key (outfall_id),
     unique key uk_gis_outfall_code (outfall_code),
     key idx_gis_outfall_dept_id (dept_id),
-    key idx_gis_outfall_enterprise_id (enterprise_id),
-    key idx_gis_outfall_river_id (river_id)
+    key idx_gis_outfall_target (target_type, target_id)
 ) comment = 'GIS排口信息表';
 
 -- ----------------------------

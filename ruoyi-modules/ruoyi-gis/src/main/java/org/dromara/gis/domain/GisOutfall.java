@@ -44,14 +44,14 @@ public class GisOutfall extends BaseEntity {
     private String outfallName;
 
     /**
-     * 所属企业ID。
+     * 所属对象类型。
      */
-    private Long enterpriseId;
+    private String targetType;
 
     /**
-     * 接入河道ID。
+     * 所属对象ID。
      */
-    private Long riverId;
+    private Long targetId;
 
     /**
      * 排口类型。

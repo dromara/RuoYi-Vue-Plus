@@ -117,18 +117,18 @@ class GisOutfallServiceImplTest {
     }
 
     @Test
-    void queryListSupportsMultipleEnterpriseAndRiverIds() {
+    void queryListSupportsTargetTypeAndMultipleTargetIds() {
         GisOutfallBo bo = new GisOutfallBo();
-        bo.setEnterpriseIds(List.of(1L, 2L));
-        bo.setRiverIds(List.of(3L, 4L));
+        bo.setTargetType("ENTERPRISE");
+        bo.setTargetIds(List.of(1L, 2L));
 
         service.queryList(bo);
 
         var wrapperCaptor = forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
         verify(outfallMapper).selectVoList(wrapperCaptor.capture());
         String sqlSegment = wrapperCaptor.getValue().getCustomSqlSegment();
-        assertThat(sqlSegment).contains("enterprise_id IN");
-        assertThat(sqlSegment).contains("river_id IN");
+        assertThat(sqlSegment).contains("target_type =");
+        assertThat(sqlSegment).contains("target_id IN");
     }
 
     @Test
@@ -147,8 +147,8 @@ class GisOutfallServiceImplTest {
         bo.setDeptId(10L);
         bo.setOutfallCode("OF-001");
         bo.setOutfallName("测试排口");
-        bo.setEnterpriseId(1L);
-        bo.setRiverId(2L);
+        bo.setTargetType("ENTERPRISE");
+        bo.setTargetId(1L);
         bo.setDeptId(1761000000000000101L);
         bo.setOutfallType("RAIN");
         bo.setDischargeType("CONTINUOUS");

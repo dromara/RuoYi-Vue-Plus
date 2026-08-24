@@ -53,7 +53,7 @@ public class GisRelationResponseAssembler {
     private final DeptService deptService;
 
     /**
-     * 补全排口响应中的企业和河道对象。
+     * 补全排口响应中的所属对象。
      *
      * @param records 排口响应列表
      */
@@ -61,24 +61,54 @@ public class GisRelationResponseAssembler {
         if (records == null || records.isEmpty()) {
             return;
         }
-        Map<Long, GisEnterpriseVo> enterprises = selectEnterpriseMap(records.stream()
-            .map(GisOutfallVo::getEnterpriseId)
-            .collect(Collectors.toSet()));
-        Map<Long, GisRiverVo> rivers = selectRiverMap(records.stream()
-            .map(GisOutfallVo::getRiverId)
-            .collect(Collectors.toSet()));
         Map<Long, String> deptNames = selectDeptNameMap(records.stream()
             .map(GisOutfallVo::getDeptId)
             .collect(Collectors.toSet()));
+        records.forEach(item -> fillDeptName(item, deptNames));
+        enrichOutfallTargets(records);
+    }
+
+    private void enrichOutfallTargets(List<GisOutfallVo> records) {
+        setOutfallTargets(records, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(),
+            selectEnterpriseMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode())));
+        setOutfallTargets(records, GisDeviceBindTargetTypeEnum.RIVER.getCode(),
+            selectRiverMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.RIVER.getCode())));
+        setOutfallTargets(records, GisDeviceBindTargetTypeEnum.PIPELINE.getCode(),
+            selectPipelineMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.PIPELINE.getCode())));
+        setOutfallTargets(records, GisDeviceBindTargetTypeEnum.OUTFALL.getCode(),
+            selectOutfallMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.OUTFALL.getCode())));
+        setOutfallTargets(records, GisDeviceBindTargetTypeEnum.EMERGENCY_POOL.getCode(),
+            selectEmergencyPoolMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.EMERGENCY_POOL.getCode())));
+        setOutfallTargets(records, GisDeviceBindTargetTypeEnum.HYDRAULIC_FACILITY.getCode(),
+            selectHydraulicFacilityMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.HYDRAULIC_FACILITY.getCode())));
+        setOutfallTargets(records, GisDeviceBindTargetTypeEnum.PIPELINE_NODE.getCode(),
+            selectPipelineNodeMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.PIPELINE_NODE.getCode())));
         records.forEach(item -> {
-            GisEnterpriseVo enterprise = enterprises.get(item.getEnterpriseId());
-            GisRiverVo river = rivers.get(item.getRiverId());
-            fillDeptName(item, deptNames);
-            item.setEnterprise(enterprise);
-            item.setEnterpriseName(nameOrId(enterprise == null ? null : enterprise.getEnterpriseName(), item.getEnterpriseId()));
-            item.setRiver(river);
-            item.setRiverName(nameOrId(river == null ? null : river.getRiverName(), item.getRiverId()));
+            if (item.getTarget() == null && item.getTargetId() != null) {
+                item.setTargetName(nameOrId(null, item.getTargetId()));
+            }
         });
+    }
+
+    private Set<Long> outfallTargetIds(List<GisOutfallVo> records, String targetType) {
+        return records.stream()
+            .filter(item -> targetType.equals(item.getTargetType()))
+            .map(GisOutfallVo::getTargetId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+    }
+
+    private <T> void setOutfallTargets(List<GisOutfallVo> records, String targetType, Map<Long, T> targetMap) {
+        if (targetMap.isEmpty()) {
+            return;
+        }
+        records.stream()
+            .filter(item -> targetType.equals(item.getTargetType()))
+            .forEach(item -> {
+                T target = targetMap.get(item.getTargetId());
+                item.setTarget(target);
+                item.setTargetName(targetNameOrId(target, item.getTargetId()));
+            });
     }
 
     /**

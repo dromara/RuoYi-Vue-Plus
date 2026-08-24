@@ -69,12 +69,14 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doAnswer;
 
 /**
  * GIS地图服务测试。
@@ -126,6 +128,9 @@ class GisMapServiceImplTest {
     private GisMarkerMapper markerMapper;
 
     @jakarta.annotation.Resource
+    private GisRelationResponseAssembler relationResponseAssembler;
+
+    @jakarta.annotation.Resource
     private GisMapServiceImpl service;
 
     @BeforeEach
@@ -156,7 +161,8 @@ class GisMapServiceImplTest {
             monitorDataLatestMapper,
             tdengineStore,
             warningRecordMapper,
-            markerMapper
+            markerMapper,
+            relationResponseAssembler
         );
     }
 
@@ -194,9 +200,11 @@ class GisMapServiceImplTest {
     @Test
     void searchFiltersOutfallsByEnterpriseIds() {
         GisOutfallVo matched = outfall(11L, "OF-011", "目标企业排口");
-        matched.setEnterpriseId(1L);
+        matched.setTargetType("ENTERPRISE");
+        matched.setTargetId(1L);
         GisOutfallVo skipped = outfall(12L, "OF-012", "其他企业排口");
-        skipped.setEnterpriseId(2L);
+        skipped.setTargetType("ENTERPRISE");
+        skipped.setTargetId(2L);
         when(enterpriseMapper.selectVoList(any())).thenReturn(List.of());
         when(outfallMapper.selectVoList(any())).thenReturn(List.of(matched));
         when(emergencyPoolMapper.selectVoList(any())).thenReturn(List.of());
@@ -233,7 +241,7 @@ class GisMapServiceImplTest {
 
         ArgumentCaptor<LambdaQueryWrapper<GisOutfall>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         verify(outfallMapper).selectVoList(captor.capture());
-        assertSearchWrapperContains(captor.getValue(), "outfall_name", "outfall_code", "status", "enterprise_id", "river_id");
+        assertSearchWrapperContains(captor.getValue(), "outfall_name", "outfall_code", "status", "target_type", "target_id");
     }
 
     @Test
@@ -396,7 +404,7 @@ class GisMapServiceImplTest {
         enterprise.setLatitude(32.060255D);
         enterprise.setStatus("0");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(
+        when(outfallMapper.selectByTarget("ENTERPRISE", 1L)).thenReturn(List.of(
             outfall(11L, "OF-011", "一号排口"),
             outfall(12L, "OF-012", "二号排口")
         ));
@@ -421,7 +429,7 @@ class GisMapServiceImplTest {
         assertThat(enterprise.getEmergencyPoolCount()).isEqualTo(1L);
         assertThat(detail.getDetail()).isSameAs(enterprise);
         verify(enterpriseMapper, never()).selectVoList(any());
-        verify(outfallMapper, never()).countByEnterpriseId(1L);
+        verify(outfallMapper, never()).countByTarget("ENTERPRISE", 1L);
         verify(emergencyPoolMapper, never()).countByEnterpriseId(1L);
     }
 
@@ -461,31 +469,39 @@ class GisMapServiceImplTest {
     @Test
     void queryFeatureDetailFillsOutfallRelationDisplayNames() {
         GisOutfallVo outfall = outfall(1L, "OF-001", "一号排口");
-        outfall.setEnterpriseId(10L);
-        outfall.setRiverId(20L);
+        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetId(10L);
         GisEnterpriseVo enterprise = enterprise(10L, "ENT-010", "南大企业");
-        GisRiverVo river = river(20L, "RV-020", "秦淮河");
+        doAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            GisOutfallVo item = ((List<GisOutfallVo>) invocation.getArgument(0)).getFirst();
+            item.setTarget(enterprise);
+            item.setTargetName(enterprise.getEnterpriseName());
+            return null;
+        }).when(relationResponseAssembler).enrichOutfalls(anyList());
         when(outfallMapper.selectVoById(1L)).thenReturn(outfall);
-        when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise);
-        when(riverMapper.selectVoById(20L)).thenReturn(river);
 
         GisMapFeatureDetailVo detail = service.queryFeatureDetail(featureDetailBo("OUTFALL", 1L));
 
         GisOutfallVo detailOutfall = (GisOutfallVo) detail.getDetail();
-        assertThat(detailOutfall.getEnterpriseName()).isEqualTo("南大企业");
-        assertThat(detailOutfall.getEnterprise()).isSameAs(enterprise);
-        assertThat(detailOutfall.getRiverName()).isEqualTo("秦淮河");
-        assertThat(detailOutfall.getRiver()).isSameAs(river);
+        assertThat(detailOutfall.getTargetName()).isEqualTo("南大企业");
+        assertThat(detailOutfall.getTarget()).isSameAs(enterprise);
     }
 
     @Test
     void queryFeatureDetailAggregatesOutfallRealtimeHistoryAndWarningStatus() {
         GisOutfallVo outfall = outfall(1L, "OF-001", "一号排口");
-        outfall.setEnterpriseId(10L);
-        outfall.setRiverId(20L);
+        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetId(10L);
+        GisEnterpriseVo enterprise = enterprise(10L, "ENT-010", "南大企业");
+        doAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            GisOutfallVo item = ((List<GisOutfallVo>) invocation.getArgument(0)).getFirst();
+            item.setTarget(enterprise);
+            item.setTargetName(enterprise.getEnterpriseName());
+            return null;
+        }).when(relationResponseAssembler).enrichOutfalls(anyList());
         when(outfallMapper.selectVoById(1L)).thenReturn(outfall);
-        when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise(10L, "ENT-010", "南大企业"));
-        when(riverMapper.selectVoById(20L)).thenReturn(river(20L, "RV-020", "秦淮河"));
         GisMonitorDataLatestVo flow = latestMonitor(101L, 1L, "FLOW", "88.6", LocalDateTime.of(2026, 7, 17, 9, 0));
         flow.setMetricName("瞬时流量");
         flow.setMetricUnit("m3/h");
@@ -509,7 +525,7 @@ class GisMapServiceImplTest {
         GisOutfallVo detailOutfall = (GisOutfallVo) detail.getDetail();
 
         assertThat(detail.getBizType()).isEqualTo("OUTFALL");
-        assertThat(detailOutfall.getEnterpriseName()).isEqualTo("南大企业");
+        assertThat(detailOutfall.getTargetName()).isEqualTo("南大企业");
         assertThat(detailOutfall.getLatestReadings()).extracting("metricCode")
             .containsExactly("FLOW", "COD");
         assertThat(detailOutfall.getCurrentRealtimeFlow()).isEqualTo("88.6");
@@ -557,7 +573,7 @@ class GisMapServiceImplTest {
     void queryFeatureDetailSetsDerivedFieldsIntoDetailVo() {
         GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "南大企业");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall(11L, "OUT-001", "一号排口")));
+        when(outfallMapper.selectByTarget("ENTERPRISE", 1L)).thenReturn(List.of(outfall(11L, "OUT-001", "一号排口")));
         when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(
             pool(21L, "POOL-001", "一号应急池"),
             pool(22L, "POOL-002", "二号应急池")
@@ -735,7 +751,7 @@ class GisMapServiceImplTest {
         secondOutfall.setOutfallType("SEWAGE");
         secondOutfall.setDischargeDestination("市政管网");
         secondOutfall.setDesignDischarge(66.0D);
-        when(outfallMapper.selectByEnterpriseId(1L)).thenReturn(List.of(outfall, secondOutfall));
+        when(outfallMapper.selectByTarget("ENTERPRISE", 1L)).thenReturn(List.of(outfall, secondOutfall));
         GisEmergencyPoolVo pool = pool(12L, "POOL-012", "企业应急池");
         pool.setAddress("厂区东侧");
         pool.setTotalCapacity(500D);
@@ -799,11 +815,10 @@ class GisMapServiceImplTest {
     @Test
     void queryRelationsReturnsOutfallEnterpriseRiverPoolsAndDevices() {
         GisOutfallVo outfall = outfall(11L, "OF-011", "测试排口");
-        outfall.setEnterpriseId(1L);
-        outfall.setRiverId(2L);
+        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetId(1L);
         when(outfallMapper.selectVoById(11L)).thenReturn(outfall);
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise(1L, "ENT-001", "所属企业"));
-        when(riverMapper.selectVoById(2L)).thenReturn(river(2L, "RV-002", "接入河道"));
         when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(pool(12L, "POOL-012", "同企业应急池")));
         when(deviceBindMapper.selectEnabledByTarget("OUTFALL", 11L)).thenReturn(List.of(bind(102L, 20L, "OUTFALL", 11L)));
         when(monitorDeviceMapper.selectVoById(20L)).thenReturn(device(20L, "DEV-020", "排口设备"));
@@ -812,7 +827,6 @@ class GisMapServiceImplTest {
 
         assertThat(result.getSource().getFeatureId()).isEqualTo("OUTFALL:11");
         assertThat(relationGroup(result, "ENTERPRISE").getItems().getFirst().getName()).isEqualTo("所属企业");
-        assertThat(relationGroup(result, "RIVER").getItems().getFirst().getName()).isEqualTo("接入河道");
         assertThat(relationGroup(result, "EMERGENCY_POOL").getItems().getFirst().getName()).isEqualTo("同企业应急池");
         assertThat(relationGroup(result, "MONITOR_DEVICE").getItems().getFirst().getName()).isEqualTo("排口设备");
     }
@@ -1335,6 +1349,11 @@ class GisMapServiceImplTest {
         }
 
         @Bean
+        GisRelationResponseAssembler relationResponseAssembler() {
+            return mock(GisRelationResponseAssembler.class);
+        }
+
+        @Bean
         GisMapServiceImpl gisMapService(
             GisDeviceBindMapper deviceBindMapper,
             GisEnterpriseMapper enterpriseMapper,
@@ -1349,7 +1368,8 @@ class GisMapServiceImplTest {
             GisTdengineMonitorDataHistoryStore tdengineStore,
             GisWarningRecordMapper warningRecordMapper,
             GisMarkerMapper markerMapper,
-        GisMapFeatureCodeResolver featureCodeResolver
+            GisMapFeatureCodeResolver featureCodeResolver,
+            GisRelationResponseAssembler relationResponseAssembler
         ) {
             GisMapNearbyCandidateCacheService nearbyCandidateCacheService = new GisMapNearbyCandidateCacheService(
                 enterpriseMapper,
@@ -1375,6 +1395,7 @@ class GisMapServiceImplTest {
                 markerMapper,
                 nearbyCandidateCacheService,
                 featureCodeResolver,
+                relationResponseAssembler,
                 tdengineStore
             );
         }

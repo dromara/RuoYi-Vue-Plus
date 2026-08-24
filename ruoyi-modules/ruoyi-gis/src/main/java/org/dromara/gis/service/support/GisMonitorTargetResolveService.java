@@ -107,8 +107,18 @@ public class GisMonitorTargetResolveService {
         if (outfall == null) {
             return new GisMonitorTargetContext("OUTFALL", outfallId, null, null, null, null);
         }
-        return new GisMonitorTargetContext("OUTFALL", outfallId, outfall.getOutfallCode(), outfall.getOutfallName(),
-            outfall.getEnterpriseId(), enterpriseName(outfall.getEnterpriseId()));
+        GisMonitorTargetContext base = new GisMonitorTargetContext("OUTFALL", outfallId,
+            outfall.getOutfallCode(), outfall.getOutfallName(), null, null);
+        if (outfall.getTargetType() == null || outfall.getTargetId() == null) {
+            return base;
+        }
+        GisMonitorTargetContext owner = resolveTarget(outfall.getTargetType(), outfall.getTargetId());
+        if (owner == null) {
+            return base;
+        }
+        return new GisMonitorTargetContext("OUTFALL", outfallId,
+            outfall.getOutfallCode(), outfall.getOutfallName(),
+            owner.enterpriseId(), owner.enterpriseName());
     }
 
     /**

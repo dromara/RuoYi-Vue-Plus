@@ -255,7 +255,8 @@ class GisMonitorDataWriteServiceImplTest {
         outfall.setOutfallId(1001L);
         outfall.setOutfallCode("OUT-001");
         outfall.setOutfallName("一号排口");
-        outfall.setEnterpriseId(2001L);
+        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetId(2001L);
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
         enterprise.setEnterpriseId(2001L);
         enterprise.setEnterpriseName("南大企业");

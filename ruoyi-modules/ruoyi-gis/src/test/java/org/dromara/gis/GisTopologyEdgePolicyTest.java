@@ -165,12 +165,13 @@ class GisTopologyEdgePolicyTest {
         ArgumentCaptor<LambdaQueryWrapper<GisOutfall>> captor = ArgumentCaptor.forClass(LambdaQueryWrapper.class);
         doReturn(List.of()).when(mapper).selectVoList(captor.capture());
 
-        mapper.selectByRiverId(20L);
+        mapper.selectEnabledByTarget("RIVER", 20L);
 
         LambdaQueryWrapper<GisOutfall> wrapper = captor.getValue();
         String sqlSegment = wrapper.getSqlSegment();
-        assertThat(sqlSegment).contains("river_id", "status", "ORDER BY", "outfall_code", "outfall_id");
-        assertThat(wrapper.getParamNameValuePairs()).containsValue(20L)
+        assertThat(sqlSegment).contains("target_type", "target_id", "status", "ORDER BY", "outfall_code", "outfall_id");
+        assertThat(wrapper.getParamNameValuePairs()).containsValue("RIVER")
+            .containsValue(20L)
             .containsValue(GisCommonStatusEnum.ENABLED.getCode());
     }
 

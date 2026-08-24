@@ -56,7 +56,7 @@ class GisRiverServiceImplTest {
         GisRiver river = new GisRiver();
         river.setRiverId(2L);
         when(riverMapper.selectByIds(List.of(2L))).thenReturn(List.of(river));
-        when(outfallMapper.countByRiverId(2L)).thenReturn(1L);
+        when(outfallMapper.countByTarget("RIVER", 2L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(2L), true))
             .isInstanceOf(ServiceException.class)
@@ -70,7 +70,7 @@ class GisRiverServiceImplTest {
         GisRiver river = new GisRiver();
         river.setRiverId(2L);
         when(riverMapper.selectByIds(List.of(2L))).thenReturn(List.of(river));
-        when(outfallMapper.countByRiverId(2L)).thenReturn(0L);
+        when(outfallMapper.countByTarget("RIVER", 2L)).thenReturn(0L);
         when(hydraulicFacilityMapper.countByRiverId(2L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(2L), true))

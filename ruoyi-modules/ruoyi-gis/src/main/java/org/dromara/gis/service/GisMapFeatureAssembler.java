@@ -81,8 +81,7 @@ public final class GisMapFeatureAssembler {
         }
         Map<String, Object> summary = summary(
             "outfallName", outfall.getOutfallName(),
-            "enterpriseName", outfall.getEnterpriseName(),
-            "riverName", outfall.getRiverName()
+            "targetName", outfall.getTargetName()
         );
         return point(
             GisMapBizTypeEnum.OUTFALL,

@@ -72,7 +72,8 @@ class GisMonitorTargetResolveServiceTest {
         outfall.setOutfallId(1001L);
         outfall.setOutfallCode("1WS68");
         outfall.setOutfallName("片区5管井编号");
-        outfall.setEnterpriseId(2001L);
+        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetId(2001L);
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
         enterprise.setEnterpriseId(2001L);
         enterprise.setEnterpriseName("和桥镇");

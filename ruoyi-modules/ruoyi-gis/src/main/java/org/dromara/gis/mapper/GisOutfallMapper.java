@@ -46,53 +46,51 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
     }
 
     /**
-     * 按企业统计排口数量。
+     * 按所属对象统计排口数量。
      *
-     * @param enterpriseId 企业ID
+     * @param targetType 所属对象类型
+     * @param targetId   所属对象ID
      * @return 排口数量
      */
-    default Long countByEnterpriseId(Long enterpriseId) {
+    default Long countByTarget(String targetType, Long targetId) {
+        if (targetType == null || targetId == null) {
+            return 0L;
+        }
         return selectCount(Wrappers.lambdaQuery(GisOutfall.class)
-            .eq(GisOutfall::getEnterpriseId, enterpriseId));
+            .eq(GisOutfall::getTargetType, targetType)
+            .eq(GisOutfall::getTargetId, targetId));
     }
 
     /**
-     * 按企业查询排口列表。
+     * 按所属对象查询排口列表。
      *
-     * @param enterpriseId 企业ID
+     * @param targetType 所属对象类型
+     * @param targetId   所属对象ID
      * @return 排口列表
      */
-    default List<GisOutfallVo> selectByEnterpriseId(Long enterpriseId) {
-        if (enterpriseId == null) {
+    default List<GisOutfallVo> selectByTarget(String targetType, Long targetId) {
+        if (targetType == null || targetId == null) {
             return List.of();
         }
         return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
-            .eq(GisOutfall::getEnterpriseId, enterpriseId));
+            .eq(GisOutfall::getTargetType, targetType)
+            .eq(GisOutfall::getTargetId, targetId));
     }
 
     /**
-     * 按河道统计排口数量。
+     * 按所属对象查询启用状态排口列表。
      *
-     * @param riverId 河道ID
-     * @return 排口数量
+     * @param targetType 所属对象类型
+     * @param targetId   所属对象ID
+     * @return 启用排口列表
      */
-    default Long countByRiverId(Long riverId) {
-        return selectCount(Wrappers.lambdaQuery(GisOutfall.class)
-            .eq(GisOutfall::getRiverId, riverId));
-    }
-
-    /**
-     * 按河道查询排口列表。
-     *
-     * @param riverId 河道ID
-     * @return 排口列表
-     */
-    default List<GisOutfallVo> selectByRiverId(Long riverId) {
-        if (riverId == null) {
+    default List<GisOutfallVo> selectEnabledByTarget(String targetType, Long targetId) {
+        if (targetType == null || targetId == null) {
             return List.of();
         }
         return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
-            .eq(GisOutfall::getRiverId, riverId)
+            .eq(GisOutfall::getTargetType, targetType)
+            .eq(GisOutfall::getTargetId, targetId)
             .eq(GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode())
             .orderByAsc(GisOutfall::getOutfallCode, GisOutfall::getOutfallId));
     }

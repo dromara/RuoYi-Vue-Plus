@@ -12,6 +12,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.bo.GisRiverBo;
 import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisRiverLevelEnum;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
@@ -195,7 +196,7 @@ public class GisRiverServiceImpl implements IGisRiverService {
      * @return true 表示存在关联数据
      */
     private boolean hasAssociatedData(Long riverId) {
-        return outfallMapper.countByRiverId(riverId) > 0
+        return outfallMapper.countByTarget(GisDeviceBindTargetTypeEnum.RIVER.getCode(), riverId) > 0
             || hydraulicFacilityMapper.countByRiverId(riverId) > 0;
     }
 }
