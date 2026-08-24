@@ -2,6 +2,8 @@ package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.bo.GisDashboardQueryBo;
@@ -25,11 +27,17 @@ public interface GisControlCommandMapper extends BaseMapperPlus<GisControlComman
      * @param excludeId 排除的指令ID
      * @return true 表示已存在
      */
-    default boolean existsByCommandCode(String commandCode, Long excludeId) {
-        return exists(Wrappers.lambdaQuery(GisControlCommand.class)
-            .eq(GisControlCommand::getCommandCode, commandCode)
-            .ne(excludeId != null, GisControlCommand::getCommandId, excludeId));
-    }
+    @Select("""
+        <script>
+        select count(1) > 0
+        from gis_control_command
+        where command_code = #{commandCode}
+        <if test="excludeId != null">
+            and command_id != #{excludeId}
+        </if>
+        </script>
+        """)
+    boolean existsByCommandCode(@Param("commandCode") String commandCode, @Param("excludeId") Long excludeId);
 
     /**
      * 查询控制指令实时动态。

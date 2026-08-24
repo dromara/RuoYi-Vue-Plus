@@ -117,6 +117,8 @@ class GisPhase3SqlPolicyTest {
         }
         assertThat(sql).doesNotContain("uk_gis_monitor_data_history_unique");
         assertThat(sql).contains("unique key uk_gis_monitor_data_latest_device_metric (device_id, metric_code)");
+        assertThat(sql).contains("unique key uk_gis_device_control_action_code (action_code)");
+        assertThat(sql).contains("unique key uk_gis_control_command_code (command_code)");
         assertThat(sql).contains("key idx_gis_device_metric_config_scope (device_brand, device_model)");
         assertThat(sql).contains("unique key uk_gis_warning_rule_code (rule_code)");
         assertMetricScopeColumns(sql);
@@ -229,6 +231,20 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("insert ignore into sys_menu");
         assertThat(sql).doesNotContain("on duplicate key update");
         assertThat(sql).doesNotContain("gis:mqttCommandMapping:list");
+    }
+
+    @Test
+    void controlCommandUniqueIndexIncrementalSqlIsPresent() throws Exception {
+        Path update = repositoryRoot().resolve("script/sql/update/2026-08-24-gis-control-command-unique.sql");
+        assertThat(Files.exists(update)).isTrue();
+        String sql = Files.readString(update);
+        assertThat(sql).contains(
+            "validate_gis_control_code_uniqueness",
+            "gis_device_control_action.action_code",
+            "gis_control_command.command_code",
+            "signal sqlstate '45000'",
+            "uk_gis_device_control_action_code",
+            "uk_gis_control_command_code");
     }
 
     /**

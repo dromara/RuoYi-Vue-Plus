@@ -29,5 +29,5 @@ create table if not exists gis_device_control_action
     del_flag                    char(1)       not null default '0' comment '删除标志，0存在，1删除',
     primary key (action_config_id),
     key idx_gis_device_control_action_scope (device_type, device_id, access_config_id, device_brand, device_model),
-    key idx_gis_device_control_action_code (action_code, adapter_code, status)
+    unique key uk_gis_device_control_action_code (action_code)
 ) engine = innodb comment = 'GIS设备控制动作配置表';

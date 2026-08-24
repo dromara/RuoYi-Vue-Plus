@@ -163,6 +163,58 @@ class GisControlCommandServiceFboxTest {
     }
 
     @Test
+    void insertRejectsDuplicateCommandCode() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        when(commands.existsByCommandCode("CTRL-DUPLICATE", null)).thenReturn(true);
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setCommandCode("CTRL-DUPLICATE");
+        bo.setDeviceId(20L);
+        bo.setActionCode("DEVICE_START_CUSTOM");
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, null, devices).insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("指令编号已存在");
+    }
+
+    @Test
+    void updateRejectsDuplicateCommandCode() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        when(commands.existsByCommandCode("CTRL-DUPLICATE", 100L)).thenReturn(true);
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setCommandId(100L);
+        bo.setCommandCode("CTRL-DUPLICATE");
+        bo.setDeviceId(20L);
+        bo.setActionCode("DEVICE_START_CUSTOM");
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, null, devices).updateByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("指令编号已存在");
+    }
+
+    @Test
+    void queryByIdReturnsDeviceNameAlongsideDeviceId() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisControlCommandVo command = new GisControlCommandVo();
+        command.setCommandId(100L);
+        command.setDeviceId(20L);
+        when(commands.selectVoById(100L)).thenReturn(command);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceName("一号泵站");
+        when(devices.selectVoByIds(java.util.List.of(20L))).thenReturn(java.util.List.of(device));
+
+        GisControlCommandVo result = new GisControlCommandServiceImpl(commands, null, devices).queryById(100L);
+
+        assertThat(result.getDeviceId()).isEqualTo(20L);
+        assertThat(result.getDeviceName()).isEqualTo("一号泵站");
+    }
+
+    @Test
     void authMovesPendingCommandToPassed() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);

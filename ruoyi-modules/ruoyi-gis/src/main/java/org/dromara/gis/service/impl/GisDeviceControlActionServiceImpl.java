@@ -116,6 +116,9 @@ public class GisDeviceControlActionServiceImpl implements IGisDeviceControlActio
         if (StringUtils.isBlank(entity.getActionCode())) {
             throw new ServiceException("控制动作编码不能为空");
         }
+        if (actionMapper.existsByActionCode(entity.getActionCode(), entity.getActionConfigId())) {
+            throw new ServiceException("控制动作编码已存在");
+        }
         if (StringUtils.isBlank(entity.getActionName())) {
             throw new ServiceException("控制动作名称不能为空");
         }

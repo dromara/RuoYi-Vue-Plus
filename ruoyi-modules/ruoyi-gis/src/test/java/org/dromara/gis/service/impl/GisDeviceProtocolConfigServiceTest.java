@@ -89,6 +89,35 @@ class GisDeviceProtocolConfigServiceTest {
     }
 
     @Test
+    void actionConfigurationRejectsDuplicateActionCode() {
+        when(actionMapper.existsByActionCode("VALVE_OPEN_CUSTOM", null)).thenReturn(true);
+        GisDeviceControlActionBo bo = new GisDeviceControlActionBo();
+        bo.setActionCode("VALVE_OPEN_CUSTOM");
+        bo.setActionName("现场开阀");
+        bo.setAdapterCode("HJ212_CUSTOM");
+        bo.setRequestTemplate("CN=2011;CP=&&Param&&");
+
+        assertThatThrownBy(() -> actionService.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("动作编码已存在");
+    }
+
+    @Test
+    void actionConfigurationRejectsDuplicateActionCodeOnUpdate() {
+        when(actionMapper.existsByActionCode("VALVE_OPEN_CUSTOM", 101L)).thenReturn(true);
+        GisDeviceControlActionBo bo = new GisDeviceControlActionBo();
+        bo.setActionConfigId(101L);
+        bo.setActionCode("VALVE_OPEN_CUSTOM");
+        bo.setActionName("现场开阀");
+        bo.setAdapterCode("HJ212_CUSTOM");
+        bo.setRequestTemplate("CN=2011;CP=&&Param&&");
+
+        assertThatThrownBy(() -> actionService.updateByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("动作编码已存在");
+    }
+
+    @Test
     void mqttTopicRuleRejectsInvalidWildcardPlacement() {
         GisMqttTopicRuleBo bo = new GisMqttTopicRuleBo();
         bo.setRuleName("错误规则");

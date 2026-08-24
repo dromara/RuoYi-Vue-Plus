@@ -32,6 +32,8 @@
 | 设计 | [GIS设备协议配置管理页面设计](../specs/2026-08-23-gis-device-control-config-pages-design.md) | 补齐设备控制动作配置和 MQTT Topic 路由规则的后端 CRUD、权限与前端管理页面 |
 | 设计 | [GIS 控制指令配置载荷与实时进度设计](../specs/2026-08-23-gis-control-command-config-payload-and-progress-design.md) | 取消 FBOX 协议字段隐式注入，使用主指令、最新 Outbox 和 Reply 聚合展示控制进度 |
 | 计划 | [GIS 控制指令配置载荷与实时进度实施计划](../plans/2026-08-23-gis-control-command-config-payload-and-progress.md) | 按适配器边界、升级 SQL、进度接口、发布状态、前端弹窗与列表轮询分步实施 |
+| 设计 | [GIS控制动作与远程指令唯一性、选择器设计](../specs/2026-08-24-gis-control-command-unique-selectors-design.md) | 动作/指令编码唯一、设备名称展示和动作/控制对象弹窗选择 |
+| 计划 | [GIS控制动作与远程指令唯一性、选择器实施计划](../plans/2026-08-24-gis-control-command-unique-selectors.md) | 按唯一索引、后端回填、前端选择器和聚焦回归分步实施 |
 | 设计 | [水泵、闸门和电柜 FBOX MQTT 接入设计](../specs/2026-08-19-fbox-mqtt-device-access-design.md) | 5 台现场设备的 Topic、指标缩放、控制字段、`flexem_*` 回执和状态确认口径 |
 | 计划 | [水泵、闸门和电柜 FBOX MQTT 接入实施计划](../plans/2026-08-19-fbox-mqtt-device-access.md) | 按配置 SQL、协议适配、共享订阅、控制构建、双阶段确认和验收复盘分步实施 |
 | 计划 | [设备上报异常记录实施计划](../plans/2026-07-21-gis-device-raw-data-exception-records.md) | 复用 `gis_device_raw_data` 记录 HTTP 上报早期异常，并新增后台只读展示页面 |
@@ -63,6 +65,7 @@
 | 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 配置管理 | 设备协议配置页面补齐 | 新增设备控制动作配置与 MQTT Topic 路由规则的后端 CRUD、菜单权限和前端页面；旧 MQTT 指令映射不再新增管理入口；动态 Topic 使用共享 `#` 订阅并按规则分派 | [设计](../specs/2026-08-23-gis-device-control-config-pages-design.md) / [计划](../plans/2026-08-23-gis-device-control-config-pages.md) / [GIS-CHANGE-0150](../GIS-DESIGN-CHANGES.md) | 后端 `3611b9de6` / 前端 `97c37ea18` | 后端 `ruoyi-gis` 642 个测试通过、19 模块编译通过；前端 12 个聚焦测试、Prettier、ESLint 通过；全量 typecheck 仅有既有地图/大屏/工作流等非本次诊断；双仓库 diff 检查通过 | ✅ 已完成 |
+| 配置管理 | 控制编码唯一与选择器改造 | 动作编码和指令编号全局唯一；远程控制列表显示设备名称；动作和控制对象使用弹窗选择 | [设计](../specs/2026-08-24-gis-control-command-unique-selectors-design.md) / [计划](../plans/2026-08-24-gis-control-command-unique-selectors.md) / [GIS-CHANGE-0155](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 后端 28 个聚焦测试通过；前端 5 个聚焦测试、修改路径 ESLint 通过；触达路径 typecheck 无诊断；全量 typecheck 仍受既有地图/大屏/工作流错误阻塞；双仓库 `git diff --check` 通过 | ✅ 已完成 |
 | 远程控制 | 指令菜单归属调整 | 将远程控制指令从监测预警移动到设备管理，保持菜单 ID、页面路径、权限码和角色授权不变 | [设计](../specs/2026-08-23-gis-control-command-menu-design.md) / [计划](../plans/2026-08-23-gis-control-command-menu.md) / [GIS-CHANGE-0152](../GIS-DESIGN-CHANGES.md) | 当前工作区 | JDK 25 `GisPhase3SqlPolicyTest` 13 个通过；`git diff --check` 通过；全量与增量菜单定义一致 | ✅ 已完成 |
 | 远程控制 | 指令发送可靠性修复 | 已有记录发送复用原主记录，认证状态同步 Outbox，自动编号避免同毫秒碰撞；MQTT 模板增加设备编号、UUID 和毫秒时间戳变量 | [设计](../specs/2026-08-23-gis-control-command-send-reliability-design.md) / [计划](../plans/2026-08-23-gis-control-command-send-reliability.md) / [GIS-CHANGE-0153](../GIS-DESIGN-CHANGES.md) | 当前工作区 | JDK 25 控制服务、模板、调度、发布、回执与状态确认 8 个测试类、19 个测试通过；19 模块主代码编译和 `git diff --check` 通过 | ✅ 已完成 |
 | 远程控制 | 控制载荷配置驱动与进度展示 | FBOX 适配器取消 `flexem_*` 自动填充，字段只来自动作配置；新增 Outbox/Reply 聚合进度接口、控制列表进度入口、弹窗详情及未终态轮询 | [设计](../specs/2026-08-23-gis-control-command-config-payload-and-progress-design.md) / [计划](../plans/2026-08-23-gis-control-command-config-payload-and-progress.md) / [GIS-CHANGE-0154](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 后端聚焦回归 41 个通过；前端聚焦测试 12 个通过，修改路径 ESLint 通过；全量 typecheck 仍仅受既有地图/大屏/工作流等非本次诊断；双仓库 `git diff --check` 通过 | ✅ 已完成 |

@@ -39,8 +39,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.Collection;
+import java.util.Map;
 import java.util.List;
 import java.util.Set;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * GIS远程控制指令Service业务层处理。
@@ -146,7 +149,9 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      */
     @Override
     public GisControlCommandVo queryById(Long commandId) {
-        return controlCommandMapper.selectVoById(commandId);
+        GisControlCommandVo record = controlCommandMapper.selectVoById(commandId);
+        enrichDeviceNames(record == null ? List.of() : List.of(record));
+        return record;
     }
 
     /**
@@ -161,6 +166,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         if (command == null) {
             throw new ServiceException("远程控制指令不存在");
         }
+        enrichDeviceNames(List.of(command));
         GisControlCommandOutboxVo outbox = controlCommandOutboxMapper == null
             ? null : controlCommandOutboxMapper.selectLatestByCommandId(commandId);
         GisControlCommandReplyVo reply = outbox == null || controlCommandReplyMapper == null
@@ -189,6 +195,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Override
     public PageResult<GisControlCommandVo> queryPageList(GisControlCommandBo bo, PageQuery pageQuery) {
         Page<GisControlCommandVo> result = controlCommandMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        enrichDeviceNames(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -200,7 +207,9 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      */
     @Override
     public List<GisControlCommandVo> queryList(GisControlCommandBo bo) {
-        return controlCommandMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisControlCommandVo> records = controlCommandMapper.selectVoList(buildQueryWrapper(bo));
+        enrichDeviceNames(records);
+        return records;
     }
 
     /**
@@ -537,6 +546,29 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         vo.setFeedbackTime(command.getFeedbackTime());
         vo.setRemark(command.getRemark());
         return vo;
+    }
+
+    /**
+     * 批量回填控制指令关联设备名称。
+     *
+     * @param records 控制指令列表
+     */
+    private void enrichDeviceNames(List<GisControlCommandVo> records) {
+        if (records == null || records.isEmpty() || monitorDeviceMapper == null) {
+            return;
+        }
+        List<Long> deviceIds = records.stream()
+            .map(GisControlCommandVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (deviceIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = monitorDeviceMapper.selectVoByIds(deviceIds).stream()
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, GisMonitorDeviceVo::getDeviceName,
+                (left, right) -> left));
+        records.forEach(record -> record.setDeviceName(names.get(record.getDeviceId())));
     }
 
     /**

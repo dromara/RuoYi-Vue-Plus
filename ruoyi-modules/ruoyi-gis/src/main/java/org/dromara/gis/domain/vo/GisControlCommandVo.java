@@ -26,6 +26,8 @@ public class GisControlCommandVo implements Serializable {
     private String commandCode;
     /** 设备ID。 */
     private Long deviceId;
+    /** 设备名称。 */
+    private String deviceName;
     /** 控制对象类型。 */
     private String targetType;
     /** 控制对象ID。 */

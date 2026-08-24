@@ -927,3 +927,13 @@
 **解决方案**：页面增量脚本内置两张配置表的 `create table if not exists` 和备注兼容迁移，菜单改为 `insert ignore`，重复执行只补缺失菜单，不修改已有菜单配置；SQL 契约测试覆盖自包含和不覆盖边界。
 
 **相关文件**：`2026-08-23-gis-device-protocol-config-pages.sql`、`GisPhase3SqlPolicyTest.java`。
+
+## 2026-08-24 控制编码唯一约束必须同时覆盖数据库和应用层
+
+**现象**：设备控制动作编码原只有普通索引，远程控制指令虽然已有查重方法，但动作配置和指令写入仍可能依赖数据库异常才能暴露重复值；控制指令列表只返回设备 ID，新建表单允许手填动作编码和控制对象 ID。
+
+**根因**：唯一性只在部分链路存在，缺少动作配置全局唯一索引和一致的保存前校验；前端关系选择器资源未覆盖动作配置，控制对象选择器也未接入远程控制表单；列表 VO 没有设备名称派生字段。
+
+**解决方案**：动作编码和指令编号采用数据库唯一索引加 Service 排除当前记录查重；控制指令查询批量加载设备并回填 `deviceName`；新增动作配置关系资源，以 `actionCode` 作为选择值，控制对象按类型复用既有 GIS 选择器，`MEASURE_POINT` 映射监测设备。增量 SQL 用 information_schema 检查索引后幂等创建。
+
+**相关文件**：`GisDeviceControlActionMapper.java`、`GisDeviceControlActionServiceImpl.java`、`GisControlCommandServiceImpl.java`、`GisControlCommandVo.java`、`relation-resources.ts`、`device-bind-target-selector.vue`、`control-command/index.vue`、`2026-08-24-gis-control-command-unique.sql`。

@@ -31,6 +31,8 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-24：控制动作编码与远程控制指令编号已收紧为全局唯一；全量/增量 SQL 增加唯一索引，后端 Service 增加保存前查重，控制指令列表和详情回填设备名称；前端动作编码改为动作配置弹窗，控制对象按类型动态选择，`MEASURE_POINT` 复用监测设备选择器。后端聚焦 28 个测试、前端聚焦 5 个测试和修改路径 ESLint 通过；全量前端 typecheck 仍有既有地图/大屏/工作流错误。
+
 - 2026-08-23：修复控制指令发送可靠性；已有控制记录发送时复用原主记录和指令编号，认证通过同步更新待投递 Outbox，自动编号增加随机后缀；MQTT 动作模板支持 `{deviceCode}`、`{uuid}`、`{timestamp}` 并在单次请求内一致替换，FBOX 允许携带动作外的协议辅助参数。JDK 25 控制服务、模板、调度、发布、回执和状态确认聚焦回归通过。
 - 2026-08-23：控制载荷来源和进度展示已收口；FBOX 适配器不再自动填充或覆盖 `flexem_*` 字段，最终请求字段只由动作模板决定；新增控制进度聚合接口和前端 Outbox/Reply 详情，列表未终态每 2 秒刷新、进度弹窗未终态每 1 秒刷新，并增加弹窗关闭竞态、同代请求互斥和 KeepAlive 生命周期清理。后端聚焦 41 个测试、前端聚焦 12 个测试通过。
 - 2026-08-23：远程控制指令菜单归属调整已完成；保持菜单 ID、路由、权限和按钮不变，将父级从监测预警改为设备管理，并通过独立增量 SQL 兼容已部署环境；JDK 25 SQL 契约测试 13 个通过，`git diff --check` 通过。
@@ -206,6 +208,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-19：新增独立 GIS 设备类型 `MICRO_WATER_QUALITY=微水质仪`；同步 `GisDeviceTypeEnum`、设备类型 JavaDoc、全量/增量字典 SQL 和设备/SQL 契约测试，JDK 25 目标测试 32 个通过，主代码编译通过。
 
 ## 已知问题
+
+- 2026-08-24：动作编码唯一索引对已有重复数据采用 fail-fast 迁移策略；执行 `2026-08-24-gis-control-command-unique.sql` 前需先清理存量重复 `action_code`，脚本不会自动删除或合并动作配置。
 
 - 控制请求模板当前由 `FBOX_JSON` MQTT 控制适配器支持 `{deviceCode}`、`{uuid}`、`{timestamp}`；HTTP/HJ212 控制适配器尚未实现，后续接入时需要复用同一模板变量语义，不能各自定义不兼容占位符。
 - 历史查询 Mapper XML 已通过 MyBatis 解析、动态 `BoundSql`、聚焦和全量单测；真实 TDengine 已确认默认 `LocalDateTimeTypeHandler` 不兼容，现已改为 `getTimestamp` 局部处理器，但仍需在部署环境复测分页、interval 聚合和排行 SQL，并验证 `cast(... as varchar)`、`partition by ... interval(...)` 和 Java `LocalDateTime` 参数绑定的实际兼容性。
