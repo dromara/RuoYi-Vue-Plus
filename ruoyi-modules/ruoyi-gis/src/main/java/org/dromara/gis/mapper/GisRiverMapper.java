@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.vo.GisRiverVo;
 
+import java.util.List;
+
 /**
  * 河道基础信息Mapper接口。
  *
@@ -40,5 +42,18 @@ public interface GisRiverMapper extends GisDeptDataPermissionMapper<GisRiver, Gi
         return exists(Wrappers.lambdaQuery(GisRiver.class)
             .eq(GisRiver::getRiverCode, riverCode)
             .ne(excludeId != null, GisRiver::getRiverId, excludeId));
+    }
+
+    /**
+     * 按河道名称查询河道基础信息，不受当前部门数据权限过滤。
+     *
+     * @param riverName 河道名称
+     * @return 河道基础信息，未找到时返回 {@code null}
+     */
+    default GisRiver selectByRiverName(String riverName) {
+        List<GisRiver> records = selectList(Wrappers.lambdaQuery(GisRiver.class)
+            .eq(GisRiver::getRiverName, riverName)
+            .orderByAsc(GisRiver::getRiverId));
+        return records.isEmpty() ? null : records.get(0);
     }
 }

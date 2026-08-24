@@ -16,6 +16,7 @@ import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
+import org.dromara.gis.excel.convert.GisTargetObjectExcelConverter;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +56,7 @@ class GisRelationObjectVoPolicyTest {
         assertExportNameField(GisDeviceBindVo.class, "deviceId", "deviceName", "设备");
         assertExportNameField(GisDeviceBindVo.class, "targetId", "targetName", "绑定对象");
 
-        assertImportIdField(GisOutfallBo.class, "targetId", "所属对象ID");
+        assertImportNameToIdField(GisOutfallBo.class, "targetId", "所属对象");
         assertImportIdField(GisEmergencyPoolBo.class, "enterpriseId", "所属企业ID");
         assertImportIdField(GisHydraulicFacilityBo.class, "riverId", "所属河道ID");
         assertNoField(GisPipelineNodeBo.class, "pipelineId");
@@ -97,5 +98,17 @@ class GisRelationObjectVoPolicyTest {
         var idField = boClass.getDeclaredField(idFieldName);
         assertThat(idField.getAnnotation(ExcelIgnore.class)).isNull();
         assertThat(idField.getAnnotation(ExcelProperty.class).value()).containsExactly(expectedHeader);
+    }
+
+    private static void assertImportNameToIdField(
+        Class<?> boClass,
+        String idFieldName,
+        String expectedHeader
+    ) throws NoSuchFieldException {
+        var idField = boClass.getDeclaredField(idFieldName);
+        assertThat(idField.getAnnotation(ExcelIgnore.class)).isNull();
+        ExcelProperty property = idField.getAnnotation(ExcelProperty.class);
+        assertThat(property.value()).containsExactly(expectedHeader);
+        assertThat(property.converter()).isEqualTo(GisTargetObjectExcelConverter.class);
     }
 }

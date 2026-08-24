@@ -14,6 +14,7 @@ import org.dromara.common.excel.convert.DeptExcelConverter;
 import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.excel.core.DeptExcelOptions;
 import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.excel.convert.GisTargetObjectExcelConverter;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -68,8 +69,9 @@ public class GisOutfallBo implements Serializable {
 
     /**
      * 所属对象ID。
+     * 导入时“所属对象”列填写对象名称，由转换器按“所属对象类型”查对应业务表转换为ID。
      */
-    @ExcelProperty(value = "所属对象")
+    @ExcelProperty(value = "所属对象", converter = GisTargetObjectExcelConverter.class)
     private Long targetId;
 
     /**

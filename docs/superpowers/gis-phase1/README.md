@@ -27,6 +27,7 @@
 | 前后端设计 | [所属园区字段收口设计](../specs/2026-06-23-gis-dept-park-refactor-design.md) | GIS 业务“所属区域”统一调整为“所属园区”，字段继续使用 `deptId/dept_id` |
 | 前后端设计 | [管网节点与起终点选择设计](../specs/2026-06-24-gis-pipeline-node-endpoint-design.md) | 排水节点产品口径调整为节点管理，新增管网端点类型，管网起点/终点节点改为弹窗选择并补齐后端校验 |
 | 后端设计 | [企业导入按名称更新设计](../specs/2026-08-22-gis-enterprise-import-name-upsert-design.md) | 企业 Excel 按全库企业名称匹配，重复记录更新而非新增 |
+| 后端设计 | [排口导入所属对象名称转ID设计](../specs/2026-08-24-gis-outfall-import-target-name-to-id-design.md) | 排口导入“所属对象”按“所属对象类型”查对应表名称转ID |
 | 全局变更 | [GIS 全局设计变更记录](../GIS-DESIGN-CHANGES.md) | 所有阶段、所有模块的设计变更统一入口 |
 | 后端计划 | [基础主数据计划](../plans/2026-06-16-gis-phase1-basic-master-data.md) | 第 1 步后端任务 |
 | 后端计划 | [关联数据计划](../plans/2026-06-16-gis-phase1-associated-data.md) | 第 2 步后端任务 |
@@ -76,6 +77,7 @@
 | 导入导出 | VO 导出字段注解 | 9 类 VO 补齐 `@ExcelProperty`，统一空间要素不纳入本步 | [计划 Task 4](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-4补齐-vo-导出字段注解) | `cf366b15d` | `GisSpatialFeature` diff 核对无输出 | ✅ 已完成 |
 | 导入导出 | 导入服务测试 | 覆盖成功导入、解析错误短路、业务错误聚合 | [计划 Task 5](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-5补齐导入服务测试) | `cf366b15d` | `GisExcelImportServiceTest` | ✅ 已完成 |
 | 导入导出 | 第 4 步交付复盘 | 主代码编译、diff 检查、状态核对、GIS 复盘更新 | [计划 Task 6](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-6复盘与交付验证) | `cf366b15d` | `mvn ... compile`、`git diff --check` | ✅ 已完成 |
+| 导入导出 | 排口导入所属对象名称转ID | 排口导入“所属对象”列按“所属对象类型”查对应业务表名称转ID，转换失败原因透出 | [设计](../specs/2026-08-24-gis-outfall-import-target-name-to-id-design.md) / 变更 `GIS-CHANGE-0159` | 待提交 | `GisTargetObjectNameResolverTest`、`GisTargetObjectExcelConverterTest`、`GisOutfallExcelImportPolicyTest`、`GisRelationObjectVoPolicyTest`；`ruoyi-gis` 全量 625 个测试通过 | ✅ 已完成 |
 | 日志审计 | 日志表与枚举 | 新增导入日志、导出日志、变更日志三张表和 3 个枚举 | [计划 Task 1](../plans/2026-06-16-gis-phase1-audit-logs.md#task-1日志表与枚举) | `43dd867b2` | 编译和 SQL 核对 | ✅ 已完成 |
 | 日志审计 | 日志查询分层 | 三类日志 Entity、BO、VO、Mapper、Service、Controller | [计划 Task 2](../plans/2026-06-16-gis-phase1-audit-logs.md#task-2日志查询分层) | `43dd867b2` | 日志列表和详情接口核对 | ✅ 已完成 |
 | 日志审计 | 导入导出日志接入 | 导入成功/失败和 9 类导出操作写日志 | [计划 Task 3](../plans/2026-06-16-gis-phase1-audit-logs.md#task-3导入导出日志接入) | `43dd867b2` | `GisExcelImportServiceTest`、`GisAuditLogServiceTest` | ✅ 已完成 |

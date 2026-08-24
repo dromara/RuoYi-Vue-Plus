@@ -46,6 +46,19 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
     }
 
     /**
+     * 按管网名称查询管网基础信息，不受当前部门数据权限过滤。
+     *
+     * @param pipelineName 管网名称
+     * @return 管网基础信息，未找到时返回 {@code null}
+     */
+    default GisPipeline selectByPipelineName(String pipelineName) {
+        List<GisPipeline> records = selectList(Wrappers.lambdaQuery(GisPipeline.class)
+            .eq(GisPipeline::getPipelineName, pipelineName)
+            .orderByAsc(GisPipeline::getPipelineId));
+        return records.isEmpty() ? null : records.get(0);
+    }
+
+    /**
      * 按起点或终点节点编号查询管网。
      *
      * @param nodeCode 节点编号

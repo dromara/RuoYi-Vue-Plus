@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-24：排口导入“所属对象”改为按名称转ID；新增 `GisTargetObjectExcelConverter` 行级转换器读取同行“所属对象类型”列，`GisTargetObjectNameResolver` 按类型查企业/河道/管网/排口/应急池/水利设施/排水节点对应表并全库精确匹配名称；6 个业务 Mapper 补充按名称查询方法；`DefaultExcelListener` 透出转换器具体失败原因；实测点暂不支持按名称导入。JDK 25 `ruoyi-gis` 聚焦 22 个测试、全量 625 个测试通过，`git diff --check` 无输出。设计见 `docs/superpowers/specs/2026-08-24-gis-outfall-import-target-name-to-id-design.md`，变更记录 `GIS-CHANGE-0159`。
 - 2026-08-24：修复监测设备列表数据权限缺少 `dept_id` 的部署兼容问题；新增幂等增量 SQL 补充可空 `gis_monitor_device.dept_id` 和索引，历史数据不使用 `create_dept` 猜测回填；前端设备列表增加所属园区 `deptName` 列。JDK 25 后端聚焦 18 个测试、前端监测设备 schema 8 个测试和修改路径 ESLint 通过。
 - 2026-08-24：修复设备列表补全绑定关系误触发数据权限的问题；`gis_device_bind` 无 `dept_id` 且绑定查询不需要园区隔离，`GisDeviceBindMapper` 已改为直接继承 `BaseMapperPlus`，设备主表仍保留 `dept_id` 数据权限；JDK 25 绑定/设备权限回归 51 个测试通过。
 

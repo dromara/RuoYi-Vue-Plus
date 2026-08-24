@@ -46,6 +46,19 @@ public interface GisEmergencyPoolMapper extends GisDeptDataPermissionMapper<GisE
     }
 
     /**
+     * 按应急池名称查询应急池基础信息，不受当前部门数据权限过滤。
+     *
+     * @param poolName 应急池名称
+     * @return 应急池基础信息，未找到时返回 {@code null}
+     */
+    default GisEmergencyPool selectByPoolName(String poolName) {
+        List<GisEmergencyPool> records = selectList(Wrappers.lambdaQuery(GisEmergencyPool.class)
+            .eq(GisEmergencyPool::getPoolName, poolName)
+            .orderByAsc(GisEmergencyPool::getPoolId));
+        return records.isEmpty() ? null : records.get(0);
+    }
+
+    /**
      * 按企业统计应急池数量。
      *
      * @param enterpriseId 企业ID

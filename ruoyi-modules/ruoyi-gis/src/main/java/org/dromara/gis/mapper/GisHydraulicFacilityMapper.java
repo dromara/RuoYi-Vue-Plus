@@ -45,6 +45,19 @@ public interface GisHydraulicFacilityMapper extends GisDeptDataPermissionMapper<
     }
 
     /**
+     * 按水利设施名称查询水利设施基础信息，不受当前部门数据权限过滤。
+     *
+     * @param facilityName 水利设施名称
+     * @return 水利设施基础信息，未找到时返回 {@code null}
+     */
+    default GisHydraulicFacility selectByFacilityName(String facilityName) {
+        List<GisHydraulicFacility> records = selectList(Wrappers.lambdaQuery(GisHydraulicFacility.class)
+            .eq(GisHydraulicFacility::getFacilityName, facilityName)
+            .orderByAsc(GisHydraulicFacility::getFacilityId));
+        return records.isEmpty() ? null : records.get(0);
+    }
+
+    /**
      * 按河道统计水利设施数量。
      *
      * @param riverId 河道ID

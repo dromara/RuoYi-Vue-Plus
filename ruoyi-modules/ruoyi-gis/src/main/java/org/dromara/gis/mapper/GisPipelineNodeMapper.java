@@ -48,6 +48,19 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
     }
 
     /**
+     * 按排水节点名称查询排水节点基础信息，不受当前部门数据权限过滤。
+     *
+     * @param pipelineNodeName 排水节点名称
+     * @return 排水节点基础信息，未找到时返回 {@code null}
+     */
+    default GisPipelineNode selectByPipelineNodeName(String pipelineNodeName) {
+        List<GisPipelineNode> records = selectList(Wrappers.lambdaQuery(GisPipelineNode.class)
+            .eq(GisPipelineNode::getPipelineNodeName, pipelineNodeName)
+            .orderByAsc(GisPipelineNode::getNodeId));
+        return records.isEmpty() ? null : records.get(0);
+    }
+
+    /**
      * 按节点编号查询排水节点。
      *
      * @param nodeCode 节点编号

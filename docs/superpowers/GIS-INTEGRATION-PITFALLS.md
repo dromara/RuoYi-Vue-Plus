@@ -977,3 +977,23 @@
 **解决方案**：`GisDeviceBindMapper` 改为直接继承 `BaseMapperPlus`，保留关系查询、唯一性校验和绑定状态维护，不再声明或继承 `dept_id` 数据权限。设备主表 `GisMonitorDeviceMapper` 仍继续按所属园区隔离，设备列表先完成主表权限过滤，再无权限注入地补全绑定关系。
 
 **相关文件**：`GisDeviceBindMapper.java`、`GisMonitorDeviceServiceImpl.java`、`GisPermissionIsolationPolicyTest.java`、`GisMonitorDeviceServiceImplTest.java`。
+
+## 2026-08-24 Excel 转换器抛出的具体错误被默认监听器吞掉
+
+**现象**：排口导入新增“所属对象名称转ID”转换器后，转换器抛出“企业不存在：某某公司”等业务错误，导入回执只显示“第X行-第Y列-表头所属对象: 解析异常”，用户看不到具体失败原因。
+
+**根因**：FastExcel 会把 Converter 抛出的异常包装成 `ExcelDataConvertException`（携带 cause），而 `DefaultExcelListener.onException` 对这类异常只格式化行号、列号和表头，没有拼接 `cause.getMessage()`，导致部门、字典、对象名称等 Converter 业务错误全部丢失。
+
+**解决方案**：`DefaultExcelListener` 对 `ExcelDataConvertException` 拼接 `cause.getMessage()`（无 cause 时回退 `exception.getMessage()`），统一输出“解析异常：具体原因”；并新增策略测试断言“企业不存在：某某公司”能出现在错误列表中。排口所属对象转换器通过 `ReadConverterContext.getAnalysisContext()` 读取同行“所属对象类型”列，按类型查对应业务表名称转ID。
+
+**相关文件**：`DefaultExcelListener.java`、`GisTargetObjectExcelConverter.java`、`GisTargetObjectNameResolver.java`、`GisOutfallExcelImportPolicyTest.java`。
+
+## 2026-08-24 本仓库 Maven 默认跳过全部测试
+
+**现象**：执行 `mvn test` 时提示 `Tests are skipped` 且 `Not compiling test sources`，新增测试类未执行。
+
+**根因**：根 `pom.xml` 默认设置 `<maven.test.skip>true</maven.test.skip>`，且 surefire 按 `@Tag` 分组执行（`<groups>${profiles.active}</groups>`）；`-Dtest` 限定测试名时，上游模块没有匹配测试会直接报 `No tests matching pattern ... were executed`。
+
+**解决方案**：跑测试显式关闭跳过并激活分组：`mvn -pl ruoyi-modules/ruoyi-gis -am test -Plocal -Dmaven.test.skip=false -Dsurefire.failIfNoSpecifiedTests=false -Dtest='目标测试类'`；只改 `ruoyi-gis` 但改动了 `ruoyi-common-*` 时仍要带 `-am`，否则 GIS 测试会链接到本地仓库里未更新的旧公共模块。
+
+**相关文件**：根 `pom.xml`、`ruoyi-modules/ruoyi-gis/pom.xml`。

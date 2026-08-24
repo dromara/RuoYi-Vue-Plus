@@ -79,8 +79,12 @@ public class DefaultExcelListener<T> extends AnalysisEventListener<T> implements
             // 如果是某一个单元格的转换异常 能获取到具体行号
             Integer rowIndex = excelDataConvertException.getRowIndex();
             Integer columnIndex = excelDataConvertException.getColumnIndex();
-            errMsg = StrUtil.format("第{}行-第{}列-表头{}: 解析异常<br/>",
-                rowIndex + 1, columnIndex + 1, headMap == null ? "" : headMap.get(columnIndex));
+            String reason = excelDataConvertException.getCause() == null
+                ? excelDataConvertException.getMessage()
+                : excelDataConvertException.getCause().getMessage();
+            errMsg = StrUtil.format("第{}行-第{}列-表头{}: 解析异常：{}<br/>",
+                rowIndex + 1, columnIndex + 1, headMap == null ? "" : headMap.get(columnIndex),
+                StrUtil.nullToEmpty(reason));
             if (log.isDebugEnabled()) {
                 log.warn(errMsg);
             }
