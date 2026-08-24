@@ -957,3 +957,13 @@
 **解决方案**：动作编码和指令编号采用数据库唯一索引加 Service 排除当前记录查重；控制指令查询批量加载设备并回填 `deviceName`；新增动作配置关系资源，以 `actionCode` 作为选择值，控制对象按类型复用既有 GIS 选择器，`MEASURE_POINT` 映射监测设备。增量 SQL 用 information_schema 检查索引后幂等创建。
 
 **相关文件**：`GisDeviceControlActionMapper.java`、`GisDeviceControlActionServiceImpl.java`、`GisControlCommandServiceImpl.java`、`GisControlCommandVo.java`、`relation-resources.ts`、`device-bind-target-selector.vue`、`control-command/index.vue`、`2026-08-24-gis-control-command-unique.sql`。
+
+## 2026-08-24 监测设备数据权限字段必须同步已部署数据库
+
+**现象**：监测设备列表查询触发部门数据权限后，SQL 按 `dept_id` 过滤，但已部署的 `gis_monitor_device` 表缺少该字段，列表查询报数据库字段不存在；设备列表也没有展示所属园区名称。
+
+**根因**：全量 `gis.sql` 和 Java/前端模型已经使用 `dept_id/deptName`，但历史部署库缺少对应增量迁移；同时列表列配置没有消费 VO 返回的 `deptName`。不能把 `create_dept` 当作所属园区，因为创建部门与业务归属可能不同。
+
+**解决方案**：新增幂等增量 SQL，使用 `information_schema` 检查并补充可空 `dept_id` 及 `idx_gis_monitor_device_dept_id`，不自动回填历史数据；前端设备列表增加 `deptName` 园区列并复用 `renderDeptName`，后端继续沿用 `dept_id` 数据权限语义。新增后端 SQL 契约测试和前端 schema 测试覆盖字段、索引、权限边界与列表展示。
+
+**相关文件**：`script/sql/update/2026-08-24-gis-monitor-device-dept-id.sql`、`GisMonitorDeviceParkSqlPolicyTest.java`、`GisMonitorDeviceMapper.java`、`nanda-gis-web/src/views/gisControl/monitor-device/data.tsx`、`monitor-device-schema.test.ts`。

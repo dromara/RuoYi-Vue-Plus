@@ -14,7 +14,6 @@ import org.dromara.gis.controller.GisOutfallController;
 import org.dromara.gis.controller.GisPipelineController;
 import org.dromara.gis.controller.GisPipelineNodeController;
 import org.dromara.gis.controller.GisRiverController;
-import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisHydraulicFacility;
@@ -24,6 +23,7 @@ import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
+import org.dromara.gis.mapper.GisDeptDataPermissionMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
@@ -58,8 +58,7 @@ public class GisPermissionIsolationPolicyTest {
         new MapperPolicy(GisHydraulicFacilityMapper.class, GisHydraulicFacility.class),
         new MapperPolicy(GisPipelineMapper.class, GisPipeline.class),
         new MapperPolicy(GisPipelineNodeMapper.class, GisPipelineNode.class),
-        new MapperPolicy(GisMonitorDeviceMapper.class, GisMonitorDevice.class),
-        new MapperPolicy(GisDeviceBindMapper.class, GisDeviceBind.class)
+        new MapperPolicy(GisMonitorDeviceMapper.class, GisMonitorDevice.class)
     );
 
     private static final List<ControllerPolicy> CORE_CONTROLLERS = List.of(
@@ -89,6 +88,13 @@ public class GisPermissionIsolationPolicyTest {
                 .as("%s#deleteByIds(Collection, boolean) 应保留 MyBatis-Plus 默认方法以传递 mpFillEt", policy.mapperClass().getSimpleName())
                 .isEqualTo(BaseMapper.class);
         }
+    }
+
+    @Test
+    public void deviceBindMapperDoesNotApplyDepartmentDataPermission() {
+        assertThat(GisDeptDataPermissionMapper.class.isAssignableFrom(GisDeviceBindMapper.class))
+            .as("设备绑定查询不应访问绑定表不存在的 dept_id 字段")
+            .isFalse();
     }
 
     @Test

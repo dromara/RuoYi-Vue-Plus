@@ -1,11 +1,8 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
-import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
-import org.apache.ibatis.annotations.Param;
-import org.dromara.common.mybatis.annotation.DataColumn;
-import org.dromara.common.mybatis.annotation.DataPermission;
+import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
@@ -18,19 +15,7 @@ import java.util.List;
  * @author Liu Hao
  */
 @Mapper
-public interface GisDeviceBindMapper extends GisDeptDataPermissionMapper<GisDeviceBind, GisDeviceBindVo> {
-
-    /**
-     * 按主键更新设备点位绑定关系并应用部门数据权限。
-     *
-     * @param entity 设备点位绑定关系
-     * @return 更新行数
-     */
-    @Override
-    @DataPermission({
-        @DataColumn(key = "deptName", value = "dept_id")
-    })
-    int updateById(@Param(Constants.ENTITY) GisDeviceBind entity);
+public interface GisDeviceBindMapper extends BaseMapperPlus<GisDeviceBind, GisDeviceBindVo> {
 
     /**
      * 判断设备与业务点位是否存在有效绑定。
