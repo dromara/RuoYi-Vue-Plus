@@ -35,6 +35,12 @@ public class GisMonitorDeviceBriefVo implements Serializable {
     /** 最新采集时间。 */
     private LocalDateTime lastCollectTime;
 
+    /** 经度。 */
+    private Double longitude;
+
+    /** 纬度。 */
+    private Double latitude;
+
     /**
      * 从完整设备对象构建精简响应。
      *
@@ -52,6 +58,8 @@ public class GisMonitorDeviceBriefVo implements Serializable {
         brief.setDeviceType(device.getDeviceType());
         brief.setHealthStatus(device.getHealthStatus());
         brief.setLastCollectTime(device.getLastCollectTime());
+        brief.setLongitude(device.getLongitude());
+        brief.setLatitude(device.getLatitude());
         return brief;
     }
 }
