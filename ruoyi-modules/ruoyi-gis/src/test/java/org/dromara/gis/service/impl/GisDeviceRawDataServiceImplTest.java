@@ -111,10 +111,10 @@ class GisDeviceRawDataServiceImplTest {
     }
 
     /**
-     * 原始数据详情响应补齐接入配置对象，用于列表和详情展示配置名称。
+     * 原始数据详情响应只补齐接入配置名称，不返回完整配置对象。
      */
     @Test
-    void rawDataDetailFillsAccessConfigObjectWhenAccessConfigIdExists() {
+    void rawDataDetailFillsAccessConfigNameWhenAccessConfigIdExists() {
         GisDeviceRawDataVo raw = raw(1L, 11L, 21L);
         when(rawDataMapper.selectVoById(1L)).thenReturn(raw);
         GisDeviceAccessConfigVo accessConfig = new GisDeviceAccessConfigVo();
@@ -124,8 +124,7 @@ class GisDeviceRawDataServiceImplTest {
 
         GisDeviceRawDataVo result = service.queryById(1L);
 
-        assertThat(result.getAccessConfig()).isSameAs(accessConfig);
-        assertThat(result.getAccessConfig().getConfigName()).isEqualTo("通用HTTP JSON");
+        assertThat(result.getAccessConfigName()).isEqualTo("通用HTTP JSON");
     }
 
     /**

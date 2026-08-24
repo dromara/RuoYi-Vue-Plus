@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-24 关联响应不应返回完整接入配置对象
+
+**现象**：监测设备和设备上报记录接口返回完整 `accessConfig` 对象，前端实际只使用 `configName` 展示；响应还携带认证配置、地址和运行参数等无展示需求的内部字段。
+
+**根因**：关联查询沿用了接入配置管理接口的完整 `GisDeviceAccessConfigVo`，没有按“管理接口”和“关联展示响应”区分返回模型边界。
+
+**解决方案**：监测设备和设备上报记录响应保留 `accessConfigId`，新增 `accessConfigName`，服务仍批量查询配置但只建立 ID 到名称的映射；前端模型和页面改读名称字段并保留 ID 回退。接入配置管理自身接口、协议适配器、缓存和写入链路继续使用完整配置对象。
+
+**相关文件**：`GisMonitorDeviceVo.java`、`GisDeviceRawDataVo.java`、`GisMonitorDeviceServiceImpl.java`、`GisDeviceRawDataServiceImpl.java`、`nanda-gis-web/src/api/gis/monitor-device/model.d.ts`、`nanda-gis-web/src/api/gis/device-raw-data/model.d.ts`、监测设备/设备上报记录/监测数据页面。
+
 ## 2026-08-21 历史留存开关不能阻断最新值和预警链路
 
 **现象**：部分高频指标只需要保留最新值，不需要持续写入 TDengine；同时旧实现仅在数据状态为 `NORMAL` 时更新 latest，导致超限和异常值无法成为设备当前快照。

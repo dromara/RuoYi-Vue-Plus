@@ -236,9 +236,10 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         if (accessConfigs == null || accessConfigs.isEmpty()) {
             return;
         }
-        Map<Long, GisDeviceAccessConfigVo> accessConfigMap = accessConfigs.stream()
-            .collect(Collectors.toMap(GisDeviceAccessConfigVo::getConfigId, Function.identity(), (left, right) -> left));
-        records.forEach(item -> item.setAccessConfig(accessConfigMap.get(item.getAccessConfigId())));
+        Map<Long, String> accessConfigNameMap = accessConfigs.stream()
+            .collect(Collectors.toMap(GisDeviceAccessConfigVo::getConfigId, GisDeviceAccessConfigVo::getConfigName,
+                (left, right) -> left));
+        records.forEach(item -> item.setAccessConfigName(accessConfigNameMap.get(item.getAccessConfigId())));
     }
 
     /**

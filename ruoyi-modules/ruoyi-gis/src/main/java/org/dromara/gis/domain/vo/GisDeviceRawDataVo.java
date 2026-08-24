@@ -30,9 +30,8 @@ public class GisDeviceRawDataVo implements Serializable {
     private GisMonitorDeviceVo device;
     /** 接入配置ID。 */
     private Long accessConfigId;
-    /** 接入配置对象。 */
-    @ExcelIgnore
-    private GisDeviceAccessConfigVo accessConfig;
+    /** 接入配置名称。 */
+    private String accessConfigName;
     /** 协议类型。 */
     private String protocolType;
     /** 原始内容。 */

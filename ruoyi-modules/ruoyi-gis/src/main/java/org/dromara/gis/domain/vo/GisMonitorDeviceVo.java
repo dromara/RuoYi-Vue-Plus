@@ -92,10 +92,10 @@ public class GisMonitorDeviceVo implements Serializable {
     private String reportLogEnabled;
 
     /**
-     * 默认接入配置对象。
+     * 默认接入配置名称。
      */
-    @ExcelIgnore
-    private GisDeviceAccessConfigVo accessConfig;
+    @ExcelProperty(value = "默认接入配置名称")
+    private String accessConfigName;
 
     /**
      * 当前启用绑定ID。

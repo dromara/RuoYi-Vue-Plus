@@ -9,6 +9,7 @@ import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBoToGisMonitorDeviceMapper;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBoToGisMonitorDeviceMapperImpl;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVoToGisMonitorDeviceMapper;
@@ -58,12 +59,15 @@ class GisMonitorDeviceServiceImplTest {
     private GisDeviceBindMapper deviceBindMapper;
 
     @Autowired
+    private GisDeviceAccessConfigMapper accessConfigMapper;
+
+    @Autowired
     private GisMonitorDeviceServiceImpl service;
 
     @BeforeEach
     void resetMock() {
         GisTestMyBatisPlusUtils.initTableInfo(GisDeviceBind.class);
-        reset(monitorDeviceMapper, deviceBindMapper);
+        reset(monitorDeviceMapper, deviceBindMapper, accessConfigMapper);
     }
 
     @Test
@@ -200,14 +204,19 @@ class GisMonitorDeviceServiceImplTest {
     void queryByIdReturnsCurrentEnabledBindFields() {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(21L);
+        device.setAccessConfigId(300L);
         GisDeviceBindVo bind = new GisDeviceBindVo();
         bind.setBindId(9L);
         bind.setDeviceId(21L);
         bind.setTargetType("OUTFALL");
         bind.setTargetId(32L);
         bind.setTargetName("一号排口");
+        GisDeviceAccessConfigVo accessConfig = new GisDeviceAccessConfigVo();
+        accessConfig.setConfigId(300L);
+        accessConfig.setConfigName("默认MQTT接入");
         when(monitorDeviceMapper.selectVoById(21L)).thenReturn(device);
         when(deviceBindMapper.selectVoList(any())).thenReturn(List.of(bind));
+        when(accessConfigMapper.selectVoByIds(List.of(300L))).thenReturn(List.of(accessConfig));
 
         GisMonitorDeviceVo result = service.queryById(21L);
 
@@ -215,6 +224,7 @@ class GisMonitorDeviceServiceImplTest {
         assertThat(result.getBindTargetType()).isEqualTo("OUTFALL");
         assertThat(result.getBindTargetId()).isEqualTo(32L);
         assertThat(result.getBindTargetName()).isEqualTo("一号排口");
+        assertThat(result.getAccessConfigName()).isEqualTo("默认MQTT接入");
     }
 
     @Test
