@@ -8,6 +8,7 @@ import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.bo.GisDeviceRawDataBo;
 import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceRawDataVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
@@ -97,15 +98,24 @@ class GisDeviceRawDataServiceImplTest {
         device.setDeviceId(11L);
         device.setDeviceCode("DEV-011");
         device.setDeviceName("一号设备");
+        device.setDeviceType("PUMP");
+        device.setHealthStatus("NORMAL");
+        device.setLastCollectTime(LocalDateTime.of(2026, 7, 21, 9, 30));
+        device.setDeptId(99L);
+        device.setLongitude(120.1D);
         when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
 
         Collection<GisDeviceRawDataVo> rows = service.queryPageList(new GisDeviceRawDataBo(), new PageQuery()).getRows();
 
         assertThat(rows).hasSize(2);
         assertThat(rows).first().satisfies(item -> {
-            assertThat(item.getDevice()).isSameAs(device);
+            assertThat(item.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);
             assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-011");
             assertThat(item.getDevice().getDeviceName()).isEqualTo("一号设备");
+            assertThat(item.getDevice().getDeviceType()).isEqualTo("PUMP");
+            assertThat(item.getDevice().getHealthStatus()).isEqualTo("NORMAL");
+            assertThat(item.getDevice().getLastCollectTime()).isEqualTo(device.getLastCollectTime());
+            assertThat(item.getDevice()).isNotSameAs(device);
         });
         assertThat(rows).last().satisfies(item -> assertThat(item.getDevice()).isNull());
     }

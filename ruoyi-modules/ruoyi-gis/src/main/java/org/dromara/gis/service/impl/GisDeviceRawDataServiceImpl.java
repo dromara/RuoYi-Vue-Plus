@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.bo.GisDeviceRawDataBo;
 import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceRawDataVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
@@ -167,8 +168,10 @@ public class GisDeviceRawDataServiceImpl implements IGisDeviceRawDataService {
         if (devices == null || devices.isEmpty()) {
             return;
         }
-        Map<Long, GisMonitorDeviceVo> deviceMap = devices.stream()
-            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, Function.identity(), (left, right) -> left));
+        Map<Long, GisMonitorDeviceBriefVo> deviceMap = devices.stream()
+            .map(GisMonitorDeviceBriefVo::from)
+            .collect(Collectors.toMap(GisMonitorDeviceBriefVo::getDeviceId, Function.identity(),
+                (left, right) -> left));
         records.forEach(item -> item.setDevice(deviceMap.get(item.getDeviceId())));
     }
 

@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-24 关联展示接口不应复用完整设备对象
+
+**现象**：设备上报记录接口返回完整 `GisMonitorDeviceVo`，页面只使用设备编码和名称，却同时收到部门、品牌型号、接入配置、绑定对象、经纬度、地址和运维信息等无用字段。
+
+**根因**：上报记录关联回填直接把设备管理接口使用的完整 VO 写入响应，没有复用监测数据接口已经定义的精简设备响应边界。
+
+**解决方案**：`GisDeviceRawDataVo.device` 改为 `GisMonitorDeviceBriefVo`；服务保持批量查询完整设备信息，但在响应组装阶段调用统一转换方法，只保留设备 ID、编码、名称、类型、健康状态和最新采集时间。前端 raw data 模型同步复用 `GisMonitorDeviceBriefVO`。
+
+**相关文件**：`GisDeviceRawDataVo.java`、`GisDeviceRawDataServiceImpl.java`、`GisMonitorDeviceBriefVo.java`、`nanda-gis-web/src/api/gis/device-raw-data/model.d.ts`、设备上报记录前后端契约测试。
+
 ## 2026-08-24 关联响应不应返回完整接入配置对象
 
 **现象**：监测设备和设备上报记录接口返回完整 `accessConfig` 对象，前端实际只使用 `configName` 展示；响应还携带认证配置、地址和运行参数等无展示需求的内部字段。

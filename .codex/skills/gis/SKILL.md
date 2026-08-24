@@ -207,6 +207,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-18：完成 `2be84fe3` 数据库模型误删纠正；经 171 `nanda_gis` 实库核对，恢复管线/排水节点 `region_name` 字段链路和图层 `opacity decimal(5,2)` 对应的 `BigDecimal` 类型，并同步 `gis.sql` 与数据库契约测试。
 - 2026-08-19：新增独立 GIS 设备类型 `MICRO_WATER_QUALITY=微水质仪`；同步 `GisDeviceTypeEnum`、设备类型 JavaDoc、全量/增量字典 SQL 和设备/SQL 契约测试，JDK 25 目标测试 32 个通过，主代码编译通过。
 - 2026-08-24：接入配置关联响应精简完成；监测设备和设备上报记录 VO 保留 `accessConfigId` 并新增 `accessConfigName`，移除完整 `accessConfig` 嵌套对象，前端模型和展示同步改读名称字段。后端全量 657 个测试、19 个 Reactor 模块主代码编译通过，前端聚焦 16 个测试和修改路径 ESLint 通过；前端全量单测 350 个中 348 个通过，仍有既有全局搜索/地图弹窗模拟器 2 个失败，全量 typecheck 仍受既有地图/大屏/工作流错误阻塞。
+- 2026-08-24：设备上报记录设备响应完成精简；`GisDeviceRawDataVo.device` 复用监测数据的 `GisMonitorDeviceBriefVo`，只保留设备 ID、编码、名称、类型、健康状态和最新采集时间，前端模型同步复用 `GisMonitorDeviceBriefVO`，页面现有设备编码和名称展示不变。后端全量 657 个测试、19 个 Reactor 模块编译通过，前端 schema 5 个测试和修改路径 ESLint 通过。
 
 ## 已知问题
 

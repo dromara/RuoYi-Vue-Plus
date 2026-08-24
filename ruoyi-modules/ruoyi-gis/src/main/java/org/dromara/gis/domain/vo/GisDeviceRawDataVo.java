@@ -27,7 +27,7 @@ public class GisDeviceRawDataVo implements Serializable {
     private Long deviceId;
     /** 监测设备对象。 */
     @ExcelIgnore
-    private GisMonitorDeviceVo device;
+    private GisMonitorDeviceBriefVo device;
     /** 接入配置ID。 */
     private Long accessConfigId;
     /** 接入配置名称。 */
