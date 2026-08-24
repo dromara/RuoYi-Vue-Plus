@@ -41,7 +41,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * GIS企业信息服务测试。
+ * GIS排水户信息服务测试。
  *
  * @author Liu Hao
  */
@@ -83,7 +83,7 @@ public class GisEnterpriseServiceImplTest {
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("企业编号已存在");
+            .hasMessage("排水户编号已存在");
 
         verify(enterpriseMapper, never()).insert(any(GisEnterprise.class));
     }
@@ -131,6 +131,7 @@ public class GisEnterpriseServiceImplTest {
         ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
         verify(enterpriseMapper).insert(captor.capture());
         assertThat(captor.getValue().getEnterpriseCode()).isEqualTo("ENT-20260624-0001");
+        assertThat(captor.getValue().getEnterpriseType()).isEqualTo("COMPANY");
     }
 
     @Test
@@ -193,11 +194,11 @@ public class GisEnterpriseServiceImplTest {
     @Test
     public void importByBoUpdatesExistingEnterpriseByTrimmedName() {
         GisEnterpriseBo bo = buildBo();
-        bo.setEnterpriseName("  南京测试企业  ");
+        bo.setEnterpriseName("  南京测试排水户  ");
         GisEnterprise existing = new GisEnterprise();
         existing.setEnterpriseId(9L);
-        existing.setEnterpriseName("南京测试企业");
-        when(enterpriseMapper.selectByEnterpriseName("南京测试企业")).thenReturn(existing);
+        existing.setEnterpriseName("南京测试排水户");
+        when(enterpriseMapper.selectByEnterpriseName("南京测试排水户")).thenReturn(existing);
         when(enterpriseMapper.updateById(any(GisEnterprise.class))).thenReturn(1);
 
         Boolean result = service.importByBo(bo);
@@ -206,14 +207,14 @@ public class GisEnterpriseServiceImplTest {
         ArgumentCaptor<GisEnterprise> captor = ArgumentCaptor.forClass(GisEnterprise.class);
         verify(enterpriseMapper).updateById(captor.capture());
         assertThat(captor.getValue().getEnterpriseId()).isEqualTo(9L);
-        assertThat(captor.getValue().getEnterpriseName()).isEqualTo("南京测试企业");
+        assertThat(captor.getValue().getEnterpriseName()).isEqualTo("南京测试排水户");
         verify(enterpriseMapper, never()).insert(any(GisEnterprise.class));
     }
 
     @Test
     public void importByBoInsertsWhenEnterpriseNameDoesNotExist() {
         GisEnterpriseBo bo = buildBo();
-        when(enterpriseMapper.selectByEnterpriseName("南京测试企业")).thenReturn(null);
+        when(enterpriseMapper.selectByEnterpriseName("南京测试排水户")).thenReturn(null);
         when(enterpriseMapper.existsByEnterpriseCode("ENT-001", null)).thenReturn(false);
         when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
         when(enterpriseMapper.insert(any(GisEnterprise.class))).thenReturn(1);
@@ -232,7 +233,7 @@ public class GisEnterpriseServiceImplTest {
         second.setAddress("第二行地址");
         GisEnterprise created = new GisEnterprise();
         created.setEnterpriseId(12L);
-        when(enterpriseMapper.selectByEnterpriseName("南京测试企业"))
+        when(enterpriseMapper.selectByEnterpriseName("南京测试排水户"))
             .thenReturn(null, created);
         when(enterpriseMapper.existsByEnterpriseCode("ENT-001", null)).thenReturn(false);
         when(enterpriseMapper.existsByCreditCode("91320100MA001", null)).thenReturn(false);
@@ -261,7 +262,7 @@ public class GisEnterpriseServiceImplTest {
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("企业存在关联数据，不允许删除");
+            .hasMessage("排水户存在关联数据，不允许删除");
 
         verify(enterpriseMapper, never()).deleteByIds(any());
     }
@@ -276,7 +277,7 @@ public class GisEnterpriseServiceImplTest {
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("企业存在关联数据，不允许删除");
+            .hasMessage("排水户存在关联数据，不允许删除");
 
         verify(enterpriseMapper, never()).deleteByIds(any());
     }
@@ -292,7 +293,7 @@ public class GisEnterpriseServiceImplTest {
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("企业存在关联数据，不允许删除");
+            .hasMessage("排水户存在关联数据，不允许删除");
 
         verify(enterpriseMapper, never()).deleteByIds(any());
     }
@@ -309,7 +310,7 @@ public class GisEnterpriseServiceImplTest {
 
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(1L), true))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("企业存在关联数据，不允许删除");
+            .hasMessage("排水户存在关联数据，不允许删除");
 
         verify(enterpriseMapper, never()).deleteByIds(any());
     }
@@ -370,7 +371,7 @@ public class GisEnterpriseServiceImplTest {
         GisEnterpriseBo bo = new GisEnterpriseBo();
         bo.setDeptId(10L);
         bo.setEnterpriseCode("ENT-001");
-        bo.setEnterpriseName("南京测试企业");
+        bo.setEnterpriseName("南京测试排水户");
         bo.setCreditCode("91320100MA001");
         bo.setIndustry("化工");
         bo.setDeptId(1761000000000000101L);
@@ -380,7 +381,7 @@ public class GisEnterpriseServiceImplTest {
         bo.setCoordinateSystem("GCJ02");
         bo.setBoundaryJson("{\"type\":\"Polygon\",\"coordinates\":[]}");
         bo.setStatus("0");
-        bo.setRemark("测试企业");
+        bo.setRemark("测试排水户");
         return bo;
     }
 

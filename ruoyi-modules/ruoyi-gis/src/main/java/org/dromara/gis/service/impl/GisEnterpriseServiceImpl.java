@@ -14,6 +14,7 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisEnterpriseTypeEnum;
 import org.dromara.gis.enums.GisImportResultStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
@@ -39,7 +40,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 企业基础信息Service业务层处理。
+ * 排水户基础信息Service业务层处理。
  *
  * @author Liu Hao
  */
@@ -61,10 +62,10 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private final JsonMapper jsonMapper;
 
     /**
-     * 查询企业基础信息。
+     * 查询排水户基础信息。
      *
-     * @param enterpriseId 企业ID
-     * @return 企业基础信息
+     * @param enterpriseId 排水户ID
+     * @return 排水户基础信息
      */
     @Override
     public GisEnterpriseVo queryById(Long enterpriseId) {
@@ -72,11 +73,11 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 分页查询企业基础信息列表。
+     * 分页查询排水户基础信息列表。
      *
      * @param bo        查询条件
      * @param pageQuery 分页参数
-     * @return 企业基础信息分页列表
+     * @return 排水户基础信息分页列表
      */
     @Override
     public PageResult<GisEnterpriseVo> queryPageList(GisEnterpriseBo bo, PageQuery pageQuery) {
@@ -85,10 +86,10 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 查询企业基础信息列表。
+     * 查询排水户基础信息列表。
      *
      * @param bo 查询条件
-     * @return 企业基础信息列表
+     * @return 排水户基础信息列表
      */
     @Override
     public List<GisEnterpriseVo> queryList(GisEnterpriseBo bo) {
@@ -96,7 +97,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 构建企业查询条件。
+     * 构建排水户查询条件。
      *
      * @param bo 查询条件
      * @return 查询包装器
@@ -107,21 +108,23 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
             .eq(StringUtils.isNotBlank(bo.getEnterpriseCode()), GisEnterprise::getEnterpriseCode, bo.getEnterpriseCode())
             .eq(StringUtils.isNotBlank(bo.getCreditCode()), GisEnterprise::getCreditCode, bo.getCreditCode())
             .eq(StringUtils.isNotBlank(bo.getIndustry()), GisEnterprise::getIndustry, bo.getIndustry())
+            .eq(StringUtils.isNotBlank(bo.getEnterpriseType()), GisEnterprise::getEnterpriseType, bo.getEnterpriseType())
             .eq(bo.getDeptId() != null, GisEnterprise::getDeptId, bo.getDeptId())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisEnterprise::getStatus, bo.getStatus())
             .orderByAsc(GisEnterprise::getEnterpriseId);
     }
 
     /**
-     * 新增企业基础信息。
+     * 新增排水户基础信息。
      *
-     * @param bo 企业基础信息
+     * @param bo 排水户基础信息
      * @return 是否新增成功
      */
     @Override
     public Boolean insertByBo(GisEnterpriseBo bo) {
         GisEnterprise add = MapstructUtils.convert(bo, GisEnterprise.class);
         if (add != null) {
+            normalizeEnterpriseType(add);
             add.setEnterpriseCode(GisBusinessCodeSupport.generateWhenBlank(add.getEnterpriseCode(), businessCodeService,
                 GisMapBizTypeEnum.ENTERPRISE, code -> enterpriseMapper.existsByEnterpriseCode(code, null)));
         }
@@ -130,9 +133,9 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 导入企业基础信息，按企业名称匹配后更新或新增。
+     * 导入排水户基础信息，按排水户名称匹配后更新或新增。
      *
-     * @param bo 企业基础信息
+     * @param bo 排水户基础信息
      * @return 是否保存成功
      */
     @Override
@@ -151,22 +154,23 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 修改企业基础信息。
+     * 修改排水户基础信息。
      *
-     * @param bo 企业基础信息
+     * @param bo 排水户基础信息
      * @return 是否修改成功
      */
     @Override
     public Boolean updateByBo(GisEnterpriseBo bo) {
         GisEnterprise update = MapstructUtils.convert(bo, GisEnterprise.class);
+        normalizeEnterpriseType(update);
         validEntityBeforeSave(update);
         return enterpriseMapper.updateById(update) > 0;
     }
 
     /**
-     * 修改企业状态。
+     * 修改排水户状态。
      *
-     * @param enterpriseId 企业ID
+     * @param enterpriseId 排水户ID
      * @param status       状态
      * @return 是否修改成功
      */
@@ -180,7 +184,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 导入企业边界 GeoJSON。
+     * 导入排水户边界 GeoJSON。
      */
     @Override
     public String importBoundaryGeoJson(String fileName, InputStream inputStream) {
@@ -245,7 +249,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
                     continue;
                 }
             } catch (Exception e) {
-                log.warn("更新企业 GeoJSON 失败，enterpriseId={}", enterprise.getEnterpriseId(), e);
+                log.warn("更新排水户 GeoJSON 失败，enterpriseId={}", enterprise.getEnterpriseId(), e);
             }
             ignored.add(recordLabel + "（更新失败）");
         }
@@ -267,7 +271,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 将同名企业的多个几何合并为 GeoJSON GeometryCollection。
+     * 将同名排水户的多个几何合并为 GeoJSON GeometryCollection。
      */
     private String toBoundaryJson(List<JsonNode> geometries) {
         if (geometries.size() == 1) {
@@ -293,33 +297,45 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 保存前校验企业基础信息。
+     * 保存前校验排水户基础信息。
      *
-     * @param entity 企业基础信息
+     * @param entity 排水户基础信息
      */
     private void validEntityBeforeSave(GisEnterprise entity) {
         if (entity == null) {
-            throw new ServiceException("企业信息不能为空");
+            throw new ServiceException("排水户信息不能为空");
         }
         if (StringUtils.isBlank(entity.getEnterpriseName())) {
-            throw new ServiceException("企业名称不能为空");
+            throw new ServiceException("排水户名称不能为空");
         }
         if (StringUtils.isNotBlank(entity.getEnterpriseCode())
             && enterpriseMapper.existsByEnterpriseCode(entity.getEnterpriseCode(), entity.getEnterpriseId())) {
-            throw new ServiceException("企业编号已存在");
+            throw new ServiceException("排水户编号已存在");
         }
         if (StringUtils.isNotBlank(entity.getCreditCode())
             && enterpriseMapper.existsByCreditCode(entity.getCreditCode(), entity.getEnterpriseId())) {
             throw new ServiceException("统一社会信用代码已存在");
         }
         GisValidationSupport.validStatus(entity.getStatus());
+        if (!GisEnterpriseTypeEnum.isValid(entity.getEnterpriseType())) {
+            throw new ServiceException("排水户类型值不合法");
+        }
         GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
     }
 
     /**
-     * 校验并批量删除企业基础信息。
+     * 兼容旧数据和未填写类型的新增/导入记录。
+     */
+    private void normalizeEnterpriseType(GisEnterprise entity) {
+        if (entity != null && StringUtils.isBlank(entity.getEnterpriseType())) {
+            entity.setEnterpriseType(GisEnterpriseTypeEnum.COMPANY.getCode());
+        }
+    }
+
+    /**
+     * 校验并批量删除排水户基础信息。
      *
-     * @param ids     企业ID集合
+     * @param ids     排水户ID集合
      * @param isValid 是否进行有效性校验
      * @return 是否删除成功
      */
@@ -329,7 +345,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         if (Boolean.TRUE.equals(isValid)) {
             for (GisEnterprise record : records) {
                 if (hasAssociatedData(record.getEnterpriseId())) {
-                    throw new ServiceException("企业存在关联数据，不允许删除");
+                    throw new ServiceException("排水户存在关联数据，不允许删除");
                 }
             }
         }
@@ -342,9 +358,9 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * 判断企业是否存在排口、应急池或归档资料等关联数据。
+     * 判断排水户是否存在排口、应急池或归档资料等关联数据。
      *
-     * @param enterpriseId 企业ID
+     * @param enterpriseId 排水户ID
      * @return true 表示存在关联数据
      */
     private boolean hasAssociatedData(Long enterpriseId) {

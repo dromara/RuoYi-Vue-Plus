@@ -1,16 +1,17 @@
 -- ----------------------------
--- GIS 企业基础信息表
+-- GIS 排水户基础信息表
 -- ----------------------------
 drop table if exists gis_enterprise;
 create table gis_enterprise
 (
     enterprise_id                 bigint       not null comment '企业ID',
     dept_id                       bigint       null comment '所属园区ID（部门ID）',
-    enterprise_code               varchar(64)  null comment '企业编号',
-    enterprise_name               varchar(128) not null comment '企业名称',
+    enterprise_code               varchar(64)  null comment '排水户编号',
+    enterprise_name               varchar(128) not null comment '排水户名称',
+    enterprise_type               varchar(32)  not null default 'COMPANY' comment '排水户类型，COMPANY公司，RESIDENTIAL小区，PUBLIC公建',
     credit_code                   varchar(64)  null comment '统一社会信用代码',
     industry                      varchar(64)  null comment '所属行业',
-    address                       varchar(255) null comment '企业地址',
+    address                       varchar(255) null comment '排水户地址',
     legal_person                  varchar(64)  null comment '法定代表人',
     contact_person                varchar(64)  null comment '联系人',
     contact_phone                 varchar(32)  null comment '联系电话',
@@ -35,7 +36,7 @@ create table gis_enterprise
     primary key (enterprise_id),
     unique key uk_gis_enterprise_code (enterprise_code),
     key idx_gis_enterprise_dept_id (dept_id)
-) comment = 'GIS企业基础信息表';
+) comment = 'GIS排水户基础信息表';
 
 -- ----------------------------
 -- GIS 河道基础信息表
@@ -1178,7 +1179,7 @@ insert into sys_menu values(1762500000000000400, '日志审计', 206526443565562
 insert into sys_menu values(1762500000000000010, '首页', 2065264435655626754, 1, 'map-home', 'gisControl/home/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'streamline-ultimate:house-4-bold', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS首页');
 insert into sys_menu values(1762500000000000011, '地图查询', 1762500000000000010, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:map:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000010060, '地图弹窗模拟', 2065264435655626754, 6, 'map-popup-simulator', 'gisControl/map-popup-simulator/index', '', 'N', 'Y', 'C', '0', '0', 'gis:map:query', 'map', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS地图弹窗模拟页面');
-insert into sys_menu values(1762500000000000110, '企业管理', 1762500000000000100, 1, 'enterprise', 'gisControl/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'mdi:company', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS企业管理菜单');
+insert into sys_menu values(1762500000000000110, '排水户管理', 1762500000000000100, 1, 'enterprise', 'gisControl/enterprise/index', '', 'N', 'Y', 'C', '0', '0', 'gis:enterprise:list', 'mdi:company', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水户管理菜单');
 insert into sys_menu values(1762500000000000120, '河道管理', 1762500000000000100, 2, 'river', 'gisControl/river/index', '', 'N', 'Y', 'C', '0', '0', 'gis:river:list', 'game-icons:river', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道管理菜单');
 insert into sys_menu values(1762500000000000130, '管网管理', 1762500000000000100, 3, 'pipeline', 'gisControl/pipeline/index', '', 'N', 'Y', 'C', '0', '0', 'gis:pipeline:list', 'mdi:pipe', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管理菜单');
 insert into sys_menu values(1762500000000000140, '标注点管理', 1762500000000000100, 4, 'marker', 'gisControl/marker/index', '', 'N', 'Y', 'C', '0', '0', 'gis:marker:list', 'mynaui:rhombus', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS标注点管理菜单');
@@ -1213,13 +1214,13 @@ insert into sys_menu values(1762500000000000410, '导入日志', 176250000000000
 insert into sys_menu values(1762500000000000420, '导出日志', 1762500000000000400, 2, 'export-log', 'gisControl/export-log/index', '', 'N', 'Y', 'C', '0', '0', 'gis:exportLog:list', 'download', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导出日志菜单');
 insert into sys_menu values(1762500000000000430, '变更日志', 1762500000000000400, 3, 'change-log', 'gisControl/change-log/index', '', 'N', 'Y', 'C', '0', '0', 'gis:changeLog:list', 'form', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS变更日志菜单');
 
-insert into sys_menu values(1762500000000000111, '企业查询', 1762500000000000110, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000112, '企业新增', 1762500000000000110, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000113, '企业修改', 1762500000000000110, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000114, '企业状态', 1762500000000000110, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000115, '企业删除', 1762500000000000110, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000116, '企业导入', 1762500000000000110, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000117, '企业导出', 1762500000000000110, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000111, '排水户查询', 1762500000000000110, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000112, '排水户新增', 1762500000000000110, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000113, '排水户修改', 1762500000000000110, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000114, '排水户状态', 1762500000000000110, 4, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:status', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000115, '排水户删除', 1762500000000000110, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000116, '排水户导入', 1762500000000000110, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000117, '排水户导出', 1762500000000000110, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:enterprise:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 
 insert into sys_menu values(1762500000000000121, '河道查询', 1762500000000000120, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000122, '河道新增', 1762500000000000120, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:river:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -1372,6 +1373,7 @@ insert into sys_menu values(1762500000000000431, '变更日志查询', 176250000
 -- ----------------------------
 delete from sys_dict_data where dict_type in (
     'gis_common_status',
+    'gis_enterprise_type',
     'gis_river_level',
     'gis_pipeline_type',
     'gis_pipeline_material',
@@ -1420,6 +1422,7 @@ delete from sys_dict_data where dict_type in (
 );
 delete from sys_dict_type where dict_type in (
     'gis_common_status',
+    'gis_enterprise_type',
     'gis_river_level',
     'gis_pipeline_type',
     'gis_pipeline_material',
@@ -1468,6 +1471,7 @@ delete from sys_dict_type where dict_type in (
 );
 
 insert into sys_dict_type values(1762510000000000001, 'GIS通用状态', 'gis_common_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用业务状态');
+insert into sys_dict_type values(1762510000000000053, 'GIS排水户类型', 'gis_enterprise_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水户类型');
 insert into sys_dict_type values(1762510000000000002, 'GIS河道等级', 'gis_river_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道等级');
 insert into sys_dict_type values(1762510000000000003, 'GIS管网类型', 'gis_pipeline_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网类型');
 insert into sys_dict_type values(1762510000000000023, 'GIS管材', 'gis_pipeline_material', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管材');
@@ -1517,6 +1521,9 @@ insert into sys_dict_type values(1762510000000000049, 'GIS远程控制认证状�
 insert into sys_dict_type values(1762510000000000050, 'GIS远程控制执行状态', 'gis_control_execute_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制执行状态');
 
 insert into sys_dict_data values(1762520000000000001, 1, '启用', '0', 'gis_common_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
+insert into sys_dict_data values(1762520000000000053, 1, '公司', 'COMPANY', 'gis_enterprise_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公司排水户');
+insert into sys_dict_data values(1762520000000000054, 2, '小区', 'RESIDENTIAL', 'gis_enterprise_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '小区排水户');
+insert into sys_dict_data values(1762520000000000055, 3, '公建', 'PUBLIC', 'gis_enterprise_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公建排水户');
 insert into sys_dict_data values(1762520000000000002, 2, '禁用', '1', 'gis_common_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
 insert into sys_dict_data values(1762520000000000011, 1, '主干河道', 'MAIN', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '主干河道');
 insert into sys_dict_data values(1762520000000000012, 2, '支流河道', 'BRANCH', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '支流河道');

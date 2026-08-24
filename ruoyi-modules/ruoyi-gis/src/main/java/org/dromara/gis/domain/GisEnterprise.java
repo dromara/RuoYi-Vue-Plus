@@ -11,7 +11,7 @@ import java.io.Serial;
 import java.time.LocalDate;
 
 /**
- * 企业基础信息对象 gis_enterprise。
+ * 排水户基础信息对象 gis_enterprise。
  *
  * @author Liu Hao
  */
@@ -24,7 +24,7 @@ public class GisEnterprise extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 企业ID。
+     * 排水户ID。
      */
     @TableId(value = "enterprise_id")
     private Long enterpriseId;
@@ -35,14 +35,20 @@ public class GisEnterprise extends BaseEntity {
     private Long deptId;
 
     /**
-     * 企业编号。
+     * 排水户编号。
      */
     private String enterpriseCode;
 
     /**
-     * 企业名称。
+     * 排水户名称。
      */
     private String enterpriseName;
+
+    /**
+     * 排水户类型。
+     * 枚举值：COMPANY=公司，RESIDENTIAL=小区，PUBLIC=公建。
+     */
+    private String enterpriseType;
 
     /**
      * 统一社会信用代码。
@@ -55,7 +61,7 @@ public class GisEnterprise extends BaseEntity {
     private String industry;
 
     /**
-     * 企业地址。
+     * 排水户地址。
      */
     private String address;
 
@@ -95,7 +101,7 @@ public class GisEnterprise extends BaseEntity {
     private LocalDate drainagePermitEndDate;
 
     /**
-     * 企业边界JSON。
+     * 排水户边界JSON。
      */
     private String boundaryJson;
 

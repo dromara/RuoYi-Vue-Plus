@@ -10,72 +10,72 @@ import java.util.Collection;
 import java.util.List;
 
 /**
- * 企业基础信息Service接口。
+ * 排水户基础信息Service接口。
  *
  * @author Liu Hao
  */
 public interface IGisEnterpriseService {
 
     /**
-     * 查询企业基础信息。
+     * 查询排水户基础信息。
      *
-     * @param enterpriseId 企业ID
-     * @return 企业基础信息
+     * @param enterpriseId 排水户ID
+     * @return 排水户基础信息
      */
     GisEnterpriseVo queryById(Long enterpriseId);
 
     /**
-     * 分页查询企业基础信息列表。
+     * 分页查询排水户基础信息列表。
      *
      * @param bo        查询条件
      * @param pageQuery 分页参数
-     * @return 企业基础信息分页列表
+     * @return 排水户基础信息分页列表
      */
     PageResult<GisEnterpriseVo> queryPageList(GisEnterpriseBo bo, PageQuery pageQuery);
 
     /**
-     * 查询企业基础信息列表。
+     * 查询排水户基础信息列表。
      *
      * @param bo 查询条件
-     * @return 企业基础信息列表
+     * @return 排水户基础信息列表
      */
     List<GisEnterpriseVo> queryList(GisEnterpriseBo bo);
 
     /**
-     * 新增企业基础信息。
+     * 新增排水户基础信息。
      *
-     * @param bo 企业基础信息
+     * @param bo 排水户基础信息
      * @return 是否新增成功
      */
     Boolean insertByBo(GisEnterpriseBo bo);
 
     /**
-     * 导入企业基础信息，按企业名称匹配后更新或新增。
+     * 导入排水户基础信息，按排水户名称匹配后更新或新增。
      *
-     * @param bo 企业基础信息
+     * @param bo 排水户基础信息
      * @return 是否保存成功
      */
     Boolean importByBo(GisEnterpriseBo bo);
 
     /**
-     * 修改企业基础信息。
+     * 修改排水户基础信息。
      *
-     * @param bo 企业基础信息
+     * @param bo 排水户基础信息
      * @return 是否修改成功
      */
     Boolean updateByBo(GisEnterpriseBo bo);
 
     /**
-     * 修改企业状态。
+     * 修改排水户状态。
      *
-     * @param enterpriseId 企业ID
+     * @param enterpriseId 排水户ID
      * @param status       状态
      * @return 是否修改成功
      */
     Boolean updateStatus(Long enterpriseId, String status);
 
     /**
-     * 导入企业边界 GeoJSON。
+     * 导入排水户边界 GeoJSON。
      *
      * @param fileName    文件名称
      * @param inputStream GeoJSON 输入流
@@ -84,9 +84,9 @@ public interface IGisEnterpriseService {
     String importBoundaryGeoJson(String fileName, InputStream inputStream);
 
     /**
-     * 校验并批量删除企业基础信息。
+     * 校验并批量删除排水户基础信息。
      *
-     * @param ids     企业ID集合
+     * @param ids     排水户ID集合
      * @param isValid 是否进行有效性校验
      * @return 是否删除成功
      */

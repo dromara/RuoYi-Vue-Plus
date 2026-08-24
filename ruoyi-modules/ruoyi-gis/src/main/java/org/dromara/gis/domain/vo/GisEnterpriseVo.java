@@ -4,6 +4,8 @@ import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.domain.GisEnterprise;
@@ -14,7 +16,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /**
- * 企业基础信息视图对象 gis_enterprise。
+ * 排水户基础信息视图对象 gis_enterprise。
  *
  * @author Liu Hao
  */
@@ -26,9 +28,9 @@ public class GisEnterpriseVo extends LayerBaseVO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 企业ID。
+     * 排水户ID。
      */
-    @ExcelProperty(value = "企业ID")
+    @ExcelProperty(value = "排水户ID")
     private Long enterpriseId;
 
     /**
@@ -45,16 +47,23 @@ public class GisEnterpriseVo extends LayerBaseVO implements Serializable {
     private String deptName;
 
     /**
-     * 企业编号。
+     * 排水户编号。
      */
-    @ExcelProperty(value = "企业编号")
+    @ExcelProperty(value = "排水户编号")
     private String enterpriseCode;
 
     /**
-     * 企业名称。
+     * 排水户名称。
      */
-    @ExcelProperty(value = "企业名称")
+    @ExcelProperty(value = "排水户名称")
     private String enterpriseName;
+
+    /**
+     * 排水户类型。
+     */
+    @ExcelProperty(value = "排水户类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_enterprise_type")
+    private String enterpriseType;
 
     /**
      * 统一社会信用代码。
@@ -69,9 +78,9 @@ public class GisEnterpriseVo extends LayerBaseVO implements Serializable {
     private String industry;
 
     /**
-     * 企业地址。
+     * 排水户地址。
      */
-    @ExcelProperty(value = "企业地址")
+    @ExcelProperty(value = "排水户地址")
     private String address;
 
     /**
@@ -117,9 +126,9 @@ public class GisEnterpriseVo extends LayerBaseVO implements Serializable {
     private LocalDate drainagePermitEndDate;
 
     /**
-     * 企业边界JSON。
+     * 排水户边界JSON。
      */
-    @ExcelProperty(value = "企业边界JSON")
+    @ExcelProperty(value = "排水户边界JSON")
     private String boundaryJson;
 
     /**

@@ -9,7 +9,9 @@ import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.common.excel.annotation.ExcelDynamicOptions;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
 import org.dromara.common.excel.core.DeptExcelOptions;
+import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.common.excel.convert.DeptExcelConverter;
 
@@ -18,7 +20,7 @@ import java.io.Serializable;
 import java.time.LocalDate;
 
 /**
- * 企业基础信息业务对象 gis_enterprise。
+ * 排水户基础信息业务对象 gis_enterprise。
  *
  * @author Liu Hao
  */
@@ -30,10 +32,10 @@ public class GisEnterpriseBo implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 企业ID。
+     * 排水户ID。
      */
     @ExcelIgnore
-    @NotNull(message = "企业ID不能为空", groups = {EditGroup.class})
+    @NotNull(message = "排水户ID不能为空", groups = {EditGroup.class})
     private Long enterpriseId;
 
     /**
@@ -44,17 +46,25 @@ public class GisEnterpriseBo implements Serializable {
     private Long deptId;
 
     /**
-     * 企业编号。
+     * 排水户编号。
      */
-    @ExcelProperty(value = "企业编号")
+    @ExcelProperty(value = "排水户编号")
     private String enterpriseCode;
 
     /**
-     * 企业名称。
+     * 排水户名称。
      */
-    @ExcelProperty(value = "企业名称")
-    @NotBlank(message = "企业名称不能为空", groups = {AddGroup.class, EditGroup.class})
+    @ExcelProperty(value = "排水户名称")
+    @NotBlank(message = "排水户名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String enterpriseName;
+
+    /**
+     * 排水户类型。
+     * 枚举值：COMPANY=公司，RESIDENTIAL=小区，PUBLIC=公建。
+     */
+    @ExcelProperty(value = "排水户类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_enterprise_type")
+    private String enterpriseType;
 
     /**
      * 统一社会信用代码。
@@ -69,9 +79,9 @@ public class GisEnterpriseBo implements Serializable {
     private String industry;
 
     /**
-     * 企业地址。
+     * 排水户地址。
      */
-    @ExcelProperty(value = "企业地址")
+    @ExcelProperty(value = "排水户地址")
     private String address;
 
     /**
@@ -117,9 +127,9 @@ public class GisEnterpriseBo implements Serializable {
     private LocalDate drainagePermitEndDate;
 
     /**
-     * 企业边界JSON。
+     * 排水户边界JSON。
      */
-    @ExcelProperty(value = "企业边界JSON")
+    @ExcelProperty(value = "排水户边界JSON")
     private String boundaryJson;
 
     /**

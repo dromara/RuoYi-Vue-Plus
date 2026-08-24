@@ -12,7 +12,7 @@ import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import java.util.List;
 
 /**
- * 企业基础信息Mapper接口。
+ * 排水户基础信息Mapper接口。
  *
  * @author Liu Hao
  */
@@ -20,10 +20,10 @@ import java.util.List;
 public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnterprise, GisEnterpriseVo> {
 
     /**
-     * 按企业名称查询企业基础信息，不受当前部门数据权限过滤。
+     * 按排水户名称查询排水户基础信息，不受当前部门数据权限过滤。
      *
-     * @param enterpriseName 企业名称
-     * @return 企业基础信息，未找到时返回 {@code null}
+     * @param enterpriseName 排水户名称
+     * @return 排水户基础信息，未找到时返回 {@code null}
      */
     default GisEnterprise selectByEnterpriseName(String enterpriseName) {
         List<GisEnterprise> records = selectList(Wrappers.lambdaQuery(GisEnterprise.class)
@@ -33,9 +33,9 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
     }
 
     /**
-     * 按主键更新企业基础信息并应用部门数据权限。
+     * 按主键更新排水户基础信息并应用部门数据权限。
      *
-     * @param entity 企业基础信息
+     * @param entity 排水户基础信息
      * @return 更新行数
      */
     @Override
@@ -45,10 +45,10 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
     int updateById(@Param(Constants.ENTITY) GisEnterprise entity);
 
     /**
-     * 判断企业编号是否存在。
+     * 判断排水户编号是否存在。
      *
-     * @param enterpriseCode 企业编号
-     * @param excludeId      排除的企业ID
+     * @param enterpriseCode 排水户编号
+     * @param excludeId      排除的排水户ID
      * @return true 表示存在
      */
     default boolean existsByEnterpriseCode(String enterpriseCode, Long excludeId) {
@@ -61,7 +61,7 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
      * 判断统一社会信用代码是否存在。
      *
      * @param creditCode 统一社会信用代码
-     * @param excludeId  排除的企业ID
+     * @param excludeId  排除的排水户ID
      * @return true 表示存在
      */
     default boolean existsByCreditCode(String creditCode, Long excludeId) {
