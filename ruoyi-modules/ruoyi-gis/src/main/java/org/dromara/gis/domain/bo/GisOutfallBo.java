@@ -4,9 +4,15 @@ import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.annotation.ExcelDynamicOptions;
+import org.dromara.common.excel.convert.DeptExcelConverter;
+import org.dromara.common.excel.convert.ExcelDictConvert;
+import org.dromara.common.excel.core.DeptExcelOptions;
 import org.dromara.gis.domain.GisOutfall;
 
 import java.io.Serial;
@@ -28,14 +34,15 @@ public class GisOutfallBo implements Serializable {
     /**
      * 排口ID。
      */
-    @ExcelProperty(value = "排口ID")
+    @ExcelIgnore
     @NotNull(message = "排口ID不能为空", groups = {EditGroup.class})
     private Long outfallId;
 
     /**
      * 所属园区ID（部门ID）。
      */
-    @ExcelProperty(value = "所属园区ID（部门ID）")
+    @ExcelProperty(value = "所属园区", converter = DeptExcelConverter.class)
+    @ExcelDynamicOptions(providerClass = DeptExcelOptions.class)
     private Long deptId;
 
     /**
@@ -55,32 +62,36 @@ public class GisOutfallBo implements Serializable {
      * 所属对象类型。
      * 枚举值参考 GIS 设备绑定对象类型：ENTERPRISE=企业，RIVER=河道等。
      */
-    @ExcelProperty(value = "所属对象类型")
+    @ExcelProperty(value = "所属对象类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_device_bind_target_type")
     private String targetType;
 
     /**
      * 所属对象ID。
      */
-    @ExcelProperty(value = "所属对象ID")
+    @ExcelProperty(value = "所属对象")
     private Long targetId;
 
     /**
      * 所属对象ID列表。
      */
+    @ExcelIgnore
     private List<Long> targetIds;
 
     /**
      * 排口类型。
      * 枚举值：RAIN=雨水，SEWAGE=污水，COMBINED=合流，EMERGENCY=应急。
      */
-    @ExcelProperty(value = "排口类型")
+    @ExcelProperty(value = "排口类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_outfall_type")
     private String outfallType;
 
     /**
      * 排放类型。
      * 枚举值：CONTINUOUS=连续，INTERMITTENT=间歇，EMERGENCY=应急。
      */
-    @ExcelProperty(value = "排放类型")
+    @ExcelProperty(value = "排放类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_outfall_discharge_type")
     private String dischargeType;
 
     /**
@@ -153,7 +164,8 @@ public class GisOutfallBo implements Serializable {
      * 状态。
      * 枚举值：0=启用，1=禁用。
      */
-    @ExcelProperty(value = "状态")
+    @ExcelProperty(value = "状态", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_common_status")
     private String status;
 
     /**
