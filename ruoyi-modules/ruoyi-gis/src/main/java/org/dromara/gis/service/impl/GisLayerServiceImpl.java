@@ -577,13 +577,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                     yield gisEnterpriseVos;
                 }
                 case OUTFALL -> {
-                    List<GisOutfallVo> gisOutfallVos = outfallMapper.selectVoList();
-                    gisOutfallVos.forEach(vo -> {
-                        vo.setId(vo.getOutfallId());
-                        vo.setBizType(bizType);
-                        vo.setName(vo.getOutfallName());
-                    });
-                    yield gisOutfallVos;
+                    yield outfallMapper.selectVoList();
                 }
                 case EMERGENCY_POOL -> {
                     List<GisEmergencyPoolVo> gisEmergencyPoolVos = gisEmergencyPoolMapper.selectVoList();
