@@ -96,7 +96,7 @@
 
 - `updateByBo` 继续使用 `@Transactional(rollbackFor = Exception.class)`。
 - 设备更新成功但绑定更新失败时，整个事务回滚。
-- 绑定更新继续使用带部门数据权限的 `GisDeviceBindMapper.updateById`。
+- 绑定更新使用不带部门数据权限的 `GisDeviceBindMapper.updateById`；`gis_device_bind` 仅保存设备与业务点位关系，不存在 `dept_id` 字段，设备列表或绑定查询不得向该表注入园区过滤。
 - 绑定目标类型合法性继续由 `validOptionalBind` 校验。
 
 ## 10. 影响范围
@@ -137,4 +137,3 @@
 - 新增设备绑定、未传绑定字段和绑定字段校验行为无回归。
 - `GisMonitorDeviceServiceImplTest` 聚焦测试通过。
 - `ruoyi-gis` 主代码编译通过，`git diff --check` 无输出。
-

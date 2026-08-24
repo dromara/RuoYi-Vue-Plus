@@ -32,6 +32,7 @@ description: nanda-gis AI 编码规范、关键约束等
 ## 当前进度
 
 - 2026-08-24：修复监测设备列表数据权限缺少 `dept_id` 的部署兼容问题；新增幂等增量 SQL 补充可空 `gis_monitor_device.dept_id` 和索引，历史数据不使用 `create_dept` 猜测回填；前端设备列表增加所属园区 `deptName` 列。JDK 25 后端聚焦 18 个测试、前端监测设备 schema 8 个测试和修改路径 ESLint 通过。
+- 2026-08-24：修复设备列表补全绑定关系误触发数据权限的问题；`gis_device_bind` 无 `dept_id` 且绑定查询不需要园区隔离，`GisDeviceBindMapper` 已改为直接继承 `BaseMapperPlus`，设备主表仍保留 `dept_id` 数据权限；JDK 25 绑定/设备权限回归 51 个测试通过。
 
 - 2026-08-24：控制动作编码与远程控制指令编号已收紧为全局唯一；全量/增量 SQL 增加唯一索引，后端 Service 增加保存前查重，控制指令列表和详情回填设备名称；前端动作编码改为动作配置弹窗，控制对象按类型动态选择，`MEASURE_POINT` 复用监测设备选择器。后端聚焦 28 个测试、前端聚焦 5 个测试和修改路径 ESLint 通过；全量前端 typecheck 仍有既有地图/大屏/工作流错误。
 
@@ -212,6 +213,8 @@ description: nanda-gis AI 编码规范、关键约束等
 - 2026-08-24：设备上报记录设备响应完成精简；`GisDeviceRawDataVo.device` 复用监测数据的 `GisMonitorDeviceBriefVo`，只保留设备 ID、编码、名称、类型、健康状态和最新采集时间，前端模型同步复用 `GisMonitorDeviceBriefVO`，页面现有设备编码和名称展示不变。后端全量 657 个测试、19 个 Reactor 模块编译通过，前端 schema 5 个测试和修改路径 ESLint 通过。
 
 ## 已知问题
+
+- `gis_device_bind` 是设备与业务对象的关系表，不包含 `dept_id`，设备绑定查询和更新不得继承 `GisDeptDataPermissionMapper` 或声明 `dept_id` 数据权限。设备列表的园区可见范围由 `GisMonitorDeviceMapper` 主查询先行过滤，之后仅补全绑定关系。
 
 - 2026-08-24：动作编码唯一索引对已有重复数据采用 fail-fast 迁移策略；执行 `2026-08-24-gis-control-command-unique.sql` 前需先清理存量重复 `action_code`，脚本不会自动删除或合并动作配置。
 

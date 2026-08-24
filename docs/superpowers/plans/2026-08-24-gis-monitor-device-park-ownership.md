@@ -4,7 +4,7 @@
 
 **目标：** 为历史部署的 `gis_monitor_device` 补齐可空 `dept_id` 及索引，消除设备列表数据权限查询报错，并在设备列表展示所属园区。
 
-**架构：** 保持现有 GIS 设备领域模型、部门数据权限和前端园区选择器不变，仅新增幂等数据库迁移脚本、后端 SQL 契约测试和前端列表列。历史设备不使用 `create_dept` 猜测回填，`dept_id` 为空继续交由现有权限语义处理。
+**架构：** 保持现有 GIS 设备领域模型、设备主表部门数据权限和前端园区选择器不变，新增幂等数据库迁移脚本、后端 SQL 契约测试和前端列表列；同时纠正设备列表补全绑定关系的权限边界，`gis_device_bind` 不具备 `dept_id`，其 Mapper 不应用部门数据权限。历史设备不使用 `create_dept` 猜测回填，`dept_id` 为空继续交由现有权限语义处理。
 
 **技术栈：** Java 25、JUnit 5、AssertJ、MySQL 8 增量 SQL、Vue 3、TypeScript、Vitest、VXE Grid。
 
@@ -213,10 +213,29 @@ git commit -m "fix: 修复监测设备园区数据权限查询"
 
 提交前确认不暂存既有 `GisMonitorDeviceServiceImpl.java` 修改，除非该文件在实施中确实产生本次必要变更。
 
+### 任务 5：修复设备列表补全绑定关系误套数据权限
+
+**文件：**
+
+- 修改：`ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisDeviceBindMapper.java`
+- 修改：`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/GisPermissionIsolationPolicyTest.java`
+
+**实现要求：**
+
+- `GisDeviceBindMapper` 直接继承 `BaseMapperPlus<GisDeviceBind, GisDeviceBindVo>`。
+- 删除绑定 Mapper 的 `@DataPermission` 和 `dept_id` 列声明。
+- 设备主表 `GisMonitorDeviceMapper` 继续使用 `GisDeptDataPermissionMapper`，园区权限边界不放宽。
+- 新增策略断言，防止绑定 Mapper 再次继承部门数据权限基础接口。
+
+- [x] **步骤 1：新增失败策略测试并确认 RED**
+- [x] **步骤 2：最小修改绑定 Mapper 并确认 GREEN**
+- [x] **步骤 3：运行设备、绑定、权限、SQL 聚焦回归，共 51 个测试通过**
+
 ## 验收标准
 
 - 已部署数据库执行增量脚本后，`gis_monitor_device` 存在可空 `dept_id` 和 `idx_gis_monitor_device_dept_id`。
 - 设备列表在启用部门数据权限时不再因 `dept_id` 缺失报错。
+- 设备列表补全 `gis_device_bind` 当前绑定关系时不再向绑定表追加 `dept_id` 条件。
 - 后端 VO 返回 `deptName`，前端设备列表显示“所属园区”。
 - 历史设备不被错误回填到 `create_dept`。
 - 后端 SQL 契约、前端 schema 聚焦测试和差异检查通过。

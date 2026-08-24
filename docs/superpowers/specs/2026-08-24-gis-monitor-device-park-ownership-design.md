@@ -52,6 +52,8 @@ alter table gis_monitor_device
 - `buildQueryWrapper` 继续支持按 `deptId` 查询。
 - Mapper 数据权限继续使用 `dept_id`，不降级为 `create_dept`。
 
+设备列表补全当前绑定关系时会查询 `gis_device_bind`。该表只保存设备与业务对象的关系，不存在 `dept_id`，绑定查询本身也不参与园区数据权限。因此 `GisDeviceBindMapper` 直接继承 `BaseMapperPlus`，不得继承 `GisDeptDataPermissionMapper` 或为查询、更新入口声明 `dept_id` 数据权限。设备可见范围仍由设备主查询的 `GisMonitorDeviceMapper` 负责过滤。
+
 新增 SQL 策略测试，约束全量 SQL 和本次增量 SQL都包含监测设备园区字段与索引，并约束增量脚本具备字段、索引存在性检查。
 
 ### 前端展示
@@ -91,7 +93,7 @@ alter table gis_monitor_device
 
 - 不批量猜测或回填历史设备园区。
 - 不调整部门数据权限框架。
-- 不修改设备绑定关系和安装位置逻辑。
+- 不修改设备绑定关系和安装位置业务逻辑，仅纠正绑定 Mapper 的数据权限边界。
 - 不重构监测设备 CRUD 页面。
 
 @author Liu Hao

@@ -4,7 +4,7 @@
 
 **目标：** 修复监测设备编辑时更换安装位置会停用原绑定并新增记录的问题，改为保留原 `bindId` 并直接更新当前绑定记录。
 
-**架构：** 保持现有监测设备新增、编辑接口和事务边界不变，只调整 `GisMonitorDeviceServiceImpl` 的可选绑定同步策略。设备不存在启用绑定时仍新增；存在当前启用绑定时按确定性排序选择当前记录，目标变化则调用带数据权限的 `updateById` 更新原记录。
+**架构：** 保持现有监测设备新增、编辑接口和事务边界不变，只调整 `GisMonitorDeviceServiceImpl` 的可选绑定同步策略。设备不存在启用绑定时仍新增；存在当前启用绑定时按确定性排序选择当前记录，目标变化则调用不带部门数据权限的 `updateById` 更新原记录。`gis_device_bind` 不具备 `dept_id` 字段，绑定查询和更新不注入园区过滤。
 
 **技术栈：** Java 25、Spring Boot、MyBatis-Plus、JUnit 5、Mockito、AssertJ、Maven。
 

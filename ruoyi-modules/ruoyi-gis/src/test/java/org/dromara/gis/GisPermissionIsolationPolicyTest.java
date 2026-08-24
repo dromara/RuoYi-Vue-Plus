@@ -91,10 +91,14 @@ public class GisPermissionIsolationPolicyTest {
     }
 
     @Test
-    public void deviceBindMapperDoesNotApplyDepartmentDataPermission() {
+    public void deviceBindMapperDoesNotApplyDepartmentDataPermission() throws Exception {
         assertThat(GisDeptDataPermissionMapper.class.isAssignableFrom(GisDeviceBindMapper.class))
             .as("设备绑定查询不应访问绑定表不存在的 dept_id 字段")
             .isFalse();
+        assertNoDataPermission(GisDeviceBindMapper.class, "selectVoList", Wrapper.class);
+        assertNoDataPermission(GisDeviceBindMapper.class, "selectVoPage", IPage.class, Wrapper.class);
+        assertNoDataPermission(GisDeviceBindMapper.class, "selectById", java.io.Serializable.class);
+        assertNoDataPermission(GisDeviceBindMapper.class, "updateById", Object.class);
     }
 
     @Test
@@ -123,6 +127,13 @@ public class GisPermissionIsolationPolicyTest {
                 assertThat(column.key()).contains("deptName");
                 assertThat(column.value()).contains("dept_id");
             });
+    }
+
+    private static void assertNoDataPermission(Class<?> mapperClass, String methodName, Class<?>... parameterTypes) throws Exception {
+        Method method = mapperClass.getMethod(methodName, parameterTypes);
+        assertThat(method.getAnnotation(DataPermission.class))
+            .as("%s#%s 不应声明数据权限", mapperClass.getSimpleName(), methodName)
+            .isNull();
     }
 
     private static Path sourcePath(Class<?> controllerClass) {

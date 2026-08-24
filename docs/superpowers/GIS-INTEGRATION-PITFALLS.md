@@ -967,3 +967,13 @@
 **解决方案**：新增幂等增量 SQL，使用 `information_schema` 检查并补充可空 `dept_id` 及 `idx_gis_monitor_device_dept_id`，不自动回填历史数据；前端设备列表增加 `deptName` 园区列并复用 `renderDeptName`，后端继续沿用 `dept_id` 数据权限语义。新增后端 SQL 契约测试和前端 schema 测试覆盖字段、索引、权限边界与列表展示。
 
 **相关文件**：`script/sql/update/2026-08-24-gis-monitor-device-dept-id.sql`、`GisMonitorDeviceParkSqlPolicyTest.java`、`GisMonitorDeviceMapper.java`、`nanda-gis-web/src/views/gisControl/monitor-device/data.tsx`、`monitor-device-schema.test.ts`。
+
+## 2026-08-24 设备列表补全绑定关系不得套用绑定表数据权限
+
+**现象**：设备列表主查询已经补齐 `gis_monitor_device.dept_id` 后，列表在补全当前设备绑定关系时仍报绑定表不存在 `dept_id`。
+
+**根因**：`GisDeviceBindMapper` 误继承 `GisDeptDataPermissionMapper`，导致 `selectVoList`、`selectVoPage`、`selectById` 等绑定查询和更新入口自动注入部门数据权限；但 `gis_device_bind` 是关系表，没有 `dept_id` 字段，绑定关系查询本身也不需要园区数据权限。
+
+**解决方案**：`GisDeviceBindMapper` 改为直接继承 `BaseMapperPlus`，保留关系查询、唯一性校验和绑定状态维护，不再声明或继承 `dept_id` 数据权限。设备主表 `GisMonitorDeviceMapper` 仍继续按所属园区隔离，设备列表先完成主表权限过滤，再无权限注入地补全绑定关系。
+
+**相关文件**：`GisDeviceBindMapper.java`、`GisMonitorDeviceServiceImpl.java`、`GisPermissionIsolationPolicyTest.java`、`GisMonitorDeviceServiceImplTest.java`。
