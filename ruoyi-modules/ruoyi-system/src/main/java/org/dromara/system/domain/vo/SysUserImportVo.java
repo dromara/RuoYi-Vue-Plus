@@ -6,8 +6,8 @@ import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
 import org.dromara.common.excel.annotation.ExcelDynamicOptions;
 import org.dromara.common.excel.convert.ExcelDictConvert;
-import org.dromara.system.listener.DeptExcelConverter;
-import org.dromara.system.listener.DeptExcelOptions;
+import org.dromara.common.excel.convert.DeptExcelConverter;
+import org.dromara.common.excel.core.DeptExcelOptions;
 
 import java.io.Serial;
 import java.io.Serializable;

@@ -12,6 +12,7 @@ import org.dromara.common.core.constant.CacheNames;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.service.CommonDeptService;
 import org.dromara.common.core.utils.*;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.LambdaQueryBuilder;
@@ -44,7 +45,7 @@ import java.util.*;
  */
 @RequiredArgsConstructor
 @Service
-public class SysDeptServiceImpl implements ISysDeptService, DeptService {
+public class SysDeptServiceImpl implements ISysDeptService, DeptService, CommonDeptService {
 
     private final SysDeptMapper deptMapper;
     private final SysRoleMapper roleMapper;
@@ -459,4 +460,8 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
         return StreamUtils.toMap(list, SysDept::getDeptId, SysDept::getDeptName);
     }
 
+    @Override
+    public List<Tree<Long>> selectDeptTreeList() {
+        return this.selectDeptTreeList(new SysDeptBo());
+    }
 }

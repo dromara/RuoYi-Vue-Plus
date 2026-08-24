@@ -137,6 +137,6 @@ public class GisEnterprise extends BaseEntity {
     /**
      * 删除标志。
      */
-    @TableLogic
+    // @TableLogic
     private String delFlag;
 }

@@ -4,10 +4,14 @@ import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.annotation.ExcelDynamicOptions;
+import org.dromara.common.excel.core.DeptExcelOptions;
 import org.dromara.gis.domain.GisEnterprise;
+import org.dromara.common.excel.convert.DeptExcelConverter;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -28,14 +32,15 @@ public class GisEnterpriseBo implements Serializable {
     /**
      * 企业ID。
      */
-    @ExcelProperty(value = "企业ID")
+    @ExcelIgnore
     @NotNull(message = "企业ID不能为空", groups = {EditGroup.class})
     private Long enterpriseId;
 
     /**
      * 所属园区ID（部门ID）。
      */
-    @ExcelProperty(value = "所属园区ID（部门ID）")
+    @ExcelProperty(value = "所属园区", converter = DeptExcelConverter.class)
+    @ExcelDynamicOptions(providerClass = DeptExcelOptions.class)
     private Long deptId;
 
     /**

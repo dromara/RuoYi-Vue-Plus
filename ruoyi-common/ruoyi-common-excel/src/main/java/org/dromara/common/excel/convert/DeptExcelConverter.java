@@ -1,4 +1,4 @@
-package org.dromara.system.listener;
+package org.dromara.common.excel.convert;
 
 import cn.hutool.core.lang.tree.Tree;
 import com.github.benmanes.caffeine.cache.Cache;
@@ -11,11 +11,10 @@ import org.apache.fesod.sheet.metadata.data.ReadCellData;
 import org.apache.fesod.sheet.metadata.data.WriteCellData;
 import org.apache.fesod.sheet.metadata.property.ExcelContentProperty;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.service.CommonDeptService;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.core.utils.TreeBuildUtils;
-import org.dromara.system.domain.bo.SysDeptBo;
-import org.dromara.system.service.ISysDeptService;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -26,7 +25,6 @@ import java.util.concurrent.TimeUnit;
  *
  * @author AprilWind
  */
-@RequiredArgsConstructor
 public class DeptExcelConverter implements Converter<Long> {
 
     private static final String CACHE_KEY = "dept:excel";
@@ -44,7 +42,7 @@ public class DeptExcelConverter implements Converter<Long> {
      * @return 部门 ID 与部门路径名称互转映射
      */
     private DeptMaps getDeptMaps() {
-        ISysDeptService deptService = SpringUtils.getBean(ISysDeptService.class);
+        CommonDeptService deptService = SpringUtils.getBean(CommonDeptService.class);
         return DEPT_CACHE.get(CACHE_KEY, k -> {
             Map<String, Tree<Long>> deptPathToTreeMap = buildDeptPathMap(deptService);
             Map<Long, String> idToName = new HashMap<>();
@@ -61,9 +59,9 @@ public class DeptExcelConverter implements Converter<Long> {
     /**
      * 构建部门路径 → 树节点映射，供 Converter 和 Options 共用
      */
-    private Map<String, Tree<Long>> buildDeptPathMap(ISysDeptService deptService) {
+    private Map<String, Tree<Long>> buildDeptPathMap(CommonDeptService deptService) {
         return TreeBuildUtils.buildTreeNodeMap(
-            deptService.selectDeptTreeList(new SysDeptBo()),
+            deptService.selectDeptTreeList(),
             "/",
             Tree::getName
         );

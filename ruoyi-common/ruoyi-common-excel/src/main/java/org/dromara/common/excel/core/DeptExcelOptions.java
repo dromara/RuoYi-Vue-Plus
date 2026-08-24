@@ -1,12 +1,9 @@
-package org.dromara.system.listener;
+package org.dromara.common.excel.core;
 
 import cn.hutool.core.lang.tree.Tree;
-import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.service.CommonDeptService;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.TreeBuildUtils;
-import org.dromara.common.excel.core.ExcelOptionsProvider;
-import org.dromara.system.domain.bo.SysDeptBo;
-import org.dromara.system.service.ISysDeptService;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -18,7 +15,6 @@ import java.util.Set;
  * @author AprilWind
  */
 @Component
-@RequiredArgsConstructor
 public class DeptExcelOptions implements ExcelOptionsProvider {
 
     /**
@@ -28,8 +24,8 @@ public class DeptExcelOptions implements ExcelOptionsProvider {
      */
     @Override
     public Set<String> getOptions() {
-        ISysDeptService deptService = SpringUtils.getBean(ISysDeptService.class);
-        List<Tree<Long>> trees = deptService.selectDeptTreeList(new SysDeptBo());
+        CommonDeptService deptService = SpringUtils.getBean(CommonDeptService.class);
+        List<Tree<Long>> trees = deptService.selectDeptTreeList();
         return TreeBuildUtils.buildTreeNodeMap(trees, "/", Tree::getName).keySet();
     }
 
