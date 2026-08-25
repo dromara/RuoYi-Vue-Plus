@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -77,18 +78,32 @@ class GisTdengineLocalDateTimeTypeHandlerTest {
     }
 
     @Test
-    void writesLocalDateTimeAsQuotedCompatibleString() throws Exception {
+    void writesLocalDateTimeAsUtcQuotedStringInServerTimezone() throws Exception {
         PreparedStatement statement = mock(PreparedStatement.class);
         LocalDateTime secondValue = LocalDateTime.of(2026, 8, 21, 13, 50);
         LocalDateTime fractionalValue = LocalDateTime.of(2026, 8, 21, 13, 50, 0, 123_000_000);
 
-        GisTdengineLocalDateTimeTypeHandler handler = new GisTdengineLocalDateTimeTypeHandler();
+        GisTdengineLocalDateTimeTypeHandler handler =
+            new GisTdengineLocalDateTimeTypeHandler(ZoneId.of("Asia/Shanghai"));
         handler.setNonNullParameter(statement, 1, secondValue, null);
         handler.setNonNullParameter(statement, 2, fractionalValue, null);
 
-        verify(statement).setString(1, "2026-08-21 13:50:00");
-        verify(statement).setString(2, "2026-08-21 13:50:00.123");
+        verify(statement).setString(1, "2026-08-21 05:50:00");
+        verify(statement).setString(2, "2026-08-21 05:50:00.123");
         verify(statement, never()).setTimestamp(1, Timestamp.valueOf(secondValue));
         verify(statement, never()).setTimestamp(2, Timestamp.valueOf(fractionalValue));
+    }
+
+    @Test
+    void keepsSameInstantAcrossBusinessAndTdengineZones() throws Exception {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        GisTdengineLocalDateTimeTypeHandler handler =
+            new GisTdengineLocalDateTimeTypeHandler(ZoneId.of("Asia/Shanghai"));
+
+        handler.setNonNullParameter(statement, 1, LocalDateTime.of(2026, 8, 25, 0, 30), null);
+        handler.setNonNullParameter(statement, 2, LocalDateTime.of(2026, 8, 25, 23, 59), null);
+
+        verify(statement).setString(1, "2026-08-24 16:30:00");
+        verify(statement).setString(2, "2026-08-25 15:59:00");
     }
 }
