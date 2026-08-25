@@ -9,6 +9,7 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 
 import java.util.List;
 
@@ -100,6 +101,36 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
         }
         return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
             .eq(GisOutfall::getTargetType, targetType)
+            .eq(GisOutfall::getTargetId, targetId));
+    }
+
+    /**
+     * 按企业类所属对象（企业、公建、小区）查询排口列表。
+     *
+     * @param targetId 所属对象ID（排水户ID）
+     * @return 排口列表
+     */
+    default List<GisOutfallVo> selectByEnterpriseTarget(Long targetId) {
+        if (targetId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
+            .in(GisOutfall::getTargetType, GisOutfallTargetTypeEnum.enterpriseCodes())
+            .eq(GisOutfall::getTargetId, targetId));
+    }
+
+    /**
+     * 按企业类所属对象（企业、公建、小区）统计排口数量。
+     *
+     * @param targetId 所属对象ID（排水户ID）
+     * @return 排口数量
+     */
+    default Long countByEnterpriseTarget(Long targetId) {
+        if (targetId == null) {
+            return 0L;
+        }
+        return selectCount(Wrappers.lambdaQuery(GisOutfall.class)
+            .in(GisOutfall::getTargetType, GisOutfallTargetTypeEnum.enterpriseCodes())
             .eq(GisOutfall::getTargetId, targetId));
     }
 

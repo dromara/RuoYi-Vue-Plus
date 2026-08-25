@@ -124,12 +124,12 @@ class GisTopologyServiceImplTest {
     @Test
     void queryTopologyDerivesOutfallOwnerAndSiblingOutfalls() {
         GisOutfallVo outfall = outfall(100L);
-        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetType("COMPANY");
         outfall.setTargetId(10L);
         GisOutfallVo sibling = outfall(101L);
         sibling.setOutfallName("同企业排口");
         sibling.setOutfallCode("OF-002");
-        sibling.setTargetType("ENTERPRISE");
+        sibling.setTargetType("COMPANY");
         sibling.setTargetId(10L);
 
         GisEnterpriseVo enterprise = new GisEnterpriseVo();
@@ -140,7 +140,7 @@ class GisTopologyServiceImplTest {
 
         when(outfallMapper.selectVoById(100L)).thenReturn(outfall);
         when(enterpriseMapper.selectVoById(10L)).thenReturn(enterprise);
-        when(outfallMapper.selectByTarget("ENTERPRISE", 10L)).thenReturn(List.of(outfall, sibling));
+        when(outfallMapper.selectByEnterpriseTarget(10L)).thenReturn(List.of(outfall, sibling));
 
         GisTopologyResultVo result = service.queryTopology("OUTFALL", 100L);
 

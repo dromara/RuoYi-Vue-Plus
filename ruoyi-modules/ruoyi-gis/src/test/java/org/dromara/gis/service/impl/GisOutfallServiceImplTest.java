@@ -179,7 +179,7 @@ class GisOutfallServiceImplTest {
     @Test
     void queryListSupportsTargetTypeAndMultipleTargetIds() {
         GisOutfallBo bo = new GisOutfallBo();
-        bo.setTargetType("ENTERPRISE");
+        bo.setTargetType("COMPANY");
         bo.setTargetIds(List.of(1L, 2L));
 
         service.queryList(bo);
@@ -207,7 +207,7 @@ class GisOutfallServiceImplTest {
         bo.setDeptId(10L);
         bo.setOutfallCode("OF-001");
         bo.setOutfallName("测试排口");
-        bo.setTargetType("ENTERPRISE");
+        bo.setTargetType("COMPANY");
         bo.setTargetId(1L);
         bo.setDeptId(1761000000000000101L);
         bo.setOutfallType("RAIN");

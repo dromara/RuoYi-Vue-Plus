@@ -50,6 +50,7 @@ import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMapGeometryTypeEnum;
@@ -569,8 +570,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> enterpriseRelationGroups(GisEnterpriseVo enterprise) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         Long enterpriseId = enterprise.getEnterpriseId();
-        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByTarget(
-            GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(), enterpriseId));
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseTarget(enterpriseId));
         OutfallRelationFieldContext outfallFieldContext = outfallRelationFieldContext(outfalls);
         addRelationGroup(groups, GisMapBizTypeEnum.OUTFALL, outfalls.stream()
             .map(outfall -> outfallRelationItem(outfall, outfallFieldContext))
@@ -588,7 +588,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private List<GisMapRelationGroupVo> outfallRelationGroups(GisOutfallVo outfall) {
         List<GisMapRelationGroupVo> groups = new ArrayList<>();
         if (outfall.getTargetType() != null && outfall.getTargetId() != null) {
-            if (GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode().equals(outfall.getTargetType())) {
+            if (GisOutfallTargetTypeEnum.isEnterpriseType(outfall.getTargetType())) {
                 GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(outfall.getTargetId());
                 if (enterprise != null) {
                     addRelationGroup(groups, GisMapBizTypeEnum.ENTERPRISE, List.of(enterpriseSearchItem(enterprise)));
@@ -597,7 +597,7 @@ public class GisMapServiceImpl implements IGisMapService {
                             .map(this::emergencyPoolSearchItem)
                             .toList());
                 }
-            } else if (GisDeviceBindTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())) {
+            } else if (GisOutfallTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())) {
                 GisRiverVo river = riverMapper.selectVoById(outfall.getTargetId());
                 if (river != null) {
                     addRelationGroup(groups, GisMapBizTypeEnum.RIVER, List.of(riverSearchItem(river)));
@@ -816,8 +816,7 @@ public class GisMapServiceImpl implements IGisMapService {
      * 补齐企业详情派生字段。
      */
     private void enrichEnterpriseDetail(GisEnterpriseVo enterprise) {
-        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByTarget(
-            GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(), enterprise.getEnterpriseId()));
+        List<GisOutfallVo> outfalls = safeList(outfallMapper.selectByEnterpriseTarget(enterprise.getEnterpriseId()));
         List<GisEmergencyPoolVo> pools = safeList(emergencyPoolMapper.selectByEnterpriseId(enterprise.getEnterpriseId()));
         enterprise.setOutfallCount((long) outfalls.size());
         enterprise.setEmergencyPoolCount((long) pools.size());
@@ -1257,7 +1256,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 .or()
                 .like(GisOutfall::getOutfallCode, keyword))
             .and(criteria.hasEnterpriseIds(), item -> item
-                .eq(GisOutfall::getTargetType, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode())
+                .in(GisOutfall::getTargetType, GisOutfallTargetTypeEnum.enterpriseCodes())
                 .in(GisOutfall::getTargetId, criteria.enterpriseIds()))
             .and(criteria.hasRiverIds(), item -> item
                 .eq(GisOutfall::getTargetType, GisDeviceBindTargetTypeEnum.RIVER.getCode())

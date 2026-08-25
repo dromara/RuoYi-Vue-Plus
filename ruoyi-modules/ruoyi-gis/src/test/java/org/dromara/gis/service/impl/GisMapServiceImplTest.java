@@ -404,7 +404,7 @@ class GisMapServiceImplTest {
         enterprise.setLatitude(32.060255D);
         enterprise.setStatus("0");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(outfallMapper.selectByTarget("ENTERPRISE", 1L)).thenReturn(List.of(
+        when(outfallMapper.selectByEnterpriseTarget(1L)).thenReturn(List.of(
             outfall(11L, "OF-011", "一号排口"),
             outfall(12L, "OF-012", "二号排口")
         ));
@@ -417,7 +417,7 @@ class GisMapServiceImplTest {
 
         assertThat(detail.getFeatureId()).isEqualTo("ENTERPRISE:1");
         assertThat(detail.getBizType()).isEqualTo("ENTERPRISE");
-        assertThat(detail.getBizTypeName()).isEqualTo("企业");
+        assertThat(detail.getBizTypeName()).isEqualTo("排水户");
         assertThat(detail.getBizId()).isEqualTo(1L);
         assertThat(detail.getLayerCode()).isEqualTo("enterprise");
         assertThat(detail.getName()).isEqualTo("测试企业");
@@ -429,7 +429,7 @@ class GisMapServiceImplTest {
         assertThat(enterprise.getEmergencyPoolCount()).isEqualTo(1L);
         assertThat(detail.getDetail()).isSameAs(enterprise);
         verify(enterpriseMapper, never()).selectVoList(any());
-        verify(outfallMapper, never()).countByTarget("ENTERPRISE", 1L);
+        verify(outfallMapper, never()).countByEnterpriseTarget(1L);
         verify(emergencyPoolMapper, never()).countByEnterpriseId(1L);
     }
 
@@ -573,7 +573,7 @@ class GisMapServiceImplTest {
     void queryFeatureDetailSetsDerivedFieldsIntoDetailVo() {
         GisEnterpriseVo enterprise = enterprise(1L, "ENT-001", "南大企业");
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise);
-        when(outfallMapper.selectByTarget("ENTERPRISE", 1L)).thenReturn(List.of(outfall(11L, "OUT-001", "一号排口")));
+        when(outfallMapper.selectByEnterpriseTarget(1L)).thenReturn(List.of(outfall(11L, "OUT-001", "一号排口")));
         when(emergencyPoolMapper.selectByEnterpriseId(1L)).thenReturn(List.of(
             pool(21L, "POOL-001", "一号应急池"),
             pool(22L, "POOL-002", "二号应急池")
@@ -751,7 +751,7 @@ class GisMapServiceImplTest {
         secondOutfall.setOutfallType("SEWAGE");
         secondOutfall.setDischargeDestination("市政管网");
         secondOutfall.setDesignDischarge(66.0D);
-        when(outfallMapper.selectByTarget("ENTERPRISE", 1L)).thenReturn(List.of(outfall, secondOutfall));
+        when(outfallMapper.selectByEnterpriseTarget(1L)).thenReturn(List.of(outfall, secondOutfall));
         GisEmergencyPoolVo pool = pool(12L, "POOL-012", "企业应急池");
         pool.setAddress("厂区东侧");
         pool.setTotalCapacity(500D);
@@ -815,7 +815,7 @@ class GisMapServiceImplTest {
     @Test
     void queryRelationsReturnsOutfallEnterpriseRiverPoolsAndDevices() {
         GisOutfallVo outfall = outfall(11L, "OF-011", "测试排口");
-        outfall.setTargetType("ENTERPRISE");
+        outfall.setTargetType("COMPANY");
         outfall.setTargetId(1L);
         when(outfallMapper.selectVoById(11L)).thenReturn(outfall);
         when(enterpriseMapper.selectVoById(1L)).thenReturn(enterprise(1L, "ENT-001", "所属企业"));

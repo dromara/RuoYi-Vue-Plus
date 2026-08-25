@@ -1,23 +1,12 @@
 package org.dromara.gis.service.support;
 
 import lombok.RequiredArgsConstructor;
-import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.service.DictService;
 import org.dromara.common.core.utils.StringUtils;
-import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.GisEnterprise;
-import org.dromara.gis.domain.GisHydraulicFacility;
-import org.dromara.gis.domain.GisOutfall;
-import org.dromara.gis.domain.GisPipeline;
-import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisRiver;
-import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
-import org.dromara.gis.mapper.GisEmergencyPoolMapper;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
-import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
-import org.dromara.gis.mapper.GisOutfallMapper;
-import org.dromara.gis.mapper.GisPipelineMapper;
-import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.springframework.stereotype.Service;
 
@@ -38,21 +27,16 @@ public class GisTargetObjectNameResolver {
     /**
      * 所属对象类型字典。
      */
-    public static final String TARGET_TYPE_DICT = "gis_device_bind_target_type";
+    public static final String TARGET_TYPE_DICT = "gis_outfall_target_type";
 
     private final DictService dictService;
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisRiverMapper riverMapper;
-    private final GisPipelineMapper pipelineMapper;
-    private final GisOutfallMapper outfallMapper;
-    private final GisEmergencyPoolMapper emergencyPoolMapper;
-    private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
-    private final GisPipelineNodeMapper pipelineNodeMapper;
 
     /**
      * 按所属对象类型标签和对象名称解析所属对象ID。
      *
-     * @param targetTypeLabel 所属对象类型字典标签，如“企业”“河道”
+     * @param targetTypeLabel 所属对象类型字典标签，如“企业”“公建”“小区”“河道”
      * @param targetName      所属对象名称
      * @return 所属对象ID
      */
@@ -63,24 +47,15 @@ public class GisTargetObjectNameResolver {
         String typeLabel = targetTypeLabel.trim();
         String name = targetName.trim();
         String targetType = dictService.getDictValue(TARGET_TYPE_DICT, typeLabel, DictService.SEPARATOR);
-        if (!GisDeviceBindTargetTypeEnum.isValid(targetType)) {
-            // throw new ServiceException("所属对象类型不合法");
+        if (!GisOutfallTargetTypeEnum.isValid(targetType)) {
             return null;
         }
         Long id = switch (targetType) {
-            case "ENTERPRISE" -> idOf(enterpriseMapper.selectByEnterpriseName(name), GisEnterprise::getEnterpriseId);
+            case "COMPANY", "PUBLIC", "RESIDENTIAL" ->
+                idOf(enterpriseMapper.selectByEnterpriseNameAndType(name, targetType), GisEnterprise::getEnterpriseId);
             case "RIVER" -> idOf(riverMapper.selectByRiverName(name), GisRiver::getRiverId);
-            case "PIPELINE" -> idOf(pipelineMapper.selectByPipelineName(name), GisPipeline::getPipelineId);
-            case "OUTFALL" -> idOf(outfallMapper.selectByOutfallName(name), GisOutfall::getOutfallId);
-            case "EMERGENCY_POOL" -> idOf(emergencyPoolMapper.selectByPoolName(name), GisEmergencyPool::getPoolId);
-            case "HYDRAULIC_FACILITY" -> idOf(hydraulicFacilityMapper.selectByFacilityName(name), GisHydraulicFacility::getFacilityId);
-            case "PIPELINE_NODE" -> idOf(pipelineNodeMapper.selectByPipelineNodeName(name), GisPipelineNode::getNodeId);
-            // default -> throw new ServiceException("暂不支持按名称导入所属对象类型：" + typeLabel);
             default -> null;
         };
-        // if (id == null) {
-        //     throw new ServiceException(typeLabel + "不存在：" + name);
-        // }
         return id;
     }
 

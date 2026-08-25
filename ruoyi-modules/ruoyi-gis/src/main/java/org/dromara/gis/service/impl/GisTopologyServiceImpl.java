@@ -12,8 +12,8 @@ import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.domain.vo.GisTopologyGroupVo;
 import org.dromara.gis.domain.vo.GisTopologyResultVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
-import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -147,13 +147,13 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
         GisOutfallVo outfall = outfallMapper.selectVoById(outfallId);
         ensureExists(outfall);
         GisMapSearchItemVo source = outfallSearchItem(outfall);
-        if (GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode().equals(outfall.getTargetType())) {
+        if (GisOutfallTargetTypeEnum.isEnterpriseType(outfall.getTargetType())) {
             return result(source, nonEmptyGroups(
                 group("UPSTREAM", "关联企业", "OUTFALL_ENTERPRISE", "所属企业", outfallOwnerEdges(source, outfall)),
                 group("RELATED", "同企业排口", "SAME_ENTERPRISE_OUTFALL", "同企业排口", sameOwnerOutfallEdges(source, outfall))
             ));
         }
-        if (GisDeviceBindTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())) {
+        if (GisOutfallTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())) {
             return result(source, nonEmptyGroups(
                 group("UPSTREAM", "关联河道", "OUTFALL_RIVER", "接入河道", outfallOwnerEdges(source, outfall)),
                 group("RELATED", "同河道排口", "SAME_RIVER_OUTFALL", "同河道排口", sameOwnerOutfallEdges(source, outfall))
@@ -176,7 +176,7 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
         ensureExists(river);
         GisMapSearchItemVo source = riverSearchItem(river);
         List<GisTopologyEdgeVo> inlets = safeList(outfallMapper.selectEnabledByTarget(
-            GisDeviceBindTargetTypeEnum.RIVER.getCode(), riverId)).stream()
+            GisOutfallTargetTypeEnum.RIVER.getCode(), riverId)).stream()
             .map(this::outfallSearchItem)
             .map(outfall -> edge(outfall, source, "RIVER_INLET_OUTFALL", "排口接入河道"))
             .toList();
@@ -276,11 +276,11 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
         if (outfall.getTargetType() == null || outfall.getTargetId() == null) {
             return List.of();
         }
-        if (GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode().equals(outfall.getTargetType())) {
+        if (GisOutfallTargetTypeEnum.isEnterpriseType(outfall.getTargetType())) {
             GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(outfall.getTargetId());
             return enterprise == null ? List.of() : List.of(edge(enterpriseSearchItem(enterprise), source, "OUTFALL_ENTERPRISE", "企业排水接入排口"));
         }
-        if (GisDeviceBindTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())) {
+        if (GisOutfallTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())) {
             GisRiverVo river = riverMapper.selectVoById(outfall.getTargetId());
             return river == null ? List.of() : List.of(edge(source, riverSearchItem(river), "OUTFALL_RIVER", "排口接入河道"));
         }
@@ -298,11 +298,14 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
         if (outfall.getTargetType() == null || outfall.getTargetId() == null) {
             return List.of();
         }
-        String edgeType = GisDeviceBindTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())
+        String edgeType = GisOutfallTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())
             ? "SAME_RIVER_OUTFALL" : "SAME_OWNER_OUTFALL";
-        String edgeName = GisDeviceBindTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())
+        String edgeName = GisOutfallTargetTypeEnum.RIVER.getCode().equals(outfall.getTargetType())
             ? "共享接入河道" : "共享所属对象";
-        return safeList(outfallMapper.selectByTarget(outfall.getTargetType(), outfall.getTargetId())).stream()
+        List<GisOutfallVo> siblings = GisOutfallTargetTypeEnum.isEnterpriseType(outfall.getTargetType())
+            ? safeList(outfallMapper.selectByEnterpriseTarget(outfall.getTargetId()))
+            : safeList(outfallMapper.selectByTarget(outfall.getTargetType(), outfall.getTargetId()));
+        return siblings.stream()
             .filter(item -> !Objects.equals(item.getOutfallId(), outfall.getOutfallId()))
             .map(this::outfallSearchItem)
             .map(item -> edge(source, item, edgeType, edgeName))

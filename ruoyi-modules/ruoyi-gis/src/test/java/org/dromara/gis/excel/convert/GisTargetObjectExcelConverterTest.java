@@ -55,7 +55,7 @@ class GisTargetObjectExcelConverterTest {
         when(analysisContext.readSheetHolder()).thenReturn(sheetHolder);
         ReadRowHolder rowHolder = mock(ReadRowHolder.class);
         when(rowHolder.getCellMap()).thenReturn(Map.of(
-            TARGET_TYPE_COLUMN, new ReadCellData<>("排水户"),
+            TARGET_TYPE_COLUMN, new ReadCellData<>("企业"),
             TARGET_ID_COLUMN, new ReadCellData<>("某某公司")
         ));
         when(analysisContext.readRowHolder()).thenReturn(rowHolder);
@@ -63,12 +63,12 @@ class GisTargetObjectExcelConverterTest {
 
     @Test
     void convertsNameToIdBySiblingTargetType() {
-        when(resolver.resolveId("排水户", "某某公司")).thenReturn(9L);
+        when(resolver.resolveId("企业", "某某公司")).thenReturn(9L);
 
         Long id = converter.convertToJavaData(context("某某公司"));
 
         assertThat(id).isEqualTo(9L);
-        verify(resolver).resolveId("排水户", "某某公司");
+        verify(resolver).resolveId("企业", "某某公司");
     }
 
     @Test
@@ -110,12 +110,12 @@ class GisTargetObjectExcelConverterTest {
 
     @Test
     void throwsWhenTargetObjectNotFound() {
-        when(resolver.resolveId("排水户", "不存在排水户"))
-            .thenThrow(new ServiceException("排水户不存在：不存在排水户"));
+        when(resolver.resolveId("企业", "不存在企业"))
+            .thenThrow(new ServiceException("企业不存在：不存在企业"));
 
-        assertThatThrownBy(() -> converter.convertToJavaData(context("不存在排水户")))
+        assertThatThrownBy(() -> converter.convertToJavaData(context("不存在企业")))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("排水户不存在：不存在排水户");
+            .hasMessage("企业不存在：不存在企业");
     }
 
     private ReadConverterContext<?> context(String targetName) {

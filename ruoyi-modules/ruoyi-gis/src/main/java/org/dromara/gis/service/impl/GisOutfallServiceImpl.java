@@ -12,9 +12,9 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
-import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.service.IGisOutfallService;
@@ -194,7 +194,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         // if (entity.getTargetId() == null) {
         //     throw new ServiceException("所属对象为空");
         // }
-        if (!GisDeviceBindTargetTypeEnum.isValid(entity.getTargetType())) {
+        if (!GisOutfallTargetTypeEnum.isValid(entity.getTargetType())) {
             throw new ServiceException("所属对象类型不合法");
         }
         if (StringUtils.isNotBlank(entity.getDischargeType()) && !GisOutfallDischargeTypeEnum.isValid(entity.getDischargeType())) {

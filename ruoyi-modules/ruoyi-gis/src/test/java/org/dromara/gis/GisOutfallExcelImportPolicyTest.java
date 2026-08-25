@@ -31,7 +31,7 @@ class GisOutfallExcelImportPolicyTest {
 
         assertThat(source)
             .contains("@ExcelProperty(value = \"所属对象类型\", converter = ExcelDictConvert.class)")
-            .contains("@ExcelDictFormat(dictType = \"gis_device_bind_target_type\")")
+            .contains("@ExcelDictFormat(dictType = \"gis_outfall_target_type\")")
             .contains("converter = GisTargetObjectExcelConverter.class");
     }
 
@@ -51,7 +51,7 @@ class GisOutfallExcelImportPolicyTest {
 
         assertThat(source)
             .contains("@ExcelProperty(value = \"所属对象类型\", converter = ExcelDictConvert.class)")
-            .contains("@ExcelDictFormat(dictType = \"gis_device_bind_target_type\")")
+            .contains("@ExcelDictFormat(dictType = \"gis_outfall_target_type\")")
             .contains("@ExcelProperty(value = \"排口类型\", converter = ExcelDictConvert.class)")
             .contains("@ExcelDictFormat(dictType = \"gis_outfall_type\")")
             .contains("@ExcelProperty(value = \"排放类型\", converter = ExcelDictConvert.class)")

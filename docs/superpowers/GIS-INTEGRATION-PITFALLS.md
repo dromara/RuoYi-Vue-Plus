@@ -997,3 +997,13 @@
 **解决方案**：跑测试显式关闭跳过并激活分组：`mvn -pl ruoyi-modules/ruoyi-gis -am test -Plocal -Dmaven.test.skip=false -Dsurefire.failIfNoSpecifiedTests=false -Dtest='目标测试类'`；只改 `ruoyi-gis` 但改动了 `ruoyi-common-*` 时仍要带 `-am`，否则 GIS 测试会链接到本地仓库里未更新的旧公共模块。
 
 **相关文件**：根 `pom.xml`、`ruoyi-modules/ruoyi-gis/pom.xml`。
+
+## 2026-08-25 排口所属对象类型换字典后旧编码判断点未同步
+
+**现象**：把排口“所属对象类型”从 `gis_device_bind_target_type` 切到独立字典 `gis_outfall_target_type`（河道/公建/小区/企业）后，排水户删除保护、企业地图关系/详情排口数、排口拓扑上下游突然失效，聚焦测试报“所属对象类型不合法”或组数据缺失。
+
+**根因**：`targetType` 不只被排口表单和导入使用，`GisEnterpriseServiceImpl`、`GisMapServiceImpl`、`GisTopologyServiceImpl`、`GisRelationResponseAssembler` 以及多个测试桩仍按旧编码 `ENTERPRISE`/`RIVER` 判断排口归属；新编码 `COMPANY`/`PUBLIC`/`RESIDENTIAL` 均不满足 `ENTERPRISE` 判断，导致企业类排口被漏查；同时 `GisOutfallServiceImplTest` 等夹具仍填旧编码，被新枚举校验拦截。
+
+**解决方案**：新增 `GisOutfallTargetTypeEnum`（含 `isEnterpriseType`/`enterpriseCodes`），`GisOutfallMapper` 增加 `selectByEnterpriseTarget/countByEnterpriseTarget`，地图、拓扑、删除保护统一按企业类三种编码处理，`GisRelationResponseAssembler` 对三种编码都补全排水户对象；测试夹具和桩同步切换到新编码/新方法。存量 `ENTERPRISE` 数据在增量 SQL 中归并为 `COMPANY`。
+
+**相关文件**：`GisOutfallTargetTypeEnum.java`、`GisOutfallMapper.java`、`GisTargetObjectNameResolver.java`、`GisMapServiceImpl.java`、`GisTopologyServiceImpl.java`、`GisEnterpriseServiceImpl.java`、`GisRelationResponseAssembler.java`、`script/sql/update/2026-08-25-gis-outfall-target-type.sql`。

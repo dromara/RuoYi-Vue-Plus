@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 
@@ -28,6 +29,21 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
     default GisEnterprise selectByEnterpriseName(String enterpriseName) {
         List<GisEnterprise> records = selectList(Wrappers.lambdaQuery(GisEnterprise.class)
             .eq(GisEnterprise::getEnterpriseName, enterpriseName)
+            .orderByAsc(GisEnterprise::getEnterpriseId));
+        return records.isEmpty() ? null : records.get(0);
+    }
+
+    /**
+     * 按排水户名称和排水户类型查询排水户基础信息，不受当前部门数据权限过滤。
+     *
+     * @param enterpriseName 排水户名称
+     * @param enterpriseType 排水户类型
+     * @return 排水户基础信息，未找到时返回 {@code null}
+     */
+    default GisEnterprise selectByEnterpriseNameAndType(String enterpriseName, String enterpriseType) {
+        List<GisEnterprise> records = selectList(Wrappers.lambdaQuery(GisEnterprise.class)
+            .eq(GisEnterprise::getEnterpriseName, enterpriseName)
+            .eq(StringUtils.isNotBlank(enterpriseType), GisEnterprise::getEnterpriseType, enterpriseType)
             .orderByAsc(GisEnterprise::getEnterpriseId));
         return records.isEmpty() ? null : records.get(0);
     }

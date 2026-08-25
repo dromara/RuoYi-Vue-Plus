@@ -59,10 +59,10 @@ public class GisOutfallVo implements Serializable {
 
     /**
      * 所属对象类型。
-     * 导出时转换为字典标签（排水户、河道等）。
+     * 导出时转换为字典标签（河道、公建、小区、企业）。
      */
     @ExcelProperty(value = "所属对象类型", converter = ExcelDictConvert.class)
-    @ExcelDictFormat(dictType = "gis_device_bind_target_type")
+    @ExcelDictFormat(dictType = "gis_outfall_target_type")
     private String targetType;
 
     /**

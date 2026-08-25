@@ -12,6 +12,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
@@ -71,6 +72,12 @@ public class GisRelationResponseAssembler {
     private void enrichOutfallTargets(List<GisOutfallVo> records) {
         setOutfallTargets(records, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(),
             selectEnterpriseMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode())));
+        setOutfallTargets(records, GisOutfallTargetTypeEnum.COMPANY.getCode(),
+            selectEnterpriseMap(outfallTargetIds(records, GisOutfallTargetTypeEnum.COMPANY.getCode())));
+        setOutfallTargets(records, GisOutfallTargetTypeEnum.PUBLIC.getCode(),
+            selectEnterpriseMap(outfallTargetIds(records, GisOutfallTargetTypeEnum.PUBLIC.getCode())));
+        setOutfallTargets(records, GisOutfallTargetTypeEnum.RESIDENTIAL.getCode(),
+            selectEnterpriseMap(outfallTargetIds(records, GisOutfallTargetTypeEnum.RESIDENTIAL.getCode())));
         setOutfallTargets(records, GisDeviceBindTargetTypeEnum.RIVER.getCode(),
             selectRiverMap(outfallTargetIds(records, GisDeviceBindTargetTypeEnum.RIVER.getCode())));
         setOutfallTargets(records, GisDeviceBindTargetTypeEnum.PIPELINE.getCode(),

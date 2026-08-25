@@ -171,7 +171,7 @@ create table gis_outfall
     dept_id                 bigint       null comment '所属园区ID（部门ID）',
     outfall_code            varchar(64)  null comment '排口编号',
     outfall_name            varchar(128) not null comment '排口名称',
-    target_type             varchar(32)  null comment '所属对象类型，参考GIS设备绑定对象类型',
+    target_type             varchar(32)  null comment '所属对象类型，参考GIS排口所属对象类型字典：RIVER河道，PUBLIC公建，RESIDENTIAL小区，COMPANY企业',
     target_id               bigint       null comment '所属对象ID',
     outfall_type            varchar(32)  null comment '排口类型',
     discharge_type          varchar(32)  null comment '排放类型',
@@ -1377,6 +1377,7 @@ delete from sys_dict_data where dict_type in (
     'gis_pipeline_type',
     'gis_pipeline_material',
     'gis_outfall_type',
+    'gis_outfall_target_type',
     'gis_outfall_discharge_type',
     'gis_emergency_pool_owner_type',
     'gis_emergency_pool_available_status',
@@ -1426,6 +1427,7 @@ delete from sys_dict_type where dict_type in (
     'gis_pipeline_type',
     'gis_pipeline_material',
     'gis_outfall_type',
+    'gis_outfall_target_type',
     'gis_outfall_discharge_type',
     'gis_emergency_pool_owner_type',
     'gis_emergency_pool_available_status',
@@ -1475,6 +1477,7 @@ insert into sys_dict_type values(1762510000000000002, 'GIS河道等级', 'gis_ri
 insert into sys_dict_type values(1762510000000000003, 'GIS管网类型', 'gis_pipeline_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网类型');
 insert into sys_dict_type values(1762510000000000023, 'GIS管材', 'gis_pipeline_material', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管材');
 insert into sys_dict_type values(1762510000000000004, 'GIS排口类型', 'gis_outfall_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口类型');
+insert into sys_dict_type values(1762510000000000054, 'GIS排口所属对象类型', 'gis_outfall_target_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口所属对象类型');
 insert into sys_dict_type values(1762510000000000005, 'GIS排放类型', 'gis_outfall_discharge_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口排放类型');
 insert into sys_dict_type values(1762510000000000006, 'GIS应急池归属类型', 'gis_emergency_pool_owner_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池归属类型');
 insert into sys_dict_type values(1762510000000000007, 'GIS应急池可用状态', 'gis_emergency_pool_available_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS应急池可用状态');
@@ -1544,6 +1547,10 @@ insert into sys_dict_data values(1762520000000000031, 1, '雨水', 'RAIN', 'gis_
 insert into sys_dict_data values(1762520000000000032, 2, '污水', 'SEWAGE', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '污水排口');
 insert into sys_dict_data values(1762520000000000033, 3, '合流', 'COMBINED', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '合流排口');
 insert into sys_dict_data values(1762520000000000034, 4, '应急', 'EMERGENCY', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急排口');
+insert into sys_dict_data values(1762520000000000056, 1, '河道', 'RIVER', 'gis_outfall_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道');
+insert into sys_dict_data values(1762520000000000057, 2, '公建', 'PUBLIC', 'gis_outfall_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公建');
+insert into sys_dict_data values(1762520000000000058, 3, '小区', 'RESIDENTIAL', 'gis_outfall_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '小区');
+insert into sys_dict_data values(1762520000000000059, 4, '企业', 'COMPANY', 'gis_outfall_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业');
 insert into sys_dict_data values(1762520000000000041, 1, '连续', 'CONTINUOUS', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '连续排放');
 insert into sys_dict_data values(1762520000000000042, 2, '间歇', 'INTERMITTENT', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '间歇排放');
 insert into sys_dict_data values(1762520000000000043, 3, '应急', 'EMERGENCY', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急排放');

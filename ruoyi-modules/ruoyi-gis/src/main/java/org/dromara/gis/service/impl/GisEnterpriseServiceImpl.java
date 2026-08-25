@@ -364,7 +364,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
      * @return true 表示存在关联数据
      */
     private boolean hasAssociatedData(Long enterpriseId) {
-        return outfallMapper.countByTarget(GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(), enterpriseId) > 0
+        return outfallMapper.countByEnterpriseTarget(enterpriseId) > 0
             || emergencyPoolMapper.countByEnterpriseId(enterpriseId) > 0
             || archiveMapper.countByEnterpriseId(enterpriseId) > 0
             || deviceBindMapper.countEnabledByTarget(GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode(), enterpriseId) > 0;
