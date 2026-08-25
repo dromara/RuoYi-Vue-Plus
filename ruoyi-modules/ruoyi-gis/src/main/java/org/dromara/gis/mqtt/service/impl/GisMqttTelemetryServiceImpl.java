@@ -18,6 +18,7 @@ import org.dromara.gis.mqtt.command.GisFboxCommandStateConfirmer;
 import org.dromara.gis.mqtt.service.IGisMqttMessageLogService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
+import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.service.support.GisReportLogPolicySupport;
@@ -158,7 +159,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
             try {
                 metricConfigs = metricConfigCacheService == null
                     ? List.of() : Optional.ofNullable(metricConfigCacheService.selectEnabledByDeviceBrandModel(device))
-                    .map(value -> value.getItems()).orElse(List.of());
+                    .map(GisCacheListValue::getItems).orElse(List.of());
                 telemetry = adapterRegistry.getRequired(context.adapterCode())
                     .parseTelemetry(context, payload, metricConfigs);
             } catch (RuntimeException ex) {
