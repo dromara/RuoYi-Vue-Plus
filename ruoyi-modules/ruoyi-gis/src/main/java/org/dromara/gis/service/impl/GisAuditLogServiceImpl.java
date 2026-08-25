@@ -3,6 +3,7 @@ package org.dromara.gis.service.impl;
 import cn.dev33.satoken.exception.NotLoginException;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.utils.ServletUtils;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisChangeLog;
 import org.dromara.gis.domain.GisExportLog;
@@ -28,6 +29,8 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 @Service
 public class GisAuditLogServiceImpl implements GisAuditLogService {
+
+    private static final int REMARK_MAX_LENGTH = 7000;
 
     private final GisImportLogMapper importLogMapper;
     private final GisExportLogMapper exportLogMapper;
@@ -65,7 +68,7 @@ public class GisAuditLogServiceImpl implements GisAuditLogService {
         log.setImportUserId(currentUserId());
         log.setImportTime(LocalDateTime.now());
         log.setResultStatus(resultStatus);
-        log.setRemark(remark);
+        log.setRemark(StringUtils.abbreviate(remark, REMARK_MAX_LENGTH));
         importLogMapper.insert(log);
     }
 
