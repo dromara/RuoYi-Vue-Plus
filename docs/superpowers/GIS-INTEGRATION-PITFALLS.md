@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-25 远程控制指令新增必须回填兼容字段 command_type
+
+**现象**：后台新增远程控制指令时报错 `Field 'command_type' doesn't have a default value`。
+
+**根因**：动作编码配置化后，前端新增表单只提交 `actionCode`，不再提交旧 `commandType`；`gis_control_command.command_type` 仍是 `not null` 的兼容字段，但普通新增/修改接口的 BO→Entity 转换没有把 `actionCode` 回填到 `commandType`，只有发送接口显式同步。
+
+**解决方案**：在 `toEntity` 转换时，当 `commandType` 为空且 `actionCode` 非空时，将 `actionCode` 回填到 `commandType`。新增和修改共用同一保存链路，既满足非空约束，也保持兼容字段与动作编码一致；发送链路原有显式同步保持不变。
+
+**相关文件**：`GisControlCommandServiceImpl.java`、`GisControlCommandServiceFboxTest.java`、`nanda-gis-web/src/views/gisControl/control-command/index.vue`。
+
 ## 2026-08-24 关联展示接口不应复用完整设备对象
 
 **现象**：设备上报记录接口返回完整 `GisMonitorDeviceVo`，页面只使用设备编码和名称，却同时收到部门、品牌型号、接入配置、绑定对象、经纬度、地址和运维信息等无用字段。

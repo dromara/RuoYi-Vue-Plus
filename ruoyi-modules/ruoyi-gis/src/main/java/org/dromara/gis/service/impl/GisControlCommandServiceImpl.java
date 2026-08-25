@@ -589,6 +589,10 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         entity.setTargetId(bo.getTargetId());
         entity.setCommandType(bo.getCommandType());
         entity.setActionCode(bo.getActionCode());
+        // 兼容字段 commandType 与 actionCode 保持一致，新增/修改只传 actionCode 时也满足非空约束。
+        if (StringUtils.isBlank(entity.getCommandType()) && StringUtils.isNotBlank(entity.getActionCode())) {
+            entity.setCommandType(entity.getActionCode());
+        }
         entity.setActionParams(bo.getActionParams());
         entity.setCommandPayload(bo.getCommandPayload());
         entity.setRequestUserId(bo.getRequestUserId());

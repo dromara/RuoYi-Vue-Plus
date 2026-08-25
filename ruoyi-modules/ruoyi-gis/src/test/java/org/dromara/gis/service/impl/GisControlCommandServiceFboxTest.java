@@ -163,6 +163,44 @@ class GisControlCommandServiceFboxTest {
     }
 
     @Test
+    void insertBackfillsLegacyCommandTypeFromActionCode() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setDeviceId(20L);
+        bo.setActionCode("DEVICE_START_CUSTOM");
+
+        when(commands.existsByCommandCode(any(), org.mockito.ArgumentMatchers.isNull())).thenReturn(false);
+        when(commands.insert(any(GisControlCommand.class))).thenReturn(1);
+
+        new GisControlCommandServiceImpl(commands, null, devices).insertByBo(bo);
+
+        ArgumentCaptor<GisControlCommand> captor = ArgumentCaptor.forClass(GisControlCommand.class);
+        verify(commands).insert(captor.capture());
+        assertThat(captor.getValue().getCommandType()).isEqualTo("DEVICE_START_CUSTOM");
+    }
+
+    @Test
+    void updateBackfillsLegacyCommandTypeFromActionCode() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setCommandId(100L);
+        bo.setCommandCode("CTRL-UPDATE");
+        bo.setDeviceId(20L);
+        bo.setActionCode("DEVICE_START_CUSTOM");
+
+        when(commands.existsByCommandCode("CTRL-UPDATE", 100L)).thenReturn(false);
+        when(commands.updateById(any(GisControlCommand.class))).thenReturn(1);
+
+        new GisControlCommandServiceImpl(commands, null, devices).updateByBo(bo);
+
+        ArgumentCaptor<GisControlCommand> captor = ArgumentCaptor.forClass(GisControlCommand.class);
+        verify(commands).updateById(captor.capture());
+        assertThat(captor.getValue().getCommandType()).isEqualTo("DEVICE_START_CUSTOM");
+    }
+
+    @Test
     void insertRejectsDuplicateCommandCode() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
