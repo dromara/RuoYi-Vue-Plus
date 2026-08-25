@@ -120,6 +120,27 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
     }
 
     /**
+     * 导入排口信息，按排口编号匹配后更新或新增。
+     *
+     * @param bo 排口信息
+     * @return 是否保存成功
+     */
+    @Override
+    public Boolean importByBo(GisOutfallBo bo) {
+        String normalizedCode = StringUtils.trim(bo == null ? null : bo.getOutfallCode());
+        if (bo != null) {
+            bo.setOutfallCode(normalizedCode);
+        }
+        GisOutfall existing = StringUtils.isBlank(normalizedCode)
+            ? null : outfallMapper.selectByOutfallCode(normalizedCode);
+        if (existing != null) {
+            bo.setOutfallId(existing.getOutfallId());
+            return updateByBo(bo);
+        }
+        return insertByBo(bo);
+    }
+
+    /**
      * 修改排口信息。
      *
      * @param bo 排口信息

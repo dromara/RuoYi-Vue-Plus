@@ -36,12 +36,12 @@ class GisOutfallExcelImportPolicyTest {
     }
 
     @Test
-    void outfallImportEndpointKeepsPerRowBusinessValidation() throws IOException {
+    void outfallImportEndpointMatchesByCodeAndOverwritesExisting() throws IOException {
         String source = read("src/main/java/org/dromara/gis/controller/GisOutfallController.java");
 
         assertThat(source)
             .contains("ExcelBuilder.read(file.getInputStream(), GisOutfallBo.class)")
-            .contains("outfallService::insertByBo")
+            .contains("outfallService::importByBo")
             .contains(".failFast(false)");
     }
 

@@ -49,6 +49,14 @@ public interface IGisOutfallService {
     Boolean insertByBo(GisOutfallBo bo);
 
     /**
+     * 导入排口信息，按排口编号匹配后更新或新增。
+     *
+     * @param bo 排口信息
+     * @return 是否保存成功
+     */
+    Boolean importByBo(GisOutfallBo bo);
+
+    /**
      * 修改排口信息。
      *
      * @param bo 排口信息

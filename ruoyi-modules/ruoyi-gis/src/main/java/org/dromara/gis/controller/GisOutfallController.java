@@ -98,7 +98,7 @@ public class GisOutfallController extends BaseController {
             .validate(false)
             .failFast(false)
             .doRead();
-        return R.ok(excelImportService.importData("outfall", file.getOriginalFilename(), result, outfallService::insertByBo, GisOutfallBo::getOutfallCode));
+        return R.ok(excelImportService.importData("outfall", file.getOriginalFilename(), result, outfallService::importByBo, GisOutfallBo::getOutfallCode));
     }
 
     /**

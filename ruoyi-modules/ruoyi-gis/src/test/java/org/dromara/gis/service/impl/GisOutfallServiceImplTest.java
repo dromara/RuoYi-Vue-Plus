@@ -117,6 +117,66 @@ class GisOutfallServiceImplTest {
     }
 
     @Test
+    void importByBoUpdatesExistingOutfallByTrimmedCode() {
+        GisOutfallBo bo = buildBo();
+        bo.setOutfallCode("  OF-001  ");
+        GisOutfall existing = new GisOutfall();
+        existing.setOutfallId(9L);
+        existing.setOutfallCode("OF-001");
+        when(outfallMapper.selectByOutfallCode("OF-001")).thenReturn(existing);
+        when(outfallMapper.updateById(any(GisOutfall.class))).thenReturn(1);
+
+        Boolean result = service.importByBo(bo);
+
+        assertThat(result).isTrue();
+        var captor = forClass(GisOutfall.class);
+        verify(outfallMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getOutfallId()).isEqualTo(9L);
+        assertThat(captor.getValue().getOutfallCode()).isEqualTo("OF-001");
+        verify(outfallMapper, never()).insert(any(GisOutfall.class));
+    }
+
+    @Test
+    void importByBoInsertsWhenOutfallCodeDoesNotExist() {
+        GisOutfallBo bo = buildBo();
+        when(outfallMapper.selectByOutfallCode("OF-001")).thenReturn(null);
+        when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(false);
+        when(outfallMapper.insert(any(GisOutfall.class))).thenReturn(1);
+
+        Boolean result = service.importByBo(bo);
+
+        assertThat(result).isTrue();
+        verify(outfallMapper).insert(any(GisOutfall.class));
+        verify(outfallMapper, never()).updateById(any(GisOutfall.class));
+    }
+
+    @Test
+    void importByBoUpdatesTheLaterRowForDuplicateCode() {
+        GisOutfallBo first = buildBo();
+        GisOutfallBo second = buildBo();
+        second.setOutfallName("第二行排口");
+        GisOutfall created = new GisOutfall();
+        created.setOutfallId(12L);
+        when(outfallMapper.selectByOutfallCode("OF-001"))
+            .thenReturn(null, created);
+        when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(false);
+        when(outfallMapper.insert(any(GisOutfall.class))).thenAnswer(invocation -> {
+            GisOutfall entity = invocation.getArgument(0);
+            entity.setOutfallId(12L);
+            return 1;
+        });
+        when(outfallMapper.updateById(any(GisOutfall.class))).thenReturn(1);
+
+        assertThat(service.importByBo(first)).isTrue();
+        assertThat(service.importByBo(second)).isTrue();
+
+        var captor = forClass(GisOutfall.class);
+        verify(outfallMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getOutfallId()).isEqualTo(12L);
+        assertThat(captor.getValue().getOutfallName()).isEqualTo("第二行排口");
+    }
+
+    @Test
     void queryListSupportsTargetTypeAndMultipleTargetIds() {
         GisOutfallBo bo = new GisOutfallBo();
         bo.setTargetType("ENTERPRISE");

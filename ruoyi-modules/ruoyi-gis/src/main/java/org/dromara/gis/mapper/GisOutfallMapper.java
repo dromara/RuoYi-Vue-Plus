@@ -46,6 +46,19 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
     }
 
     /**
+     * 按排口编号查询排口基础信息，不受当前部门数据权限过滤。
+     *
+     * @param outfallCode 排口编号
+     * @return 排口基础信息，未找到时返回 {@code null}
+     */
+    default GisOutfall selectByOutfallCode(String outfallCode) {
+        List<GisOutfall> records = selectList(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getOutfallCode, outfallCode)
+            .orderByAsc(GisOutfall::getOutfallId));
+        return records.isEmpty() ? null : records.get(0);
+    }
+
+    /**
      * 按排口名称查询排口基础信息，不受当前部门数据权限过滤。
      *
      * @param outfallName 排口名称

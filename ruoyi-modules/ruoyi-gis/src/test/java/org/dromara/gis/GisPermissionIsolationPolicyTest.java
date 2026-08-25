@@ -63,7 +63,7 @@ public class GisPermissionIsolationPolicyTest {
 
     private static final List<ControllerPolicy> CORE_CONTROLLERS = List.of(
         new ControllerPolicy(GisEnterpriseController.class, "enterpriseService", "importByBo"),
-        new ControllerPolicy(GisOutfallController.class, "outfallService", "insertByBo"),
+        new ControllerPolicy(GisOutfallController.class, "outfallService", "importByBo"),
         new ControllerPolicy(GisEmergencyPoolController.class, "emergencyPoolService", "insertByBo"),
         new ControllerPolicy(GisRiverController.class, "riverService", "insertByBo"),
         new ControllerPolicy(GisHydraulicFacilityController.class, "hydraulicFacilityService", "insertByBo"),
