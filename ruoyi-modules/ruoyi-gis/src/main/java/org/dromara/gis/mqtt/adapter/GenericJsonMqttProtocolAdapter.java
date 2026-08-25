@@ -81,10 +81,12 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
             }
             Map<String, String> metrics = new LinkedHashMap<>();
             for (GisDeviceMetricConfigVo metric : metricConfigs) {
-                if (metric.getSourceField() == null || metric.getSourceField().isBlank()) continue;
+                if (metric.getSourceField() == null || metric.getSourceField().isBlank()) {
+                    continue;
+                }
                 JsonNode value = root.at(toPointer(metric.getSourceField()));
                 if (!value.isMissingNode() && !value.isNull()) {
-                    metrics.put(metric.getMetricCode(), value.asText());
+                    metrics.put(metric.getMetricCode(), value.asString());
                 }
             }
             if (metrics.isEmpty()) {
@@ -102,7 +104,9 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
     }
 
     private String toPointer(String sourceField) {
-        if (sourceField.startsWith("/")) return sourceField;
+        if (sourceField.startsWith("/")) {
+            return sourceField;
+        }
         return "/" + sourceField.replace("~", "~0").replace("/", "~1");
     }
 
@@ -129,7 +133,7 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
                 throw new GisMqttProtocolException("MQTT回执缺少messageId");
             }
             boolean success = root.path("success").asBoolean(root.path("code").asInt(-1) == 0);
-            return new GisMqttReplyMessage(messageId, success, false, root.path("reason").asText(null),
+            return new GisMqttReplyMessage(messageId, success, false, root.path("reason").asString(null),
                 null, null);
         } catch (GisMqttProtocolException ex) {
             throw ex;
@@ -152,8 +156,8 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
     private String firstText(JsonNode root, String... names) {
         for (String name : names) {
             JsonNode value = root.path(name);
-            if (value.isTextual() && !value.asText().isBlank()) {
-                return value.asText();
+            if (value.isString() && !value.asString().isBlank()) {
+                return value.asString();
             }
         }
         return null;

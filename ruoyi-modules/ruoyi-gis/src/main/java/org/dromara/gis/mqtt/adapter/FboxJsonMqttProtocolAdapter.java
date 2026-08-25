@@ -1,7 +1,7 @@
 package org.dromara.gis.mqtt.adapter;
 
-import org.dromara.gis.mqtt.config.GisMqttProperties;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.mqtt.config.GisMqttProperties;
 import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
@@ -14,16 +14,10 @@ import tools.jackson.databind.json.JsonMapper;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
-import java.util.HexFormat;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
 /**
  * FBOX水泵、闸门和电柜JSON MQTT协议适配器。
@@ -80,7 +74,9 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
             JsonNode root = jsonMapper.readTree(payload);
             Map<String, String> metrics = new LinkedHashMap<>();
             for (GisDeviceMetricConfigVo metric : metricConfigs) {
-                if (metric.getSourceField() == null || metric.getSourceField().isBlank()) continue;
+                if (metric.getSourceField() == null || metric.getSourceField().isBlank()) {
+                    continue;
+                }
                 JsonNode value = root.at(toPointer(metric.getSourceField()));
                 if (!value.isMissingNode() && !value.isNull()) {
                     metrics.put(metric.getMetricCode(), normalize(metric.getSourceField(), value));
@@ -100,7 +96,9 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
     }
 
     private String toPointer(String sourceField) {
-        if (sourceField.startsWith("/")) return sourceField;
+        if (sourceField.startsWith("/")) {
+            return sourceField;
+        }
         return "/" + sourceField.replace("~", "~0").replace("/", "~1");
     }
 
@@ -137,18 +135,18 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         validatePayload(payload);
         try {
             JsonNode root = jsonMapper.readTree(payload);
-            String messageId = text(root, "flexem_message_id");
+            String messageId = text(root);
             if (messageId == null) {
                 throw new GisMqttProtocolException("FBOX回执缺少flexem_message_id");
             }
             JsonNode codeNode = root.path("flexem_error_code");
-            String errorCode = codeNode.isMissingNode() || codeNode.isNull() ? null : codeNode.asText();
+            String errorCode = codeNode.isMissingNode() || codeNode.isNull() ? null : codeNode.asString();
             Boolean success = successErrorCodes.isEmpty() || errorCode == null
                 ? null : successErrorCodes.contains(errorCode);
             Long timestamp = root.path("flexem_timestamp").isNumber()
                 ? root.path("flexem_timestamp").longValue() : null;
             return new GisMqttReplyMessage(messageId, success, true,
-                root.path("flexem_message").asText(null), errorCode, timestamp);
+                root.path("flexem_message").asString(null), errorCode, timestamp);
         } catch (GisMqttProtocolException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -161,7 +159,7 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         if (SCALED_FIELDS.contains(field)) {
             return value.decimalValue().movePointLeft(2).stripTrailingZeros().toPlainString();
         }
-        return value.asText();
+        return value.asString();
     }
 
     private LocalDateTime resolveCollectTime(JsonNode root) {
@@ -177,8 +175,7 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         candidates.add(LocalDateTime.of(now.toLocalDate().minusDays(1), time));
         candidates.add(LocalDateTime.of(now.toLocalDate(), time));
         candidates.add(LocalDateTime.of(now.toLocalDate().plusDays(1), time));
-        return candidates.stream().min((left, right) -> Long.compare(
-            Math.abs(ChronoUnit.SECONDS.between(now, left)), Math.abs(ChronoUnit.SECONDS.between(now, right)))).orElse(now);
+        return candidates.stream().min(Comparator.comparingLong(left -> Math.abs(ChronoUnit.SECONDS.between(now, left)))).orElse(now);
     }
 
     private String digest(String deviceCode, String topic, String payload, LocalDateTime collectTime) {
@@ -191,9 +188,9 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         }
     }
 
-    private String text(JsonNode root, String field) {
-        JsonNode value = root.path(field);
-        return value.isTextual() && !value.asText().isBlank() ? value.asText() : null;
+    private String text(JsonNode root) {
+        JsonNode value = root.path("flexem_message_id");
+        return value.isString() && !value.asString().isBlank() ? value.asString() : null;
     }
 
     private void validatePayload(String payload) {
