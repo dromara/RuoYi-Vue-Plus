@@ -48,7 +48,7 @@
 - Create: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/domain/vo/GisControlCommandExecuteLogsVo.java`
 - Modify: `ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisControlCommandOutboxMapper.java`
 
-- [x] 新增 `GET /{commandId}/execute-logs` 返回指令与全部执行日志，替换原进度聚合。
+- [x] 新增 `GET /{commandId}/execute-logs` 分页接口，按分页规范返回 `PageResult`，替换原进度聚合。
 - [x] 更新查询测试为多日志断言。
 
 ### Task 4: 联合唯一索引
@@ -74,7 +74,7 @@
 - Modify: `nanda-gis-web/src/views/gisControl/control-command/__tests__/control-command-configurable-action.test.ts`
 
 - [x] 移除 SN 字段方案，新增“执行指令”工具栏弹窗（SN + 动作编码）。
-- [x] “进度”改为“执行日志”弹窗，按一对多展示每次执行与回执。
+- [x] “进度”改为“执行日志”右侧抽屉：先调详情接口展示控制指令，再分页加载日志；表格单行展开、表格内滚动、前端分页。
 - [x] 更新 API/模型/契约测试，ESLint 与类型检查通过。
 
 ### Task 6: 文档与验证

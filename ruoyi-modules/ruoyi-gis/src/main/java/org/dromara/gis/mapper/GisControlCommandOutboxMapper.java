@@ -85,18 +85,4 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
             .last("limit 1"));
     }
 
-    /**
-     * 查询指定控制指令的全部Outbox记录，按执行时间倒序。
-     *
-     * @param commandId 控制指令ID
-     * @return Outbox记录列表
-     */
-    default List<GisControlCommandOutboxVo> selectByCommandId(Long commandId) {
-        if (commandId == null) {
-            return List.of();
-        }
-        return selectVoList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
-            .eq(GisControlCommandOutbox::getCommandId, commandId)
-            .orderByDesc(GisControlCommandOutbox::getOutboxId));
-    }
 }

@@ -15,7 +15,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
-import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogVo;
 import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.service.IGisControlCommandService;
@@ -54,9 +54,9 @@ public class GisControlCommandController extends BaseController {
     /** 查询远程控制指令执行日志。 */
     @SaCheckPermission("gis:controlCommand:query")
     @GetMapping("/{commandId}/execute-logs")
-    public R<GisControlCommandExecuteLogsVo> executeLogs(
-        @NotNull(message = "主键不能为空") @PathVariable Long commandId) {
-        return R.ok(controlCommandService.queryExecuteLogs(commandId));
+    public R<PageResult<GisControlCommandExecuteLogVo>> executeLogs(
+        @NotNull(message = "主键不能为空") @PathVariable Long commandId, PageQuery pageQuery) {
+        return R.ok(controlCommandService.queryExecuteLogs(commandId, pageQuery));
     }
 
     /** 新增远程控制指令。 */

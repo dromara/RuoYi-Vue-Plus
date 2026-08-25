@@ -4,7 +4,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
-import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogVo;
 import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 
@@ -24,12 +24,13 @@ public interface IGisControlCommandService {
     GisControlCommandVo queryById(Long commandId);
 
     /**
-     * 查询远程控制指令执行日志，一次执行为一条日志。
+     * 分页查询远程控制指令执行日志，一次执行为一条日志。
      *
      * @param commandId 指令ID
-     * @return 控制指令执行日志
+     * @param pageQuery 分页参数
+     * @return 控制指令执行日志分页结果
      */
-    GisControlCommandExecuteLogsVo queryExecuteLogs(Long commandId);
+    PageResult<GisControlCommandExecuteLogVo> queryExecuteLogs(Long commandId, PageQuery pageQuery);
 
     /**
      * 分页查询远程控制指令。

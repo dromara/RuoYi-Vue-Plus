@@ -15,7 +15,6 @@ import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.domain.vo.GisControlCommandExecuteLogVo;
-import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
 import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
 import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
@@ -229,21 +228,29 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     }
 
     /**
-     * 查询远程控制指令执行日志，一次执行为一条日志。
+     * 分页查询远程控制指令执行日志，一次执行为一条日志。
      *
      * @param commandId 指令ID
-     * @return 控制指令执行日志
+     * @param pageQuery 分页参数
+     * @return 控制指令执行日志分页结果
      */
     @Override
-    public GisControlCommandExecuteLogsVo queryExecuteLogs(Long commandId) {
-        GisControlCommandVo command = controlCommandMapper.selectVoById(commandId);
-        if (command == null) {
+    public PageResult<GisControlCommandExecuteLogVo> queryExecuteLogs(Long commandId, PageQuery pageQuery) {
+        if (commandId == null) {
+            throw new ServiceException("指令ID不能为空");
+        }
+        if (controlCommandMapper.selectVoById(commandId) == null) {
             throw new ServiceException("远程控制指令不存在");
         }
-        enrichDeviceInfo(List.of(command));
-        List<GisControlCommandOutboxVo> outboxes = controlCommandOutboxMapper == null
-            ? List.of() : controlCommandOutboxMapper.selectByCommandId(commandId);
-        List<GisControlCommandExecuteLogVo> logs = outboxes.stream()
+        Page<GisControlCommandOutboxVo> page = controlCommandOutboxMapper == null
+            ? new Page<>(pageQuery == null ? 1 : pageQuery.getPageNum(),
+            pageQuery == null ? 10 : pageQuery.getPageSize())
+            : controlCommandOutboxMapper.selectVoPage(
+                (pageQuery == null ? new PageQuery() : pageQuery).build(),
+                Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+                    .eq(GisControlCommandOutbox::getCommandId, commandId)
+                    .orderByDesc(GisControlCommandOutbox::getOutboxId));
+        List<GisControlCommandExecuteLogVo> logs = page.getRecords().stream()
             .map(outbox -> {
                 GisControlCommandExecuteLogVo log = new GisControlCommandExecuteLogVo();
                 log.setOutbox(outbox);
@@ -252,13 +259,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                 return log;
             })
             .collect(Collectors.toList());
-        GisControlCommandExecuteLogsVo result = new GisControlCommandExecuteLogsVo();
-        result.setCommand(command);
-        result.setLogs(logs);
-        result.setTerminal(isTerminal(command.getExecuteStatus())
-            && logs.stream().allMatch(log -> log.getOutbox() != null
-            && isTerminal(log.getOutbox().getExecuteStatus())));
-        return result;
+        return PageResult.build(logs, page.getTotal());
     }
 
     private boolean isTerminal(String status) {

@@ -1,5 +1,7 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.GisDeviceControlAction;
@@ -8,7 +10,7 @@ import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
 import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
-import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogVo;
 import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
 import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
@@ -505,13 +507,12 @@ class GisControlCommandServiceFboxTest {
     }
 
     @Test
-    void queryExecuteLogsReturnsAllOutboxReplies() {
+    void queryExecuteLogsReturnsPagedOutboxReplies() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
         GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
         GisControlCommandVo command = new GisControlCommandVo();
         command.setCommandId(100L);
-        command.setExecuteStatus(GisControlExecuteStatusEnum.SUCCESS.getCode());
         GisControlCommandOutboxVo outboxOne = new GisControlCommandOutboxVo();
         outboxOne.setOutboxId(300L);
         outboxOne.setCommandId(100L);
@@ -525,18 +526,23 @@ class GisControlCommandServiceFboxTest {
         GisControlCommandReplyVo reply = new GisControlCommandReplyVo();
         reply.setMessageId("m-100");
         when(commands.selectVoById(100L)).thenReturn(command);
-        when(outboxes.selectByCommandId(100L)).thenReturn(List.of(outboxOne, outboxTwo));
+        Page<GisControlCommandOutboxVo> page = new Page<>(1, 10, 2);
+        page.setRecords(List.of(outboxOne, outboxTwo));
+        when(outboxes.selectVoPage(any(), any())).thenReturn(page);
         when(replies.selectByMessageId("m-100")).thenReturn(reply);
 
-        GisControlCommandExecuteLogsVo logs = new GisControlCommandServiceImpl(
-            commands, outboxes, replies, mock(GisMonitorDeviceMapper.class), null, null, null).queryExecuteLogs(100L);
+        PageResult<GisControlCommandExecuteLogVo> logs = new GisControlCommandServiceImpl(
+            commands, outboxes, replies, mock(GisMonitorDeviceMapper.class), null, null, null)
+            .queryExecuteLogs(100L, new org.dromara.common.mybatis.core.page.PageQuery());
 
-        assertThat(logs.getCommand()).isSameAs(command);
-        assertThat(logs.getLogs()).hasSize(2);
-        assertThat(logs.getLogs().get(0).getOutbox().getOutboxId()).isEqualTo(300L);
-        assertThat(logs.getLogs().get(0).getReply().getMessageId()).isEqualTo("m-100");
-        assertThat(logs.getLogs().get(1).getReply()).isNull();
-        assertThat(logs.getTerminal()).isTrue();
+        assertThat(logs.getTotal()).isEqualTo(2);
+        List<GisControlCommandExecuteLogVo> rows = new java.util.ArrayList<>(logs.getRows());
+        assertThat(rows).hasSize(2);
+        GisControlCommandExecuteLogVo first = rows.get(0);
+        assertThat(first.getOutbox().getOutboxId()).isEqualTo(300L);
+        assertThat(first.getReply().getMessageId()).isEqualTo("m-100");
+        GisControlCommandExecuteLogVo second = rows.get(1);
+        assertThat(second.getReply()).isNull();
     }
 
     @Test
@@ -546,7 +552,8 @@ class GisControlCommandServiceFboxTest {
 
         assertThatThrownBy(() -> new GisControlCommandServiceImpl(
             commands, mock(GisControlCommandOutboxMapper.class), mock(GisControlCommandReplyMapper.class),
-            mock(GisMonitorDeviceMapper.class), null, null, null).queryExecuteLogs(404L))
+            mock(GisMonitorDeviceMapper.class), null, null, null)
+            .queryExecuteLogs(404L, new org.dromara.common.mybatis.core.page.PageQuery()))
             .isInstanceOf(ServiceException.class)
             .hasMessage("远程控制指令不存在");
     }
