@@ -34,8 +34,7 @@ class GisControlEnumPolicyTest {
             "mapper/GisControlCommandOutboxMapper.java",
             "mqtt/command/GisMqttCommandPublisher.java",
             "mqtt/command/GisMqttCommandOutboxScheduler.java",
-            "mqtt/command/GisMqttCommandReplyConsumer.java",
-            "mqtt/command/GisFboxCommandStateConfirmer.java");
+            "mqtt/command/GisMqttCommandReplyConsumer.java");
         for (String file : files) {
             String source = Files.readString(root.resolve(file));
             assertThat(source).as(file)

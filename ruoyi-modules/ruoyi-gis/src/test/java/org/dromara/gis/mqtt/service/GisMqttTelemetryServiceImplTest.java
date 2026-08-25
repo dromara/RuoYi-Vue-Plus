@@ -55,7 +55,7 @@ class GisMqttTelemetryServiceImplTest {
         service = new GisMqttTelemetryServiceImpl(
             new GisMqttAdapterRegistry(List.of(new GenericJsonMqttProtocolAdapter(JsonMapper.builder().build()))),
             monitorDeviceMapper, messageLogService, rawDataMapper, monitorDataWriteService,
-            new GisMqttMetrics(), null, metricConfigCacheService);
+            new GisMqttMetrics(), metricConfigCacheService);
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(10L);
         device.setDeviceCode("dev-001");
