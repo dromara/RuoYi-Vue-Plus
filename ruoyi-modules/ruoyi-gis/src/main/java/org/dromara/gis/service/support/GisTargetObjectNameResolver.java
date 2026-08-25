@@ -64,7 +64,8 @@ public class GisTargetObjectNameResolver {
         String name = targetName.trim();
         String targetType = dictService.getDictValue(TARGET_TYPE_DICT, typeLabel, DictService.SEPARATOR);
         if (!GisDeviceBindTargetTypeEnum.isValid(targetType)) {
-            throw new ServiceException("所属对象类型不合法");
+            // throw new ServiceException("所属对象类型不合法");
+            return null;
         }
         Long id = switch (targetType) {
             case "ENTERPRISE" -> idOf(enterpriseMapper.selectByEnterpriseName(name), GisEnterprise::getEnterpriseId);
@@ -74,11 +75,12 @@ public class GisTargetObjectNameResolver {
             case "EMERGENCY_POOL" -> idOf(emergencyPoolMapper.selectByPoolName(name), GisEmergencyPool::getPoolId);
             case "HYDRAULIC_FACILITY" -> idOf(hydraulicFacilityMapper.selectByFacilityName(name), GisHydraulicFacility::getFacilityId);
             case "PIPELINE_NODE" -> idOf(pipelineNodeMapper.selectByPipelineNodeName(name), GisPipelineNode::getNodeId);
-            default -> throw new ServiceException("暂不支持按名称导入所属对象类型：" + typeLabel);
+            // default -> throw new ServiceException("暂不支持按名称导入所属对象类型：" + typeLabel);
+            default -> null;
         };
-        if (id == null) {
-            throw new ServiceException(typeLabel + "不存在：" + name);
-        }
+        // if (id == null) {
+        //     throw new ServiceException(typeLabel + "不存在：" + name);
+        // }
         return id;
     }
 

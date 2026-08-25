@@ -188,12 +188,12 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         if (StringUtils.isNotBlank(entity.getOutfallType()) && !GisOutfallTypeEnum.isValid(entity.getOutfallType())) {
             throw new ServiceException("排口类型不合法");
         }
-        if (StringUtils.isBlank(entity.getTargetType())) {
-            throw new ServiceException("所属对象类型为空");
-        }
-        if (entity.getTargetId() == null) {
-            throw new ServiceException("所属对象为空");
-        }
+        // if (StringUtils.isBlank(entity.getTargetType())) {
+        //     throw new ServiceException("所属对象类型为空");
+        // }
+        // if (entity.getTargetId() == null) {
+        //     throw new ServiceException("所属对象为空");
+        // }
         if (!GisDeviceBindTargetTypeEnum.isValid(entity.getTargetType())) {
             throw new ServiceException("所属对象类型不合法");
         }
