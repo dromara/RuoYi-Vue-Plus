@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 /**
@@ -72,7 +73,8 @@ public class GisMqttCommandPublisher {
                                    GisControlCommandOutboxMapper outboxMapper,
                                    MqttClientTemplate client,
                                    GisMqttMetrics metrics) {
-        this(commandMapper, outboxMapper, (topic, payload, qos) -> client.publish(topic, payload,
+        this(commandMapper, outboxMapper, (topic, payload, qos) -> client.publish(topic,
+            payload.getBytes(StandardCharsets.UTF_8),
             org.dromara.mica.mqtt.codec.MqttQoS.valueOf("QOS" + qos)), metrics);
     }
 

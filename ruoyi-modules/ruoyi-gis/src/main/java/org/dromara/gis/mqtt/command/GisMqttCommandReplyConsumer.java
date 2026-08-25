@@ -36,7 +36,7 @@ public class GisMqttCommandReplyConsumer {
      * @param commandMapper 控制指令Mapper
      * @param replyMapper 控制指令回执Mapper
      * @param outboxMapper 控制指令Outbox Mapper
-     * @param adapterRegistry MQTT协议适配器注册表
+     * @param adapter MQTT协议适配器注册表
      */
     public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
                                        GisControlCommandReplyMapper replyMapper,
@@ -56,7 +56,7 @@ public class GisMqttCommandReplyConsumer {
      * @param commandMapper 控制指令Mapper
      * @param replyMapper 控制指令回执Mapper
      * @param outboxMapper 控制指令Outbox Mapper
-     * @param adapter MQTT协议适配器
+     * @param adapterRegistry MQTT协议适配器
      * @param metrics MQTT运行计数器
      */
     @Autowired
