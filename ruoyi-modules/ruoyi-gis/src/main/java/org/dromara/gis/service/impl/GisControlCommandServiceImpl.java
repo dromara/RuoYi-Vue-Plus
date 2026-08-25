@@ -242,6 +242,10 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         if (add == null) {
             throw new ServiceException("远程控制指令不能为空");
         }
+        if (add.getDeviceId() == null && StringUtils.isNotBlank(bo.getDeviceCode())) {
+            resolveTargetDevice(bo);
+            add.setDeviceId(bo.getDeviceId());
+        }
         if (StringUtils.isBlank(add.getCommandCode())) {
             add.setCommandCode(generateCommandCode());
         }
@@ -329,13 +333,17 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      */
     @Override
     public Boolean precheck(GisControlCommandBo bo) {
-        if (bo == null || bo.getDeviceId() == null) {
-            throw new ServiceException("设备不存在");
-        }
-        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
-        if (device == null) {
-            throw new ServiceException("设备不存在");
-        }
+        GisMonitorDeviceVo device = resolveTargetDevice(bo);
+        validateControlDevice(device);
+        return true;
+    }
+
+    /**
+     * 校验设备是否允许远程控制。
+     *
+     * @param device 监测设备
+     */
+    private void validateControlDevice(GisMonitorDeviceVo device) {
         if (!GisCommonStatusEnum.ENABLED.getCode().equals(device.getStatus())) {
             throw new ServiceException("禁用设备不允许远程控制");
         }
@@ -343,7 +351,6 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             || GisDeviceHealthStatusEnum.FAULT.getCode().equals(device.getHealthStatus())) {
             throw new ServiceException("离线或故障设备不允许远程控制");
         }
-        return true;
     }
 
     /**
@@ -367,8 +374,8 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                 throw new ServiceException("远程控制指令已提交发送，请勿重复发送");
             }
         }
-        precheck(bo);
-        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
+        GisMonitorDeviceVo device = resolveTargetDevice(bo);
+        validateControlDevice(device);
         String actionCode = StringUtils.isNotBlank(bo.getActionCode()) ? bo.getActionCode()
             : (existing != null && StringUtils.isNotBlank(existing.getActionCode())
             ? existing.getActionCode() : bo.getCommandType());
@@ -546,6 +553,28 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         vo.setFeedbackTime(command.getFeedbackTime());
         vo.setRemark(command.getRemark());
         return vo;
+    }
+
+    /**
+     * 解析目标监测设备，设备ID为空时按设备SN查询并回填设备ID。
+     *
+     * @param bo 控制指令请求
+     * @return 目标监测设备
+     */
+    private GisMonitorDeviceVo resolveTargetDevice(GisControlCommandBo bo) {
+        if (bo == null || (bo.getDeviceId() == null && StringUtils.isBlank(bo.getDeviceCode()))) {
+            throw new ServiceException("设备不存在");
+        }
+        GisMonitorDeviceVo device = bo.getDeviceId() != null
+            ? monitorDeviceMapper.selectVoById(bo.getDeviceId())
+            : monitorDeviceMapper.selectByDeviceCode(bo.getDeviceCode());
+        if (device == null) {
+            throw new ServiceException("设备不存在");
+        }
+        if (bo.getDeviceId() == null) {
+            bo.setDeviceId(device.getDeviceId());
+        }
+        return device;
     }
 
     /**

@@ -1,5 +1,6 @@
 package org.dromara.gis.mqtt.consumer;
 
+import org.dromara.gis.enums.GisMqttMessageTypeEnum;
 import org.dromara.gis.mqtt.command.GisMqttCommandReplyConsumer;
 import org.dromara.gis.mqtt.router.GisMqttRouteService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
@@ -45,11 +46,9 @@ public class GisFboxMqttInboundListener {
             return;
         }
         String message = new String(payload, StandardCharsets.UTF_8);
-        if ("TELEMETRY".equalsIgnoreCase(route.context().messageType())) {
+        if (GisMqttMessageTypeEnum.isTelemetry(route.context().messageType())) {
             telemetryService.handle(route.context(), message);
-        } else if ("SERVER_REPLY".equalsIgnoreCase(route.context().messageType())
-            || "REPLY".equalsIgnoreCase(route.context().messageType())
-            || "CONTROL_REPLY".equalsIgnoreCase(route.context().messageType())) {
+        } else if (GisMqttMessageTypeEnum.isReply(route.context().messageType())) {
             replyConsumer.consume(null, route.context().adapterCode(), topic,
                 message);
         }

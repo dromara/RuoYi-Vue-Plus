@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-25：设备指令三处调整完成：控制指令新增/预检/发送支持按设备 SN（`deviceCode`）解析并回填设备 ID；修复 MQTT 回执落库 `device_id` 为空报 `Field 'device_id' doesn't have a default value`（入参为空时回退 Outbox 设备 ID）；新增 `GisMqttMessageTypeEnum`（TELEMETRY/SERVER_REPLY/REPLY/CONTROL_REPLY）收口入站分派并校验 Topic 规则保存，前端 Topic 规则消息类型改为枚举下拉、控制指令表单增加“设备SN”输入。后端聚焦 18 个测试、前端聚焦 6 个测试通过，修改路径 ESLint/typecheck 无新增诊断，`git diff --check` 无输出。变更记录 `GIS-CHANGE-0162`。
 - 2026-08-25：修复远程控制指令新增报 `Field 'command_type' doesn't have a default value`；动作配置化后前端只提交 `actionCode`，普通新增/修改未将 `actionCode` 回填到非空兼容字段 `command_type`，已在 `toEntity` 统一回填并补充新增/修改回归测试。JDK 25 `GisControlCommandServiceFboxTest` 12 个测试、控制/SQL 聚焦回归共 40 个测试通过。
 - 2026-08-25：排口“所属对象类型”独立为 `gis_outfall_target_type` 字典（河道/公建/小区/企业），新增 `GisOutfallTargetTypeEnum`；河道弹河道选择器，公建/小区/企业弹排水户选择器并按 `PUBLIC`/`RESIDENTIAL`/`COMPANY` 过滤，排水户选择器新增“排水户类型”列；导入按新字典名称转 ID 并按类型查排水户/河道；地图关系、拓扑、排水户删除保护按企业类三种编码统一处理，存量 `ENTERPRISE` 归并为 `COMPANY`（增量 SQL `2026-08-25-gis-outfall-target-type.sql`）。JDK 25 `ruoyi-gis` 全量 683 个测试通过；前端 GIS 聚焦 139 个测试通过（仅既有 map-popup 2 个基线失败），修改路径 ESLint/typecheck 无新增诊断，`git diff --check` 无输出。变更记录 `GIS-CHANGE-0161`。
 - 2026-08-24：排口导入“所属对象”改为按名称转ID；新增 `GisTargetObjectExcelConverter` 行级转换器读取同行“所属对象类型”列，`GisTargetObjectNameResolver` 按类型查企业/河道/管网/排口/应急池/水利设施/排水节点对应表并全库精确匹配名称；6 个业务 Mapper 补充按名称查询方法；`DefaultExcelListener` 透出转换器具体失败原因；实测点暂不支持按名称导入。JDK 25 `ruoyi-gis` 聚焦 22 个测试、全量 625 个测试通过，`git diff --check` 无输出。设计见 `docs/superpowers/specs/2026-08-24-gis-outfall-import-target-name-to-id-design.md`，变更记录 `GIS-CHANGE-0159`。

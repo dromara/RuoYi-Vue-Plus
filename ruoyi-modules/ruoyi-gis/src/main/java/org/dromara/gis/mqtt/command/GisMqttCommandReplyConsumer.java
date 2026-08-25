@@ -104,7 +104,8 @@ public class GisMqttCommandReplyConsumer {
         if (outbox == null || (deviceId != null && !deviceId.equals(outbox.getDeviceId()))) return false;
         GisControlCommandReply saved = new GisControlCommandReply();
         saved.setCommandId(outbox.getCommandId());
-        saved.setDeviceId(deviceId);
+        // MQTT回执Topic通常不携带平台设备ID，设备可能为空；Outbox已按messageId关联到设备，直接复用其设备ID。
+        saved.setDeviceId(deviceId != null ? deviceId : outbox.getDeviceId());
         saved.setMessageId(reply.messageId());
         saved.setTopic(topic);
         saved.setPayload(payload);

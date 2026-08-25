@@ -12,6 +12,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisMqttTopicRule;
 import org.dromara.gis.domain.bo.GisMqttTopicRuleBo;
 import org.dromara.gis.domain.vo.GisMqttTopicRuleVo;
+import org.dromara.gis.enums.GisMqttMessageTypeEnum;
 import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
 import org.dromara.gis.mqtt.router.GisMqttTopicMatcher;
 import org.dromara.gis.service.IGisMqttTopicRuleService;
@@ -126,6 +127,9 @@ public class GisMqttTopicRuleServiceImpl implements IGisMqttTopicRuleService {
         }
         if (StringUtils.isBlank(entity.getMessageType())) {
             throw new ServiceException("消息类型不能为空");
+        }
+        if (!GisMqttMessageTypeEnum.isValid(entity.getMessageType())) {
+            throw new ServiceException("消息类型不合法");
         }
         if (StringUtils.isBlank(entity.getAdapterCode())) {
             throw new ServiceException("适配器编码不能为空");

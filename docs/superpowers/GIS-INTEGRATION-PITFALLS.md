@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-25 MQTT回执落库必须兜底设备ID
+
+**现象**：测试发起控制指令后收到设备回执时后台报错 `Field 'device_id' doesn't have a default value`，回执插入 `gis_control_command_reply` 失败。
+
+**根因**：MQTT 回执 Topic 只携带设备编码，不携带平台设备 ID，`GisFboxMqttInboundListener` 以 `deviceId=null` 调用回执消费者；消费者把 null 写入回执实体后，MyBatis-Plus 默认 NOT_NULL 策略不生成 `device_id` 列，而该列非空且无默认值，数据库直接拒绝。
+
+**解决方案**：回执消费者在按 `messageId` 关联到 Outbox 后，插入回执时设备 ID 使用入参，入参为空则回退 `outbox.deviceId`（校验已保证非空入参与 Outbox 一致）。控制指令新增/预检/发送同时支持按设备 SN 解析设备，回填设备 ID 后再落主表与 Outbox。
+
+**相关文件**：`GisMqttCommandReplyConsumer.java`、`GisFboxMqttInboundListener.java`、`GisControlCommandServiceImpl.java`、`GisControlCommandBo.java`、`nanda-gis-web/src/views/gisControl/control-command/index.vue`。
+
 ## 2026-08-25 远程控制指令新增必须回填兼容字段 command_type
 
 **现象**：后台新增远程控制指令时报错 `Field 'command_type' doesn't have a default value`。

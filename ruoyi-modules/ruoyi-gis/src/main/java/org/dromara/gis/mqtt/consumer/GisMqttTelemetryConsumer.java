@@ -1,6 +1,7 @@
 package org.dromara.gis.mqtt.consumer;
 
 import lombok.RequiredArgsConstructor;
+import org.dromara.gis.enums.GisMqttMessageTypeEnum;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.router.GisMqttTopicMatcher;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
@@ -28,7 +29,7 @@ public class GisMqttTelemetryConsumer {
             return false;
         }
         GisMqttDeviceContext context = topicMatcher.match(topic);
-        if (context == null || !"TELEMETRY".equalsIgnoreCase(context.messageType())) {
+        if (context == null || !GisMqttMessageTypeEnum.isTelemetry(context.messageType())) {
             return false;
         }
         telemetryService.handle(context, payload);

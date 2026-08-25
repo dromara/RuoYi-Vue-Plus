@@ -142,6 +142,64 @@ class GisControlCommandServiceFboxTest {
     }
 
     @Test
+    void sendResolvesDeviceBySnWhenDeviceIdMissing() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisDeviceControlActionResolver resolver = mock(GisDeviceControlActionResolver.class);
+        GisDeviceControlAdapterRegistry registry = mock(GisDeviceControlAdapterRegistry.class);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceCode("SN1787118957");
+        device.setDeviceType("PUMP_STATION");
+        device.setDeviceBrand("FLEXEM");
+        device.setProtocolType("MQTT");
+        device.setAccessConfigId(30L);
+        device.setStatus("0");
+        device.setHealthStatus("ONLINE");
+        when(devices.selectByDeviceCode("SN1787118957")).thenReturn(device);
+        when(commands.insert(any(GisControlCommand.class))).thenAnswer(invocation -> {
+            invocation.<GisControlCommand>getArgument(0).setCommandId(101L);
+            return 1;
+        });
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setTimeoutSeconds(30);
+        when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
+        when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any()))
+            .thenReturn(new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
+                "fixed-id", "device/SN1787118957/server", "{}",
+                "{\"remote_open\":1}", 30));
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setDeviceCode("SN1787118957");
+        bo.setActionCode("PUMP_START");
+
+        GisControlCommandVo result = new GisControlCommandServiceImpl(
+            commands, outboxes, devices, resolver, registry, null).send(bo);
+
+        assertThat(result.getDeviceId()).isEqualTo(20L);
+        ArgumentCaptor<GisControlCommand> commandCaptor = ArgumentCaptor.forClass(GisControlCommand.class);
+        verify(commands).insert(commandCaptor.capture());
+        assertThat(commandCaptor.getValue().getDeviceId()).isEqualTo(20L);
+        ArgumentCaptor<GisControlCommandOutbox> outboxCaptor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
+        verify(outboxes).insert(outboxCaptor.capture());
+        assertThat(outboxCaptor.getValue().getDeviceId()).isEqualTo(20L);
+    }
+
+    @Test
+    void precheckRejectsMissingDeviceAndSn() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, null, devices).precheck(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备不存在");
+    }
+
+    @Test
     void insertInitializesRequiredLifecycleFields() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);

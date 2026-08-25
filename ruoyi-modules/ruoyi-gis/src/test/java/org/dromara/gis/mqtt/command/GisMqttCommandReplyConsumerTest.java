@@ -8,6 +8,7 @@ import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
+import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -34,5 +35,15 @@ class GisMqttCommandReplyConsumerTest {
         assertThat(consumer.consume(2L,"reply","{}" )).isTrue();
         verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> GisControlExecuteStatusEnum.WAITING_STATE.getCode().equals(c.getExecuteStatus())));
         verify(outboxes).updateById(argThat((GisControlCommandOutbox o) -> GisControlOutboxStatusEnum.WAITING_STATE.getCode().equals(o.getExecuteStatus())));
+    }
+
+    @Test void replyWithoutDeviceIdFallsBackToOutboxDevice() {
+        GisControlCommandMapper commands=mock(GisControlCommandMapper.class); GisControlCommandReplyMapper replies=mock(GisControlCommandReplyMapper.class); GisControlCommandOutboxMapper outboxes=mock(GisControlCommandOutboxMapper.class); GisMqttProtocolAdapter adapter=mock(GisMqttProtocolAdapter.class);
+        when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m3", true, null)); GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(11L); outbox.setDeviceId(2L); when(outboxes.selectOne(any())).thenReturn(outbox);
+        GisMqttCommandReplyConsumer consumer=new GisMqttCommandReplyConsumer(commands,replies,outboxes,adapter);
+        assertThat(consumer.consume(null,"reply","{}")).isTrue();
+        ArgumentCaptor<org.dromara.gis.domain.GisControlCommandReply> captor=ArgumentCaptor.forClass(org.dromara.gis.domain.GisControlCommandReply.class);
+        verify(replies).insert(captor.capture());
+        assertThat(captor.getValue().getDeviceId()).isEqualTo(2L);
     }
 }

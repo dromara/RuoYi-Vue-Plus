@@ -6,6 +6,7 @@ import org.dromara.gis.enums.GisDeviceAccessProtocolEnum;
 import org.dromara.gis.enums.GisDeviceAuthTypeEnum;
 import org.dromara.gis.enums.GisDeviceCollectModeEnum;
 import org.dromara.gis.enums.GisDeviceProtocolTypeEnum;
+import org.dromara.gis.enums.GisMqttMessageTypeEnum;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisMonitorDataStatusEnum;
 import org.dromara.gis.enums.GisWarningLevelEnum;
@@ -55,5 +56,14 @@ class GisPhase3EnumPolicyTest {
         assertThat(GisControlExecuteStatusEnum.isValid("SUCCESS")).isTrue();
         assertThat(GisControlOutboxStatusEnum.isValid("WAITING_STATE")).isTrue();
         assertThat(GisControlOutboxStatusEnum.isValid("UNKNOWN")).isFalse();
+
+        assertThat(GisMqttMessageTypeEnum.isValid("TELEMETRY")).isTrue();
+        assertThat(GisMqttMessageTypeEnum.isValid("SERVER_REPLY")).isTrue();
+        assertThat(GisMqttMessageTypeEnum.isValid("REPLY")).isTrue();
+        assertThat(GisMqttMessageTypeEnum.isValid("CONTROL_REPLY")).isTrue();
+        assertThat(GisMqttMessageTypeEnum.isValid("UNKNOWN")).isFalse();
+        assertThat(GisMqttMessageTypeEnum.isTelemetry("TELEMETRY")).isTrue();
+        assertThat(GisMqttMessageTypeEnum.isReply("CONTROL_REPLY")).isTrue();
+        assertThat(GisMqttMessageTypeEnum.isReply("TELEMETRY")).isFalse();
     }
 }
