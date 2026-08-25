@@ -14,7 +14,9 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
-import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
+import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.service.IGisControlCommandService;
 import org.springframework.validation.annotation.Validated;
@@ -49,12 +51,12 @@ public class GisControlCommandController extends BaseController {
         return R.ok(controlCommandService.queryById(commandId));
     }
 
-    /** 查询远程控制指令投递与回执进度。 */
+    /** 查询远程控制指令执行日志。 */
     @SaCheckPermission("gis:controlCommand:query")
-    @GetMapping("/{commandId}/progress")
-    public R<GisControlCommandProgressVo> progress(
+    @GetMapping("/{commandId}/execute-logs")
+    public R<GisControlCommandExecuteLogsVo> executeLogs(
         @NotNull(message = "主键不能为空") @PathVariable Long commandId) {
-        return R.ok(controlCommandService.queryProgress(commandId));
+        return R.ok(controlCommandService.queryExecuteLogs(commandId));
     }
 
     /** 新增远程控制指令。 */
@@ -106,6 +108,16 @@ public class GisControlCommandController extends BaseController {
     @PostMapping("/send")
     public R<GisControlCommandVo> send(@RequestBody GisControlCommandBo bo) {
         return R.ok(controlCommandService.send(bo));
+    }
+
+    /** 按设备SN同步执行远程控制指令。 */
+    @SaCheckPermission("gis:controlCommand:send")
+    @Log(title = "远程控制指令执行", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping("/execute")
+    public R<GisControlCommandExecuteResultVo> execute(
+        @Validated @RequestBody GisControlCommandExecuteBo bo) {
+        return R.ok(controlCommandService.execute(bo));
     }
 
     /** 撤销远程控制指令。 */

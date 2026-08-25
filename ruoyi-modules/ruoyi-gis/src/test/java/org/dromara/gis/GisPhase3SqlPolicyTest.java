@@ -119,6 +119,7 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("unique key uk_gis_monitor_data_latest_device_metric (device_id, metric_code)");
         assertThat(sql).contains("unique key uk_gis_device_control_action_code (action_code)");
         assertThat(sql).contains("unique key uk_gis_control_command_code (command_code)");
+        assertThat(sql).contains("unique key uk_gis_control_command_device_action (device_id, action_code)");
         assertThat(sql).contains("key idx_gis_device_metric_config_scope (device_brand, device_model)");
         assertThat(sql).contains("unique key uk_gis_warning_rule_code (rule_code)");
         assertMetricScopeColumns(sql);
@@ -245,6 +246,25 @@ class GisPhase3SqlPolicyTest {
             "signal sqlstate '45000'",
             "uk_gis_device_control_action_code",
             "uk_gis_control_command_code");
+    }
+
+    /**
+     * 校验设备SN与动作编码联合唯一索引的增量SQL。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void controlCommandDeviceActionUniqueIncrementalSqlIsPresent() throws Exception {
+        Path update = repositoryRoot().resolve(
+            "script/sql/update/2026-08-25-gis-control-command-device-action-unique.sql");
+        assertThat(Files.exists(update)).isTrue();
+        String sql = Files.readString(update);
+        assertThat(sql).contains(
+            "validate_gis_control_command_device_action_uniqueness",
+            "from gis_control_command",
+            "action_code is not null",
+            "signal sqlstate '45000'",
+            "uk_gis_control_command_device_action");
     }
 
     /**

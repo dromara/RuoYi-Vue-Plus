@@ -127,9 +127,8 @@ public class GisMqttCommandPublisher {
     }
 
     private void recordFailure(GisControlCommandOutbox outbox, String error) {
-        metrics.retried();
-        outbox.setRetryCount((outbox.getRetryCount() == null ? 0 : outbox.getRetryCount()) + 1);
+        // 指令发送不重试：发布失败直接进入失败终态。
+        outbox.setExecuteStatus(GisControlOutboxStatusEnum.FAILED.getCode());
         outbox.setLastError(error);
-        outbox.setNextRetryTime(LocalDateTime.now().plusSeconds(Math.min(60, 1L << Math.min(6, outbox.getRetryCount()))));
     }
 }

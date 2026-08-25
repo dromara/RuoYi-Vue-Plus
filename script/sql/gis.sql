@@ -857,6 +857,7 @@ create table gis_control_command
     del_flag        char(1)       not null default '0' comment '删除标志，0存在，1删除',
     primary key (command_id),
     unique key uk_gis_control_command_code (command_code),
+    unique key uk_gis_control_command_device_action (device_id, action_code),
     key idx_gis_control_command_device (device_id),
     key idx_gis_control_command_status (execute_status)
 ) comment = 'GIS远程控制指令表';

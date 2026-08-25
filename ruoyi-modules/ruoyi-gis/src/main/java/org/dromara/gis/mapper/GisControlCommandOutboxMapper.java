@@ -22,8 +22,6 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
         int safeLimit = Math.max(1, Math.min(limit, 500));
         return selectList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
             .eq(GisControlCommandOutbox::getExecuteStatus, GisControlOutboxStatusEnum.PENDING.getCode())
-            .and(wrapper -> wrapper.isNull(GisControlCommandOutbox::getNextRetryTime)
-                .or().le(GisControlCommandOutbox::getNextRetryTime, now))
             .orderByAsc(GisControlCommandOutbox::getOutboxId)
             .last("limit " + safeLimit + " for update skip locked"));
     }
@@ -85,5 +83,20 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
             .eq(GisControlCommandOutbox::getCommandId, commandId)
             .orderByDesc(GisControlCommandOutbox::getOutboxId)
             .last("limit 1"));
+    }
+
+    /**
+     * 查询指定控制指令的全部Outbox记录，按执行时间倒序。
+     *
+     * @param commandId 控制指令ID
+     * @return Outbox记录列表
+     */
+    default List<GisControlCommandOutboxVo> selectByCommandId(Long commandId) {
+        if (commandId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getCommandId, commandId)
+            .orderByDesc(GisControlCommandOutbox::getOutboxId));
     }
 }

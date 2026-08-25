@@ -31,8 +31,6 @@ public class GisControlCommandBo implements Serializable {
     private String commandCode;
     /** 设备ID。 */
     private Long deviceId;
-    /** 设备SN（设备编号），未传设备ID时用于解析设备。 */
-    private String deviceCode;
     /** 控制对象类型。 */
     private String targetType;
     /** 控制对象ID。 */

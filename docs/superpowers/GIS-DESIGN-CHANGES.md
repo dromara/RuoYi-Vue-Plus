@@ -38,6 +38,10 @@
 | GIS-CHANGE-0162 | 2026-08-25 | 用户确认 | 设备指令SN发送与MQTT消息类型枚举 |
 | --- | --- | --- | --- |
 | 发送入口与枚举收口 | 远程控制指令支持直接按设备SN指定目标并发送指定动作编码；MQTT回执落库因设备ID为空报 `device_id` 无默认值；Topic规则消息类型需要枚举化。 | 控制指令BO/Service、回执消费者、MQTT消息类型枚举、Topic规则校验、控制指令与Topic规则前端页面 | 控制指令新增/预检/发送按SN解析并回填设备ID；回执插入回退Outbox设备ID；新增 `GisMqttMessageTypeEnum` 收口入站分派并校验Topic规则保存；前端控制指令表单增加设备SN输入、消息类型改为枚举下拉；后端聚焦18个测试与前端聚焦6个测试通过 | ✅ 已处理 |
+
+| GIS-CHANGE-0163 | 2026-08-25 | 用户确认 | 设备指令同步执行与执行日志改造 |
+| --- | --- | --- | --- |
+| 执行链路重构 | 用户补充：通过设备SN下发命令不应增加SN字段，改为新增同步执行接口；发送必须认证通过；移除指令重试；进度查询改为执行日志（一对多）。 | 执行指令接口、回执同步等待器、认证校验、Outbox调度器/发布器、执行日志查询与前端弹窗、联合唯一索引 | 新增 `POST /gis/control-command/execute`（SN+动作编码，10秒超时）；回退0162的SN字段方案；send/execute发送前强制 `PASSED`；发布失败直接失败不再重试；新增执行日志接口与弹窗；`gis_control_command` 增加设备+动作联合唯一索引；后端聚焦56个测试、前端聚焦9个测试通过 | ✅ 已处理 |
 - 记录只追加，不覆盖历史；后续如有反向调整，新增一条记录说明。
 - 若变更明确属于某一期或某个模块，再同步更新对应阶段台账，例如 `docs/superpowers/gis-phase1/README.md`。
 - 设计决策如果影响多个阶段，也记录在本文档的“全局设计决策”中。
@@ -47,7 +51,8 @@
 
 | 编号 | 日期 | 来源 | 阶段/范围 | 变更类型 | 变更内容 | 影响范围 | 处理结果 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| GIS-CHANGE-0162 | 2026-08-25 | 用户 | 三期/设备指令与MQTT | 发送入口与枚举收口 | 远程控制指令支持按设备SN直接指定目标并发送指定动作编码；修复MQTT回执落库设备ID为空报错；MQTT Topic规则消息类型由自由文本收口为枚举 | `GisControlCommandBo`、`GisControlCommandServiceImpl`、`GisMqttCommandReplyConsumer`、新增 `GisMqttMessageTypeEnum`、`GisMqttTopicRuleServiceImpl`、控制指令与Topic规则前端页面及模型 | 控制指令新增/预检/发送共用SN解析并回填设备ID；回执插入在设备ID为空时回退Outbox设备ID；消息类型枚举收口遥测/回执分派并在Topic规则保存时校验；前端控制指令表单增加“设备SN”输入、消息类型改为枚举下拉。后端聚焦18个测试、前端聚焦6个测试通过，修改路径ESLint与类型检查无新增诊断 | ✅ 已处理 |
+| GIS-CHANGE-0163 | 2026-08-25 | 用户 | 三期/设备指令与MQTT | 执行链路重构 | 用户补充调整：通过设备SN下发命令不增加SN字段，改为新增同步执行接口（SN+动作编码，10秒超时）；发送必须认证通过；移除指令重试；进度查询改为执行日志（一对多） | `GisControlCommandExecuteBo/ResultVo/LogVo/LogsVo`、`GisMqttCommandReplyWaiter`、`GisControlCommandServiceImpl`、`GisMqttCommandReplyConsumer`、Outbox调度器/发布器、`GisControlCommandController`、控制指令前端页面与弹窗、SQL联合唯一索引 | 已回退0162的SN字段方案；新增同步执行接口按SN解析设备、按设备+动作查唯一指令并立即发布，等待回执超10秒返回“执行指令超时”；send/execute发送前强制认证通过；发布失败直接失败，调度器仅发布认证通过的待发记录；进度查询改为执行日志弹窗按一对多展示；`gis_control_command` 增加 `(device_id, action_code)` 联合唯一索引。后端聚焦56个测试、前端聚焦9个测试通过，修改路径ESLint与类型检查无新增诊断 | ✅ 已处理 |
+| GIS-CHANGE-0162 | 2026-08-25 | 用户 | 三期/设备指令与MQTT | 发送入口与枚举收口 | 远程控制指令支持按设备SN直接指定目标并发送指定动作编码；修复MQTT回执落库设备ID为空报错；MQTT Topic规则消息类型由自由文本收口为枚举 | `GisControlCommandBo`、`GisControlCommandServiceImpl`、`GisMqttCommandReplyConsumer`、新增 `GisMqttMessageTypeEnum`、`GisMqttTopicRuleServiceImpl`、控制指令与Topic规则前端页面及模型 | 控制指令新增/预检/发送共用SN解析并回填设备ID；回执插入在设备ID为空时回退Outbox设备ID；消息类型枚举收口遥测/回执分派并在Topic规则保存时校验；前端控制指令表单增加“设备SN”输入、消息类型改为枚举下拉。后端聚焦18个测试、前端聚焦6个测试通过，修改路径ESLint与类型检查无新增诊断 | ✅ 已处理（SN字段方案由0163调整为执行接口方案） |
 | GIS-CHANGE-0150 | 2026-08-23 | 用户 | 三期/设备协议配置管理 | 页面与接口补齐 | 用户确认核对并补齐缺失配置页面；动作配置和 MQTT Topic 路由均需要可维护的后台入口 | 动作配置 CRUD、Topic 路由 CRUD、菜单权限、前端 API 与页面 | 已新增两个独立配置模块、全量/增量 SQL 和前端页面；不为旧 `gis_mqtt_command_mapping` 建页面，不把 Java SPI 注册做成数据库配置；后端 `3611b9de6`、前端 `97c37ea18`，最终后端 642 个测试、前端 12 个聚焦测试通过 | ✅ 已处理 |
 | GIS-CHANGE-0151 | 2026-08-23 | 代码审查 | 三期/MQTT与部署SQL | 运行时与部署修正 | Topic 路由页面保存的规则必须真实进入订阅与消息分派；单独增量脚本不能依赖其他建表脚本，也不能在重复执行时覆盖管理员菜单设置 | MQTT监听入口、Topic matcher、应用配置、页面增量SQL和回归测试 | 共享订阅调整为 `#`，按规则消息类型分派并拒绝未知占位符；增量脚本自包含动作/Topic表并以 `insert ignore` 补菜单 | ✅ 已处理 |
 | GIS-CHANGE-0152 | 2026-08-23 | 用户 | 三期/远程控制菜单 | 菜单信息架构调整 | 远程控制指令的运行和回执与设备运维关系更强，不应继续混放在监测预警目录 | `script/sql/gis.sql`、菜单增量 SQL、三期 SQL 契约测试 | 保留菜单 ID、页面路径、权限码和角色关联，仅将父级调整为设备管理并重排相邻菜单；JDK 25 SQL 契约测试 13 个通过，`git diff --check` 通过 | ✅ 已处理 |

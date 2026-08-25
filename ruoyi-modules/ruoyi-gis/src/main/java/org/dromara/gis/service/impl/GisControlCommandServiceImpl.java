@@ -12,9 +12,12 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
-import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
 import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
@@ -30,13 +33,17 @@ import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mqtt.command.GisMqttCommandPublisher;
+import org.dromara.gis.mqtt.command.GisMqttCommandReplyWaiter;
 import org.dromara.gis.service.IGisControlCommandService;
 import org.dromara.gis.service.GisDeviceControlActionResolver;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.concurrent.CompletableFuture;
 import java.util.UUID;
 import java.util.Collection;
 import java.util.Map;
@@ -59,6 +66,11 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         GisControlExecuteStatusEnum.TIMEOUT.getCode(),
         GisControlExecuteStatusEnum.CANCELED.getCode());
 
+    /**
+     * 同步执行指令等待设备回执的超时秒数。
+     */
+    private static final long EXECUTE_WAIT_SECONDS = 10;
+
     private final GisControlCommandMapper controlCommandMapper;
     private final GisControlCommandOutboxMapper controlCommandOutboxMapper;
     private final GisControlCommandReplyMapper controlCommandReplyMapper;
@@ -66,6 +78,8 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     private final GisDeviceControlActionResolver actionResolver;
     private final GisDeviceControlAdapterRegistry controlAdapterRegistry;
     private final GisDeviceControlActionParameterValidator actionParameterValidator;
+    private final ObjectProvider<GisMqttCommandPublisher> commandPublisherProvider;
+    private final GisMqttCommandReplyWaiter replyWaiter;
 
     /**
      * 创建控制指令服务。
@@ -77,6 +91,8 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      * @param actionResolver 动作配置解析器
      * @param controlAdapterRegistry 控制协议适配器注册表
      * @param actionParameterValidator 动作参数校验器
+     * @param commandPublisherProvider MQTT控制指令发布器提供者
+     * @param replyWaiter 回执同步等待器
      */
     @Autowired
     public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
@@ -85,7 +101,9 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                                         GisMonitorDeviceMapper monitorDeviceMapper,
                                         GisDeviceControlActionResolver actionResolver,
                                         GisDeviceControlAdapterRegistry controlAdapterRegistry,
-                                        GisDeviceControlActionParameterValidator actionParameterValidator) {
+                                        GisDeviceControlActionParameterValidator actionParameterValidator,
+                                        ObjectProvider<GisMqttCommandPublisher> commandPublisherProvider,
+                                        GisMqttCommandReplyWaiter replyWaiter) {
         this.controlCommandMapper = controlCommandMapper;
         this.controlCommandOutboxMapper = controlCommandOutboxMapper;
         this.controlCommandReplyMapper = controlCommandReplyMapper;
@@ -93,6 +111,30 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         this.actionResolver = actionResolver;
         this.controlAdapterRegistry = controlAdapterRegistry;
         this.actionParameterValidator = actionParameterValidator;
+        this.commandPublisherProvider = commandPublisherProvider;
+        this.replyWaiter = replyWaiter;
+    }
+
+    /**
+     * 保持测试兼容的控制指令服务构造器，不启用同步执行能力。
+     *
+     * @param controlCommandMapper 控制指令Mapper
+     * @param controlCommandOutboxMapper 控制指令发件箱Mapper
+     * @param controlCommandReplyMapper 控制指令回执Mapper
+     * @param monitorDeviceMapper 监测设备Mapper
+     * @param actionResolver 动作配置解析器
+     * @param controlAdapterRegistry 控制协议适配器注册表
+     * @param actionParameterValidator 动作参数校验器
+     */
+    public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
+                                        GisControlCommandOutboxMapper controlCommandOutboxMapper,
+                                        GisControlCommandReplyMapper controlCommandReplyMapper,
+                                        GisMonitorDeviceMapper monitorDeviceMapper,
+                                        GisDeviceControlActionResolver actionResolver,
+                                        GisDeviceControlAdapterRegistry controlAdapterRegistry,
+                                        GisDeviceControlActionParameterValidator actionParameterValidator) {
+        this(controlCommandMapper, controlCommandOutboxMapper, controlCommandReplyMapper, monitorDeviceMapper,
+            actionResolver, controlAdapterRegistry, actionParameterValidator, null, null);
     }
 
     /**
@@ -112,7 +154,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                                         GisDeviceControlAdapterRegistry controlAdapterRegistry,
                                         GisDeviceControlActionParameterValidator actionParameterValidator) {
         this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, actionResolver,
-            controlAdapterRegistry, actionParameterValidator);
+            controlAdapterRegistry, actionParameterValidator, null, null);
     }
 
     /**
@@ -121,7 +163,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
                                         GisControlCommandOutboxMapper controlCommandOutboxMapper,
                                         GisMonitorDeviceMapper monitorDeviceMapper) {
-        this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, null, null, null);
+        this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, null, null, null, null, null);
     }
 
     /**
@@ -138,7 +180,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                                         GisMonitorDeviceMapper monitorDeviceMapper,
                                         Object ignoredFactory,
                                         Object ignoredProperties) {
-        this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, null, null, null);
+        this(controlCommandMapper, controlCommandOutboxMapper, null, monitorDeviceMapper, null, null, null, null, null);
     }
 
     /**
@@ -155,30 +197,36 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     }
 
     /**
-     * 查询远程控制指令投递与回执进度。
+     * 查询远程控制指令执行日志，一次执行为一条日志。
      *
      * @param commandId 指令ID
-     * @return 控制指令进度
+     * @return 控制指令执行日志
      */
     @Override
-    public GisControlCommandProgressVo queryProgress(Long commandId) {
+    public GisControlCommandExecuteLogsVo queryExecuteLogs(Long commandId) {
         GisControlCommandVo command = controlCommandMapper.selectVoById(commandId);
         if (command == null) {
             throw new ServiceException("远程控制指令不存在");
         }
         enrichDeviceNames(List.of(command));
-        GisControlCommandOutboxVo outbox = controlCommandOutboxMapper == null
-            ? null : controlCommandOutboxMapper.selectLatestByCommandId(commandId);
-        GisControlCommandReplyVo reply = outbox == null || controlCommandReplyMapper == null
-            || StringUtils.isBlank(outbox.getMessageId())
-            ? null : controlCommandReplyMapper.selectByMessageId(outbox.getMessageId());
-        GisControlCommandProgressVo progress = new GisControlCommandProgressVo();
-        progress.setCommand(command);
-        progress.setOutbox(outbox);
-        progress.setReply(reply);
-        progress.setTerminal(isTerminal(command.getExecuteStatus())
-            || (outbox != null && isTerminal(outbox.getExecuteStatus())));
-        return progress;
+        List<GisControlCommandOutboxVo> outboxes = controlCommandOutboxMapper == null
+            ? List.of() : controlCommandOutboxMapper.selectByCommandId(commandId);
+        List<GisControlCommandExecuteLogVo> logs = outboxes.stream()
+            .map(outbox -> {
+                GisControlCommandExecuteLogVo log = new GisControlCommandExecuteLogVo();
+                log.setOutbox(outbox);
+                log.setReply(controlCommandReplyMapper == null || StringUtils.isBlank(outbox.getMessageId())
+                    ? null : controlCommandReplyMapper.selectByMessageId(outbox.getMessageId()));
+                return log;
+            })
+            .collect(Collectors.toList());
+        GisControlCommandExecuteLogsVo result = new GisControlCommandExecuteLogsVo();
+        result.setCommand(command);
+        result.setLogs(logs);
+        result.setTerminal(isTerminal(command.getExecuteStatus())
+            && logs.stream().allMatch(log -> log.getOutbox() != null
+            && isTerminal(log.getOutbox().getExecuteStatus())));
+        return result;
     }
 
     private boolean isTerminal(String status) {
@@ -241,10 +289,6 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         GisControlCommand add = toEntity(bo);
         if (add == null) {
             throw new ServiceException("远程控制指令不能为空");
-        }
-        if (add.getDeviceId() == null && StringUtils.isNotBlank(bo.getDeviceCode())) {
-            resolveTargetDevice(bo);
-            add.setDeviceId(bo.getDeviceId());
         }
         if (StringUtils.isBlank(add.getCommandCode())) {
             add.setCommandCode(generateCommandCode());
@@ -333,7 +377,13 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      */
     @Override
     public Boolean precheck(GisControlCommandBo bo) {
-        GisMonitorDeviceVo device = resolveTargetDevice(bo);
+        if (bo == null || bo.getDeviceId() == null) {
+            throw new ServiceException("设备不存在");
+        }
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
+        if (device == null) {
+            throw new ServiceException("设备不存在");
+        }
         validateControlDevice(device);
         return true;
     }
@@ -374,8 +424,13 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                 throw new ServiceException("远程控制指令已提交发送，请勿重复发送");
             }
         }
-        GisMonitorDeviceVo device = resolveTargetDevice(bo);
-        validateControlDevice(device);
+        precheck(bo);
+        String sendAuthStatus = existing != null && StringUtils.isNotBlank(existing.getAuthStatus())
+            ? existing.getAuthStatus() : bo.getAuthStatus();
+        if (!GisControlAuthStatusEnum.PASSED.getCode().equals(sendAuthStatus)) {
+            throw new ServiceException("指令未认证通过，禁止发送");
+        }
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
         String actionCode = StringUtils.isNotBlank(bo.getActionCode()) ? bo.getActionCode()
             : (existing != null && StringUtils.isNotBlank(existing.getActionCode())
             ? existing.getActionCode() : bo.getCommandType());
@@ -415,7 +470,9 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         command.setRequestTime(existing != null && existing.getRequestTime() != null
             ? existing.getRequestTime() : LocalDateTime.now());
         command.setAuthStatus(existing != null && StringUtils.isNotBlank(existing.getAuthStatus())
-            ? existing.getAuthStatus() : GisControlAuthStatusEnum.PENDING.getCode());
+            ? existing.getAuthStatus()
+            : (StringUtils.isNotBlank(bo.getAuthStatus()) ? bo.getAuthStatus()
+            : GisControlAuthStatusEnum.PENDING.getCode()));
         command.setExecuteStatus(GisControlExecuteStatusEnum.PENDING.getCode());
         command.setRemark(StringUtils.isNotBlank(bo.getRemark()) ? bo.getRemark()
             : (existing == null ? null : existing.getRemark()));
@@ -448,6 +505,123 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             controlCommandOutboxMapper.insert(outbox);
         }
         return toVo(command);
+    }
+
+    /**
+     * 按设备SN同步执行远程控制指令，发送后等待设备回执，超过10秒返回超时。
+     *
+     * @param bo 执行指令请求
+     * @return 同步执行结果
+     */
+    @Override
+    public GisControlCommandExecuteResultVo execute(GisControlCommandExecuteBo bo) {
+        if (bo == null) {
+            throw new ServiceException("执行指令请求不能为空");
+        }
+        if (StringUtils.isBlank(bo.getDeviceSN())) {
+            throw new ServiceException("设备SN不能为空");
+        }
+        if (StringUtils.isBlank(bo.getActionCode())) {
+            throw new ServiceException("动作编码不能为空");
+        }
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectByDeviceCode(bo.getDeviceSN().trim());
+        if (device == null) {
+            throw new ServiceException("设备不存在");
+        }
+        validateControlDevice(device);
+        List<GisControlCommand> commands = controlCommandMapper.selectList(Wrappers.lambdaQuery(GisControlCommand.class)
+            .eq(GisControlCommand::getDeviceId, device.getDeviceId())
+            .eq(GisControlCommand::getActionCode, bo.getActionCode()));
+        if (commands.isEmpty()) {
+            throw new ServiceException("未配置设备SN与动作编码对应的执行指令");
+        }
+        if (commands.size() > 1) {
+            throw new ServiceException("设备SN与动作编码对应的执行指令不唯一");
+        }
+        GisControlCommand command = commands.get(0);
+        if (!GisControlAuthStatusEnum.PASSED.getCode().equals(command.getAuthStatus())) {
+            throw new ServiceException("指令未认证通过，禁止执行");
+        }
+        GisMqttCommandPublisher commandPublisher = commandPublisherProvider == null
+            ? null : commandPublisherProvider.getIfAvailable();
+        if (actionResolver == null || controlAdapterRegistry == null || commandPublisher == null) {
+            throw new ServiceException("设备控制动作配置能力未启用");
+        }
+        GisDeviceControlActionVo action = actionResolver.resolve(device, bo.getActionCode());
+        String actionParams = StringUtils.isNotBlank(bo.getActionParams()) ? bo.getActionParams()
+            : command.getActionParams();
+        if (actionParameterValidator != null) {
+            actionParameterValidator.validate(action, actionParams);
+        }
+        String messageId = UUID.randomUUID().toString();
+        GisDeviceControlRequest request = controlAdapterRegistry.prepare(action.getAdapterCode(), device, action,
+            actionParams, messageId);
+        if (StringUtils.isBlank(request.endpoint()) || StringUtils.isBlank(request.requestPayload())) {
+            throw new ServiceException("控制动作请求模板不完整: " + bo.getActionCode());
+        }
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
+        outbox.setCommandId(command.getCommandId());
+        outbox.setDeviceId(device.getDeviceId());
+        outbox.setProtocolType(device.getProtocolType());
+        outbox.setAdapterCode(action.getAdapterCode());
+        outbox.setAccessConfigId(device.getAccessConfigId());
+        outbox.setAuthStatus(command.getAuthStatus());
+        outbox.setMessageId(messageId);
+        outbox.setCorrelationId(messageId);
+        outbox.setEndpoint(request.endpoint());
+        outbox.setRequestMeta(request.requestMeta());
+        outbox.setRequestPayload(request.requestPayload());
+        outbox.setTopic(request.endpoint());
+        outbox.setPayload(request.requestPayload());
+        outbox.setQos(1);
+        outbox.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode());
+        outbox.setRetryCount(0);
+        outbox.setTimeoutTime(LocalDateTime.now().plusSeconds(EXECUTE_WAIT_SECONDS));
+        // 同步执行不开启事务：等待回执期间不能让Outbox行锁被本事务持有，否则回执消费者无法更新。
+        controlCommandOutboxMapper.insert(outbox);
+        CompletableFuture<GisControlCommandReplyVo> waitFuture = replyWaiter == null
+            ? null : replyWaiter.register(messageId);
+        boolean published = commandPublisher.publish(outbox);
+        if (!published) {
+            if (waitFuture != null) {
+                replyWaiter.discard(messageId);
+            }
+            throw new ServiceException("执行指令发布失败: " + outbox.getLastError());
+        }
+        GisControlCommandReplyVo reply = replyWaiter == null
+            ? null : replyWaiter.await(messageId, EXECUTE_WAIT_SECONDS);
+        if (reply == null) {
+            markExecuteTimeout(command, outbox);
+            throw new ServiceException("执行指令超时");
+        }
+        GisControlCommandExecuteResultVo result = new GisControlCommandExecuteResultVo();
+        result.setSuccess(true);
+        result.setMessageId(reply.getMessageId());
+        result.setExecuteStatus(reply.getExecuteStatus());
+        result.setReason(reply.getReason());
+        result.setReplyPayload(reply.getPayload());
+        result.setReplyTime(reply.getReplyTime());
+        return result;
+    }
+
+    /**
+     * 同步执行超时时回写指令与Outbox超时状态。
+     *
+     * @param command 控制指令
+     * @param outbox 本次执行Outbox记录
+     */
+    private void markExecuteTimeout(GisControlCommand command, GisControlCommandOutbox outbox) {
+        GisControlCommandOutbox outboxUpdate = new GisControlCommandOutbox();
+        outboxUpdate.setOutboxId(outbox.getOutboxId());
+        outboxUpdate.setExecuteStatus(GisControlOutboxStatusEnum.TIMEOUT.getCode());
+        outboxUpdate.setLastError("执行指令超时");
+        controlCommandOutboxMapper.updateById(outboxUpdate);
+        GisControlCommand commandUpdate = new GisControlCommand();
+        commandUpdate.setCommandId(command.getCommandId());
+        commandUpdate.setExecuteStatus(GisControlExecuteStatusEnum.TIMEOUT.getCode());
+        commandUpdate.setExecuteResult("执行指令超时");
+        commandUpdate.setFeedbackTime(LocalDateTime.now());
+        controlCommandMapper.updateById(commandUpdate);
     }
 
     /**
@@ -553,28 +727,6 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         vo.setFeedbackTime(command.getFeedbackTime());
         vo.setRemark(command.getRemark());
         return vo;
-    }
-
-    /**
-     * 解析目标监测设备，设备ID为空时按设备SN查询并回填设备ID。
-     *
-     * @param bo 控制指令请求
-     * @return 目标监测设备
-     */
-    private GisMonitorDeviceVo resolveTargetDevice(GisControlCommandBo bo) {
-        if (bo == null || (bo.getDeviceId() == null && StringUtils.isBlank(bo.getDeviceCode()))) {
-            throw new ServiceException("设备不存在");
-        }
-        GisMonitorDeviceVo device = bo.getDeviceId() != null
-            ? monitorDeviceMapper.selectVoById(bo.getDeviceId())
-            : monitorDeviceMapper.selectByDeviceCode(bo.getDeviceCode());
-        if (device == null) {
-            throw new ServiceException("设备不存在");
-        }
-        if (bo.getDeviceId() == null) {
-            bo.setDeviceId(device.getDeviceId());
-        }
-        return device;
     }
 
     /**

@@ -18,11 +18,20 @@ import static org.mockito.Mockito.*;
  */
 @Tag("dev")
 class GisMqttCommandOutboxSchedulerTest {
-    @Test void retryExhaustionMarksCommandTimeout() {
+    @Test void unauthenticatedOutboxIsNotPublished() {
         GisControlCommandOutboxMapper outboxes=mock(GisControlCommandOutboxMapper.class); GisControlCommandMapper commands=mock(GisControlCommandMapper.class); GisMqttCommandPublisher publisher=mock(GisMqttCommandPublisher.class);
-        GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(7L); outbox.setRetryCount(3); outbox.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode()); when(outboxes.selectExpiredForUpdate(any(LocalDateTime.class),eq(100))).thenReturn(List.of()); when(outboxes.selectPendingForUpdate(any(LocalDateTime.class),eq(100))).thenReturn(List.of(outbox));
+        GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(7L); outbox.setAuthStatus(org.dromara.gis.enums.GisControlAuthStatusEnum.PENDING.getCode()); outbox.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode()); when(outboxes.selectExpiredForUpdate(any(LocalDateTime.class),eq(100))).thenReturn(List.of()); when(outboxes.selectPendingForUpdate(any(LocalDateTime.class),eq(100))).thenReturn(List.of(outbox));
         new GisMqttCommandOutboxScheduler(outboxes,commands,publisher,3).dispatch();
-        verify(outboxes).updateById(argThat((GisControlCommandOutbox o) -> GisControlOutboxStatusEnum.TIMEOUT.getCode().equals(o.getExecuteStatus()))); verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> GisControlExecuteStatusEnum.TIMEOUT.getCode().equals(c.getExecuteStatus()))); verifyNoInteractions(publisher);
+        verifyNoInteractions(publisher);
+        verify(outboxes, never()).updateById(any(GisControlCommandOutbox.class));
+    }
+
+    @Test void authorizedPendingOutboxIsPublishedWithoutRetry() {
+        GisControlCommandOutboxMapper outboxes=mock(GisControlCommandOutboxMapper.class); GisControlCommandMapper commands=mock(GisControlCommandMapper.class); GisMqttCommandPublisher publisher=mock(GisMqttCommandPublisher.class);
+        GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(7L); outbox.setAuthStatus(org.dromara.gis.enums.GisControlAuthStatusEnum.PASSED.getCode()); outbox.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode()); when(outboxes.selectExpiredForUpdate(any(LocalDateTime.class),eq(100))).thenReturn(List.of()); when(outboxes.selectPendingForUpdate(any(LocalDateTime.class),eq(100))).thenReturn(List.of(outbox));
+        new GisMqttCommandOutboxScheduler(outboxes,commands,publisher,3).dispatch();
+        verify(publisher).publish(outbox);
+        verify(outboxes, never()).updateById(any(GisControlCommandOutbox.class));
     }
 
     @Test void nonMqttProtocolIsNotPublishedByMqttScheduler() {

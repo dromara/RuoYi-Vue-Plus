@@ -3,7 +3,9 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
-import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
+import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 
 import java.util.Collection;
@@ -22,12 +24,12 @@ public interface IGisControlCommandService {
     GisControlCommandVo queryById(Long commandId);
 
     /**
-     * 查询远程控制指令投递与回执进度。
+     * 查询远程控制指令执行日志，一次执行为一条日志。
      *
      * @param commandId 指令ID
-     * @return 控制指令进度
+     * @return 控制指令执行日志
      */
-    GisControlCommandProgressVo queryProgress(Long commandId);
+    GisControlCommandExecuteLogsVo queryExecuteLogs(Long commandId);
 
     /**
      * 分页查询远程控制指令。
@@ -71,6 +73,14 @@ public interface IGisControlCommandService {
      * 发送远程控制指令。
      */
     GisControlCommandVo send(GisControlCommandBo bo);
+
+    /**
+     * 按设备SN同步执行远程控制指令，发送后等待设备回执，超过10秒返回超时。
+     *
+     * @param bo 执行指令请求
+     * @return 同步执行结果
+     */
+    GisControlCommandExecuteResultVo execute(GisControlCommandExecuteBo bo);
 
     /**
      * 撤销远程控制指令。

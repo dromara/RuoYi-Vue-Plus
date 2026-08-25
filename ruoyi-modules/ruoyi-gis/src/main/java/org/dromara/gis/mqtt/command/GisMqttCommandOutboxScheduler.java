@@ -86,18 +86,13 @@ public class GisMqttCommandOutboxScheduler {
             if (!isAuthorized(outbox)) {
                 continue;
             }
-            if (outbox.getRetryCount() != null && outbox.getRetryCount() >= maxRetryCount) {
-                timeout(outbox);
-                continue;
-            }
             publisher.publish(outbox);
         }
     }
 
     private boolean isAuthorized(GisControlCommandOutbox outbox) {
         return outbox != null && (outbox.getAuthStatus() == null
-            || GisControlAuthStatusEnum.PASSED.getCode().equals(outbox.getAuthStatus())
-            || GisControlAuthStatusEnum.NOT_REQUIRED.getCode().equals(outbox.getAuthStatus()));
+            || GisControlAuthStatusEnum.PASSED.getCode().equals(outbox.getAuthStatus()));
     }
 
     /**
@@ -114,7 +109,7 @@ public class GisMqttCommandOutboxScheduler {
     private void timeout(GisControlCommandOutbox outbox) {
         metrics.timedOut();
         outbox.setExecuteStatus(GisControlOutboxStatusEnum.TIMEOUT.getCode());
-        outbox.setLastError("协议请求重试次数耗尽");
+        outbox.setLastError("执行指令超时");
         outboxMapper.updateById(outbox);
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());

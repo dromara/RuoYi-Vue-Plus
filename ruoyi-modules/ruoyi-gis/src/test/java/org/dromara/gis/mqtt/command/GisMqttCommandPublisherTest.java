@@ -44,6 +44,8 @@ class GisMqttCommandPublisherTest {
         outbox.setCommandId(100L);
 
         assertThat(publisher.publish(outbox)).isFalse();
+        assertThat(outbox.getExecuteStatus()).isEqualTo(GisControlOutboxStatusEnum.FAILED.getCode());
+        assertThat(outbox.getLastError()).isNotNull();
         verify(commands, never()).update(any(GisControlCommand.class), any());
     }
 

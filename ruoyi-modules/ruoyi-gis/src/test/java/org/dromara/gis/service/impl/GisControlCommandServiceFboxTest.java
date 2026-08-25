@@ -3,11 +3,13 @@ package org.dromara.gis.service.impl;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
+import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
 import org.dromara.gis.domain.vo.GisControlCommandOutboxVo;
-import org.dromara.gis.domain.vo.GisControlCommandProgressVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteLogsVo;
 import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.domain.vo.GisControlCommandVo;
 import org.dromara.gis.control.adapter.GisDeviceControlAdapterRegistry;
 import org.dromara.gis.control.adapter.GisDeviceControlRequest;
@@ -15,17 +17,27 @@ import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mqtt.command.GisMqttCommandPublisher;
+import org.dromara.gis.mqtt.command.GisMqttCommandReplyWaiter;
 import org.dromara.gis.service.GisDeviceControlActionResolver;
 import org.dromara.gis.enums.GisControlAuthStatusEnum;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
+import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.ObjectProvider;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -78,6 +90,7 @@ class GisControlCommandServiceFboxTest {
         bo.setTargetId(20L);
         bo.setActionCode("PUMP_START");
         bo.setCommandPayload("ignored");
+        bo.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
 
         new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(bo);
 
@@ -142,12 +155,39 @@ class GisControlCommandServiceFboxTest {
     }
 
     @Test
-    void sendResolvesDeviceBySnWhenDeviceIdMissing() {
+    void sendRejectsUnauthenticatedCommand() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setStatus("0");
+        device.setHealthStatus("ONLINE");
+        when(devices.selectVoById(20L)).thenReturn(device);
+
+        GisControlCommandBo bo = new GisControlCommandBo();
+        bo.setDeviceId(20L);
+        bo.setActionCode("PUMP_START");
+        bo.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, outboxes, devices).send(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("指令未认证通过，禁止发送");
+    }
+
+    @Test
+    void executeBySnPublishesAndWaitsForReply() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
         GisDeviceControlActionResolver resolver = mock(GisDeviceControlActionResolver.class);
         GisDeviceControlAdapterRegistry registry = mock(GisDeviceControlAdapterRegistry.class);
+        GisMqttCommandPublisher publisher = mock(GisMqttCommandPublisher.class);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<GisMqttCommandPublisher> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(publisher);
+        GisMqttCommandReplyWaiter waiter = mock(GisMqttCommandReplyWaiter.class);
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(20L);
         device.setDeviceCode("SN1787118957");
@@ -158,45 +198,157 @@ class GisControlCommandServiceFboxTest {
         device.setStatus("0");
         device.setHealthStatus("ONLINE");
         when(devices.selectByDeviceCode("SN1787118957")).thenReturn(device);
-        when(commands.insert(any(GisControlCommand.class))).thenAnswer(invocation -> {
-            invocation.<GisControlCommand>getArgument(0).setCommandId(101L);
-            return 1;
-        });
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(100L);
+        command.setDeviceId(20L);
+        command.setActionCode("PUMP_START");
+        command.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        when(commands.selectList(any())).thenReturn(List.of(command));
         GisDeviceControlActionVo action = new GisDeviceControlActionVo();
         action.setActionCode("PUMP_START");
         action.setAdapterCode("FBOX_JSON");
-        action.setTimeoutSeconds(30);
+        action.setTimeoutSeconds(10);
         when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
         when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any()))
             .thenReturn(new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
                 "fixed-id", "device/SN1787118957/server", "{}",
-                "{\"remote_open\":1}", 30));
+                "{\"remote_open\":1}", 10));
+        when(publisher.publish(any(GisControlCommandOutbox.class))).thenReturn(true);
+        when(waiter.register(anyString())).thenReturn(CompletableFuture.completedFuture(new GisControlCommandReplyVo()));
+        GisControlCommandReplyVo reply = new GisControlCommandReplyVo();
+        reply.setMessageId("m-exec-1");
+        reply.setExecuteStatus(GisControlExecuteStatusEnum.SUCCESS.getCode());
+        reply.setReason("ok");
+        reply.setReplyTime(LocalDateTime.now());
+        when(waiter.await(anyString(), eq(10L))).thenReturn(reply);
 
-        GisControlCommandBo bo = new GisControlCommandBo();
-        bo.setDeviceCode("SN1787118957");
+        GisControlCommandExecuteBo bo = new GisControlCommandExecuteBo();
+        bo.setDeviceSN("SN1787118957");
         bo.setActionCode("PUMP_START");
 
-        GisControlCommandVo result = new GisControlCommandServiceImpl(
-            commands, outboxes, devices, resolver, registry, null).send(bo);
+        GisControlCommandExecuteResultVo result = new GisControlCommandServiceImpl(
+            commands, outboxes, replies, devices, resolver, registry, null, provider, waiter).execute(bo);
 
-        assertThat(result.getDeviceId()).isEqualTo(20L);
-        ArgumentCaptor<GisControlCommand> commandCaptor = ArgumentCaptor.forClass(GisControlCommand.class);
-        verify(commands).insert(commandCaptor.capture());
-        assertThat(commandCaptor.getValue().getDeviceId()).isEqualTo(20L);
-        ArgumentCaptor<GisControlCommandOutbox> outboxCaptor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
-        verify(outboxes).insert(outboxCaptor.capture());
-        assertThat(outboxCaptor.getValue().getDeviceId()).isEqualTo(20L);
+        assertThat(result.getSuccess()).isTrue();
+        assertThat(result.getMessageId()).isEqualTo("m-exec-1");
+        assertThat(result.getExecuteStatus()).isEqualTo(GisControlExecuteStatusEnum.SUCCESS.getCode());
+        verify(outboxes).insert(any(GisControlCommandOutbox.class));
+        verify(publisher).publish(any(GisControlCommandOutbox.class));
     }
 
     @Test
-    void precheckRejectsMissingDeviceAndSn() {
+    void executeTimesOutAfterWaitingAndMarksCommandTimeout() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisDeviceControlActionResolver resolver = mock(GisDeviceControlActionResolver.class);
+        GisDeviceControlAdapterRegistry registry = mock(GisDeviceControlAdapterRegistry.class);
+        GisMqttCommandPublisher publisher = mock(GisMqttCommandPublisher.class);
+        @SuppressWarnings("unchecked")
+        ObjectProvider<GisMqttCommandPublisher> provider = mock(ObjectProvider.class);
+        when(provider.getIfAvailable()).thenReturn(publisher);
+        GisMqttCommandReplyWaiter waiter = mock(GisMqttCommandReplyWaiter.class);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceCode("SN1787118957");
+        device.setProtocolType("MQTT");
+        device.setStatus("0");
+        device.setHealthStatus("ONLINE");
+        when(devices.selectByDeviceCode("SN1787118957")).thenReturn(device);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(100L);
+        command.setDeviceId(20L);
+        command.setActionCode("PUMP_START");
+        command.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        when(commands.selectList(any())).thenReturn(List.of(command));
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setTimeoutSeconds(10);
+        when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
+        when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any()))
+            .thenReturn(new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
+                "fixed-id", "device/SN1787118957/server", "{}",
+                "{\"remote_open\":1}", 10));
+        when(publisher.publish(any(GisControlCommandOutbox.class))).thenReturn(true);
+        when(waiter.await(anyString(), eq(10L))).thenReturn(null);
 
-        GisControlCommandBo bo = new GisControlCommandBo();
-        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, null, devices).precheck(bo))
+        GisControlCommandExecuteBo bo = new GisControlCommandExecuteBo();
+        bo.setDeviceSN("SN1787118957");
+        bo.setActionCode("PUMP_START");
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(
+            commands, outboxes, replies, devices, resolver, registry, null, provider, waiter).execute(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("设备不存在");
+            .hasMessage("执行指令超时");
+        verify(outboxes).updateById(argThat((GisControlCommandOutbox o) ->
+            GisControlOutboxStatusEnum.TIMEOUT.getCode().equals(o.getExecuteStatus())));
+        verify(commands).updateById(argThat((GisControlCommand c) ->
+            GisControlExecuteStatusEnum.TIMEOUT.getCode().equals(c.getExecuteStatus())));
+    }
+
+    @Test
+    void executeRejectsUnauthenticatedCommand() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceCode("SN1787118957");
+        device.setStatus("0");
+        device.setHealthStatus("ONLINE");
+        when(devices.selectByDeviceCode("SN1787118957")).thenReturn(device);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(100L);
+        command.setDeviceId(20L);
+        command.setActionCode("PUMP_START");
+        command.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
+        when(commands.selectList(any())).thenReturn(List.of(command));
+
+        GisControlCommandExecuteBo bo = new GisControlCommandExecuteBo();
+        bo.setDeviceSN("SN1787118957");
+        bo.setActionCode("PUMP_START");
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(
+            commands, outboxes, replies, devices, null, null, null, null, null).execute(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("指令未认证通过，禁止执行");
+    }
+
+    @Test
+    void executeRejectsNonUniqueCommand() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceCode("SN1787118957");
+        device.setStatus("0");
+        device.setHealthStatus("ONLINE");
+        when(devices.selectByDeviceCode("SN1787118957")).thenReturn(device);
+        GisControlCommand first = new GisControlCommand();
+        first.setCommandId(100L);
+        first.setDeviceId(20L);
+        first.setActionCode("PUMP_START");
+        first.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        GisControlCommand second = new GisControlCommand();
+        second.setCommandId(101L);
+        second.setDeviceId(20L);
+        second.setActionCode("PUMP_START");
+        second.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        when(commands.selectList(any())).thenReturn(List.of(first, second));
+
+        GisControlCommandExecuteBo bo = new GisControlCommandExecuteBo();
+        bo.setDeviceSN("SN1787118957");
+        bo.setActionCode("PUMP_START");
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(
+            commands, outboxes, replies, devices, null, null, null, null, null).execute(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备SN与动作编码对应的执行指令不唯一");
     }
 
     @Test
@@ -351,41 +503,48 @@ class GisControlCommandServiceFboxTest {
     }
 
     @Test
-    void queryProgressReturnsLatestOutboxReplyAndTerminalState() {
+    void queryExecuteLogsReturnsAllOutboxReplies() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
         GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
         GisControlCommandVo command = new GisControlCommandVo();
         command.setCommandId(100L);
         command.setExecuteStatus(GisControlExecuteStatusEnum.SUCCESS.getCode());
-        GisControlCommandOutboxVo outbox = new GisControlCommandOutboxVo();
-        outbox.setOutboxId(300L);
-        outbox.setCommandId(100L);
-        outbox.setMessageId("m-100");
-        outbox.setExecuteStatus("SUCCESS");
+        GisControlCommandOutboxVo outboxOne = new GisControlCommandOutboxVo();
+        outboxOne.setOutboxId(300L);
+        outboxOne.setCommandId(100L);
+        outboxOne.setMessageId("m-100");
+        outboxOne.setExecuteStatus("SUCCESS");
+        GisControlCommandOutboxVo outboxTwo = new GisControlCommandOutboxVo();
+        outboxTwo.setOutboxId(301L);
+        outboxTwo.setCommandId(100L);
+        outboxTwo.setMessageId("m-101");
+        outboxTwo.setExecuteStatus("FAILED");
         GisControlCommandReplyVo reply = new GisControlCommandReplyVo();
         reply.setMessageId("m-100");
         when(commands.selectVoById(100L)).thenReturn(command);
-        when(outboxes.selectLatestByCommandId(100L)).thenReturn(outbox);
+        when(outboxes.selectByCommandId(100L)).thenReturn(List.of(outboxOne, outboxTwo));
         when(replies.selectByMessageId("m-100")).thenReturn(reply);
 
-        GisControlCommandProgressVo progress = new GisControlCommandServiceImpl(
-            commands, outboxes, replies, mock(GisMonitorDeviceMapper.class), null, null, null).queryProgress(100L);
+        GisControlCommandExecuteLogsVo logs = new GisControlCommandServiceImpl(
+            commands, outboxes, replies, mock(GisMonitorDeviceMapper.class), null, null, null).queryExecuteLogs(100L);
 
-        assertThat(progress.getCommand()).isSameAs(command);
-        assertThat(progress.getOutbox()).isSameAs(outbox);
-        assertThat(progress.getReply()).isSameAs(reply);
-        assertThat(progress.getTerminal()).isTrue();
+        assertThat(logs.getCommand()).isSameAs(command);
+        assertThat(logs.getLogs()).hasSize(2);
+        assertThat(logs.getLogs().get(0).getOutbox().getOutboxId()).isEqualTo(300L);
+        assertThat(logs.getLogs().get(0).getReply().getMessageId()).isEqualTo("m-100");
+        assertThat(logs.getLogs().get(1).getReply()).isNull();
+        assertThat(logs.getTerminal()).isTrue();
     }
 
     @Test
-    void queryProgressRejectsMissingCommand() {
+    void queryExecuteLogsRejectsMissingCommand() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
         when(commands.selectVoById(404L)).thenReturn(null);
 
         assertThatThrownBy(() -> new GisControlCommandServiceImpl(
             commands, mock(GisControlCommandOutboxMapper.class), mock(GisControlCommandReplyMapper.class),
-            mock(GisMonitorDeviceMapper.class), null, null, null).queryProgress(404L))
+            mock(GisMonitorDeviceMapper.class), null, null, null).queryExecuteLogs(404L))
             .isInstanceOf(ServiceException.class)
             .hasMessage("远程控制指令不存在");
     }

@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-25 同步执行指令不能持事务等待回执
+
+**现象**：同步执行接口按设备 SN 与动作编码发送指令后需要等待设备回执，直接复用发送链路的事务会导致回执消费者无法更新同一 Outbox/指令记录，出现等待超时或行锁阻塞。
+
+**根因**：原发送链路带 `@Transactional`，同步执行时若在事务内插入 Outbox 并阻塞 10 秒等待回执，MQTT 回调线程更新同一 Outbox 行会被事务锁挡住；同时新增执行接口若复用 SN 字段方案，会把设备编码错误地混入指令实体。
+
+**解决方案**：执行接口不开启事务，插入 Outbox 后立即自动提交再发布，随后通过 `GisMqttCommandReplyWaiter` 按 `messageId` 同步等待回执（回执消费者落库后完成等待）；10 秒超时回写指令与 Outbox 超时状态。SN 只作为执行接口入参，指令表按设备 ID + 动作编码联合唯一。
+
+**相关文件**：`GisControlCommandServiceImpl.java`、`GisMqttCommandReplyWaiter.java`、`GisMqttCommandReplyConsumer.java`、`GisControlCommandExecuteBo.java`、`script/sql/update/2026-08-25-gis-control-command-device-action-unique.sql`。
+
 ## 2026-08-25 MQTT回执落库必须兜底设备ID
 
 **现象**：测试发起控制指令后收到设备回执时后台报错 `Field 'device_id' doesn't have a default value`，回执插入 `gis_control_command_reply` 失败。

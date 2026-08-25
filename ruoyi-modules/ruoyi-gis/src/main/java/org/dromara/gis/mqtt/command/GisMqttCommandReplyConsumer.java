@@ -3,6 +3,7 @@ package org.dromara.gis.mqtt.command;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandReply;
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
@@ -29,6 +30,7 @@ public class GisMqttCommandReplyConsumer {
     private final GisMqttAdapterRegistry adapterRegistry;
     private final GisMqttProtocolAdapter compatibilityAdapter;
     private final GisMqttMetrics metrics;
+    private final GisMqttCommandReplyWaiter replyWaiter;
 
     /**
      * 创建控制指令回执消费者。
@@ -48,6 +50,7 @@ public class GisMqttCommandReplyConsumer {
         this.adapterRegistry = null;
         this.compatibilityAdapter = adapter;
         this.metrics = new GisMqttMetrics();
+        this.replyWaiter = null;
     }
 
     /**
@@ -59,18 +62,38 @@ public class GisMqttCommandReplyConsumer {
      * @param adapterRegistry MQTT协议适配器
      * @param metrics MQTT运行计数器
      */
-    @Autowired
     public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
                                        GisControlCommandReplyMapper replyMapper,
                                        GisControlCommandOutboxMapper outboxMapper,
                                        GisMqttAdapterRegistry adapterRegistry,
                                        GisMqttMetrics metrics) {
+        this(commandMapper, replyMapper, outboxMapper, adapterRegistry, metrics, null);
+    }
+
+    /**
+     * 创建带运行计数器和回执等待器的控制指令回执消费者。
+     *
+     * @param commandMapper 控制指令Mapper
+     * @param replyMapper 控制指令回执Mapper
+     * @param outboxMapper 控制指令Outbox Mapper
+     * @param adapterRegistry MQTT协议适配器
+     * @param metrics MQTT运行计数器
+     * @param replyWaiter 回执同步等待器
+     */
+    @Autowired
+    public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
+                                       GisControlCommandReplyMapper replyMapper,
+                                       GisControlCommandOutboxMapper outboxMapper,
+                                       GisMqttAdapterRegistry adapterRegistry,
+                                       GisMqttMetrics metrics,
+                                       GisMqttCommandReplyWaiter replyWaiter) {
         this.commandMapper = commandMapper;
         this.replyMapper = replyMapper;
         this.outboxMapper = outboxMapper;
         this.adapterRegistry = adapterRegistry;
         this.compatibilityAdapter = null;
         this.metrics = metrics;
+        this.replyWaiter = replyWaiter;
     }
 
     /**
@@ -117,6 +140,19 @@ public class GisMqttCommandReplyConsumer {
         saved.setReason(reply.reason());
         saved.setReplyTime(LocalDateTime.now());
         replyMapper.insert(saved);
+        if (replyWaiter != null) {
+            GisControlCommandReplyVo replyVo = new GisControlCommandReplyVo();
+            replyVo.setReplyId(saved.getReplyId());
+            replyVo.setCommandId(saved.getCommandId());
+            replyVo.setDeviceId(saved.getDeviceId());
+            replyVo.setMessageId(saved.getMessageId());
+            replyVo.setTopic(saved.getTopic());
+            replyVo.setPayload(saved.getPayload());
+            replyVo.setExecuteStatus(saved.getExecuteStatus());
+            replyVo.setReason(saved.getReason());
+            replyVo.setReplyTime(saved.getReplyTime());
+            replyWaiter.complete(reply.messageId(), replyVo);
+        }
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());
         command.setExecuteStatus(waitingState ? GisControlExecuteStatusEnum.WAITING_STATE.getCode()
