@@ -2,6 +2,7 @@ package org.dromara.gis.service.impl;
 
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.domain.GisDeviceControlAction;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
 import org.dromara.gis.domain.bo.GisControlCommandExecuteBo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
@@ -16,6 +17,7 @@ import org.dromara.gis.control.adapter.GisDeviceControlRequest;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisControlCommandReplyMapper;
+import org.dromara.gis.mapper.GisDeviceControlActionMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mqtt.command.GisMqttCommandPublisher;
 import org.dromara.gis.mqtt.command.GisMqttCommandReplyWaiter;
@@ -547,5 +549,78 @@ class GisControlCommandServiceFboxTest {
             mock(GisMonitorDeviceMapper.class), null, null, null).queryExecuteLogs(404L))
             .isInstanceOf(ServiceException.class)
             .hasMessage("远程控制指令不存在");
+    }
+
+    @Test
+    void cancelOutboxCancelsPendingExecutionAndCommandWithoutOtherActiveLogs() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
+        outbox.setOutboxId(400L);
+        outbox.setCommandId(100L);
+        outbox.setExecuteStatus(GisControlOutboxStatusEnum.PENDING.getCode());
+        when(outboxes.selectById(400L)).thenReturn(outbox);
+        when(outboxes.selectActiveByCommandId(100L)).thenReturn(null);
+        GisControlCommand command = new GisControlCommand();
+        command.setCommandId(100L);
+        command.setExecuteStatus(GisControlExecuteStatusEnum.EXECUTING.getCode());
+        when(commands.selectById(100L)).thenReturn(command);
+
+        Boolean result = new GisControlCommandServiceImpl(commands, outboxes, mock(GisMonitorDeviceMapper.class))
+            .cancelOutbox(400L);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisControlCommandOutbox> outboxCaptor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
+        verify(outboxes).updateById(outboxCaptor.capture());
+        assertThat(outboxCaptor.getValue().getExecuteStatus()).isEqualTo(GisControlOutboxStatusEnum.CANCELED.getCode());
+        ArgumentCaptor<GisControlCommand> commandCaptor = ArgumentCaptor.forClass(GisControlCommand.class);
+        verify(commands).updateById(commandCaptor.capture());
+        assertThat(commandCaptor.getValue().getExecuteStatus()).isEqualTo(GisControlExecuteStatusEnum.CANCELED.getCode());
+    }
+
+    @Test
+    void cancelOutboxRejectsTerminalExecution() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
+        outbox.setOutboxId(401L);
+        outbox.setCommandId(100L);
+        outbox.setExecuteStatus(GisControlOutboxStatusEnum.SUCCESS.getCode());
+        when(outboxes.selectById(401L)).thenReturn(outbox);
+
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, outboxes, mock(GisMonitorDeviceMapper.class))
+            .cancelOutbox(401L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("仅待发布或已发布未完成的执行允许撤销");
+    }
+
+    @Test
+    void queryByIdReturnsDeviceCodeAndActionName() {
+        org.dromara.gis.GisTestMyBatisPlusUtils.initTableInfo(GisDeviceControlAction.class);
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
+        GisDeviceControlActionMapper actionMapper = mock(GisDeviceControlActionMapper.class);
+        GisControlCommandVo command = new GisControlCommandVo();
+        command.setCommandId(100L);
+        command.setDeviceId(20L);
+        command.setActionCode("PUMP_START");
+        when(commands.selectVoById(100L)).thenReturn(command);
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(20L);
+        device.setDeviceName("一号泵站");
+        device.setDeviceCode("SN1787118957");
+        when(devices.selectVoByIds(java.util.List.of(20L))).thenReturn(java.util.List.of(device));
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setActionName("启动水泵");
+        when(actionMapper.selectVoList(any())).thenReturn(java.util.List.of(action));
+
+        GisControlCommandVo result = new GisControlCommandServiceImpl(
+            commands, mock(GisControlCommandOutboxMapper.class), mock(GisControlCommandReplyMapper.class),
+            devices, null, null, null, actionMapper, null, null).queryById(100L);
+
+        assertThat(result.getDeviceName()).isEqualTo("一号泵站");
+        assertThat(result.getDeviceCode()).isEqualTo("SN1787118957");
+        assertThat(result.getActionName()).isEqualTo("启动水泵");
     }
 }

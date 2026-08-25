@@ -86,4 +86,12 @@ public interface IGisControlCommandService {
      * 撤销远程控制指令。
      */
     Boolean cancel(Long commandId);
+
+    /**
+     * 撤销指定执行日志（Outbox）记录。
+     *
+     * @param outboxId 执行日志ID
+     * @return 是否撤销成功
+     */
+    Boolean cancelOutbox(Long outboxId);
 }

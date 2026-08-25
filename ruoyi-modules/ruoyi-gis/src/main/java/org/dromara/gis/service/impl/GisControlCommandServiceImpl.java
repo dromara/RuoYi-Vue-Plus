@@ -32,6 +32,7 @@ import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mapper.GisControlCommandReplyMapper;
+import org.dromara.gis.mapper.GisDeviceControlActionMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mqtt.command.GisMqttCommandPublisher;
 import org.dromara.gis.mqtt.command.GisMqttCommandReplyWaiter;
@@ -78,6 +79,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     private final GisDeviceControlActionResolver actionResolver;
     private final GisDeviceControlAdapterRegistry controlAdapterRegistry;
     private final GisDeviceControlActionParameterValidator actionParameterValidator;
+    private final GisDeviceControlActionMapper deviceControlActionMapper;
     private final ObjectProvider<GisMqttCommandPublisher> commandPublisherProvider;
     private final GisMqttCommandReplyWaiter replyWaiter;
 
@@ -91,6 +93,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      * @param actionResolver 动作配置解析器
      * @param controlAdapterRegistry 控制协议适配器注册表
      * @param actionParameterValidator 动作参数校验器
+     * @param deviceControlActionMapper 设备控制动作配置Mapper
      * @param commandPublisherProvider MQTT控制指令发布器提供者
      * @param replyWaiter 回执同步等待器
      */
@@ -102,6 +105,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
                                         GisDeviceControlActionResolver actionResolver,
                                         GisDeviceControlAdapterRegistry controlAdapterRegistry,
                                         GisDeviceControlActionParameterValidator actionParameterValidator,
+                                        GisDeviceControlActionMapper deviceControlActionMapper,
                                         ObjectProvider<GisMqttCommandPublisher> commandPublisherProvider,
                                         GisMqttCommandReplyWaiter replyWaiter) {
         this.controlCommandMapper = controlCommandMapper;
@@ -111,8 +115,36 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         this.actionResolver = actionResolver;
         this.controlAdapterRegistry = controlAdapterRegistry;
         this.actionParameterValidator = actionParameterValidator;
+        this.deviceControlActionMapper = deviceControlActionMapper;
         this.commandPublisherProvider = commandPublisherProvider;
         this.replyWaiter = replyWaiter;
+    }
+
+    /**
+     * 保持测试兼容的控制指令服务构造器，不启用动作名称回填与同步执行能力。
+     *
+     * @param controlCommandMapper 控制指令Mapper
+     * @param controlCommandOutboxMapper 控制指令发件箱Mapper
+     * @param controlCommandReplyMapper 控制指令回执Mapper
+     * @param monitorDeviceMapper 监测设备Mapper
+     * @param actionResolver 动作配置解析器
+     * @param controlAdapterRegistry 控制协议适配器注册表
+     * @param actionParameterValidator 动作参数校验器
+     * @param commandPublisherProvider MQTT控制指令发布器提供者
+     * @param replyWaiter 回执同步等待器
+     */
+    public GisControlCommandServiceImpl(GisControlCommandMapper controlCommandMapper,
+                                        GisControlCommandOutboxMapper controlCommandOutboxMapper,
+                                        GisControlCommandReplyMapper controlCommandReplyMapper,
+                                        GisMonitorDeviceMapper monitorDeviceMapper,
+                                        GisDeviceControlActionResolver actionResolver,
+                                        GisDeviceControlAdapterRegistry controlAdapterRegistry,
+                                        GisDeviceControlActionParameterValidator actionParameterValidator,
+                                        ObjectProvider<GisMqttCommandPublisher> commandPublisherProvider,
+                                        GisMqttCommandReplyWaiter replyWaiter) {
+        this(controlCommandMapper, controlCommandOutboxMapper, controlCommandReplyMapper, monitorDeviceMapper,
+            actionResolver, controlAdapterRegistry, actionParameterValidator, null, commandPublisherProvider,
+            replyWaiter);
     }
 
     /**
@@ -192,7 +224,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Override
     public GisControlCommandVo queryById(Long commandId) {
         GisControlCommandVo record = controlCommandMapper.selectVoById(commandId);
-        enrichDeviceNames(record == null ? List.of() : List.of(record));
+        enrichDeviceInfo(record == null ? List.of() : List.of(record));
         return record;
     }
 
@@ -208,7 +240,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         if (command == null) {
             throw new ServiceException("远程控制指令不存在");
         }
-        enrichDeviceNames(List.of(command));
+        enrichDeviceInfo(List.of(command));
         List<GisControlCommandOutboxVo> outboxes = controlCommandOutboxMapper == null
             ? List.of() : controlCommandOutboxMapper.selectByCommandId(commandId);
         List<GisControlCommandExecuteLogVo> logs = outboxes.stream()
@@ -243,7 +275,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Override
     public PageResult<GisControlCommandVo> queryPageList(GisControlCommandBo bo, PageQuery pageQuery) {
         Page<GisControlCommandVo> result = controlCommandMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
-        enrichDeviceNames(result.getRecords());
+        enrichDeviceInfo(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -256,7 +288,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     @Override
     public List<GisControlCommandVo> queryList(GisControlCommandBo bo) {
         List<GisControlCommandVo> records = controlCommandMapper.selectVoList(buildQueryWrapper(bo));
-        enrichDeviceNames(records);
+        enrichDeviceInfo(records);
         return records;
     }
 
@@ -655,6 +687,43 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     }
 
     /**
+     * 撤销指定执行日志（Outbox）记录。
+     *
+     * @param outboxId 执行日志ID
+     * @return 是否撤销成功
+     */
+    @Override
+    public Boolean cancelOutbox(Long outboxId) {
+        if (outboxId == null) {
+            throw new ServiceException("执行日志ID不能为空");
+        }
+        GisControlCommandOutbox outbox = controlCommandOutboxMapper.selectById(outboxId);
+        if (outbox == null) {
+            throw new ServiceException("执行日志不存在");
+        }
+        if (!GisControlOutboxStatusEnum.PENDING.getCode().equals(outbox.getExecuteStatus())
+            && !GisControlOutboxStatusEnum.SENT.getCode().equals(outbox.getExecuteStatus())) {
+            throw new ServiceException("仅待发布或已发布未完成的执行允许撤销");
+        }
+        GisControlCommandOutbox outboxUpdate = new GisControlCommandOutbox();
+        outboxUpdate.setOutboxId(outboxId);
+        outboxUpdate.setExecuteStatus(GisControlOutboxStatusEnum.CANCELED.getCode());
+        outboxUpdate.setLastError("操作撤销");
+        controlCommandOutboxMapper.updateById(outboxUpdate);
+        if (controlCommandOutboxMapper.selectActiveByCommandId(outbox.getCommandId()) == null) {
+            GisControlCommand command = controlCommandMapper.selectById(outbox.getCommandId());
+            if (command != null && !isTerminal(command.getExecuteStatus())) {
+                GisControlCommand commandUpdate = new GisControlCommand();
+                commandUpdate.setCommandId(command.getCommandId());
+                commandUpdate.setExecuteStatus(GisControlExecuteStatusEnum.CANCELED.getCode());
+                commandUpdate.setFeedbackTime(LocalDateTime.now());
+                controlCommandMapper.updateById(commandUpdate);
+            }
+        }
+        return true;
+    }
+
+    /**
      * 保存前校验远程控制指令。
      *
      * @param entity 远程控制指令
@@ -730,11 +799,11 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     }
 
     /**
-     * 批量回填控制指令关联设备名称。
+     * 批量回填控制指令关联设备名称、设备SN与动作名称。
      *
      * @param records 控制指令列表
      */
-    private void enrichDeviceNames(List<GisControlCommandVo> records) {
+    private void enrichDeviceInfo(List<GisControlCommandVo> records) {
         if (records == null || records.isEmpty() || monitorDeviceMapper == null) {
             return;
         }
@@ -746,10 +815,43 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         if (deviceIds.isEmpty()) {
             return;
         }
-        Map<Long, String> names = monitorDeviceMapper.selectVoByIds(deviceIds).stream()
-            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, GisMonitorDeviceVo::getDeviceName,
+        Map<Long, GisMonitorDeviceVo> devices = monitorDeviceMapper.selectVoByIds(deviceIds).stream()
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, device -> device,
                 (left, right) -> left));
-        records.forEach(record -> record.setDeviceName(names.get(record.getDeviceId())));
+        records.forEach(record -> {
+            GisMonitorDeviceVo device = devices.get(record.getDeviceId());
+            if (device != null) {
+                record.setDeviceName(device.getDeviceName());
+                record.setDeviceCode(device.getDeviceCode());
+            }
+        });
+        enrichActionNames(records);
+    }
+
+    /**
+     * 批量回填控制指令关联动作名称。
+     *
+     * @param records 控制指令列表
+     */
+    private void enrichActionNames(List<GisControlCommandVo> records) {
+        if (deviceControlActionMapper == null) {
+            return;
+        }
+        List<String> actionCodes = records.stream()
+            .map(GisControlCommandVo::getActionCode)
+            .filter(StringUtils::isNotBlank)
+            .distinct()
+            .toList();
+        if (actionCodes.isEmpty()) {
+            return;
+        }
+        Map<String, String> actionNames = deviceControlActionMapper.selectVoList(
+                Wrappers.lambdaQuery(org.dromara.gis.domain.GisDeviceControlAction.class)
+                    .in(org.dromara.gis.domain.GisDeviceControlAction::getActionCode, actionCodes))
+            .stream()
+            .collect(Collectors.toMap(GisDeviceControlActionVo::getActionCode,
+                GisDeviceControlActionVo::getActionName, (left, right) -> left));
+        records.forEach(record -> record.setActionName(actionNames.get(record.getActionCode())));
     }
 
     /**

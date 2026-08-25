@@ -128,4 +128,13 @@ public class GisControlCommandController extends BaseController {
     public R<Boolean> cancel(@PathVariable Long commandId) {
         return R.ok(controlCommandService.cancel(commandId));
     }
+
+    /** 撤销指定执行日志（Outbox）记录。 */
+    @SaCheckPermission("gis:controlCommand:cancel")
+    @Log(title = "远程控制指令执行日志撤销", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PostMapping("/outbox/{outboxId}/cancel")
+    public R<Boolean> cancelOutbox(@PathVariable Long outboxId) {
+        return R.ok(controlCommandService.cancelOutbox(outboxId));
+    }
 }
