@@ -18,9 +18,9 @@ public enum GisMarkerVisibilityScopeEnum {
     PRIVATE("PRIVATE", "仅自己可见"),
 
     /**
-     * 同企业用户可见。
+     * 同排水户用户可见。
      */
-    ENTERPRISE("ENTERPRISE", "同企业用户可见"),
+    ENTERPRISE("ENTERPRISE", "同排水户用户可见"),
 
     /**
      * 园区内可见。

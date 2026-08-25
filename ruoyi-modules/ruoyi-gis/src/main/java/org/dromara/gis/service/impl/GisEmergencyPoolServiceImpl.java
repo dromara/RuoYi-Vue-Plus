@@ -166,7 +166,7 @@ public class GisEmergencyPoolServiceImpl implements IGisEmergencyPoolService {
             throw new ServiceException("应急池归属类型不合法");
         }
         if (GisEmergencyPoolOwnerTypeEnum.ENTERPRISE.getCode().equals(entity.getPoolOwnerType()) && entity.getEnterpriseId() == null) {
-            throw new ServiceException("企业应急池必须关联企业");
+            throw new ServiceException("排水户应急池必须关联排水户");
         }
         if (StringUtils.isNotBlank(entity.getAvailableStatus()) && !GisEmergencyPoolAvailableStatusEnum.isValid(entity.getAvailableStatus())) {
             throw new ServiceException("应急池可用状态不合法");

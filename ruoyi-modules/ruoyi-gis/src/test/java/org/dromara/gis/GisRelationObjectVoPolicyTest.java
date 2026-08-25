@@ -47,7 +47,7 @@ class GisRelationObjectVoPolicyTest {
     @Test
     void relationExportFieldsUseNamesAndKeepImportFieldsAsIds() throws NoSuchFieldException {
         assertExportNameField(GisOutfallVo.class, "targetId", "targetName", "所属对象");
-        assertExportNameField(GisEmergencyPoolVo.class, "enterpriseId", "enterpriseName", "所属企业");
+        assertExportNameField(GisEmergencyPoolVo.class, "enterpriseId", "enterpriseName", "所属排水户");
         assertExportNameField(GisHydraulicFacilityVo.class, "riverId", "riverName", "所属河道");
         assertExportNameField(GisPipelineVo.class, "startNodeId", "startNodeName", "起点节点");
         assertExportNameField(GisPipelineVo.class, "endNodeId", "endNodeName", "终点节点");
@@ -57,7 +57,7 @@ class GisRelationObjectVoPolicyTest {
         assertExportNameField(GisDeviceBindVo.class, "targetId", "targetName", "绑定对象");
 
         assertImportNameToIdField(GisOutfallBo.class, "targetId", "所属对象");
-        assertImportIdField(GisEmergencyPoolBo.class, "enterpriseId", "所属企业ID");
+        assertImportIdField(GisEmergencyPoolBo.class, "enterpriseId", "所属排水户ID");
         assertImportIdField(GisHydraulicFacilityBo.class, "riverId", "所属河道ID");
         assertNoField(GisPipelineNodeBo.class, "pipelineId");
         assertImportIdField(GisDeviceBindBo.class, "deviceId", "设备ID");

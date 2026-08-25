@@ -59,13 +59,13 @@ public class GisEmergencyPoolBo implements Serializable {
     private String poolOwnerType;
 
     /**
-     * 所属企业ID。
+     * 所属排水户ID。
      */
-    @ExcelProperty(value = "所属企业ID")
+    @ExcelProperty(value = "所属排水户ID")
     private Long enterpriseId;
 
     /**
-     * 所属企业ID列表。
+     * 所属排水户ID列表。
      */
     private List<Long> enterpriseIds;
 

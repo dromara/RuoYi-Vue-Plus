@@ -65,13 +65,13 @@ class GisOutfallExcelImportPolicyTest {
         DefaultExcelListener<Object> listener = new DefaultExcelListener<>(false, false);
         ExcelDataConvertException exception = new ExcelDataConvertException(
             3, 4, new ReadCellData<>("某某公司"), new ExcelContentProperty(),
-            "Convert data STRING to String error", new ServiceException("企业不存在：某某公司")
+            "Convert data STRING to String error", new ServiceException("排水户不存在：某某公司")
         );
 
         listener.onException(exception, mock(AnalysisContext.class));
 
         assertThat(listener.getExcelResult().getErrorList())
-            .containsExactly("第4行-第5列-表头: 解析异常：企业不存在：某某公司<br/>");
+            .containsExactly("第4行-第5列-表头: 解析异常：排水户不存在：某某公司<br/>");
     }
 
     private String read(String relativePath) throws IOException {

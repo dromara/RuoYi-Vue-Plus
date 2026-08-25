@@ -9,7 +9,7 @@ import java.util.Optional;
 /**
  * GIS地图业务对象类型枚举。
  *
- * <p>运维记录 bizType 取值：ENTERPRISE=企业、OUTFALL=排口、EMERGENCY_POOL=应急池、
+ * <p>运维记录 bizType 取值：ENTERPRISE=排水户、OUTFALL=排口、EMERGENCY_POOL=应急池、
  * RIVER=河道、HYDRAULIC_FACILITY=河道水利设施、PIPELINE=管网、PIPELINE_NODE=管网节点、
  * MONITOR_DEVICE=监测设备、MARKER=用户标注点。</p>
  *
@@ -21,9 +21,9 @@ public enum GisMapBizTypeEnum {
 
 
     /**
-     * 企业。
+     * 排水户。
      */
-    ENTERPRISE("ENTERPRISE", "enterprise", "企业"),
+    ENTERPRISE("ENTERPRISE", "enterprise", "排水户"),
 
     /**
      * 排口。

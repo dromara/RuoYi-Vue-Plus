@@ -60,11 +60,11 @@ class GisTargetObjectNameResolverTest {
     void resolveEnterpriseNameToId() {
         GisEnterprise enterprise = new GisEnterprise();
         enterprise.setEnterpriseId(10L);
-        when(dictService.getDictValue(GisTargetObjectNameResolver.TARGET_TYPE_DICT, "企业", DictService.SEPARATOR))
+        when(dictService.getDictValue(GisTargetObjectNameResolver.TARGET_TYPE_DICT, "排水户", DictService.SEPARATOR))
             .thenReturn("ENTERPRISE");
         when(enterpriseMapper.selectByEnterpriseName("某某公司")).thenReturn(enterprise);
 
-        Long id = resolver.resolveId("企业", "某某公司");
+        Long id = resolver.resolveId("排水户", "某某公司");
 
         assertThat(id).isEqualTo(10L);
     }
@@ -123,13 +123,13 @@ class GisTargetObjectNameResolverTest {
 
     @Test
     void throwsWhenNameNotFound() {
-        when(dictService.getDictValue(GisTargetObjectNameResolver.TARGET_TYPE_DICT, "企业", DictService.SEPARATOR))
+        when(dictService.getDictValue(GisTargetObjectNameResolver.TARGET_TYPE_DICT, "排水户", DictService.SEPARATOR))
             .thenReturn("ENTERPRISE");
-        when(enterpriseMapper.selectByEnterpriseName("不存在企业")).thenReturn(null);
+        when(enterpriseMapper.selectByEnterpriseName("不存在排水户")).thenReturn(null);
 
-        assertThatThrownBy(() -> resolver.resolveId("企业", "不存在企业"))
+        assertThatThrownBy(() -> resolver.resolveId("排水户", "不存在排水户"))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("企业不存在：不存在企业");
+            .hasMessage("排水户不存在：不存在排水户");
     }
 
     @Test
@@ -155,9 +155,9 @@ class GisTargetObjectNameResolverTest {
 
     @Test
     void returnsNullWhenNameOrTypeBlank() {
-        assertThat(resolver.resolveId("企业", "  ")).isNull();
-        assertThat(resolver.resolveId("  ", "某企业")).isNull();
-        assertThat(resolver.resolveId(null, "某企业")).isNull();
+        assertThat(resolver.resolveId("排水户", "  ")).isNull();
+        assertThat(resolver.resolveId("  ", "某排水户")).isNull();
+        assertThat(resolver.resolveId(null, "某排水户")).isNull();
         verify(enterpriseMapper, never()).selectByEnterpriseName(anyString());
     }
 }

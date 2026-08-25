@@ -67,9 +67,9 @@ public class GisMarkerBo implements Serializable {
     private String description;
 
     /**
-     * 所属企业ID。
+     * 所属排水户ID。
      */
-    @ExcelProperty(value = "所属企业ID")
+    @ExcelProperty(value = "所属排水户ID")
     private Long enterpriseId;
 
     /**

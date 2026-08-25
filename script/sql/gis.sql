@@ -4,7 +4,7 @@
 drop table if exists gis_enterprise;
 create table gis_enterprise
 (
-    enterprise_id                 bigint       not null comment '企业ID',
+    enterprise_id                 bigint       not null comment '排水户ID',
     dept_id                       bigint       null comment '所属园区ID（部门ID）',
     enterprise_code               varchar(64)  null comment '排水户编号',
     enterprise_name               varchar(128) not null comment '排水户名称',
@@ -19,7 +19,7 @@ create table gis_enterprise
     drainage_permit_no            varchar(64)  null comment '排水许可编号',
     drainage_permit_start_date    date         null comment '排水许可开始日期',
     drainage_permit_end_date      date         null comment '排水许可结束日期',
-    boundary_json                 text         null comment '企业边界JSON',
+    boundary_json                 text         null comment '排水户边界JSON',
     longitude                     double       null comment '中心点经度',
     latitude                      double       null comment '中心点纬度',
     coordinate_system             varchar(32)  null default 'WGS84' comment '坐标系',
@@ -1547,7 +1547,7 @@ insert into sys_dict_data values(1762520000000000034, 4, '应急', 'EMERGENCY', 
 insert into sys_dict_data values(1762520000000000041, 1, '连续', 'CONTINUOUS', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '连续排放');
 insert into sys_dict_data values(1762520000000000042, 2, '间歇', 'INTERMITTENT', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '间歇排放');
 insert into sys_dict_data values(1762520000000000043, 3, '应急', 'EMERGENCY', 'gis_outfall_discharge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急排放');
-insert into sys_dict_data values(1762520000000000051, 1, '企业', 'ENTERPRISE', 'gis_emergency_pool_owner_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业应急池');
+insert into sys_dict_data values(1762520000000000051, 1, '排水户', 'ENTERPRISE', 'gis_emergency_pool_owner_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水户应急池');
 insert into sys_dict_data values(1762520000000000052, 2, '公共', 'PUBLIC', 'gis_emergency_pool_owner_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公共应急池');
 insert into sys_dict_data values(1762520000000000061, 1, '可用', 'AVAILABLE', 'gis_emergency_pool_available_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '可用');
 insert into sys_dict_data values(1762520000000000062, 2, '已满', 'FULL', 'gis_emergency_pool_available_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已满');
@@ -1588,7 +1588,7 @@ insert into sys_dict_data values(1762520000000000111, 1, '在线', 'ONLINE', 'gi
 insert into sys_dict_data values(1762520000000000112, 2, '离线', 'OFFLINE', 'gis_device_health_status', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '离线');
 insert into sys_dict_data values(1762520000000000113, 3, '异常', 'ABNORMAL', 'gis_device_health_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '异常');
 insert into sys_dict_data values(1762520000000000114, 4, '故障', 'FAULT', 'gis_device_health_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '故障');
-insert into sys_dict_data values(1762520000000000121, 1, '企业', 'ENTERPRISE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业');
+insert into sys_dict_data values(1762520000000000121, 1, '排水户', 'ENTERPRISE', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水户');
 insert into sys_dict_data values(1762520000000000122, 2, '排口', 'OUTFALL', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
 insert into sys_dict_data values(1762520000000000123, 3, '应急池', 'EMERGENCY_POOL', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池');
 insert into sys_dict_data values(1762520000000000124, 4, '河道', 'RIVER', 'gis_device_bind_target_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道');
@@ -1619,7 +1619,7 @@ insert into sys_dict_data values(1762520000000000182, 2, '处理中', 'PROCESSIN
 insert into sys_dict_data values(1762520000000000183, 3, '已处理', 'PROCESSED', 'gis_marker_process_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已处理');
 insert into sys_dict_data values(1762520000000000184, 4, '已关闭', 'CLOSED', 'gis_marker_process_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已关闭');
 insert into sys_dict_data values(1762520000000000191, 1, '仅自己可见', 'PRIVATE', 'gis_marker_visibility_scope', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '仅自己可见');
-insert into sys_dict_data values(1762520000000000192, 2, '同企业用户可见', 'ENTERPRISE', 'gis_marker_visibility_scope', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '同企业用户可见');
+insert into sys_dict_data values(1762520000000000192, 2, '同排水户用户可见', 'ENTERPRISE', 'gis_marker_visibility_scope', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '同排水户用户可见');
 insert into sys_dict_data values(1762520000000000193, 3, '园区内可见', 'PARK', 'gis_marker_visibility_scope', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '园区内可见');
 insert into sys_dict_data values(1762520000000000194, 4, '全平台可见', 'PUBLIC', 'gis_marker_visibility_scope', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '全平台可见');
 insert into sys_dict_data values(1762520000000000201, 1, '排口', 'OUTFALL', 'gis_topology_object_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
@@ -1631,7 +1631,7 @@ insert into sys_dict_data values(1762520000000000213, 3, '接入', 'CONNECT_TO',
 insert into sys_dict_data values(1762520000000000214, 4, '排向', 'DRAIN_TO', 'gis_topology_edge_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排向');
 insert into sys_dict_data values(1762520000000000215, 5, '关联', 'RELATED', 'gis_topology_edge_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '关联');
 insert into sys_dict_data values(1762520000000000231, 1, '标注图片', 'MARKER_IMAGE', 'gis_attachment_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '标注现场图片');
-insert into sys_dict_data values(1762520000000000232, 2, '企业附件', 'ENTERPRISE_ATTACHMENT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业业务附件');
+insert into sys_dict_data values(1762520000000000232, 2, '排水户附件', 'ENTERPRISE_ATTACHMENT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水户业务附件');
 insert into sys_dict_data values(1762520000000000233, 3, '设计图纸', 'DESIGN_DRAWING', 'gis_attachment_type', '', 'processing', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网或设施设计图纸');
 insert into sys_dict_data values(1762520000000000234, 4, '验收报告', 'ACCEPTANCE_REPORT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '工程验收报告');
 insert into sys_dict_data values(1762520000000000235, 5, '现场图片', 'SITE_IMAGE', 'gis_attachment_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '现场图片');
@@ -1640,7 +1640,7 @@ insert into sys_dict_data values(1762520000000000523, 7, '检测图片', 'DETECT
 insert into sys_dict_data values(1762520000000000524, 8, '检测报告', 'DETECTION_REPORT', 'gis_attachment_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '检测报告');
 insert into sys_dict_data values(1762520000000000239, 9, '对外文件', 'EXTERNAL_FILE', 'gis_attachment_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '对外提供文件');
 insert into sys_dict_data values(1762520000000000240, 10, '其他附件', 'OTHER', 'gis_attachment_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他附件');
-insert into sys_dict_data values(1762520000000000241, 1, '企业', 'ENTERPRISE', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业');
+insert into sys_dict_data values(1762520000000000241, 1, '排水户', 'ENTERPRISE', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水户');
 insert into sys_dict_data values(1762520000000000242, 2, '排口', 'OUTFALL', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口');
 insert into sys_dict_data values(1762520000000000243, 3, '应急池', 'EMERGENCY_POOL', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '应急池');
 insert into sys_dict_data values(1762520000000000244, 4, '河道', 'RIVER', 'gis_attachment_biz_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道');

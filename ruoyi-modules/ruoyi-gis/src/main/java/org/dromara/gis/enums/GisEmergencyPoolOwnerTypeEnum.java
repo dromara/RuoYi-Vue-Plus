@@ -13,9 +13,9 @@ import lombok.Getter;
 public enum GisEmergencyPoolOwnerTypeEnum {
 
     /**
-     * 企业应急池。
+     * 排水户应急池。
      */
-    ENTERPRISE("ENTERPRISE", "企业"),
+    ENTERPRISE("ENTERPRISE", "排水户"),
 
     /**
      * 公共应急池。

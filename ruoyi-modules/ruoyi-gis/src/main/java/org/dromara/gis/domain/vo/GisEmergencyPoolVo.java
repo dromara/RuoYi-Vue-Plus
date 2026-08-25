@@ -61,19 +61,19 @@ public class GisEmergencyPoolVo extends LayerBaseVO implements Serializable {
     private String poolOwnerType;
 
     /**
-     * 所属企业ID。
+     * 所属排水户ID。
      */
     @ExcelIgnore
     private Long enterpriseId;
 
     /**
-     * 所属企业名称。
+     * 所属排水户名称。
      */
-    @ExcelProperty(value = "所属企业")
+    @ExcelProperty(value = "所属排水户")
     private String enterpriseName;
 
     /**
-     * 所属企业对象。
+     * 所属排水户对象。
      */
     @ExcelIgnore
     private GisEnterpriseVo enterprise;

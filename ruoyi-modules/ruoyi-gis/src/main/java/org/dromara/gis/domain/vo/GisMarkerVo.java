@@ -68,19 +68,19 @@ public class GisMarkerVo extends LayerBaseVO implements Serializable {
     private String description;
 
     /**
-     * 所属企业ID。
+     * 所属排水户ID。
      */
-    @ExcelProperty(value = "所属企业ID")
+    @ExcelProperty(value = "所属排水户ID")
     private Long enterpriseId;
 
     /**
-     * 所属企业名称。
+     * 所属排水户名称。
      */
     @ExcelIgnore
     private String enterpriseName;
 
     /**
-     * 所属企业对象。
+     * 所属排水户对象。
      */
     @ExcelIgnore
     private GisEnterpriseVo enterprise;

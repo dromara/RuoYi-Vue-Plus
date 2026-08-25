@@ -13,9 +13,9 @@ import lombok.Getter;
 public enum GisDeviceBindTargetTypeEnum {
 
     /**
-     * 企业。
+     * 排水户。
      */
-    ENTERPRISE("ENTERPRISE", "企业"),
+    ENTERPRISE("ENTERPRISE", "排水户"),
 
     /**
      * 排口。

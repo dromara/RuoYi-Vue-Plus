@@ -83,7 +83,7 @@ class GisEmergencyPoolServiceImplTest {
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
-            .hasMessage("企业应急池必须关联企业");
+            .hasMessage("排水户应急池必须关联排水户");
 
         verify(emergencyPoolMapper, never()).insert(any(GisEmergencyPool.class));
     }

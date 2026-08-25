@@ -20,9 +20,9 @@ public enum GisAttachmentTypeEnum {
     MARKER_IMAGE("MARKER_IMAGE", "标注图片"),
 
     /**
-     * 企业附件。
+     * 排水户附件。
      */
-    ENTERPRISE_ATTACHMENT("ENTERPRISE_ATTACHMENT", "企业附件"),
+    ENTERPRISE_ATTACHMENT("ENTERPRISE_ATTACHMENT", "排水户附件"),
 
     /**
      * 设计图纸。
