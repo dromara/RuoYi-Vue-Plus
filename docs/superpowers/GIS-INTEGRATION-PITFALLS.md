@@ -1047,3 +1047,13 @@
 **解决方案**：新增 `GisOutfallTargetTypeEnum`（含 `isEnterpriseType`/`enterpriseCodes`），`GisOutfallMapper` 增加 `selectByEnterpriseTarget/countByEnterpriseTarget`，地图、拓扑、删除保护统一按企业类三种编码处理，`GisRelationResponseAssembler` 对三种编码都补全排水户对象；测试夹具和桩同步切换到新编码/新方法。存量 `ENTERPRISE` 数据在增量 SQL 中归并为 `COMPANY`。
 
 **相关文件**：`GisOutfallTargetTypeEnum.java`、`GisOutfallMapper.java`、`GisTargetObjectNameResolver.java`、`GisMapServiceImpl.java`、`GisTopologyServiceImpl.java`、`GisEnterpriseServiceImpl.java`、`GisRelationResponseAssembler.java`、`script/sql/update/2026-08-25-gis-outfall-target-type.sql`。
+
+## 2026-08-25 控制指令回执 success 但最终状态为超时
+
+**现象**：设备回执 `flexem_error_code=200`（命中成功码 `fbox-success-error-codes`）、reason 为 `success`，回执记录状态为 `REPLIED`，但指令最终状态被写成 `TIMEOUT`，表现为“回执成功但指令超时”。
+
+**根因**：FBOX 双阶段确认中，成功回执只把指令置为 `WAITING_STATE`（等待遥测状态确认），`timeout_time` 未在回执后顺延；遥测状态未在截止时间前确认到位时，Outbox 调度器把 `WAITING_STATE` 且已过期的记录覆盖为 `TIMEOUT`。
+
+**解决方案**：回执判定收口为二元终态——`success()==true` 直接置 `SUCCESS`，`false`/`null` 直接置 `FAILED`；删除遥测状态确认调用与 `GisFboxCommandStateConfirmer`；`WAITING_STATE/REPLIED` 枚举保留兼容历史数据。详见 `GIS-CHANGE-0166`。
+
+**相关文件**：`GisMqttCommandReplyConsumer.java`、`GisMqttTelemetryServiceImpl.java`、`GisMqttCommandOutboxScheduler.java`、`docs/superpowers/specs/2026-08-25-gis-control-command-reply-direct-success-design.md`。

@@ -149,6 +149,7 @@
 
 | 日期 | 范围 | 验证命令或方式 | 结果 | 说明 |
 | --- | --- | --- | --- | --- |
+| 2026-08-25 | 控制指令回执直接成功 | `mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMqttCommandReplyConsumerTest,GisControlEnumPolicyTest,GisMqttTelemetryServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`；`git diff --check` | ✅ 通过 | 回执命中成功码直接置 SUCCESS，移除遥测状态确认链路；变更记录 [GIS-CHANGE-0166](../GIS-DESIGN-CHANGES.md) |
 | 2026-07-15 | 三期全量底座设计 | 文档自检 | ✅ 通过 | 规格文档、全局变更和三期台账已检查临时标记、范围边界、状态口径和文档链接 |
 | 2026-07-15 | 三期全量底座实施计划 | 计划自检 | ✅ 通过 | 计划已覆盖设计范围，按 8 个可验收任务拆分，并列出目标测试和最终验证命令 |
 | 2026-07-15 | 三期数据库与字典 | `mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisPhase3SqlPolicyTest,GisPhase3EnumPolicyTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test` | ✅ 通过 | Task 1 共 3 个测试通过，已提交 `fe57bb49c` |

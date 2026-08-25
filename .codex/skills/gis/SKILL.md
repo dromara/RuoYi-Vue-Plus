@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-25：控制指令回执成功直接置成功（0166）：`GisMqttCommandReplyConsumer` 删除 `stateConfirmationRequired` 的 `WAITING_STATE` 分支，回执 `success()==true` 直接置 `SUCCESS`、`false`/`null` 直接置 `FAILED`；删除 `GisFboxCommandStateConfirmer` 与遥测服务中的状态确认调用；`WAITING_STATE/REPLIED` 枚举保留兼容历史数据。聚焦 36 个测试通过，`git diff --check` 无输出。设计见 `docs/superpowers/specs/2026-08-25-gis-control-command-reply-direct-success-design.md`，变更记录 `GIS-CHANGE-0166`。
 - 2026-08-25：执行指令回执同步机制 Redis 化（0165）：`GisMqttCommandReplyWaiter` 由 JVM 内存 `CompletableFuture` 改为 Redis 阻塞队列，新增 `RedisUtils.leftPop/rightPush`（Redisson `RBlockingDeque`）、`ruoyi-common-mqtt` 的 `MqttChan`/`CommonTopicResponse`（`global:chan:resp:{tid}`，rightPush 写入、leftPop 阻塞读取、10 秒过期），回执消费者落库后写入通道、同步执行接口阻塞读取，等待状态可跨实例共享；移除 register/discard 内存等待 API。聚焦 26 个测试通过，`ruoyi-gis` 全量 703 个用例中 701 个通过（2 个为 0163 遗留基线错误）。
 - 2026-08-25：控制指令页面交互按测试反馈调整（0164）：操作列收敛为详情/编辑/执行日志/更多（预检、认证、发送）/删除；执行日志改为 1200 宽右侧抽屉，打开时先调详情接口再分页加载日志（`GET /{commandId}/execute-logs` 按分页规范返回 `PageResult`），含“详细日志列表”标题；详细日志列表使用 VXE Grid（`withDefaultVxeGridOptions` + proxy 分页 + `type: 'expand'` 单行展开 + `maxHeight` 表格内滚动），不使用 antd Table；`GisControlCommandVo` 增加 `deviceCode/actionName` 批量回填，详情与日志展示设备名称+SN、动作编码+名称、字典状态；新增 `POST /gis/control-command/outbox/{outboxId}/cancel` 按执行日志撤销。后端聚焦 59 个测试、前端聚焦 19 个测试通过。
 - 2026-08-25：设备指令执行链路重构完成（0163）：回退 0162 的 SN 字段方案，新增 `POST /gis/control-command/execute` 同步执行接口（设备SN+动作编码，立即发布并等待回执，10 秒超时返回“执行指令超时”）；send/execute 发送前强制认证状态为 `PASSED`；发布失败直接失败、移除重试；进度查询改为执行日志接口与弹窗（一对多）；`gis_control_command` 增加 `(device_id, action_code)` 联合唯一索引；`GisMqttCommandReplyWaiter` 按 messageId 同步等待回执。后端聚焦 56 个测试、前端聚焦 9 个测试通过，修改路径 ESLint/typecheck 无新增诊断，`git diff --check` 无输出。
@@ -361,7 +362,7 @@ description: nanda-gis AI 编码规范、关键约束等
 - 预警记录批量处置不要让前端循环调用单条接收、处置、关闭或误报接口；后端应提供统一批量接口接收 `warningIds/processAction/processContent/attachmentIds`，事务内复用单条状态机，任一失败整体回滚。
 - 监测数据 `type=HOUR/DAY` 聚合只能在后端按历史表数据库侧查询，不能让前端拉原始历史自行平均；latest 聚合也必须继续以设备启用指标配置为展示基准补齐空值占位。聚合平均只纳入数值型 `metricValue`，非数值采集值不参与平均。
 - GIS 缓存必须区分静态配置、短 TTL 聚合和数据权限敏感查询：普通 `queryPageList/queryById` 不做全局缓存；涉及当前用户、部门数据权限或偏好的结果，缓存 key 必须包含用户/权限范围，或只缓存不含用户语义的基础配置数据。Spring Cache 注解需放在其他 Bean 调用的 public 方法上，避免 self-invocation 失效。
-- FBOX MQTT 接入已完成配置、FBOX_JSON 适配器、共享订阅、控制映射和回执/OSD 双阶段确认；控制回执不得直接视为最终成功，`flexem_error_code` 成功值待现场联调后配置，且不得自动发送真实设备命令。
+- FBOX MQTT 接入已完成配置、FBOX_JSON 适配器、共享订阅和控制映射；2026-08-25 起（GIS-CHANGE-0166）回执命中成功码直接置 `SUCCESS`，不再等待遥测状态确认；`flexem_error_code` 成功值由 `fbox-success-error-codes` 配置；不得自动发送真实设备命令。
 - 控制指令状态治理：主表/回执使用 `GisControlExecuteStatusEnum`，Outbox 使用 `GisControlOutboxStatusEnum`；设备启用/健康状态、设备类型、控制类型和 FBOX 品牌判断使用对应枚举编码，保持 API、数据库编码及 MQTT Topic/payload 不变。
 - 设备反控动作编码不再使用平台标准动作枚举或固定字典，统一由设备/接入配置提供；控制服务只依赖动作解析器和协议适配器注册表。Outbox 必须保存协议类型、适配器、端点、元数据和请求载荷，MQTT 调度器不得发送 HTTP/HJ212 记录；未注册适配器必须 fail-closed。动作配置启用 `parameterSchema` 时，发送前校验必填字段和未知字段。
 - FBOX 控制请求的协议辅助字段不由适配器隐式补写；需要 `flexem_message_id`、`flexem_timestamp` 等字段时，必须在动作配置模板中显式声明。进度查询使用主指令、最新 Outbox 和 `message_id` 关联 Reply 的只读聚合，前端轮询必须具备终态停止、请求互斥、关闭/卸载清理和 KeepAlive 页面停用处理。
