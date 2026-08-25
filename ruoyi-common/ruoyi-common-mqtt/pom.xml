@@ -28,6 +28,12 @@
             <artifactId>ruoyi-common-json</artifactId>
         </dependency>
 
+        <!-- redis模块 -->
+        <dependency>
+            <groupId>org.dromara</groupId>
+            <artifactId>ruoyi-common-redis</artifactId>
+        </dependency>
+
         <!-- mqtt客户端 -->
         <dependency>
             <groupId>org.dromara.mica-mqtt</groupId>

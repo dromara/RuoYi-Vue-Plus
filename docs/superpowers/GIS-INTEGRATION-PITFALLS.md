@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-25 修改公共模块后不带 -am 会解析到本地仓库旧构件
+
+**现象**：在 `ruoyi-common-mqtt` 新增 `MqttChan`/`CommonTopicResponse` 后，仅用 `mvn -pl ruoyi-modules/ruoyi-gis -Dgroups=local,dev test` 编译 GIS 测试源码报 `程序包 org.dromara.common.mqtt.core 不存在`。
+
+**根因**：不带 `-am` 时 Maven 不从当前 reactor 取 `ruoyi-common-mqtt` 源码，而是解析本地仓库已安装的旧版 JAR；新增类不会出现在旧构件里，GIS 模块测试编译自然找不到。根 POM 默认 `maven.test.skip=true`，还必须显式 `-Dmaven.test.skip=false`。
+
+**解决方案**：涉及当前 reactor 公共模块源码的 GIS 测试必须用 `-am` 重建公共模块，或先执行 `mvn -pl ruoyi-common/ruoyi-common-redis,ruoyi-common/ruoyi-common-mqtt -am -Dmaven.test.skip=true install` 更新本地仓库，再单独跑 `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dgroups=local,dev test`。
+
+**相关文件**：`ruoyi-common/ruoyi-common-mqtt/src/main/java/org/dromara/common/mqtt/core/MqttChan.java`、`ruoyi-common/ruoyi-common-mqtt/pom.xml`、`ruoyi-modules/ruoyi-gis/src/test/java/org/dromara/gis/mqtt/command/GisMqttCommandReplyWaiterTest.java`。
+
 ## 2026-08-25 同步执行指令不能持事务等待回执
 
 **现象**：同步执行接口按设备 SN 与动作编码发送指令后需要等待设备回执，直接复用发送链路的事务会导致回执消费者无法更新同一 Outbox/指令记录，出现等待超时或行锁阻塞。

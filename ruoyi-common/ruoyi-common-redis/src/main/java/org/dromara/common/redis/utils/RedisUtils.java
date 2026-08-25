@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -352,6 +353,35 @@ public class RedisUtils {
     public static <T> List<T> getCacheListRange(final String key, int form, int to) {
         RList<T> rList = CLIENT.getList(key);
         return rList.range(form, to);
+    }
+
+    /**
+     * 阻塞获取队列头部元素
+     *
+     * @param key     Redis键
+     * @param timeout 最大等待时长
+     * @param unit    时长单位
+     * @return 队列头部元素，超时返回null
+     */
+    public static <T> T leftPop(final String key, final long timeout, final TimeUnit unit) {
+        RBlockingDeque<T> deque = CLIENT.getBlockingDeque(key);
+        try {
+            return deque.pollFirst(timeout, unit);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+    }
+
+    /**
+     * 追加元素到队列尾部
+     *
+     * @param key   Redis键
+     * @param value 待写入元素
+     */
+    public static <T> void rightPush(final String key, final T value) {
+        RBlockingDeque<T> deque = CLIENT.getBlockingDeque(key);
+        deque.addLast(value);
     }
 
     /**

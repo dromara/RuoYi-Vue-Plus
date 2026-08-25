@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-25：执行指令回执同步机制 Redis 化（0165）：`GisMqttCommandReplyWaiter` 由 JVM 内存 `CompletableFuture` 改为 Redis 阻塞队列，新增 `RedisUtils.leftPop/rightPush`（Redisson `RBlockingDeque`）、`ruoyi-common-mqtt` 的 `MqttChan`/`CommonTopicResponse`（`global:chan:resp:{tid}`，rightPush 写入、leftPop 阻塞读取、10 秒过期），回执消费者落库后写入通道、同步执行接口阻塞读取，等待状态可跨实例共享；移除 register/discard 内存等待 API。聚焦 26 个测试通过，`ruoyi-gis` 全量 703 个用例中 701 个通过（2 个为 0163 遗留基线错误）。
 - 2026-08-25：控制指令页面交互按测试反馈调整（0164）：操作列收敛为详情/编辑/执行日志/更多（预检、认证、发送）/删除；执行日志改为 1200 宽右侧抽屉，打开时先调详情接口再分页加载日志（`GET /{commandId}/execute-logs` 按分页规范返回 `PageResult`），含“详细日志列表”标题；详细日志列表使用 VXE Grid（`withDefaultVxeGridOptions` + proxy 分页 + `type: 'expand'` 单行展开 + `maxHeight` 表格内滚动），不使用 antd Table；`GisControlCommandVo` 增加 `deviceCode/actionName` 批量回填，详情与日志展示设备名称+SN、动作编码+名称、字典状态；新增 `POST /gis/control-command/outbox/{outboxId}/cancel` 按执行日志撤销。后端聚焦 59 个测试、前端聚焦 19 个测试通过。
 - 2026-08-25：设备指令执行链路重构完成（0163）：回退 0162 的 SN 字段方案，新增 `POST /gis/control-command/execute` 同步执行接口（设备SN+动作编码，立即发布并等待回执，10 秒超时返回“执行指令超时”）；send/execute 发送前强制认证状态为 `PASSED`；发布失败直接失败、移除重试；进度查询改为执行日志接口与弹窗（一对多）；`gis_control_command` 增加 `(device_id, action_code)` 联合唯一索引；`GisMqttCommandReplyWaiter` 按 messageId 同步等待回执。后端聚焦 56 个测试、前端聚焦 9 个测试通过，修改路径 ESLint/typecheck 无新增诊断，`git diff --check` 无输出。
 - 2026-08-25：设备指令三处调整完成：控制指令新增/预检/发送支持按设备 SN（`deviceCode`）解析并回填设备 ID；修复 MQTT 回执落库 `device_id` 为空报 `Field 'device_id' doesn't have a default value`（入参为空时回退 Outbox 设备 ID）；新增 `GisMqttMessageTypeEnum`（TELEMETRY/SERVER_REPLY/REPLY/CONTROL_REPLY）收口入站分派并校验 Topic 规则保存，前端 Topic 规则消息类型改为枚举下拉、控制指令表单增加“设备SN”输入。后端聚焦 18 个测试、前端聚焦 6 个测试通过，修改路径 ESLint/typecheck 无新增诊断，`git diff --check` 无输出。变更记录 `GIS-CHANGE-0162`。
@@ -220,6 +221,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 已知问题
 
+- 2026-08-25：新增或修改 `ruoyi-common` 公共模块（例如 `ruoyi-common-mqtt` 新增类）后，只用 `mvn -pl ruoyi-modules/ruoyi-gis ... test` 会从本地仓库解析旧版公共构件，导致新类“程序包不存在”编译失败；应先用 `-am` 跑 reactor，或先 `mvn -pl ruoyi-common/<模块> -am -Dmaven.test.skip=true install` 再跑 gis 测试。
 - 2026-08-25：排口 `target_type` 已切换为独立字典 `gis_outfall_target_type`（河道/公建/小区/企业）。部署时必须先执行 `script/sql/update/2026-08-25-gis-outfall-target-type.sql`，把存量 `ENTERPRISE` 归并为 `COMPANY`；否则旧编码记录在列表、地图关系、拓扑和删除保护中会按新枚举校验不通过或归属漏查。
 
 - `gis_device_bind` 是设备与业务对象的关系表，不包含 `dept_id`，设备绑定查询和更新不得继承 `GisDeptDataPermissionMapper` 或声明 `dept_id` 数据权限。设备列表的园区可见范围由 `GisMonitorDeviceMapper` 主查询先行过滤，之后仅补全绑定关系。

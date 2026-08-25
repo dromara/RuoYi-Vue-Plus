@@ -43,7 +43,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.concurrent.CompletableFuture;
 import java.util.UUID;
 import java.util.Collection;
 import java.util.Map;
@@ -612,13 +611,8 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         outbox.setTimeoutTime(LocalDateTime.now().plusSeconds(EXECUTE_WAIT_SECONDS));
         // 同步执行不开启事务：等待回执期间不能让Outbox行锁被本事务持有，否则回执消费者无法更新。
         controlCommandOutboxMapper.insert(outbox);
-        CompletableFuture<GisControlCommandReplyVo> waitFuture = replyWaiter == null
-            ? null : replyWaiter.register(messageId);
         boolean published = commandPublisher.publish(outbox);
         if (!published) {
-            if (waitFuture != null) {
-                replyWaiter.discard(messageId);
-            }
             throw new ServiceException("执行指令发布失败: " + outbox.getLastError());
         }
         GisControlCommandReplyVo reply = replyWaiter == null

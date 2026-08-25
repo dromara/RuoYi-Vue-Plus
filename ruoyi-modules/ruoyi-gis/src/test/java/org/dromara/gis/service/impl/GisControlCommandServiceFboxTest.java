@@ -35,7 +35,6 @@ import org.springframework.beans.factory.ObjectProvider;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -218,7 +217,6 @@ class GisControlCommandServiceFboxTest {
                 "fixed-id", "device/SN1787118957/server", "{}",
                 "{\"remote_open\":1}", 10));
         when(publisher.publish(any(GisControlCommandOutbox.class))).thenReturn(true);
-        when(waiter.register(anyString())).thenReturn(CompletableFuture.completedFuture(new GisControlCommandReplyVo()));
         GisControlCommandReplyVo reply = new GisControlCommandReplyVo();
         reply.setMessageId("m-exec-1");
         reply.setExecuteStatus(GisControlExecuteStatusEnum.SUCCESS.getCode());
