@@ -266,15 +266,15 @@ mqtt.client:
   # 是否开启客户端，默认：true
   enabled: true
   # 连接的服务端 ip ，默认：127.0.0.1
-  ip: 36.138.207.41
+  ip: 223.105.107.146
   # 端口：默认：1883
-  port: 11883
+  port: 3883
   # 客户端名称
   name: Mqtt-Client
   # 客户端Id（非常重要，一般为设备 sn，不可重复）
   client-id: 3bfb6cee-4653-42dd-bd33-0ca8460dfd80
-  username:
-  password:
+  username: admin
+  password: muniu@2022
   # 超时时间，单位：秒，默认：5秒
   timeout: 5
   # 重连时间，默认 5000 毫秒
