@@ -41,7 +41,8 @@ gis:
     command-timeout-seconds: 30
     max-retry-count: 3
     max-payload-bytes: 1048576
-    fbox-success-error-codes: [ ]
+    fbox-success-error-codes:
+      - 200
   hj212:
     # 是否启用HJ212 TCP设备接入服务
     enabled: true

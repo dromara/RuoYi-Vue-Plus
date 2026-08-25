@@ -1,5 +1,6 @@
 package org.dromara.gis.mqtt.command;
 
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandReply;
 import org.dromara.gis.domain.GisControlCommandOutbox;
@@ -124,7 +125,7 @@ public class GisMqttCommandReplyConsumer {
         if (replyMapper.selectByMessageId(reply.messageId()) != null) {
             return false;
         }
-        GisControlCommandOutbox outbox = outboxMapper.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+        GisControlCommandOutbox outbox = outboxMapper.selectOne(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
             .eq(GisControlCommandOutbox::getMessageId, reply.messageId()).last("limit 1"));
         if (outbox == null || (deviceId != null && !deviceId.equals(outbox.getDeviceId()))) {
             return false;
