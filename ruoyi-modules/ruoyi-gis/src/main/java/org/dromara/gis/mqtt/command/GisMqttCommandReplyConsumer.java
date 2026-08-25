@@ -137,10 +137,13 @@ public class GisMqttCommandReplyConsumer {
         saved.setMessageId(reply.messageId());
         saved.setTopic(topic);
         saved.setPayload(payload);
-        boolean waitingState = reply.stateConfirmationRequired() && (reply.success() == null || reply.success());
-        String executeStatus = waitingState ? GisControlExecuteStatusEnum.REPLIED.getCode()
-            : (Boolean.TRUE.equals(reply.success()) ? GisControlExecuteStatusEnum.SUCCESS.getCode()
-            : GisControlExecuteStatusEnum.FAILED.getCode());
+        // 回执判定成功直接落成功终态，不再进入等待遥测状态确认阶段（GIS-CHANGE-0166）。
+        String executeStatus = Boolean.TRUE.equals(reply.success())
+            ? GisControlExecuteStatusEnum.SUCCESS.getCode()
+            : GisControlExecuteStatusEnum.FAILED.getCode();
+        String outboxStatus = Boolean.TRUE.equals(reply.success())
+            ? GisControlOutboxStatusEnum.SUCCESS.getCode()
+            : GisControlOutboxStatusEnum.FAILED.getCode();
         saved.setExecuteStatus(executeStatus);
         saved.setReason(reply.reason());
         saved.setReplyTime(LocalDateTime.now());
@@ -160,15 +163,11 @@ public class GisMqttCommandReplyConsumer {
         }
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());
-        command.setExecuteStatus(waitingState ? GisControlExecuteStatusEnum.WAITING_STATE.getCode()
-            : (Boolean.TRUE.equals(reply.success()) ? GisControlExecuteStatusEnum.SUCCESS.getCode()
-            : GisControlExecuteStatusEnum.FAILED.getCode()));
+        command.setExecuteStatus(executeStatus);
         command.setExecuteResult(reply.reason());
         command.setFeedbackTime(LocalDateTime.now());
         commandMapper.updateById(command);
-        outbox.setExecuteStatus(waitingState ? GisControlOutboxStatusEnum.WAITING_STATE.getCode()
-            : (Boolean.TRUE.equals(reply.success()) ? GisControlOutboxStatusEnum.SUCCESS.getCode()
-            : GisControlOutboxStatusEnum.FAILED.getCode()));
+        outbox.setExecuteStatus(outboxStatus);
         outboxMapper.updateById(outbox);
         metrics.replied();
         return true;

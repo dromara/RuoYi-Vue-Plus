@@ -28,13 +28,43 @@ class GisMqttCommandReplyConsumerTest {
         when(replies.selectByMessageId("m1")).thenReturn(mock(org.dromara.gis.domain.vo.GisControlCommandReplyVo.class)); assertThat(consumer.consume(2L,"reply","{}")).isFalse();
     }
 
-    @Test void fboxUnknownCodeWaitsForTelemetryState() {
-        GisControlCommandMapper commands=mock(GisControlCommandMapper.class); GisControlCommandReplyMapper replies=mock(GisControlCommandReplyMapper.class); GisControlCommandOutboxMapper outboxes=mock(GisControlCommandOutboxMapper.class); GisMqttProtocolAdapter adapter=mock(GisMqttProtocolAdapter.class);
-        when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m2", null, true, "已处理", "7", 1L)); GisControlCommandOutbox outbox=new GisControlCommandOutbox(); outbox.setCommandId(10L); outbox.setDeviceId(2L); when(outboxes.selectOne(any())).thenReturn(outbox);
-        GisMqttCommandReplyConsumer consumer=new GisMqttCommandReplyConsumer(commands,replies,outboxes,adapter);
-        assertThat(consumer.consume(2L,"reply","{}" )).isTrue();
-        verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c) -> GisControlExecuteStatusEnum.WAITING_STATE.getCode().equals(c.getExecuteStatus())));
-        verify(outboxes).updateById(argThat((GisControlCommandOutbox o) -> GisControlOutboxStatusEnum.WAITING_STATE.getCode().equals(o.getExecuteStatus())));
+    @Test void fboxUnknownCodeMarkedFailed() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisMqttProtocolAdapter adapter = mock(GisMqttProtocolAdapter.class);
+        when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m2", null, true, "已处理", "7", 1L));
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
+        outbox.setCommandId(10L);
+        outbox.setDeviceId(2L);
+        when(outboxes.selectOne(any())).thenReturn(outbox);
+        GisMqttCommandReplyConsumer consumer = new GisMqttCommandReplyConsumer(commands, replies, outboxes, adapter);
+        assertThat(consumer.consume(2L, "reply", "{}")).isTrue();
+        verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c)
+            -> GisControlExecuteStatusEnum.FAILED.getCode().equals(c.getExecuteStatus())));
+        verify(outboxes).updateById(argThat((GisControlCommandOutbox o)
+            -> GisControlOutboxStatusEnum.FAILED.getCode().equals(o.getExecuteStatus())));
+    }
+
+    @Test void fboxSuccessReplyMarksDirectSuccess() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisMqttProtocolAdapter adapter = mock(GisMqttProtocolAdapter.class);
+        when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m4", true, true, "success", "200", 1L));
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
+        outbox.setCommandId(12L);
+        outbox.setDeviceId(2L);
+        when(outboxes.selectOne(any())).thenReturn(outbox);
+        GisMqttCommandReplyConsumer consumer = new GisMqttCommandReplyConsumer(commands, replies, outboxes, adapter);
+        assertThat(consumer.consume(2L, "reply", "{}")).isTrue();
+        ArgumentCaptor<org.dromara.gis.domain.GisControlCommandReply> captor = ArgumentCaptor.forClass(org.dromara.gis.domain.GisControlCommandReply.class);
+        verify(replies).insert(captor.capture());
+        assertThat(captor.getValue().getExecuteStatus()).isEqualTo(GisControlExecuteStatusEnum.SUCCESS.getCode());
+        verify(commands).updateById(argThat((org.dromara.gis.domain.GisControlCommand c)
+            -> GisControlExecuteStatusEnum.SUCCESS.getCode().equals(c.getExecuteStatus())));
+        verify(outboxes).updateById(argThat((GisControlCommandOutbox o)
+            -> GisControlOutboxStatusEnum.SUCCESS.getCode().equals(o.getExecuteStatus())));
     }
 
     @Test void replyWithoutDeviceIdFallsBackToOutboxDevice() {
