@@ -53,7 +53,7 @@ public class MqttController {
      * @param topic   消息主题
      * @param payload 消息内容
      */
-    @MqttClientSubscribe("/test/#")
+    // @MqttClientSubscribe("/test/#")
     public void subQos0(String topic, byte[] payload) {
         log.info("topic:{} payload:{}", topic, new String(payload, StandardCharsets.UTF_8));
     }
@@ -64,7 +64,7 @@ public class MqttController {
      * @param topic   消息主题
      * @param payload 消息内容
      */
-    @MqttClientSubscribe(value = "/qos1/#", qos = MqttQoS.QOS1)
+    // @MqttClientSubscribe(value = "/qos1/#", qos = MqttQoS.QOS1)
     public void subQos1(String topic, byte[] payload) {
         log.info("topic:{} payload:{}", topic, new String(payload, StandardCharsets.UTF_8));
     }
@@ -75,7 +75,7 @@ public class MqttController {
      * @param topic   消息主题
      * @param payload 消息内容
      */
-    @MqttClientSubscribe("/sys/${productKey}/${deviceName}/thing/sub/register")
+    // @MqttClientSubscribe("/sys/${productKey}/${deviceName}/thing/sub/register")
     public void thingSubRegister(String topic, byte[] payload) {
         // 1.3.8 开始支持，@MqttClientSubscribe 注解支持 ${} 变量替换，会默认替换成 +
         // 注意：mica-mqtt 会先从 Spring boot 配置中替换参数 ${}，如果存在配置会优先被替换。
@@ -89,10 +89,10 @@ public class MqttController {
      * @param message MQTT 原始消息
      * @param data    反序列化后的演示数据
      */
-    @MqttClientSubscribe(
-        value = "/test/json",
-        deserialize = MqttJsonDeserializer.class // 2.4.5 开始支持 自定义序列化，默认 json 序列化
-    )
+    // @MqttClientSubscribe(
+    //     value = "/test/json",
+    //     deserialize = MqttJsonDeserializer.class // 2.4.5 开始支持 自定义序列化，默认 json 序列化
+    // )
     public void testJson(String topic, MqttPublishMessage message, TestDemo data) {
         // 2.4.5 开始支持，支持 2 到 3 个参数，字段类型映射规则如下
         // String 字符串会默认映射到 topic，
