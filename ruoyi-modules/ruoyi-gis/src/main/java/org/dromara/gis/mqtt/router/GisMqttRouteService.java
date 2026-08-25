@@ -2,8 +2,8 @@ package org.dromara.gis.mqtt.router;
 
 import lombok.RequiredArgsConstructor;
 import org.dromara.gis.domain.vo.GisMqttTopicRuleVo;
-import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
+import org.dromara.gis.service.cache.GisMqttTopicRuleCacheService;
 import org.springframework.stereotype.Service;
 
 
@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class GisMqttRouteService {
-    private final GisMqttTopicRuleMapper topicRuleMapper;
+    private final GisMqttTopicRuleCacheService topicRuleCacheService;
 
     /**
      * 按启用规则解析业务Topic。
@@ -24,7 +24,7 @@ public class GisMqttRouteService {
      * @return 路由结果，未匹配时返回null
      */
     public ResolvedRoute resolve(String topic) {
-        for (GisMqttTopicRuleVo rule : topicRuleMapper.selectEnabledRules()) {
+        for (GisMqttTopicRuleVo rule : topicRuleCacheService.selectEnabledRules().getItems()) {
             GisMqttTopicMatcher matcher = new GisMqttTopicMatcher(java.util.List.of(
                 new GisMqttTopicMatcher.Rule(rule.getTopicTemplate(), rule.getMessageType(), rule.getAdapterCode())));
             GisMqttDeviceContext context = matcher.match(topic);

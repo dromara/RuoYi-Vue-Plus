@@ -15,6 +15,7 @@ import org.dromara.gis.domain.vo.GisMqttTopicRuleVo;
 import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
 import org.dromara.gis.mqtt.router.GisMqttTopicMatcher;
 import org.dromara.gis.service.IGisMqttTopicRuleService;
+import org.dromara.gis.service.cache.GisMqttTopicRuleCacheService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -30,6 +31,7 @@ import java.util.List;
 public class GisMqttTopicRuleServiceImpl implements IGisMqttTopicRuleService {
 
     private final GisMqttTopicRuleMapper topicRuleMapper;
+    private final GisMqttTopicRuleCacheService topicRuleCacheService;
 
     /** {@inheritDoc} */
     @Override
@@ -76,6 +78,7 @@ public class GisMqttTopicRuleServiceImpl implements IGisMqttTopicRuleService {
         boolean flag = topicRuleMapper.insert(add) > 0;
         if (flag) {
             bo.setRuleId(add.getRuleId());
+            topicRuleCacheService.clearAll();
         }
         return flag;
     }
@@ -85,7 +88,11 @@ public class GisMqttTopicRuleServiceImpl implements IGisMqttTopicRuleService {
     public Boolean updateByBo(GisMqttTopicRuleBo bo) {
         GisMqttTopicRule update = MapstructUtils.convert(bo, GisMqttTopicRule.class);
         validEntityBeforeSave(update);
-        return topicRuleMapper.updateById(update) > 0;
+        boolean flag = topicRuleMapper.updateById(update) > 0;
+        if (flag) {
+            topicRuleCacheService.clearAll();
+        }
+        return flag;
     }
 
     /** {@inheritDoc} */
@@ -95,7 +102,11 @@ public class GisMqttTopicRuleServiceImpl implements IGisMqttTopicRuleService {
         GisMqttTopicRule update = new GisMqttTopicRule();
         update.setRuleId(ruleId);
         update.setStatus(status);
-        return topicRuleMapper.updateById(update) > 0;
+        boolean flag = topicRuleMapper.updateById(update) > 0;
+        if (flag) {
+            topicRuleCacheService.clearAll();
+        }
+        return flag;
     }
 
     /**
@@ -137,6 +148,10 @@ public class GisMqttTopicRuleServiceImpl implements IGisMqttTopicRuleService {
     /** {@inheritDoc} */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        return topicRuleMapper.deleteByIds(ids) > 0;
+        boolean flag = topicRuleMapper.deleteByIds(ids) > 0;
+        if (flag) {
+            topicRuleCacheService.clearAll();
+        }
+        return flag;
     }
 }

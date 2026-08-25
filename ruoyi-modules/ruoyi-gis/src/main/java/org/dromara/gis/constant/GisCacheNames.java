@@ -27,6 +27,11 @@ public class GisCacheNames {
     public static final String GIS_WARNING_RULE = "gis:warning_rule_v2#10m#5m#1000";
 
     /**
+     * MQTT Topic规则缓存。
+     */
+    public static final String GIS_MQTT_TOPIC_RULE = "gis:mqtt_topic_rule_v1#10m#0#100#1";
+
+    /**
      * 图层基础数据缓存。
      */
     public static final String GIS_LAYER_BASE = "gis:layer_base_v2#10m#5m#100";

@@ -9,6 +9,7 @@ import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
 import org.dromara.gis.domain.bo.GisMqttTopicRuleBo;
 import org.dromara.gis.mapper.GisDeviceControlActionMapper;
 import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
+import org.dromara.gis.service.cache.GisMqttTopicRuleCacheService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,10 +50,13 @@ class GisDeviceProtocolConfigServiceTest {
     @Autowired
     private GisMqttTopicRuleServiceImpl topicRuleService;
 
+    @Autowired
+    private GisMqttTopicRuleCacheService topicRuleCacheService;
+
     /** 重置测试间共享的Mapper模拟。 */
     @BeforeEach
     void resetMappers() {
-        reset(actionMapper, topicRuleMapper);
+        reset(actionMapper, topicRuleMapper, topicRuleCacheService);
     }
 
     @Test
@@ -150,6 +154,7 @@ class GisDeviceProtocolConfigServiceTest {
         assertThat(saved.getTopicTemplate()).isEqualTo("device/{deviceCode}/telemetry/+");
         assertThat(saved.getPriority()).isEqualTo(100);
         assertThat(saved.getStatus()).isEqualTo("0");
+        verify(topicRuleCacheService).clearAll();
     }
 
     /** 测试所需最小Spring上下文。 */
@@ -168,6 +173,12 @@ class GisDeviceProtocolConfigServiceTest {
             return mock(GisMqttTopicRuleMapper.class);
         }
 
+        /** 提供Topic规则缓存Service模拟。 */
+        @Bean
+        GisMqttTopicRuleCacheService topicRuleCacheService() {
+            return mock(GisMqttTopicRuleCacheService.class);
+        }
+
         /** 提供动作配置Service。 */
         @Bean
         GisDeviceControlActionServiceImpl actionService(GisDeviceControlActionMapper actionMapper) {
@@ -176,8 +187,9 @@ class GisDeviceProtocolConfigServiceTest {
 
         /** 提供Topic规则Service。 */
         @Bean
-        GisMqttTopicRuleServiceImpl topicRuleService(GisMqttTopicRuleMapper topicRuleMapper) {
-            return new GisMqttTopicRuleServiceImpl(topicRuleMapper);
+        GisMqttTopicRuleServiceImpl topicRuleService(GisMqttTopicRuleMapper topicRuleMapper,
+                                                     GisMqttTopicRuleCacheService topicRuleCacheService) {
+            return new GisMqttTopicRuleServiceImpl(topicRuleMapper, topicRuleCacheService);
         }
 
         /** 注入静态Spring工具所需上下文。 */

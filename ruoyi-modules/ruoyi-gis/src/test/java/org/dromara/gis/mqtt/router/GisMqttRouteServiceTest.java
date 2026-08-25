@@ -1,7 +1,8 @@
 package org.dromara.gis.mqtt.router;
 
 import org.dromara.gis.domain.vo.GisMqttTopicRuleVo;
-import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
+import org.dromara.gis.service.cache.GisCacheListValue;
+import org.dromara.gis.service.cache.GisMqttTopicRuleCacheService;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,7 +32,7 @@ class GisMqttRouteServiceTest {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("deviceCode");
     }
-    @Mock private GisMqttTopicRuleMapper topicRuleMapper;
+    @Mock private GisMqttTopicRuleCacheService topicRuleCacheService;
 
     @Test
     void resolvesHighestPriorityEnabledRuleAndMetricPaths() {
@@ -40,9 +41,9 @@ class GisMqttRouteServiceTest {
         rule.setTopicTemplate("device/{deviceCode}/osd");
         rule.setMessageType("TELEMETRY");
         rule.setAdapterCode("FBOX_JSON");
-        when(topicRuleMapper.selectEnabledRules()).thenReturn(List.of(rule));
+        when(topicRuleCacheService.selectEnabledRules()).thenReturn(GisCacheListValue.of(List.of(rule)));
 
-        GisMqttRouteService.ResolvedRoute route = new GisMqttRouteService(topicRuleMapper)
+        GisMqttRouteService.ResolvedRoute route = new GisMqttRouteService(topicRuleCacheService)
             .resolve("device/SN1787118957/osd");
 
         assertThat(route.context().deviceCode()).isEqualTo("SN1787118957");
