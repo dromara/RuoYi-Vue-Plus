@@ -121,10 +121,14 @@ public class GisMqttCommandReplyConsumer {
         GisMqttProtocolAdapter adapter = compatibilityAdapter != null
             ? compatibilityAdapter : adapterRegistry.getRequired(adapterCode);
         var reply = adapter.parseReply(payload);
-        if (replyMapper.selectByMessageId(reply.messageId()) != null) return false;
+        if (replyMapper.selectByMessageId(reply.messageId()) != null) {
+            return false;
+        }
         GisControlCommandOutbox outbox = outboxMapper.selectOne(com.baomidou.mybatisplus.core.toolkit.Wrappers.lambdaQuery(GisControlCommandOutbox.class)
             .eq(GisControlCommandOutbox::getMessageId, reply.messageId()).last("limit 1"));
-        if (outbox == null || (deviceId != null && !deviceId.equals(outbox.getDeviceId()))) return false;
+        if (outbox == null || (deviceId != null && !deviceId.equals(outbox.getDeviceId()))) {
+            return false;
+        }
         GisControlCommandReply saved = new GisControlCommandReply();
         saved.setCommandId(outbox.getCommandId());
         // MQTT回执Topic通常不携带平台设备ID，设备可能为空；Outbox已按messageId关联到设备，直接复用其设备ID。
