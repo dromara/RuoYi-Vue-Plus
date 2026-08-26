@@ -45,4 +45,7 @@ public class GisPipelineFlowLineVo implements Serializable {
 
     /** 终点纬度。 */
     private Double endLatitude;
+
+    /** 流向描述。 */
+    private String flowDirection;
 }

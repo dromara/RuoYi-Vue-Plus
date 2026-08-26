@@ -384,6 +384,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
             line.setStartLatitude(startNode.getLatitude());
             line.setEndLongitude(endNode.getLongitude());
             line.setEndLatitude(endNode.getLatitude());
+            line.setFlowDirection(pipeline.getFlowDirection());
             flowLines.add(line);
         }
         return flowLines;
