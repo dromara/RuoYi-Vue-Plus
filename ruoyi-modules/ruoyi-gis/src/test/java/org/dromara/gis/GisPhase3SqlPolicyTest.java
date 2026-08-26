@@ -363,6 +363,25 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验指标换算表达式字段同步到全量SQL和增量SQL，并回填老FBOX配置。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void metricConvertExprIsDefinedInAllSqlScripts() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(repositoryRoot().resolve(
+            "script/sql/update/2026-08-26-gis-device-metric-convert-expr.sql"));
+
+        assertThat(gisSql).contains("convert_expr     varchar(255)  null comment '指标值换算表达式(SpEL)，变量value为原始值'");
+        assertThat(updateSql).contains("column_name = 'convert_expr'");
+        assertThat(updateSql).contains("'value * 0.01'");
+        assertThat(updateSql).contains(
+            "'A_voltage'", "'B_voltage'", "'C_voltage'",
+            "'A_current'", "'B_current'", "'C_current'", "'electricity'");
+    }
+
+    /**
      * 校验HTTP设备上报接入配置完整同步到全量SQL和更新SQL。
      *
      * @throws Exception 读取SQL失败时抛出

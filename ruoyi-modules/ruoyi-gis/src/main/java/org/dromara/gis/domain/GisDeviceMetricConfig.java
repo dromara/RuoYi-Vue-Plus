@@ -64,6 +64,11 @@ public class GisDeviceMetricConfig extends BaseEntity {
     private String dataType;
 
     /**
+     * 指标值换算表达式(SpEL)，变量value为原始值。
+     */
+    private String convertExpr;
+
+    /**
      * 最小合法值。
      */
     private Double minValue;

@@ -495,6 +495,7 @@ create table gis_device_metric_config
     source_field     varchar(128) null comment '来源字段',
     unit             varchar(32)  null comment '指标单位',
     data_type        varchar(32)  not null comment '数据类型',
+    convert_expr     varchar(255)  null comment '指标值换算表达式(SpEL)，变量value为原始值',
     min_value        double       null comment '最小合法值',
     max_value        double       null comment '最大合法值',
     display_order    int          null comment '展示顺序',
