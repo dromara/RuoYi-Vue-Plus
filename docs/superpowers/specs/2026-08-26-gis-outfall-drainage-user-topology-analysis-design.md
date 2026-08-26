@@ -2,7 +2,7 @@
 
 ## 1. 需求概述
 
-排口管理增加“上游排水户拓扑分析”能力。调用方传入排口 ID 或排口编号，系统取得排口节点编号，沿启用管网的“终点节点 → 起点节点”方向持续向上游追溯，收集全部可达节点编号；随后按这些节点编号筛选启用排口，提取所属对象类型为 `COMPANY`、`PUBLIC`、`RESIDENTIAL` 的所属对象 ID，批量查询排水户并返回精简的 `GisEnterpriseBriefVo` 排水户清单（仅含基础信息与空间定位字段）。
+排口管理增加“上游排水户拓扑分析”能力。调用方传入排口 ID 或排口编号，系统取得排口节点编号，沿启用管网的“终点节点 → 起点节点”方向持续向上游追溯，收集全部可达节点编号；随后按这些节点编号筛选启用排口，提取所属对象类型为 `COMPANY`、`PUBLIC`、`RESIDENTIAL` 的所属对象 ID，批量查询排水户并返回精简的 `GisEnterpriseBriefVo` 排水户清单（仅含基础信息与空间定位字段）。同时返回拓扑路径涉及的管网线段（起终点经纬度、长度、材质、埋深），供前端在地图上渲染流向线。
 
 本次只设计后端查询能力，不新增数据表、不维护独立拓扑边、不从坐标或管线几何进行推断。
 
@@ -17,6 +17,7 @@
 - 起始排口的节点编号也属于分析节点集合，因此同节点的启用排口可以被筛选；若起始排口本身属于排水户，其所属排水户允许出现在结果中。
 - 不限制固定递归深度，以没有新的上游节点为终止条件；使用已访问节点集合防止环路。
 - 排口、管网或所属排水户存在脏关联时，不阻断整体分析；无法查到的所属排水户不进入返回清单。
+- 流向线仅包含启用管网线段，线段按管网起点、终点节点编号批量取坐标；起点或终点节点缺失/坐标为空时跳过该线段，不阻断整体分析。
 
 ## 3. 接口设计
 
@@ -46,6 +47,7 @@ GET /gis/outfall/topology/drainage-users
 | `outfall` | `GisOutfallVo` | 实际作为分析起点的排口 |
 | `nodeCodes` | `List<String>` | 按拓扑可达的全部节点编号，包含起始节点，按首次发现顺序返回 |
 | `drainageUsers` | `List<GisEnterpriseBriefVo>` | 去重后的精简排水户对象清单（`enterpriseId`、`enterpriseCode`、`enterpriseName`、`enterpriseType`、`deptId`、`deptName`、`coordinateSystem`、`boundaryJson`、`latitude`、`longitude`） |
+| `flowLines` | `List<GisPipelineFlowLineVo>` | 拓扑路径涉及的启用管网线段（`pipelineId`、`pipelineCode`、`totalLength`、`pipeMaterial`、`startBurialDepth`、`endBurialDepth`、`startLongitude`、`startLatitude`、`endLongitude`、`endLatitude`），用于地图渲染流向线 |
 | `total` | `Long` | 排水户清单数量 |
 
 空结果仍返回排口信息、节点编号和空数组，不返回 `null` 数组。
@@ -93,6 +95,10 @@ AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 
 从结果提取非空 `targetId`，使用 `LinkedHashSet<Long>` 去重后批量查询排水户并转换为精简 `GisEnterpriseBriefVo`。排口所属对象类型与排水户类型保持原有业务映射，不额外改写类型；返回对象的 `enterpriseType` 由排水户主表实际值决定。批量结果按排水户编号、排水户名称、排水户 ID 稳定排序。
 
+### 4.4 流向线组装
+
+BFS 遍历过程中收集全部启用管网（含环路闭合边），遍历结束后汇总所有管网的起点、终点节点编号，调用 `GisPipelineNodeMapper.selectVoMapByNodeCodes` 一次性批量取节点坐标；每条管网生成一个 `GisPipelineFlowLineVo`，包含管网 ID、编号、总长度、管材、起点/终点埋深和起点/终点经纬度。起点或终点节点缺失、经纬度任一为空时跳过该线段，其余线段正常返回。
+
 ## 5. 分层改造边界
 
 ### 5.1 Controller
@@ -101,13 +107,14 @@ AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 
 ### 5.2 Service
 
-在 `IGisOutfallService` 增加分析方法，在 `GisOutfallServiceImpl` 实现排口解析、节点遍历、排口筛选和排水户批量回填。现有 `IGisTopologyService` 和 `/gis/topology/{bizType}/{bizId}` 保持兼容，不改变其现有分组响应。
+在 `IGisOutfallService` 增加分析方法，在 `GisOutfallServiceImpl` 实现排口解析、节点遍历、排口筛选、排水户批量回填和流向线组装。现有 `IGisTopologyService` 和 `/gis/topology/{bizType}/{bizId}` 保持兼容，不改变其现有分组响应。
 
 ### 5.3 Mapper
 
 - `GisPipelineMapper`：新增按终点节点编号集合查询启用管网的方法。
 - `GisOutfallMapper`：新增按节点编号集合、启用状态和排水户类型查询排口的方法。
 - `GisEnterpriseMapper`：新增按排水户 ID 集合批量查询 VO 的方法，避免循环单查，Service 侧转换为精简 VO。
+- `GisPipelineNodeMapper`：复用现有 `selectVoMapByNodeCodes` 按节点编号批量查询节点坐标，不新增方法。
 
 优先使用 `BaseMapperPlus` 和 Lambda Wrapper；不新增 XML，除非现有 Mapper 扩展无法清晰表达批量条件。
 
@@ -125,6 +132,7 @@ AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 - 管网起点为空：忽略该条管网的扩展。
 - 管网存在环路：由访问集合去重并终止重复扩展。
 - 关联排口的 `targetId` 为空或排水户已不存在：忽略该条关联，不返回空对象。
+- 流向线起点或终点节点缺失/坐标为空：跳过该线段，其余线段正常返回。
 - 数据权限：沿用三个 GIS 业务 Mapper 的现有数据权限边界，不绕过部门隔离。
 
 ## 7. 测试设计
@@ -143,6 +151,8 @@ AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 10. 多个排口关联同一排水户时只返回一个精简 `GisEnterpriseBriefVo`。
 11. 脏关联排水户不存在时不阻断其他有效排水户返回。
 12. 无上游时返回起始节点和空/仅起始节点关联结果。
+13. 流向线包含遍历到的全部启用管网线段，长度、材质、起终点埋深和节点坐标正确。
+14. 流向线起点或终点节点缺失/坐标为空时跳过该线段，不阻断其他线段。
 
 验收命令使用 JDK25，并显式关闭 Maven 测试跳过：
 
@@ -157,7 +167,6 @@ AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 
 ## 8. 非目标与后续扩展
 
-- 本次不返回完整的上游管网路径对象，仅返回节点编号和排水户清单。
+- 本次不返回按排水户拆分的上游管网路径明细，仅返回节点编号、排水户清单和用于地图渲染的管网线段；后续如需展示“排水户来自哪个排口、哪条管网、距离起点多少层级”，应新增专用路径明细 VO，不向当前清单对象塞入临时字段。
 - 本次不新增前端页面或弹窗；前端如需接入，可消费该专用接口。
 - 本次不删除或改造现有 `gis_topology_edge` 维护模块。
-- 后续如需展示“排水户来自哪个排口、哪条管网、距离起点多少层级”，应新增专用路径明细 VO，不向当前清单对象塞入临时字段。
