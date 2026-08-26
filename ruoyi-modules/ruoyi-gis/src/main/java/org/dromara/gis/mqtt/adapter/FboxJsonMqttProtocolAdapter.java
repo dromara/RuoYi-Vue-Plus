@@ -66,6 +66,22 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
      * {@inheritDoc}
      */
     @Override
+    public String name() {
+        return "FBOX JSON适配器";
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String remark() {
+        return "面向FBOX水泵、闸门、电柜等设备的JSON协议适配器，支持遥测、控制与回执。";
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload,
                                                   List<GisDeviceMetricConfigVo> metricConfigs) {
         validatePayload(payload);

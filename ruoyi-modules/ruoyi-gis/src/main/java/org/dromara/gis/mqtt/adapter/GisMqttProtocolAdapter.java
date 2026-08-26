@@ -23,6 +23,24 @@ public interface GisMqttProtocolAdapter {
     String code();
 
     /**
+     * 返回适配器显示名称，供配置页面选择器展示与筛选。
+     *
+     * @return 适配器名称
+     */
+    default String name() {
+        return code();
+    }
+
+    /**
+     * 返回适配器备注说明，供配置页面选择器展示。
+     *
+     * @return 适配器备注
+     */
+    default String remark() {
+        return "";
+    }
+
+    /**
      * 将厂商监测报文转换为统一模型。
      *
      * @param context Topic解析出的设备上下文

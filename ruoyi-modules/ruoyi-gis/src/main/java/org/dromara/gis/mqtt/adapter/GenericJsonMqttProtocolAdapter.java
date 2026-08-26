@@ -71,6 +71,18 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
 
     /** {@inheritDoc} */
     @Override
+    public String name() {
+        return "通用JSON适配器";
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public String remark() {
+        return "通过JSON Pointer映射隔离厂商差异，适用于自定义JSON报文的通用设备。";
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public GisMqttTelemetryMessage parseTelemetry(GisMqttDeviceContext context, String payload,
                                                   List<GisDeviceMetricConfigVo> metricConfigs) {
         validatePayload(payload);

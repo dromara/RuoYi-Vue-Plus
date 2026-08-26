@@ -41,6 +41,22 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
         return "FBOX_JSON";
     }
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String name() {
+        return "FBOX JSON控制适配器";
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String remark() {
+        return "面向FBOX水泵、闸门、电柜等设备的MQTT控制适配器，内部复用FBOX JSON协议适配器构建与解析报文。";
+    }
+
     @Override
     public GisDeviceControlRequest prepare(GisDeviceControlRequest request) {
         if (request == null || request.device() == null || StringUtils.isBlank(request.requestPayload())) {
