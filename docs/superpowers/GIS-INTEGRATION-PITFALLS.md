@@ -1057,3 +1057,13 @@
 **解决方案**：回执判定收口为二元终态——`success()==true` 直接置 `SUCCESS`，`false`/`null` 直接置 `FAILED`；删除遥测状态确认调用与 `GisFboxCommandStateConfirmer`；`WAITING_STATE/REPLIED` 枚举保留兼容历史数据。详见 `GIS-CHANGE-0166`。
 
 **相关文件**：`GisMqttCommandReplyConsumer.java`、`GisMqttTelemetryServiceImpl.java`、`GisMqttCommandOutboxScheduler.java`、`docs/superpowers/specs/2026-08-25-gis-control-command-reply-direct-success-design.md`。
+
+## 2026-08-26 排口上游排水户拓扑分析
+
+**现象**：TDD 实施过程中出现三类测试问题：1) Mapper wrapper 契约测试断言 `end_node_id IN (?,?)` 等占位符数量失败，实际 SQL 片段是 `#{ew.paramNameValuePairs.MPGENVAL1}` 形式；2) 对 `CALLS_REAL_METHODS` mock 用 `when(mapper.selectVoList(any()))` 打桩默认方法后，`verify(mapper).selectVoList(...)` 报 TooManyActualInvocations（期望 1 次实际 2 次）；3) 测试桩 `List.of(" ", null, "")` 直接抛 NPE。
+
+**根因**：1) `LambdaQueryWrapper.getCustomSqlSegment()` 在未绑定真实 SQL 会话时返回 MyBatis-Plus 参数占位符引用（`#{ew.paramNameValuePairs.MPGENVALn}`），不会渲染成 JDBC 的 `?`；2) `when(...)` 打桩会先真实执行一次默认方法，该次调用也被 Mockito 记录，叠加默认方法内部调用 `selectVoList` 的一次，verify 统计到 2 次；3) `List.of` 不允许任何 null 元素。
+
+**解决方案**：wrapper SQL 断言只匹配列名与关键字（如 `end_node_id IN`、`status =`、`target_type IN`、排序列），不依赖占位符数量；默认方法打桩改用 `doReturn(...).when(mapper).selectVoList(any(Wrapper.class))`，避免打桩阶段产生额外调用计数；含 null 的桩数据改用 `Arrays.asList(...)`。最终服务 BFS（`LinkedHashSet` 防环）、启用状态/三类企业编码过滤、排水户按 ID 去重与脏关联跳过均通过 18 个服务测试验证。
+
+**相关文件**：`GisOutfallDrainageUserTopologyServiceTest.java`、`GisPipelineMapper.java`、`GisOutfallMapper.java`、`GisEnterpriseMapper.java`、`GisOutfallServiceImpl.java`、`GisOutfallController.java`、`docs/superpowers/specs/2026-08-26-gis-outfall-drainage-user-topology-analysis-design.md`。

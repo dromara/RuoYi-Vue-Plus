@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-08-26：排口上游排水户拓扑分析完成（0168）：新增 `GET /gis/outfall/topology/drainage-users`，支持 `outfallId`/`outfallCode`（同时传入 ID 优先且不回退编号）；Service 应用层 BFS 沿启用管网按“终点节点→起点节点”追溯全部上游节点，`LinkedHashSet` 防环去重；排口按节点集合+启用状态+企业类三种类型（`COMPANY`/`PUBLIC`/`RESIDENTIAL`）批量筛选，排水户按 ID 去重并返回完整 `GisEnterpriseVo`；`GisPipelineMapper`/`GisOutfallMapper`/`GisEnterpriseMapper` 增加 Lambda Wrapper 批量查询（空集合不触发 SQL），Controller 复用 `gis:topology:query`，不新增表、字段和权限。JDK 25 聚焦 `GisOutfallDrainageUserTopologyServiceTest` 18 个测试、`GisOutfallTopologyControllerPolicyTest` 及既有排口/拓扑回归通过，`ruoyi-gis` 主代码编译与 `git diff --check` 通过。提交：`37989e0a0`、`7b96f1487`、`cd8e1961a`、`526ea56d4`。设计见 `docs/superpowers/specs/2026-08-26-gis-outfall-drainage-user-topology-analysis-design.md`，变更记录 `GIS-CHANGE-0168`。
 - 2026-08-25：控制指令回执成功直接置成功（0166）：`GisMqttCommandReplyConsumer` 删除 `stateConfirmationRequired` 的 `WAITING_STATE` 分支，回执 `success()==true` 直接置 `SUCCESS`、`false`/`null` 直接置 `FAILED`；删除 `GisFboxCommandStateConfirmer` 与遥测服务中的状态确认调用；`WAITING_STATE/REPLIED` 枚举保留兼容历史数据。聚焦 36 个测试通过，`git diff --check` 无输出。设计见 `docs/superpowers/specs/2026-08-25-gis-control-command-reply-direct-success-design.md`，变更记录 `GIS-CHANGE-0166`。
 - 2026-08-25：执行指令回执同步机制 Redis 化（0165）：`GisMqttCommandReplyWaiter` 由 JVM 内存 `CompletableFuture` 改为 Redis 阻塞队列，新增 `RedisUtils.leftPop/rightPush`（Redisson `RBlockingDeque`）、`ruoyi-common-mqtt` 的 `MqttChan`/`CommonTopicResponse`（`global:chan:resp:{tid}`，rightPush 写入、leftPop 阻塞读取、10 秒过期），回执消费者落库后写入通道、同步执行接口阻塞读取，等待状态可跨实例共享；移除 register/discard 内存等待 API。聚焦 26 个测试通过，`ruoyi-gis` 全量 703 个用例中 701 个通过（2 个为 0163 遗留基线错误）。
 - 2026-08-25：控制指令页面交互按测试反馈调整（0164）：操作列收敛为详情/编辑/执行日志/更多（预检、认证、发送）/删除；执行日志改为 1200 宽右侧抽屉，打开时先调详情接口再分页加载日志（`GET /{commandId}/execute-logs` 按分页规范返回 `PageResult`），含“详细日志列表”标题；详细日志列表使用 VXE Grid（`withDefaultVxeGridOptions` + proxy 分页 + `type: 'expand'` 单行展开 + `maxHeight` 表格内滚动），不使用 antd Table；`GisControlCommandVo` 增加 `deviceCode/actionName` 批量回填，详情与日志展示设备名称+SN、动作编码+名称、字典状态；新增 `POST /gis/control-command/outbox/{outboxId}/cancel` 按执行日志撤销。后端聚焦 59 个测试、前端聚焦 19 个测试通过。
@@ -222,6 +223,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 已知问题
 
+- 2026-08-26：排口上游排水户拓扑分析本功能未新增已知问题；已验证 ID/编号解析、BFS 分叉与环路、启用状态过滤、三类排水户筛选去重、脏关联跳过和空结果返回边界，Mapper 批量方法沿用三个 GIS 业务 Mapper 的部门数据权限。
 - 2026-08-25：新增或修改 `ruoyi-common` 公共模块（例如 `ruoyi-common-mqtt` 新增类）后，只用 `mvn -pl ruoyi-modules/ruoyi-gis ... test` 会从本地仓库解析旧版公共构件，导致新类“程序包不存在”编译失败；应先用 `-am` 跑 reactor，或先 `mvn -pl ruoyi-common/<模块> -am -Dmaven.test.skip=true install` 再跑 gis 测试。
 - 2026-08-25：排口 `target_type` 已切换为独立字典 `gis_outfall_target_type`（河道/公建/小区/企业）。部署时必须先执行 `script/sql/update/2026-08-25-gis-outfall-target-type.sql`，把存量 `ENTERPRISE` 归并为 `COMPANY`；否则旧编码记录在列表、地图关系、拓扑和删除保护中会按新枚举校验不通过或归属漏查。
 
