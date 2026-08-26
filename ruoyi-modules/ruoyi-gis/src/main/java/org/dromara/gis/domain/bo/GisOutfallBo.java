@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.apache.fesod.sheet.annotation.write.style.ColumnWidth;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
@@ -119,6 +120,7 @@ public class GisOutfallBo implements Serializable {
      * 管径。
      */
     @ExcelProperty(value = "管径")
+    @ColumnWidth(15)
     private Double pipeDiameter;
 
     /**
@@ -143,12 +145,14 @@ public class GisOutfallBo implements Serializable {
      * 经度。
      */
     @ExcelProperty(value = "经度")
+    @ColumnWidth(15)
     private Double longitude;
 
     /**
      * 纬度。
      */
     @ExcelProperty(value = "纬度")
+    @ColumnWidth(15)
     private Double latitude;
 
     /**
