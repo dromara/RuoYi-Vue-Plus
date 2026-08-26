@@ -1,5 +1,41 @@
 # GIS 集成问题复盘
 
+## 2026-08-27 回执成功但未完成状态确认时不能直接置成功
+
+**现象**：设备回执 `flexem_error_code=200` 只代表设备已受理指令，不代表水泵已启动、闸门已到位；早期实现把回执成功直接映射为最终 `SUCCESS`，用户无法区分“指令受理”和“设备达到目标状态”，且回执后超时未顺延导致已受理指令被误判为超时。
+
+**根因**：回执判定依赖协议适配器返回的全局成功码，消费者直接把 `reply.success()` 当作业务终态；状态确认开关与适配器编码只有字段没有运行时参与，遥测到达后也没有确认链路，历史 FBOX 专用状态确认器曾因超时竞态被移除。
+
+**解决方案**：回执判定改为按动作配置快照规则执行（`GisControlReplyRuleEvaluator`，JSON Pointer + `EQ/IN/EXISTS/TRUE/FALSE`），成功且 `stateConfirmationRequired='0'` 时回执落 `REPLIED`、主指令/Outbox 落 `WAITING_STATE`，并按“回执时间 + 原执行阶段时长”顺延 `timeout_time`；遥测入库后由 `GisDeviceStateConfirmationService` 按 Outbox 快照适配器调用确认逻辑，`CONFIRMED` 才写最终 `SUCCESS`，`REJECTED` 写 `FAILED`，`PENDING` 保持等待；终态写入使用旧状态条件更新，超时调度器同样条件更新，互不覆盖。同步执行按 `:reply`/`:final` 两个 Redis 通道两阶段等待。
+
+**相关文件**：`GisControlReplyRuleEvaluator.java`、`GisMqttCommandReplyConsumer.java`、`GisDeviceStateConfirmationService.java`、`GisMqttCommandOutboxScheduler.java`、`GisControlCommandOutboxMapper.java`、`GisControlCommandServiceImpl.java`、`GisMqttCommandReplyWaiter.java`。
+
+**预防**：回执与状态确认必须分阶段建模，任何回执成功都不应越过确认开关直接落终态；阶段推进必须携带旧状态条件，超时/确认/重复回执三者不能互相覆盖。
+
+## 2026-08-27 回执进入状态确认阶段后必须顺延超时
+
+**现象**：指令已收到成功回执并进入 `WAITING_STATE` 等待遥测确认，但 Outbox 截止时间仍是发送时的原始值；确认尚未到达时调度器已按旧截止时间把指令覆盖为 `TIMEOUT`，随后确认成功又尝试写终态，出现“已成功指令被标记超时”的历史缺陷。
+
+**根因**：超时时间只在发送时按动作超时计算一次，回执消费者进入等待确认阶段没有重新计算截止时间；调度器按 `timeout_time <= now` 扫描并直接 `updateById` 覆盖状态，没有任何旧状态条件。
+
+**解决方案**：回执成功且需要状态确认时，`timeout_time` 重置为“回执时间 + 原执行阶段超时时长”（由 `published_time→timeout_time` 推导，无法推导时保留原截止时间）；Outbox Mapper 新增 `markTimedOutIfActive`，仅当当前状态仍为 `PENDING/SENT/WAITING_STATE` 才写 `TIMEOUT`，影响行数为 0 时不更新主指令；状态确认写入同样只匹配 `WAITING_STATE`。
+
+**相关文件**：`GisMqttCommandReplyConsumer.java`（`extendTimeout`）、`GisControlCommandOutboxMapper.java`、`GisMqttCommandOutboxScheduler.java`、`GisControlCommandServiceImpl.java`。
+
+**预防**：每次状态阶段切换都必须重新审视截止时间语义；所有终态写入（确认、超时、回执）使用条件更新而不是无条件的 `updateById`。
+
+## 2026-08-27 在途指令的规则与确认配置必须以发送时快照为准
+
+**现象**：动作配置的 `reply_rule`、`stateConfirmationRequired` 和确认适配器编码若在指令发出后被修改，在途指令的回执判定和状态确认会使用最新配置，出现“同一批指令前后语义漂移”或历史指令被新规则误判。
+
+**根因**：回执消费者和确认流程若重新解析当前动作配置，就把“配置变更”与“在途指令”耦合在一起；动作配置是可变主数据，而执行语义必须绑定到发送那一刻。
+
+**解决方案**：发送/执行时把 `action_config_id/action_code/reply_rule/state_confirmation_required/state_confirmation_adapter_code` 复制到 Outbox 快照，回执、遥测确认和超时流程只读快照；存量未终结且无快照的 Outbox 由增量 SQL 统一收口为 `TIMEOUT` 并记录 `last_error='升级前未保存配置快照'`，不使用当前动作配置反向解释历史指令。
+
+**相关文件**：`GisControlCommandServiceImpl.java`、`GisControlCommandOutbox.java`、`GisMqttCommandReplyConsumer.java`、`GisDeviceStateConfirmationService.java`、`script/sql/update/2026-08-27-gis-device-control-dual-confirmation.sql`。
+
+**预防**：发送类业务必须把执行所需配置快照化；消费端禁止回查可变配置解释在途数据，历史数据迁移必须显式收口而不是反向推导。
+
 ## 2026-08-26 前端共享 CRUD/搜索组件迁移需按契约测试分批落地
 
 **现象**：三期 10 个 CRUD 页面全部通过 `Phase3CrudPage :config` 承载列表生命周期，14 个 GIS 搜索组件只是 `GisNativeSearchForm` 的透传包装；任何页面新增按钮、弹窗或特殊动作都要改共享页面组件，搜索时间范围映射、序列化集中在共享层，页面无法独立演进，还残留“监测数据页不是 Phase3CrudPage”这类特判。
