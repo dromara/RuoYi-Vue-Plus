@@ -81,6 +81,7 @@ create table gis_pipeline
     pipeline_code     varchar(64)  null comment '管网编号',
     pipeline_name     varchar(128) not null comment '管网名称',
     pipeline_type     varchar(32)  null comment '管网类型',
+    owner_type        varchar(32)  null comment '归属信息',
     region_name       varchar(128) null comment '所属区域名称',
     start_node_id     varchar(64)  null comment '起点节点编号',
     end_node_id       varchar(64)  null comment '终点节点编号',
@@ -93,6 +94,7 @@ create table gis_pipeline
     line_json         text         null comment '管线JSON',
     construction_date date         null comment '建设时间',
     acceptance_date   date         null comment '竣工验收时间',
+    construction_method varchar(32) null comment '施工方式',
     operation_unit    varchar(128) null comment '运维单位',
     status            char(1)      not null default '0' comment '状态，0启用，1禁用',
     remark            varchar(500) null comment '备注',
@@ -283,15 +285,21 @@ create table gis_pipeline_node
     node_code        varchar(64)  null comment '节点编号',
     pipeline_node_name varchar(128) not null comment '节点名称',
     node_type        varchar(32)  null comment '节点类型',
+    owner_type       varchar(32)  null comment '归属信息',
     region_name      varchar(128) null comment '所属区域名称',
     longitude        double       null comment '经度',
     latitude         double       null comment '纬度',
     well_depth       double       null comment '井深',
     pipe_diameter    double       null comment '管径',
+    material         varchar(64)  null comment '材质',
     chamber_size     varchar(64)  null comment '井室尺寸',
+    chamber_type     varchar(32)  null comment '井室类型',
     bottom_elevation double       null comment '井底高程',
     ground_elevation double       null comment '地面高程',
     construction_date date         null comment '建设时间',
+    full_water       varchar(32)  null comment '是否满水',
+    survey_unit      varchar(128) null comment '探测单位',
+    survey_date      date         null comment '探测日期',
     inlet_count      int          null comment '接入管数量',
     outlet_count     int          null comment '接出管数量',
     operation_unit   varchar(128) null comment '运维单位',
@@ -1380,6 +1388,10 @@ delete from sys_dict_data where dict_type in (
     'gis_pipeline_type',
     'gis_pipeline_material',
     'gis_pipeline_flow_direction',
+    'gis_pipeline_owner_type',
+    'gis_pipeline_chamber_type',
+    'gis_pipeline_full_water',
+    'gis_pipeline_construction_method',
     'gis_outfall_type',
     'gis_outfall_target_type',
     'gis_outfall_discharge_type',
@@ -1431,6 +1443,10 @@ delete from sys_dict_type where dict_type in (
     'gis_pipeline_type',
     'gis_pipeline_material',
     'gis_pipeline_flow_direction',
+    'gis_pipeline_owner_type',
+    'gis_pipeline_chamber_type',
+    'gis_pipeline_full_water',
+    'gis_pipeline_construction_method',
     'gis_outfall_type',
     'gis_outfall_target_type',
     'gis_outfall_discharge_type',
@@ -1482,6 +1498,10 @@ insert into sys_dict_type values(1762510000000000002, 'GIS河道等级', 'gis_ri
 insert into sys_dict_type values(1762510000000000003, 'GIS管网类型', 'gis_pipeline_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网类型');
 insert into sys_dict_type values(1762510000000000023, 'GIS管材', 'gis_pipeline_material', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管材');
 insert into sys_dict_type values(1762510000000000055, 'GIS管网流向描述', 'gis_pipeline_flow_direction', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网流向描述：1=顺，0=逆');
+insert into sys_dict_type values(1762510000000000056, 'GIS归属信息', 'gis_pipeline_owner_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网与节点归属信息');
+insert into sys_dict_type values(1762510000000000057, 'GIS井室类型', 'gis_pipeline_chamber_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管线节点井室类型');
+insert into sys_dict_type values(1762510000000000058, 'GIS是否满水', 'gis_pipeline_full_water', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管线节点是否满水');
+insert into sys_dict_type values(1762510000000000059, 'GIS施工方式', 'gis_pipeline_construction_method', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网施工方式');
 insert into sys_dict_type values(1762510000000000004, 'GIS排口类型', 'gis_outfall_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口类型');
 insert into sys_dict_type values(1762510000000000054, 'GIS排口所属对象类型', 'gis_outfall_target_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口所属对象类型');
 insert into sys_dict_type values(1762510000000000005, 'GIS排放类型', 'gis_outfall_discharge_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口排放类型');
@@ -1549,8 +1569,12 @@ insert into sys_dict_data values(1762520000000000225, 5, '钢', '钢', 'gis_pipe
 insert into sys_dict_data values(1762520000000000226, 6, 'PE', 'PE', 'gis_pipeline_material', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'PE');
 insert into sys_dict_data values(1762520000000000227, 7, '砖石', '砖石', 'gis_pipeline_material', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '砖石');
 insert into sys_dict_data values(1762520000000000228, 8, '玻璃钢', '玻璃钢', 'gis_pipeline_material', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '玻璃钢');
+insert into sys_dict_data values(1762520000000000701, 1, '市政', 'MUNICIPAL', 'gis_pipeline_owner_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '市政归属');
 insert into sys_dict_data values(1762520000000000601, 1, '顺', '1', 'gis_pipeline_flow_direction', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '顺流向');
 insert into sys_dict_data values(1762520000000000602, 2, '逆', '0', 'gis_pipeline_flow_direction', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '逆流向');
+insert into sys_dict_data values(1762520000000000731, 1, '明挖', 'OPEN_CUT', 'gis_pipeline_construction_method', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '明挖施工');
+insert into sys_dict_data values(1762520000000000732, 2, '顶管', 'PIPE_JACKING', 'gis_pipeline_construction_method', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '顶管施工');
+insert into sys_dict_data values(1762520000000000733, 3, '拖拉管', 'DIRECTIONAL_DRILLING', 'gis_pipeline_construction_method', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '拖拉管施工');
 insert into sys_dict_data values(1762520000000000031, 1, '雨水', 'RAIN', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨水排口');
 insert into sys_dict_data values(1762520000000000032, 2, '污水', 'SEWAGE', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '污水排口');
 insert into sys_dict_data values(1762520000000000033, 3, '合流', 'COMBINED', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '合流排口');
@@ -1574,8 +1598,12 @@ insert into sys_dict_data values(1762520000000000073, 3, '其他', 'OTHER', 'gis
 insert into sys_dict_data values(1762520000000000081, 1, '检查井', 'INSPECTION_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '检查井');
 insert into sys_dict_data values(1762520000000000082, 2, '雨水井', 'RAIN_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨水井');
 insert into sys_dict_data values(1762520000000000083, 3, '污水井', 'SEWAGE_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '污水井');
-insert into sys_dict_data values(1762520000000000084, 4, '其他', 'OTHER', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他节点');
-insert into sys_dict_data values(1762520000000000085, 5, '管网端点', 'PIPELINE_ENDPOINT', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网端点');
+insert into sys_dict_data values(1762520000000000086, 4, '三通井', 'THREE_WAY_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三通井');
+insert into sys_dict_data values(1762520000000000084, 5, '其他', 'OTHER', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他节点');
+insert into sys_dict_data values(1762520000000000085, 6, '管网端点', 'PIPELINE_ENDPOINT', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网端点');
+insert into sys_dict_data values(1762520000000000711, 1, '三通井', 'THREE_WAY_WELL', 'gis_pipeline_chamber_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三通井');
+insert into sys_dict_data values(1762520000000000721, 1, '满水', 'FULL', 'gis_pipeline_full_water', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '满水');
+insert into sys_dict_data values(1762520000000000722, 2, '不满水', 'NOT_FULL', 'gis_pipeline_full_water', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '不满水');
 insert into sys_dict_data values(1762520000000000091, 1, '流量仪', 'FLOW', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '流量仪');
 insert into sys_dict_data values(1762520000000000092, 2, '水质仪', 'WATER_QUALITY', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '水质仪');
 insert into sys_dict_data values(1762520000000000100, 10, '微水质仪', 'MICRO_WATER_QUALITY', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '微水质仪');

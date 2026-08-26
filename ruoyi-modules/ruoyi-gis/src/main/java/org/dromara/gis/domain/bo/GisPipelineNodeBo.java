@@ -7,6 +7,8 @@ import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.gis.domain.GisPipelineNode;
 
 import java.io.Serial;
@@ -54,10 +56,18 @@ public class GisPipelineNodeBo implements Serializable {
     /**
      * 节点类型。
      * 枚举值：INSPECTION_WELL=检查井，RAIN_WELL=雨水井，SEWAGE_WELL=污水井，
-     * PIPELINE_ENDPOINT=管网端点，OTHER=其他。
+     * THREE_WAY_WELL=三通井，PIPELINE_ENDPOINT=管网端点，OTHER=其他。
      */
     @ExcelProperty(value = "节点类型")
     private String nodeType;
+
+    /**
+     * 归属信息。
+     * 枚举值：MUNICIPAL=市政。
+     */
+    @ExcelProperty(value = "归属信息", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_owner_type")
+    private String ownerType;
 
     /**
      * 经度。
@@ -84,10 +94,27 @@ public class GisPipelineNodeBo implements Serializable {
     private Double pipeDiameter;
 
     /**
+     * 材质。
+     * 枚举值：PVC=PVC，HDPE=HDPE，砼=砼，波纹管=波纹管，钢=钢，PE=PE，
+     * 砖石=砖石，玻璃钢=玻璃钢。
+     */
+    @ExcelProperty(value = "材质", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_material")
+    private String material;
+
+    /**
      * 井室尺寸。
      */
     @ExcelProperty(value = "井室尺寸")
     private String chamberSize;
+
+    /**
+     * 井室类型。
+     * 枚举值：THREE_WAY_WELL=三通井。
+     */
+    @ExcelProperty(value = "井室类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_chamber_type")
+    private String chamberType;
 
     /**
      * 井底高程。
@@ -106,6 +133,26 @@ public class GisPipelineNodeBo implements Serializable {
      */
     @ExcelProperty(value = "建设时间")
     private LocalDate constructionDate;
+
+    /**
+     * 是否满水。
+     * 枚举值：FULL=满水，NOT_FULL=不满水。
+     */
+    @ExcelProperty(value = "是否满水", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_full_water")
+    private String fullWater;
+
+    /**
+     * 探测单位。
+     */
+    @ExcelProperty(value = "探测单位")
+    private String surveyUnit;
+
+    /**
+     * 探测日期。
+     */
+    @ExcelProperty(value = "探测日期")
+    private LocalDate surveyDate;
 
     /**
      * 接入管数量。

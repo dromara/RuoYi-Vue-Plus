@@ -50,6 +50,11 @@ public class GisPipeline extends BaseEntity {
     private String pipelineType;
 
     /**
+     * 归属信息。
+     */
+    private String ownerType;
+
+    /**
      * 所属区域名称。
      */
     private String regionName;
@@ -108,6 +113,11 @@ public class GisPipeline extends BaseEntity {
      * 竣工验收时间。
      */
     private LocalDate acceptanceDate;
+
+    /**
+     * 施工方式。
+     */
+    private String constructionMethod;
 
     /**
      * 运维单位。

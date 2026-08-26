@@ -31,6 +31,11 @@ public enum GisPipelineNodeTypeEnum {
     SEWAGE_WELL("SEWAGE_WELL", "污水井"),
 
     /**
+     * 三通井。
+     */
+    THREE_WAY_WELL("THREE_WAY_WELL", "三通井"),
+
+    /**
      * 管网端点。
      */
     PIPELINE_ENDPOINT("PIPELINE_ENDPOINT", "管网端点"),

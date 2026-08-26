@@ -50,6 +50,11 @@ public class GisPipelineNode extends BaseEntity {
     private String nodeType;
 
     /**
+     * 归属信息。
+     */
+    private String ownerType;
+
+    /**
      * 经度。
      */
     private Double longitude;
@@ -70,9 +75,19 @@ public class GisPipelineNode extends BaseEntity {
     private Double pipeDiameter;
 
     /**
+     * 材质。
+     */
+    private String material;
+
+    /**
      * 井室尺寸。
      */
     private String chamberSize;
+
+    /**
+     * 井室类型。
+     */
+    private String chamberType;
 
     /**
      * 井底高程。
@@ -88,6 +103,21 @@ public class GisPipelineNode extends BaseEntity {
      * 建设时间。
      */
     private LocalDate constructionDate;
+
+    /**
+     * 是否满水。
+     */
+    private String fullWater;
+
+    /**
+     * 探测单位。
+     */
+    private String surveyUnit;
+
+    /**
+     * 探测日期。
+     */
+    private LocalDate surveyDate;
 
     /**
      * 接入管数量。

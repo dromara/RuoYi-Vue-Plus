@@ -67,6 +67,14 @@ public class GisPipelineBo implements Serializable {
     private String pipelineType;
 
     /**
+     * 归属信息。
+     * 枚举值：MUNICIPAL=市政。
+     */
+    @ExcelProperty(value = "归属信息", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_owner_type")
+    private String ownerType;
+
+    /**
      * 起点节点编号。
      */
     @ExcelProperty(value = "起点节点编号")
@@ -135,6 +143,14 @@ public class GisPipelineBo implements Serializable {
      */
     @ExcelProperty(value = "竣工验收时间")
     private LocalDate acceptanceDate;
+
+    /**
+     * 施工方式。
+     * 枚举值：OPEN_CUT=明挖，PIPE_JACKING=顶管，DIRECTIONAL_DRILLING=拖拉管。
+     */
+    @ExcelProperty(value = "施工方式", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_construction_method")
+    private String constructionMethod;
 
     /**
      * 运维单位。

@@ -4,6 +4,8 @@ import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.domain.GisPipelineNode;
@@ -63,6 +65,13 @@ public class GisPipelineNodeVo implements Serializable {
     private String nodeType;
 
     /**
+     * 归属信息。
+     */
+    @ExcelProperty(value = "归属信息", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_owner_type")
+    private String ownerType;
+
+    /**
      * 经度。
      */
     @ExcelProperty(value = "经度")
@@ -87,10 +96,24 @@ public class GisPipelineNodeVo implements Serializable {
     private Double pipeDiameter;
 
     /**
+     * 材质。
+     */
+    @ExcelProperty(value = "材质", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_material")
+    private String material;
+
+    /**
      * 井室尺寸。
      */
     @ExcelProperty(value = "井室尺寸")
     private String chamberSize;
+
+    /**
+     * 井室类型。
+     */
+    @ExcelProperty(value = "井室类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_chamber_type")
+    private String chamberType;
 
     /**
      * 井底高程。
@@ -109,6 +132,25 @@ public class GisPipelineNodeVo implements Serializable {
      */
     @ExcelProperty(value = "建设时间")
     private LocalDate constructionDate;
+
+    /**
+     * 是否满水。
+     */
+    @ExcelProperty(value = "是否满水", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_full_water")
+    private String fullWater;
+
+    /**
+     * 探测单位。
+     */
+    @ExcelProperty(value = "探测单位")
+    private String surveyUnit;
+
+    /**
+     * 探测日期。
+     */
+    @ExcelProperty(value = "探测日期")
+    private LocalDate surveyDate;
 
     /**
      * 接入管数量。

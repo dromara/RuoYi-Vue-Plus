@@ -86,7 +86,7 @@ public class PipelineNodeExcelBo implements Serializable {
     /**
      * 节点类型。
      * 枚举值：INSPECTION_WELL=检查井，RAIN_WELL=雨水井，SEWAGE_WELL=污水井，
-     * PIPELINE_ENDPOINT=管网端点，OTHER=其他。
+     * THREE_WAY_WELL=三通井，PIPELINE_ENDPOINT=管网端点，OTHER=其他。
      */
     @ExcelProperty(value = "type")
     private String type;
