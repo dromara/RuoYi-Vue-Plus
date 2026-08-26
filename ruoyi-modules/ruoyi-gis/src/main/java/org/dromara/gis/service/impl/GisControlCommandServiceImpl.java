@@ -621,6 +621,9 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             markExecuteTimeout(command, outbox);
             throw new ServiceException("执行指令超时");
         }
+        if (!StringUtils.equals(reply.getExecuteStatus(), GisControlExecuteStatusEnum.SUCCESS.getCode())) {
+            throw new ServiceException("执行指令失败: " + reply.getReason());
+        }
         GisControlCommandExecuteResultVo result = new GisControlCommandExecuteResultVo();
         result.setSuccess(true);
         result.setMessageId(reply.getMessageId());
