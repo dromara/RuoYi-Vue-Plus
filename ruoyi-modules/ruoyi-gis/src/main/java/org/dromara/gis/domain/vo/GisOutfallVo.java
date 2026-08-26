@@ -5,6 +5,7 @@ import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.convert.DeptExcelConverter;
 import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
@@ -35,14 +36,14 @@ public class GisOutfallVo implements Serializable {
     /**
      * 所属园区ID（部门ID）。
      */
-    @ExcelIgnore
+    @ExcelProperty(value = "所属园区", converter = DeptExcelConverter.class)
     private Long deptId;
 
     /**
      * 所属园区名称。
      */
     @Translation(type = TransConstant.DEPT_ID_TO_NAME, mapper = "deptId")
-    @ExcelProperty(value = "所属园区名称")
+    @ExcelIgnore
     private String deptName;
 
     /**
