@@ -6,6 +6,7 @@ import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 import org.dromara.gis.mqtt.config.GisMqttProperties;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.service.support.GisJsonSourceFieldResolver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -84,9 +85,9 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
                 if (metric.getSourceField() == null || metric.getSourceField().isBlank()) {
                     continue;
                 }
-                JsonNode value = root.at(toPointer(metric.getSourceField()));
-                if (!value.isMissingNode() && !value.isNull()) {
-                    metrics.put(metric.getMetricCode(), value.asString());
+                String value = GisJsonSourceFieldResolver.extract(root, metric.getSourceField());
+                if (value != null) {
+                    metrics.put(metric.getMetricCode(), value);
                 }
             }
             if (metrics.isEmpty()) {
@@ -101,13 +102,6 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         } catch (Exception ex) {
             throw new GisMqttProtocolException("MQTT JSON报文解析失败", ex);
         }
-    }
-
-    private String toPointer(String sourceField) {
-        if (sourceField.startsWith("/")) {
-            return sourceField;
-        }
-        return "/" + sourceField.replace("~", "~0").replace("/", "~1");
     }
 
     /** {@inheritDoc} */

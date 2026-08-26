@@ -24,17 +24,15 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
+import org.dromara.gis.service.support.GisMetricSourceFieldIndex;
 import org.dromara.gis.service.support.GisReportLogPolicySupport;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * HJ212设备上传业务服务实现。
@@ -150,14 +148,8 @@ public class GisHj212UploadServiceImpl implements IGisHj212UploadService {
         GisCacheListValue<GisDeviceMetricConfigVo> cached =
             metricConfigCacheService.selectEnabledByDeviceBrandModel(device);
         List<GisDeviceMetricConfigVo> configured = cached == null ? List.of() : cached.getItems();
-        Map<String, GisDeviceMetricConfigVo> bySourceField = configured.stream()
-            .filter(metric -> StringUtils.isNotBlank(metric.getSourceField()))
-            .collect(Collectors.toMap(
-                metric -> metric.getSourceField().toLowerCase(Locale.ROOT),
-                Function.identity(),
-                (first, ignored) -> first,
-                LinkedHashMap::new
-            ));
+        Map<String, GisDeviceMetricConfigVo> bySourceField =
+            GisMetricSourceFieldIndex.build(configured, sourceField -> sourceField.toLowerCase(Locale.ROOT));
 
         int successCount = 0;
         List<String> notices = new ArrayList<>();

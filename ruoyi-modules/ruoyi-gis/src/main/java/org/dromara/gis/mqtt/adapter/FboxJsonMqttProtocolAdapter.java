@@ -6,6 +6,7 @@ import org.dromara.gis.mqtt.model.GisMqttCommandMessage;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
+import org.dromara.gis.service.support.GisJsonSourceFieldResolver;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -75,9 +76,9 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
                 if (metric.getSourceField() == null || metric.getSourceField().isBlank()) {
                     continue;
                 }
-                JsonNode value = root.at(toPointer(metric.getSourceField()));
-                if (!value.isMissingNode() && !value.isNull()) {
-                    metrics.put(metric.getMetricCode(), normalize(value));
+                String value = GisJsonSourceFieldResolver.extract(root, metric.getSourceField());
+                if (value != null) {
+                    metrics.put(metric.getMetricCode(), value);
                 }
             }
             if (metrics.isEmpty()) {
@@ -91,13 +92,6 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         } catch (Exception ex) {
             throw new GisMqttProtocolException("FBOX MQTT JSON报文解析失败", ex);
         }
-    }
-
-    private String toPointer(String sourceField) {
-        if (sourceField.startsWith("/")) {
-            return sourceField;
-        }
-        return "/" + sourceField.replace("~", "~0").replace("/", "~1");
     }
 
     /**
@@ -150,10 +144,6 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         } catch (Exception ex) {
             throw new GisMqttProtocolException("FBOX MQTT回执解析失败", ex);
         }
-    }
-
-    private String normalize(JsonNode value) {
-        return value.asString();
     }
 
     private LocalDateTime resolveCollectTime(JsonNode root) {

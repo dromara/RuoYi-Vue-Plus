@@ -17,6 +17,7 @@ import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.http.GisHttpDeviceUploadContext;
 import org.dromara.gis.service.http.IGisHttpDeviceUploadAdapter;
 import org.dromara.gis.service.support.GisReportLogPolicySupport;
+import org.dromara.gis.service.support.GisMetricSourceFieldIndex;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Service;
 
@@ -138,16 +139,7 @@ public class GisGenericHttpJsonUploadAdapter implements IGisHttpDeviceUploadAdap
      * @return 来源字段到指标配置的映射
      */
     private Map<String, GisDeviceMetricConfigVo> selectBestMetricBySourceField(List<GisDeviceMetricConfigVo> metrics) {
-        Map<String, GisDeviceMetricConfigVo> selected = new LinkedHashMap<>();
-        metrics.stream()
-            .filter(metric -> StringUtils.isNotBlank(metric.getSourceField()))
-            .forEach(metric -> {
-                String sourceField = metric.getSourceField().toUpperCase(Locale.ROOT);
-                if (!selected.containsKey(sourceField)) {
-                    selected.put(sourceField, metric);
-                }
-            });
-        return selected;
+        return GisMetricSourceFieldIndex.build(metrics, sourceField -> sourceField.toUpperCase(Locale.ROOT));
     }
 
     /**
