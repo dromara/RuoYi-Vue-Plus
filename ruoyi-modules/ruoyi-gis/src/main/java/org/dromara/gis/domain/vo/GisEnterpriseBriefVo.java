@@ -49,6 +49,9 @@ public class GisEnterpriseBriefVo implements Serializable {
     /** 经度。 */
     private Double longitude;
 
+    /** 排水户地址。 */
+    private String address;
+
     /**
      * 从完整排水户对象构建精简响应。
      *
@@ -70,6 +73,7 @@ public class GisEnterpriseBriefVo implements Serializable {
         brief.setBoundaryJson(enterprise.getBoundaryJson());
         brief.setLatitude(enterprise.getLatitude());
         brief.setLongitude(enterprise.getLongitude());
+        brief.setAddress(enterprise.getAddress());
         return brief;
     }
 }
