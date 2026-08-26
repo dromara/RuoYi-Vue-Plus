@@ -14,18 +14,102 @@ spring.boot.admin.client:
   username: @monitor.username@
   password: @monitor.password@
 
+--- # mqtt 配置
+# 具体配置还需查看文档
+# https://mica-mqtt.dreamlu.net/guide/spring/client.html
+mqtt.client:
+  # 是否开启客户端，默认：true
+  enabled: true
+  # 连接的服务端 ip ，默认：127.0.0.1
+  ip: 223.105.107.146
+  # 端口：默认：1883
+  port: 3883
+  # 客户端名称
+  name: Mqtt-Client
+  # 客户端Id（非常重要，一般为设备 sn，不可重复）
+  client-id: cd43ce4b-3f35-4a72-9165-1b9e652b2446
+  username: admin
+  password: muniu@2022
+  # 超时时间，单位：秒，默认：5秒
+  timeout: 5
+  # 重连时间，默认 5000 毫秒
+  re-interval: 5000
+  # mqtt 协议版本，可选 MQTT_3_1、mqtt_3_1_1、mqtt_5，默认：mqtt_5
+  version: mqtt_5
+  # 接收数据的 buffer size，默认：8k
+  read-buffer-size: 8KB
+  # 消息解析最大 bytes 长度，默认：10M
+  max-bytes-in-message: 10MB
+  # keep-alive 时间，单位：秒
+  keep-alive-secs: 60
+  # 开启保留 session 时，session 的有效期
+  session-expiry-interval-secs: 0
+  # 工作线程数，如果消息量比较大，例如做 emqx 的转发消息处理，可以调大此参数
+  mqtt-executor-size: 2
+  # 是否开启 ssl
+  ssl:
+    enabled: false
+    keystore-path:
+    keystore-pass:
+    truststore-path:
+    truststore-pass:
+
 gis:
+  geoserver:
+    # GeoServer 服务地址
+    url: http://192.168.1.124:18082/geoserver
+    # 管理账号
+    username: admin
+    # 管理密码
+    password: muniu@2022
+    # 默认工作区（未登录租户时兜底使用，正常按租户生成 uav_${tenantId}）
+    workspace: uav
+    # WMS 预览图宽度
+    preview-width: 256
+    # WMS 预览图高度
+    preview-height: 256
+    # WMS 预览图背景是否透明
+    preview-transparent: true
   monitor-history-migration:
     enabled: false
     batch-size: 5000
     start-history-id: 0
-
+  mqtt:
+    # GIS MQTT业务默认关闭；实际Broker连接和可选凭据统一配置在mqtt.client
+    enabled: true
+    shared-subscription-group: ${GIS_MQTT_SHARED_GROUP:gis-access}
+    qos: 1
+    receive-topic-filters:
+      # 使用共享订阅兜底接收消息，具体 Topic 和消息类型由 GIS Topic 规则表路由
+      - '$share/${GIS_MQTT_SHARED_GROUP:gis-access}/#'
+    command-timeout-seconds: 30
+    max-retry-count: 3
+    max-payload-bytes: 1048576
+    fbox-success-error-codes:
+      - 200
+  hj212:
+    # 是否启用HJ212 TCP设备接入服务
+    enabled: true
+    # TCP监听地址
+    bind-address: 0.0.0.0
+    # TCP监听端口
+    port: 9021
+    # 连接接收线程数
+    boss-threads: 1
+    # 网络IO线程数，0表示按CPU数量计算
+    worker-threads: 0
+    # 业务处理线程数，0表示按CPU数量计算
+    business-threads: 0
+    # 连接读空闲超时秒数
+    idle-timeout-seconds: 300
+    # 单帧最大数据段长度
+    max-frame-length: 8192
 --- # snail-job 配置
 snail-job:
   enabled: false
   # 需要在 SnailJob 后台组管理创建对应名称的组,然后创建任务的时候选择对应的组,才能正确分派任务
   group: "ruoyi_group"
-  # SnailJob 接入验证令牌 详见 script/sql/ry_job.sql `sj_group_config`表
+  # SnailJob 接入验证令牌 详见 script/sql/ry_job.sql `sj_group_config` 表
   token: "SJ_cKqBTPzCsWA3VyuCfFoccmuIEGXjr5KT"
   server:
     host: 127.0.0.1
@@ -90,7 +174,7 @@ mybatis-plus:
     # 完整 SQL 输出开关
     enabled: false
     # 输出方式，可选 console、log
-    output: console
+    output: log
 
 --- # 数据源配置
 spring:
@@ -109,43 +193,18 @@ spring:
           driverClassName: com.mysql.cj.jdbc.Driver
           # jdbc 所有参数配置参考 https://lionli.blog.csdn.net/article/details/122018562
           # rewriteBatchedStatements=true 批处理优化 大幅提升批量插入更新删除性能(对数据库有性能损耗 使用批量操作应考虑性能问题)
-          url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
+          url: jdbc:mysql://192.168.1.171:3306/nanda_gis?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
           username: root
-          password: root
+          password: muniu@2022
         # TDengine历史监测数据源
         tdengine:
           lazy: true
           type: ${spring.datasource.type}
           driverClassName: com.taosdata.jdbc.rs.RestfulDriver
-          url: jdbc:TAOS-RS://127.0.0.1:6041/gis
+          #url: jdbc:TAOS-RS://192.168.1.171:6041/gis
+          url: jdbc:TAOS-RS://192.168.1.171:6041?useSSL=false&user=root&password=muniu@2022
           username: root
-          password: taosdata
-#        # 从库数据源
-#        slave:
-#          lazy: true
-#          type: ${spring.datasource.type}
-#          driverClassName: com.mysql.cj.jdbc.Driver
-#          url: jdbc:mysql://localhost:3306/ry-vue?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=true&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
-#          username:
-#          password:
-#        oracle:
-#          type: ${spring.datasource.type}
-#          driverClassName: oracle.jdbc.OracleDriver
-#          url: jdbc:oracle:thin:@//localhost:1521/XE
-#          username: ROOT
-#          password: root
-#        postgres:
-#          type: ${spring.datasource.type}
-#          driverClassName: org.postgresql.Driver
-#          url: jdbc:postgresql://localhost:5432/postgres?useUnicode=true&characterEncoding=utf8&useSSL=true&autoReconnect=true&reWriteBatchedInserts=true
-#          username: root
-#          password: root
-#        sqlserver:
-#          type: ${spring.datasource.type}
-#          driverClassName: com.microsoft.sqlserver.jdbc.SQLServerDriver
-#          url: jdbc:sqlserver://localhost:1433;DatabaseName=tempdb;SelectMethod=cursor;encrypt=false;rewriteBatchedStatements=true
-#          username: SA
-#          password: root
+          password: muniu@2022
       hikari:
         # 最大连接池数量
         maxPoolSize: 20
@@ -166,13 +225,13 @@ spring:
 spring.data:
   redis:
     # 地址
-    host: localhost
+    host: 192.168.1.171
     # 端口，默认为6379
     port: 6379
     # 数据库索引
     database: 0
     # redis 密码必须配置
-    password: ruoyi123
+    password: muniu@2022
     # 连接超时时间
     timeout: 10s
     # 是否开启ssl
@@ -183,17 +242,17 @@ redisson:
   # redis key前缀
   keyPrefix:
   # 线程池数量
-  threads: 16
+  threads: 4
   # Netty线程池数量
-  nettyThreads: 32
+  nettyThreads: 8
   # 单节点配置
   singleServerConfig:
     # 客户端名称 不能用中文
     clientName: RuoYi-Vue-Plus
     # 最小空闲连接数
-    connectionMinimumIdleSize: 32
+    connectionMinimumIdleSize: 8
     # 连接池大小
-    connectionPoolSize: 64
+    connectionPoolSize: 32
     # 连接空闲超时，单位：毫秒
     idleConnectionTimeout: 10000
     # 命令等待超时，单位：毫秒
@@ -255,6 +314,7 @@ sms:
       signature: 您的短信签名
       sdk-app-id: 您的sdkAppId
 
+
 --- # 三方授权
 justauth:
   # 前端外网访问地址
@@ -269,11 +329,11 @@ justauth:
       redirect-uri: ${justauth.address}/social-callback?source=maxkey
     topiam:
       # topiam 服务器地址
-      server-url: http://127.0.0.1:1989/api/v1/authorize/y0q************spq***********8ol
+      server-url: http://127.0.0.1:1898/api/v1/authorize/y0q************spq***********8ol
       client-id: 449c4*********937************759
       client-secret: ac7***********1e0************28d
       redirect-uri: ${justauth.address}/social-callback?source=topiam
-      scopes: [ openid, email, phone, profile ]
+      scopes: [openid, email, phone, profile]
     qq:
       client-id: 10**********6
       client-secret: 1f7d08**********5b7**********29e
