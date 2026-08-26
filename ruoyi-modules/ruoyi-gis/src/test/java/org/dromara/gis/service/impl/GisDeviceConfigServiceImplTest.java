@@ -20,6 +20,7 @@ import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.cache.GisDeviceAccessConfigCacheService;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
+import org.dromara.gis.service.support.GisMetricValueConvertService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -306,14 +307,27 @@ class GisDeviceConfigServiceImplTest {
          *
          * @param metricConfigMapper 指标配置Mapper
          * @param metricConfigCacheService 指标配置缓存服务
+         * @param metricValueConvertService 指标值SpEL换算服务
          * @return 指标配置服务
          */
         @Bean
         GisDeviceMetricConfigServiceImpl metricConfigService(
             GisDeviceMetricConfigMapper metricConfigMapper,
-            GisDeviceMetricConfigCacheService metricConfigCacheService
+            GisDeviceMetricConfigCacheService metricConfigCacheService,
+            GisMetricValueConvertService metricValueConvertService
         ) {
-            return new GisDeviceMetricConfigServiceImpl(metricConfigMapper, metricConfigCacheService);
+            return new GisDeviceMetricConfigServiceImpl(
+                metricConfigMapper, metricConfigCacheService, metricValueConvertService);
+        }
+
+        /**
+         * 指标值SpEL换算服务。
+         *
+         * @return 换算服务
+         */
+        @Bean
+        GisMetricValueConvertService metricValueConvertService() {
+            return new GisMetricValueConvertService();
         }
 
         /**

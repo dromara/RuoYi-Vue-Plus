@@ -17,6 +17,7 @@ import org.dromara.gis.enums.GisMetricDataTypeEnum;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.service.IGisDeviceMetricConfigService;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
+import org.dromara.gis.service.support.GisMetricValueConvertService;
 import org.springframework.stereotype.Service;
 
 import java.util.Collection;
@@ -33,6 +34,7 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
 
     private final GisDeviceMetricConfigMapper metricConfigMapper;
     private final GisDeviceMetricConfigCacheService metricConfigCacheService;
+    private final GisMetricValueConvertService metricValueConvertService;
 
     /**
      * 查询设备指标配置。
@@ -161,6 +163,13 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
         }
         if (entity.getMinValue() != null && entity.getMaxValue() != null && entity.getMaxValue() < entity.getMinValue()) {
             throw new ServiceException("最大合法值不能小于最小合法值");
+        }
+        if (StringUtils.isNotBlank(entity.getConvertExpr())) {
+            try {
+                metricValueConvertService.validate(entity.getConvertExpr());
+            } catch (IllegalArgumentException ex) {
+                throw new ServiceException(ex.getMessage());
+            }
         }
         if (metricConfigMapper.existsByBrandModelAndMetricCode(
             entity.getDeviceBrand(),
