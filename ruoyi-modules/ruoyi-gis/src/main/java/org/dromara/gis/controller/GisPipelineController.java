@@ -17,7 +17,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisPipelineBo;
-import org.dromara.gis.domain.bo.PipelineExcelBo;
+import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
@@ -83,7 +83,7 @@ public class GisPipelineController extends BaseController {
     @SaCheckPermission("gis:pipeline:import")
     @GetMapping("/template")
     public void template(HttpServletResponse response) {
-        ExcelBuilder.of(new ArrayList<>(), PipelineExcelBo.class).sheetName("管网基础信息").toResponse(response);
+        ExcelBuilder.of(new ArrayList<>(), GisPipelineExcelBo.class).sheetName("管网基础信息").toResponse(response);
     }
 
     /**
@@ -95,7 +95,7 @@ public class GisPipelineController extends BaseController {
     @Log(title = "管网基础信息", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
-        ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)
+        ExcelResult<GisPipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineExcelBo.class)
             .validate(false)
             .failFast(false)
             .doRead();
@@ -207,7 +207,7 @@ public class GisPipelineController extends BaseController {
      * @param bo 管线Excel行
      * @return 行标识
      */
-    private String pipelineExcelLabel(PipelineExcelBo bo) {
+    private String pipelineExcelLabel(GisPipelineExcelBo bo) {
         return bo.getStartPointNo() + "_" + bo.getEndPointNo();
     }
 }

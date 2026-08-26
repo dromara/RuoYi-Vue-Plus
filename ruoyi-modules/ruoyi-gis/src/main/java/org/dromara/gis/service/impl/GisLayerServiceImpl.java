@@ -435,14 +435,14 @@ public class GisLayerServiceImpl implements IGisLayerService {
         validateImportFile(file);
 
         // 2. 解析 Excel 文件
-        ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)
+        ExcelResult<GisPipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineExcelBo.class)
             .validate(false)
             .failFast(false)
             .doRead();
         if (result.getList().isEmpty()) {
             throw new ServiceException("Excel 文件中没有有效的管线数据");
         }
-        List<PipelineExcelBo> pipelines = result.getList();
+        List<GisPipelineExcelBo> pipelines = result.getList();
         // 3. 构建发布请求
         PipelinePublishBo bo = new PipelinePublishBo();
         bo.setLayerName(layerName);
@@ -508,14 +508,14 @@ public class GisLayerServiceImpl implements IGisLayerService {
             return publishPointData(bo);
         } else {
             // 默认处理管线数据
-            ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)
+            ExcelResult<GisPipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineExcelBo.class)
                 .validate(false)
                 .failFast(false)
                 .doRead();
             if (result.getList().isEmpty()) {
                 throw new ServiceException("Excel 文件中没有有效的管线数据");
             }
-            List<PipelineExcelBo> pipelines = result.getList();
+            List<GisPipelineExcelBo> pipelines = result.getList();
             log.info("从 Excel 导入管线数据: fileName={}, count={}", file.getOriginalFilename(), pipelines.size());
 
             // 构建发布请求并发布

@@ -1378,6 +1378,7 @@ delete from sys_dict_data where dict_type in (
     'gis_river_level',
     'gis_pipeline_type',
     'gis_pipeline_material',
+    'gis_pipeline_flow_direction',
     'gis_outfall_type',
     'gis_outfall_target_type',
     'gis_outfall_discharge_type',
@@ -1428,6 +1429,7 @@ delete from sys_dict_type where dict_type in (
     'gis_river_level',
     'gis_pipeline_type',
     'gis_pipeline_material',
+    'gis_pipeline_flow_direction',
     'gis_outfall_type',
     'gis_outfall_target_type',
     'gis_outfall_discharge_type',
@@ -1478,6 +1480,7 @@ insert into sys_dict_type values(1762510000000000053, 'GIS排水户类型', 'gis
 insert into sys_dict_type values(1762510000000000002, 'GIS河道等级', 'gis_river_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道等级');
 insert into sys_dict_type values(1762510000000000003, 'GIS管网类型', 'gis_pipeline_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网类型');
 insert into sys_dict_type values(1762510000000000023, 'GIS管材', 'gis_pipeline_material', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管材');
+insert into sys_dict_type values(1762510000000000055, 'GIS管网流向描述', 'gis_pipeline_flow_direction', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网流向描述：1=顺，0=逆');
 insert into sys_dict_type values(1762510000000000004, 'GIS排口类型', 'gis_outfall_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口类型');
 insert into sys_dict_type values(1762510000000000054, 'GIS排口所属对象类型', 'gis_outfall_target_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口所属对象类型');
 insert into sys_dict_type values(1762510000000000005, 'GIS排放类型', 'gis_outfall_discharge_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口排放类型');
@@ -1545,6 +1548,8 @@ insert into sys_dict_data values(1762520000000000225, 5, '钢', '钢', 'gis_pipe
 insert into sys_dict_data values(1762520000000000226, 6, 'PE', 'PE', 'gis_pipeline_material', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'PE');
 insert into sys_dict_data values(1762520000000000227, 7, '砖石', '砖石', 'gis_pipeline_material', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '砖石');
 insert into sys_dict_data values(1762520000000000228, 8, '玻璃钢', '玻璃钢', 'gis_pipeline_material', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '玻璃钢');
+insert into sys_dict_data values(1762520000000000601, 1, '顺', '1', 'gis_pipeline_flow_direction', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '顺流向');
+insert into sys_dict_data values(1762520000000000602, 2, '逆', '0', 'gis_pipeline_flow_direction', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '逆流向');
 insert into sys_dict_data values(1762520000000000031, 1, '雨水', 'RAIN', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨水排口');
 insert into sys_dict_data values(1762520000000000032, 2, '污水', 'SEWAGE', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '污水排口');
 insert into sys_dict_data values(1762520000000000033, 3, '合流', 'COMBINED', 'gis_outfall_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '合流排口');

@@ -6,7 +6,7 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
-import org.dromara.gis.domain.bo.PipelineExcelBo;
+import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -210,7 +210,7 @@ class GisPipelineServiceImplTest {
 
     @Test
     void importExcelRowsProcessesLargeRowsInPartitions() {
-        List<PipelineExcelBo> rows = new java.util.ArrayList<>();
+        List<GisPipelineExcelBo> rows = new java.util.ArrayList<>();
         for (int i = 0; i < 501; i++) {
             rows.add(pipelineExcelBo("PN-START-" + i, "PN-END-" + i));
         }
@@ -277,7 +277,7 @@ class GisPipelineServiceImplTest {
 
     @Test
     void importExcelRowsCalculatesLengthFromEndpointCoordinatesWhenExcelLengthMissing() {
-        PipelineExcelBo row = pipelineExcelBo("PN-START", "PN-END");
+        GisPipelineExcelBo row = pipelineExcelBo("PN-START", "PN-END");
         row.setLength(null);
         when(pipelineMapper.selectList(any())).thenReturn(List.of());
         when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
@@ -302,9 +302,9 @@ class GisPipelineServiceImplTest {
 
     @Test
     void importExcelRowsSkipsLengthCalculationWhenEndpointCoordinateIsInvalid() {
-        PipelineExcelBo invalidLongitudeRow = pipelineExcelBo("PN-START-LON", "PN-END-LON");
+        GisPipelineExcelBo invalidLongitudeRow = pipelineExcelBo("PN-START-LON", "PN-END-LON");
         invalidLongitudeRow.setLength(null);
-        PipelineExcelBo invalidLatitudeRow = pipelineExcelBo("PN-START-LAT", "PN-END-LAT");
+        GisPipelineExcelBo invalidLatitudeRow = pipelineExcelBo("PN-START-LAT", "PN-END-LAT");
         invalidLatitudeRow.setLength(null);
         when(pipelineMapper.selectList(any())).thenReturn(List.of());
         when(pipelineMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
@@ -348,12 +348,12 @@ class GisPipelineServiceImplTest {
         return vo;
     }
 
-    private PipelineExcelBo pipelineExcelBo() {
+    private GisPipelineExcelBo pipelineExcelBo() {
         return pipelineExcelBo("PN-START", "PN-END");
     }
 
-    private PipelineExcelBo pipelineExcelBo(String startPointNo, String endPointNo) {
-        PipelineExcelBo bo = new PipelineExcelBo();
+    private GisPipelineExcelBo pipelineExcelBo(String startPointNo, String endPointNo) {
+        GisPipelineExcelBo bo = new GisPipelineExcelBo();
         bo.setStartPointNo(startPointNo);
         bo.setEndPointNo(endPointNo);
         bo.setPipeType("雨水管");

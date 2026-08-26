@@ -68,7 +68,7 @@ public class GisPipelineVo implements Serializable {
     /**
      * 起点节点编号。
      */
-    @ExcelIgnore
+    @ExcelProperty(value = "起点节点")
     private String startNodeId;
 
     /**
@@ -80,13 +80,13 @@ public class GisPipelineVo implements Serializable {
     /**
      * 起点节点名称。
      */
-    @ExcelProperty(value = "起点节点")
+    @ExcelIgnore
     private String startNodeName;
 
     /**
      * 终点节点编号。
      */
-    @ExcelIgnore
+    @ExcelProperty(value = "终点节点")
     private String endNodeId;
 
     /**
@@ -98,7 +98,7 @@ public class GisPipelineVo implements Serializable {
     /**
      * 终点节点名称。
      */
-    @ExcelProperty(value = "终点节点")
+    @ExcelIgnore
     private String endNodeName;
 
     /**
@@ -128,8 +128,10 @@ public class GisPipelineVo implements Serializable {
 
     /**
      * 流向描述。
+     * 字典：1=顺，0=逆。
      */
-    @ExcelProperty(value = "流向描述")
+    @ExcelProperty(value = "流向描述", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_flow_direction")
     private String flowDirection;
 
     /**

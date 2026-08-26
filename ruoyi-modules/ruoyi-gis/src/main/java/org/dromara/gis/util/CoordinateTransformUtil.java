@@ -1,7 +1,7 @@
 package org.dromara.gis.util;
 
 import lombok.extern.slf4j.Slf4j;
-import org.dromara.gis.domain.bo.PipelineExcelBo;
+import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 
 import java.util.List;
@@ -158,12 +158,12 @@ public class CoordinateTransformUtil {
      *
      * @param pipelines 管线数据列表
      */
-    public static void convertPipelineCoords(List<PipelineExcelBo> pipelines) {
+    public static void convertPipelineCoords(List<GisPipelineExcelBo> pipelines) {
         if (pipelines == null || pipelines.isEmpty()) {
             return;
         }
         log.info("批量转换管线坐标: count={}", pipelines.size());
-        for (PipelineExcelBo pipeline : pipelines) {
+        for (GisPipelineExcelBo pipeline : pipelines) {
             if (pipeline.getX1() != null && pipeline.getY1() != null) {
                 double[] lonLat1 = projectToLonLat(pipeline.getX1(), pipeline.getY1());
                 pipeline.setX1(lonLat1[0]);

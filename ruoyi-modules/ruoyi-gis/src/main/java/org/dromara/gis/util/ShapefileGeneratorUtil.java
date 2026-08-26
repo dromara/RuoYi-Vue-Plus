@@ -3,7 +3,7 @@ package org.dromara.gis.util;
 import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
 import lombok.extern.slf4j.Slf4j;
-import org.dromara.gis.domain.bo.PipelineExcelBo;
+import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.geotools.api.data.FeatureWriter;
 import org.geotools.api.data.Transaction;
@@ -58,7 +58,7 @@ public class ShapefileGeneratorUtil {
      * @return 生成的 .shp 文件路径
      * @throws IOException 文件操作异常
      */
-    public static File generatePipelineShapefile(List<PipelineExcelBo> pipelines, String outputPath, String fileName, String srs) throws IOException {
+    public static File generatePipelineShapefile(List<GisPipelineExcelBo> pipelines, String outputPath, String fileName, String srs) throws IOException {
         // 创建输出目录
         File outputDir = new File(outputPath);
         if (!outputDir.exists()) {
@@ -91,7 +91,7 @@ public class ShapefileGeneratorUtil {
         FeatureWriter<SimpleFeatureType, SimpleFeature> writer = dataStore.getFeatureWriterAppend(Transaction.AUTO_COMMIT);
 
         try {
-            for (PipelineExcelBo pipeline : pipelines) {
+            for (GisPipelineExcelBo pipeline : pipelines) {
                 // 创建几何对象（线）
                 LineString line = createLineString(pipeline);
                 if (line == null) {
@@ -381,7 +381,7 @@ public class ShapefileGeneratorUtil {
      * @param pipeline 管线数据
      * @return LineString，如果坐标无效返回 null
      */
-    private static LineString createLineString(PipelineExcelBo pipeline) {
+    private static LineString createLineString(GisPipelineExcelBo pipeline) {
         Double x1 = pipeline.getX1();
         Double y1 = pipeline.getY1();
         Double x2 = pipeline.getX2();

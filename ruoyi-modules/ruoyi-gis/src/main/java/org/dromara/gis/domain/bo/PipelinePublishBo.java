@@ -51,7 +51,7 @@ public class PipelinePublishBo implements Serializable {
      * 管线数据列表（从 Excel 解析）。
      */
     @NotEmpty(message = "管线数据不能为空", groups = {AddGroup.class})
-    private List<PipelineExcelBo> pipelines;
+    private List<GisPipelineExcelBo> pipelines;
 
     /**
      * 备注。

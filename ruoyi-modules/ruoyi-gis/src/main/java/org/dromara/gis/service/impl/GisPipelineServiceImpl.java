@@ -14,7 +14,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
-import org.dromara.gis.domain.bo.PipelineExcelBo;
+import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
@@ -313,19 +313,18 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     }
 
     @Override
-    public Boolean importExcelRow(PipelineExcelBo bo) {
+    public Boolean importExcelRow(GisPipelineExcelBo bo) {
         return importExcelRows(List.of(bo));
     }
 
     @Override
-    public Boolean importExcelRows(List<PipelineExcelBo> rows) {
+    public Boolean importExcelRows(List<GisPipelineExcelBo> rows) {
         if (rows == null || rows.isEmpty()) {
             return true;
         }
-        Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
         Map<String, GisPipelineNodeVo> endpointNodeMap = loadImportEndpointNodes(rows);
         List<GisPipeline> pipelines = rows.stream()
-            .map(bo -> buildImportedPipeline(bo, deptId, endpointNodeMap))
+            .map(bo -> buildImportedPipeline(bo, endpointNodeMap))
             .toList();
         for (int fromIndex = 0; fromIndex < pipelines.size(); fromIndex += IMPORT_BATCH_SIZE) {
             int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, pipelines.size());
@@ -338,14 +337,13 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * 构建导入管网实体。
      *
      * @param bo     管线Excel行
-     * @param deptId 当前部门ID
      * @param endpointNodeMap 起终点节点映射
      * @return 管网实体
      */
-    private GisPipeline buildImportedPipeline(PipelineExcelBo bo, Long deptId, Map<String, GisPipelineNodeVo> endpointNodeMap) {
+    private GisPipeline buildImportedPipeline(GisPipelineExcelBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
         GisPipeline pipeline = new GisPipeline();
         pipeline.setPipelineId(IdUtil.getSnowflakeNextId());
-        pipeline.setDeptId(deptId);
+        pipeline.setDeptId(bo.getDeptId());
         pipeline.setPipelineCode(bo.getStartPointNo() + "_" + bo.getEndPointNo());
         pipeline.setPipelineName(bo.getPipeType());
         pipeline.setPipelineType(bo.getType());
@@ -377,7 +375,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param rows Excel导入行
      * @return 节点编号到节点视图对象的映射
      */
-    private Map<String, GisPipelineNodeVo> loadImportEndpointNodes(List<PipelineExcelBo> rows) {
+    private Map<String, GisPipelineNodeVo> loadImportEndpointNodes(List<GisPipelineExcelBo> rows) {
         List<String> nodeCodes = new ArrayList<>();
         rows.forEach(item -> {
             if (item != null && item.getLength() == null) {
@@ -403,7 +401,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param endpointNodeMap 起终点节点映射
      * @return 管网长度，单位米
      */
-    private Double resolveImportedLength(PipelineExcelBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
+    private Double resolveImportedLength(GisPipelineExcelBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
         if (bo.getLength() != null) {
             return bo.getLength();
         }
