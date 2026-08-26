@@ -9,6 +9,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.control.reply.GisControlReplyRuleEvaluator;
 import org.dromara.gis.domain.GisDeviceControlAction;
 import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
@@ -146,6 +147,9 @@ public class GisDeviceControlActionServiceImpl implements IGisDeviceControlActio
         validJson(entity.getParameterSchema(), "请求参数Schema");
         validJson(entity.getRequestMeta(), "请求元数据");
         validJson(entity.getReplyRule(), "回执规则");
+        if (!GisControlReplyRuleEvaluator.validate(entity.getReplyRule())) {
+            throw new ServiceException("回执规则格式不合法");
+        }
         GisValidationSupport.validStatus(entity.getStateConfirmationRequired());
         if ("0".equals(entity.getStateConfirmationRequired())
             && StringUtils.isBlank(entity.getStateConfirmationAdapterCode())) {

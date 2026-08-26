@@ -1,0 +1,90 @@
+package org.dromara.gis.service.impl;
+
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisDeviceControlAction;
+import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
+import org.dromara.gis.mapper.GisDeviceControlActionMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+/**
+ * GIS设备控制动作配置Service回执规则校验测试。
+ *
+ * @author Liu Hao
+ */
+@Tag("dev")
+@SpringJUnitConfig(GisDeviceProtocolConfigServiceTest.TestConfig.class)
+class GisDeviceControlActionServiceTest {
+
+    @Autowired
+    private GisDeviceControlActionMapper actionMapper;
+
+    @Autowired
+    private GisDeviceControlActionServiceImpl actionService;
+
+    /** 重置测试间共享的Mapper模拟。 */
+    @BeforeEach
+    void resetMappers() {
+        reset(actionMapper);
+    }
+
+    @Test
+    void structurallyInvalidReplyRuleIsRejected() {
+        GisDeviceControlActionBo bo = baseBo();
+        bo.setReplyRule("{\"success\":{\"operator\":\"IN\"}}");
+
+        assertThatThrownBy(() -> actionService.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("回执规则格式不合法");
+    }
+
+    @Test
+    void nonJsonReplyRuleIsRejected() {
+        GisDeviceControlActionBo bo = baseBo();
+        bo.setReplyRule("{not-json");
+
+        assertThatThrownBy(() -> actionService.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("回执规则");
+    }
+
+    @Test
+    void wellFormedReplyRuleIsPersisted() {
+        when(actionMapper.insert(any(GisDeviceControlAction.class))).thenAnswer(invocation -> {
+            GisDeviceControlAction entity = invocation.getArgument(0);
+            entity.setActionConfigId(201L);
+            return 1;
+        });
+        String rule = """
+            {"success":{"pointer":"/flexem_error_code","operator":"IN","values":["200"]},
+             "responseCodePointer":"/flexem_error_code","reasonPointer":"/flexem_message"}
+            """;
+        GisDeviceControlActionBo bo = baseBo();
+        bo.setReplyRule(rule);
+
+        assertThat(actionService.insertByBo(bo)).isTrue();
+        ArgumentCaptor<GisDeviceControlAction> captor = ArgumentCaptor.forClass(GisDeviceControlAction.class);
+        verify(actionMapper).insert(captor.capture());
+        assertThat(captor.getValue().getReplyRule()).contains("\"operator\":\"IN\"");
+    }
+
+    private GisDeviceControlActionBo baseBo() {
+        GisDeviceControlActionBo bo = new GisDeviceControlActionBo();
+        bo.setActionCode("VALVE_OPEN_RULE");
+        bo.setActionName("规则校验开阀");
+        bo.setAdapterCode("HJ212_CUSTOM");
+        bo.setRequestTemplate("CN=2011;CP=&&Param&&");
+        return bo;
+    }
+}
