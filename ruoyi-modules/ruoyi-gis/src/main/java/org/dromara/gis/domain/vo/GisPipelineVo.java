@@ -63,7 +63,8 @@ public class GisPipelineVo implements Serializable {
     /**
      * 管网类型。
      */
-    @ExcelProperty(value = "管网类型")
+    @ExcelProperty(value = "管网类型", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_pipeline_type")
     private String pipelineType;
 
     /**
