@@ -129,14 +129,14 @@ public class GisPipelineVo implements Serializable {
      * 起点埋深。
      */
     @ExcelProperty(value = "起点埋深")
-    @ColumnWidth(10)
+    @ColumnWidth(15)
     private Double startBurialDepth;
 
     /**
      * 终点埋深。
      */
     @ExcelProperty(value = "终点埋深")
-    @ColumnWidth(10)
+    @ColumnWidth(15)
     private Double endBurialDepth;
 
     /**
