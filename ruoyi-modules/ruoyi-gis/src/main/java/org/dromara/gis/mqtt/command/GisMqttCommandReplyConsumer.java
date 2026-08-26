@@ -161,7 +161,8 @@ public class GisMqttCommandReplyConsumer {
         replyMapper.insert(saved);
         if (replyWaiter != null) {
             GisControlCommandReplyVo replyVo = buildCommonReplyVo(saved, decision);
-            replyWaiter.complete(reply.messageId(), replyVo);
+            long ttlSeconds = resolvePhaseSeconds(outbox);
+            replyWaiter.completeReply(reply.messageId(), replyVo, ttlSeconds > 0 ? ttlSeconds : 30);
         }
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());
@@ -188,14 +189,25 @@ public class GisMqttCommandReplyConsumer {
      * @return 顺延后的超时时间
      */
     private static LocalDateTime extendTimeout(GisControlCommandOutbox outbox, LocalDateTime replyTime) {
-        long phaseSeconds = -1;
-        if (outbox.getPublishedTime() != null && outbox.getTimeoutTime() != null) {
-            phaseSeconds = Duration.between(outbox.getPublishedTime(), outbox.getTimeoutTime()).getSeconds();
-        }
+        long phaseSeconds = resolvePhaseSeconds(outbox);
         if (phaseSeconds > 0) {
             return replyTime.plusSeconds(phaseSeconds);
         }
         return outbox.getTimeoutTime() == null ? replyTime.plusSeconds(30) : outbox.getTimeoutTime();
+    }
+
+    /**
+     * 推导当前执行阶段超时时长，无法推导时返回-1。
+     *
+     * @param outbox 控制指令Outbox
+     * @return 阶段超时秒数
+     */
+    private static long resolvePhaseSeconds(GisControlCommandOutbox outbox) {
+        if (outbox.getPublishedTime() == null || outbox.getTimeoutTime() == null) {
+            return -1;
+        }
+        long seconds = Duration.between(outbox.getPublishedTime(), outbox.getTimeoutTime()).getSeconds();
+        return seconds > 0 ? seconds : -1;
     }
 
     private static @NonNull GisControlCommandReplyVo buildCommonReplyVo(GisControlCommandReply saved,

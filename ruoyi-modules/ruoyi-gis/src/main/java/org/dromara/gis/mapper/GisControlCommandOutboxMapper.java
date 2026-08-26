@@ -86,6 +86,24 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
     }
 
     /**
+     * 查询指定设备最旧一条等待状态确认的Outbox，用于阻止并发控制动作。
+     *
+     * @param deviceId 监测设备ID
+     * @return 等待状态确认的Outbox，不存在时返回null
+     */
+    default GisControlCommandOutbox selectActiveStateConfirmationByDeviceId(Long deviceId) {
+        if (deviceId == null) {
+            return null;
+        }
+        return selectOne(Wrappers.lambdaQuery(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getDeviceId, deviceId)
+            .eq(GisControlCommandOutbox::getExecuteStatus,
+                GisControlOutboxStatusEnum.WAITING_STATE.getCode())
+            .orderByAsc(GisControlCommandOutbox::getOutboxId)
+            .last("limit 1"));
+    }
+
+    /**
      * 仅当Outbox仍处于活动状态（PENDING/SENT/WAITING_STATE）时标记超时，
      * 防止超时流程覆盖已被回执或状态确认终结的记录。
      *

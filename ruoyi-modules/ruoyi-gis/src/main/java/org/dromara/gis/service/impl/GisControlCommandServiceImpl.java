@@ -457,6 +457,10 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             }
         }
         precheck(bo);
+        if (controlCommandOutboxMapper != null
+            && controlCommandOutboxMapper.selectActiveStateConfirmationByDeviceId(bo.getDeviceId()) != null) {
+            throw new ServiceException("同一设备存在等待状态确认的指令，请勿并发发送");
+        }
         String sendAuthStatus = existing != null && StringUtils.isNotBlank(existing.getAuthStatus())
             ? existing.getAuthStatus() : bo.getAuthStatus();
         if (!GisControlAuthStatusEnum.PASSED.getCode().equals(sendAuthStatus)) {
@@ -470,6 +474,10 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             throw new ServiceException("设备控制动作配置能力未启用");
         }
         GisDeviceControlActionVo action = actionResolver.resolve(device, actionCode);
+        if ("0".equals(action.getStateConfirmationRequired())
+            && StringUtils.isBlank(action.getStateConfirmationAdapterCode())) {
+            throw new ServiceException("状态确认适配器编码不能为空");
+        }
         String actionParams = StringUtils.isNotBlank(bo.getActionParams()) ? bo.getActionParams()
             : (existing != null && StringUtils.isNotBlank(existing.getActionParams())
             ? existing.getActionParams() : bo.getCommandPayload());
@@ -519,6 +527,11 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         outbox.setDeviceId(command.getDeviceId());
         outbox.setProtocolType(device.getProtocolType());
         outbox.setAdapterCode(action.getAdapterCode());
+        outbox.setActionConfigId(action.getActionConfigId());
+        outbox.setActionCode(action.getActionCode());
+        outbox.setReplyRule(action.getReplyRule());
+        outbox.setStateConfirmationRequired(action.getStateConfirmationRequired());
+        outbox.setStateConfirmationAdapterCode(action.getStateConfirmationAdapterCode());
         outbox.setAccessConfigId(device.getAccessConfigId());
         outbox.setAuthStatus(command.getAuthStatus());
         outbox.setMessageId(messageId);
@@ -580,6 +593,13 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             throw new ServiceException("设备控制动作配置能力未启用");
         }
         GisDeviceControlActionVo action = actionResolver.resolve(device, bo.getActionCode());
+        if (controlCommandOutboxMapper.selectActiveStateConfirmationByDeviceId(device.getDeviceId()) != null) {
+            throw new ServiceException("同一设备存在等待状态确认的指令，请勿并发执行");
+        }
+        if ("0".equals(action.getStateConfirmationRequired())
+            && StringUtils.isBlank(action.getStateConfirmationAdapterCode())) {
+            throw new ServiceException("状态确认适配器编码不能为空");
+        }
         String actionParams = StringUtils.isNotBlank(bo.getActionParams()) ? bo.getActionParams()
             : command.getActionParams();
         if (actionParameterValidator != null) {
@@ -596,6 +616,11 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         outbox.setDeviceId(device.getDeviceId());
         outbox.setProtocolType(device.getProtocolType());
         outbox.setAdapterCode(action.getAdapterCode());
+        outbox.setActionConfigId(action.getActionConfigId());
+        outbox.setActionCode(action.getActionCode());
+        outbox.setReplyRule(action.getReplyRule());
+        outbox.setStateConfirmationRequired(action.getStateConfirmationRequired());
+        outbox.setStateConfirmationAdapterCode(action.getStateConfirmationAdapterCode());
         outbox.setAccessConfigId(device.getAccessConfigId());
         outbox.setAuthStatus(command.getAuthStatus());
         outbox.setMessageId(messageId);
@@ -616,10 +641,29 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             throw new ServiceException("执行指令发布失败: " + outbox.getLastError());
         }
         GisControlCommandReplyVo reply = replyWaiter == null
-            ? null : replyWaiter.await(messageId, EXECUTE_WAIT_SECONDS);
+            ? null : replyWaiter.awaitReply(messageId, EXECUTE_WAIT_SECONDS);
         if (reply == null) {
             markExecuteTimeout(command, outbox);
             throw new ServiceException("执行指令超时");
+        }
+        if (GisControlExecuteStatusEnum.REPLIED.getCode().equals(reply.getExecuteStatus())) {
+            GisControlCommandExecuteResultVo finalResult = replyWaiter == null
+                ? null : replyWaiter.awaitFinal(messageId, EXECUTE_WAIT_SECONDS);
+            if (finalResult == null) {
+                markExecuteTimeout(command, outbox);
+                throw new ServiceException("执行指令状态确认超时");
+            }
+            if (!Boolean.TRUE.equals(finalResult.getSuccess())) {
+                throw new ServiceException("执行指令失败: " + finalResult.getReason());
+            }
+            GisControlCommandExecuteResultVo result = new GisControlCommandExecuteResultVo();
+            result.setSuccess(true);
+            result.setMessageId(finalResult.getMessageId());
+            result.setExecuteStatus(finalResult.getExecuteStatus());
+            result.setReason(finalResult.getReason());
+            result.setReplyPayload(reply.getPayload());
+            result.setReplyTime(reply.getReplyTime());
+            return result;
         }
         if (!StringUtils.equals(reply.getExecuteStatus(), GisControlExecuteStatusEnum.SUCCESS.getCode())) {
             throw new ServiceException("执行指令失败: " + reply.getReason());
@@ -641,11 +685,10 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      * @param outbox 本次执行Outbox记录
      */
     private void markExecuteTimeout(GisControlCommand command, GisControlCommandOutbox outbox) {
-        GisControlCommandOutbox outboxUpdate = new GisControlCommandOutbox();
-        outboxUpdate.setOutboxId(outbox.getOutboxId());
-        outboxUpdate.setExecuteStatus(GisControlOutboxStatusEnum.TIMEOUT.getCode());
-        outboxUpdate.setLastError("执行指令超时");
-        controlCommandOutboxMapper.updateById(outboxUpdate);
+        int rows = controlCommandOutboxMapper.markTimedOutIfActive(outbox.getOutboxId(), "执行指令超时");
+        if (rows == 0) {
+            return;
+        }
         GisControlCommand commandUpdate = new GisControlCommand();
         commandUpdate.setCommandId(command.getCommandId());
         commandUpdate.setExecuteStatus(GisControlExecuteStatusEnum.TIMEOUT.getCode());

@@ -2,6 +2,7 @@ package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.dromara.common.core.domain.PageResult;
+import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.GisDeviceControlAction;
@@ -44,8 +45,10 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 /**
  * FBOX MQTT控制指令服务测试。
@@ -55,6 +58,10 @@ import static org.mockito.Mockito.when;
 @Tag("local")
 @Tag("dev")
 class GisControlCommandServiceFboxTest {
+
+    static {
+        GisTestMyBatisPlusUtils.initTableInfo(GisControlCommandOutbox.class);
+    }
 
     @Test
     void sendWritesRealFboxTopicAndPayloadToOutbox() {
@@ -81,6 +88,9 @@ class GisControlCommandServiceFboxTest {
         action.setActionCode("PUMP_START");
         action.setAdapterCode("FBOX_JSON");
         action.setTimeoutSeconds(17);
+        action.setActionConfigId(501L);
+        action.setReplyRule("{\"success\":{\"operator\":\"TRUE\"}}");
+        action.setStateConfirmationRequired("1");
         when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
         GisDeviceControlRequest request = new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
             "fixed-id", "device/SN1787118957/server", "{}",
@@ -108,6 +118,10 @@ class GisControlCommandServiceFboxTest {
         assertThat(outbox.getAccessConfigId()).isEqualTo(30L);
         assertThat(outbox.getEndpoint()).isEqualTo(outbox.getTopic());
         assertThat(outbox.getTimeoutTime()).isNotNull();
+        assertThat(outbox.getActionConfigId()).isEqualTo(501L);
+        assertThat(outbox.getActionCode()).isEqualTo("PUMP_START");
+        assertThat(outbox.getReplyRule()).contains("\"operator\":\"TRUE\"");
+        assertThat(outbox.getStateConfirmationRequired()).isEqualTo("1");
     }
 
     @Test
@@ -212,6 +226,7 @@ class GisControlCommandServiceFboxTest {
         action.setAdapterCode("FBOX_JSON");
         action.setTimeoutSeconds(10);
         when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
+        org.mockito.Mockito.doReturn(null).when(outboxes).selectActiveStateConfirmationByDeviceId(20L);
         when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any()))
             .thenReturn(new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
                 "fixed-id", "device/SN1787118957/server", "{}",
@@ -222,7 +237,7 @@ class GisControlCommandServiceFboxTest {
         reply.setExecuteStatus(GisControlExecuteStatusEnum.SUCCESS.getCode());
         reply.setReason("ok");
         reply.setReplyTime(LocalDateTime.now());
-        when(waiter.await(anyString(), eq(10L))).thenReturn(reply);
+        when(waiter.awaitReply(anyString(), eq(10L))).thenReturn(reply);
 
         GisControlCommandExecuteBo bo = new GisControlCommandExecuteBo();
         bo.setDeviceSN("SN1787118957");
@@ -241,7 +256,8 @@ class GisControlCommandServiceFboxTest {
     @Test
     void executeTimesOutAfterWaitingAndMarksCommandTimeout() {
         GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
-        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class,
+            withSettings().defaultAnswer(CALLS_REAL_METHODS));
         GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
         GisMonitorDeviceMapper devices = mock(GisMonitorDeviceMapper.class);
         GisDeviceControlActionResolver resolver = mock(GisDeviceControlActionResolver.class);
@@ -269,12 +285,18 @@ class GisControlCommandServiceFboxTest {
         action.setAdapterCode("FBOX_JSON");
         action.setTimeoutSeconds(10);
         when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
+        org.mockito.Mockito.doReturn(null).when(outboxes).selectActiveStateConfirmationByDeviceId(20L);
         when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any()))
             .thenReturn(new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
                 "fixed-id", "device/SN1787118957/server", "{}",
                 "{\"remote_open\":1}", 10));
         when(publisher.publish(any(GisControlCommandOutbox.class))).thenReturn(true);
-        when(waiter.await(anyString(), eq(10L))).thenReturn(null);
+        when(outboxes.insert(any(GisControlCommandOutbox.class))).thenAnswer(invocation -> {
+            invocation.<GisControlCommandOutbox>getArgument(0).setOutboxId(902L);
+            return 1;
+        });
+        when(waiter.awaitReply(anyString(), eq(10L))).thenReturn(null);
+        when(outboxes.update(any(GisControlCommandOutbox.class), any())).thenReturn(1);
 
         GisControlCommandExecuteBo bo = new GisControlCommandExecuteBo();
         bo.setDeviceSN("SN1787118957");
@@ -284,8 +306,8 @@ class GisControlCommandServiceFboxTest {
             commands, outboxes, replies, devices, resolver, registry, null, provider, waiter).execute(bo))
             .isInstanceOf(ServiceException.class)
             .hasMessage("执行指令超时");
-        verify(outboxes).updateById(argThat((GisControlCommandOutbox o) ->
-            GisControlOutboxStatusEnum.TIMEOUT.getCode().equals(o.getExecuteStatus())));
+        verify(outboxes).update(argThat((GisControlCommandOutbox o) ->
+            GisControlOutboxStatusEnum.TIMEOUT.getCode().equals(o.getExecuteStatus())), any());
         verify(commands).updateById(argThat((GisControlCommand c) ->
             GisControlExecuteStatusEnum.TIMEOUT.getCode().equals(c.getExecuteStatus())));
     }

@@ -50,8 +50,18 @@ public class MqttChan {
      * @param response 回执内容
      */
     public void put(CommonTopicResponse response) {
+        put(response, 10);
+    }
+
+    /**
+     * 写入指定消息ID的回执，并指定队列过期秒数；等待方必须能在过期前完成消费。
+     *
+     * @param response 回执内容
+     * @param ttlSeconds 队列过期秒数
+     */
+    public void put(CommonTopicResponse response, long ttlSeconds) {
         String key = RESP_KEY_PREFIX + response.getTid();
         RedisUtils.rightPush(key, response);
-        RedisUtils.expire(key, Duration.ofSeconds(10));
+        RedisUtils.expire(key, Duration.ofSeconds(Math.max(1, ttlSeconds)));
     }
 }

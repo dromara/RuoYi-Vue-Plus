@@ -8,6 +8,9 @@ import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
+import org.dromara.gis.mqtt.command.GisMqttCommandReplyWaiter;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -28,6 +31,7 @@ public class GisDeviceStateConfirmationService {
     private final GisControlCommandOutboxMapper outboxMapper;
     private final GisControlCommandMapper commandMapper;
     private final GisDeviceStateConfirmationAdapterRegistry adapterRegistry;
+    private final GisMqttCommandReplyWaiter replyWaiter;
 
     /**
      * 创建设备状态确认服务。
@@ -39,9 +43,26 @@ public class GisDeviceStateConfirmationService {
     public GisDeviceStateConfirmationService(GisControlCommandOutboxMapper outboxMapper,
                                              GisControlCommandMapper commandMapper,
                                              GisDeviceStateConfirmationAdapterRegistry adapterRegistry) {
+        this(outboxMapper, commandMapper, adapterRegistry, null);
+    }
+
+    /**
+     * 创建带同步执行通知能力的设备状态确认服务。
+     *
+     * @param outboxMapper 控制指令Outbox Mapper
+     * @param commandMapper 控制指令Mapper
+     * @param adapterRegistry 状态确认适配器注册表
+     * @param replyWaiter 回执同步等待器
+     */
+    @Autowired
+    public GisDeviceStateConfirmationService(GisControlCommandOutboxMapper outboxMapper,
+                                             GisControlCommandMapper commandMapper,
+                                             GisDeviceStateConfirmationAdapterRegistry adapterRegistry,
+                                             GisMqttCommandReplyWaiter replyWaiter) {
         this.outboxMapper = outboxMapper;
         this.commandMapper = commandMapper;
         this.adapterRegistry = adapterRegistry;
+        this.replyWaiter = replyWaiter;
     }
 
     /**
@@ -83,8 +104,31 @@ public class GisDeviceStateConfirmationService {
             commandUpdate.setExecuteResult(result.message());
             commandUpdate.setFeedbackTime(LocalDateTime.now());
             commandMapper.updateById(commandUpdate);
+            notifySyncExecutor(outbox, confirmed, result);
         }
         return confirmedCount;
+    }
+
+    /**
+     * 终态写入成功后通知同步执行接口的第二阶段等待。
+     *
+     * @param outbox 状态确认完成的Outbox
+     * @param confirmed 是否确认成功
+     * @param result 状态确认结果
+     */
+    private void notifySyncExecutor(GisControlCommandOutbox outbox, boolean confirmed,
+                                    GisStateConfirmationResult result) {
+        if (replyWaiter == null || StringUtils.isBlank(outbox.getMessageId())) {
+            return;
+        }
+        GisControlCommandExecuteResultVo finalResult = new GisControlCommandExecuteResultVo();
+        finalResult.setSuccess(confirmed);
+        finalResult.setMessageId(outbox.getMessageId());
+        finalResult.setExecuteStatus(confirmed
+            ? GisControlExecuteStatusEnum.SUCCESS.getCode()
+            : GisControlExecuteStatusEnum.FAILED.getCode());
+        finalResult.setReason(result.message());
+        replyWaiter.completeFinal(outbox.getMessageId(), finalResult, 30);
     }
 
     /**

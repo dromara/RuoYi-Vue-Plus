@@ -8,8 +8,11 @@ import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
+import org.dromara.gis.mqtt.command.GisMqttCommandReplyWaiter;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -17,7 +20,9 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -128,6 +133,29 @@ class GisDeviceStateConfirmationServiceTest {
         assertThat(count).isZero();
         verify(outboxMapper).update(argThat((GisControlCommandOutbox o) ->
             GisControlOutboxStatusEnum.FAILED.getCode().equals(o.getExecuteStatus())), any());
+    }
+
+    @Test
+    void terminalConfirmationNotifiesSyncExecutor() {
+        GisControlCommandOutbox outbox = waitingOutbox(6L, "FBOX_STATE_CONFIRM");
+        outbox.setMessageId("m-confirm-1");
+        when(outboxMapper.selectWaitingForState(2L, 20)).thenReturn(List.of(outbox));
+        IGisDeviceStateConfirmationAdapter adapter = adapter(
+            GisStateConfirmationResult.confirmed("设备状态确认成功"));
+        when(registry.getRequired("FBOX_STATE_CONFIRM")).thenReturn(adapter);
+        when(outboxMapper.update(any(), any())).thenReturn(1);
+        GisMqttCommandReplyWaiter waiter = mock(GisMqttCommandReplyWaiter.class);
+
+        int count = new GisDeviceStateConfirmationService(outboxMapper, commandMapper, registry, waiter)
+            .confirm(2L, Map.of("PUMP_STATUS", "1"), LocalDateTime.now());
+
+        assertThat(count).isEqualTo(1);
+        ArgumentCaptor<GisControlCommandExecuteResultVo> captor =
+            ArgumentCaptor.forClass(GisControlCommandExecuteResultVo.class);
+        verify(waiter).completeFinal(eq("m-confirm-1"), captor.capture(), anyLong());
+        assertThat(captor.getValue().getSuccess()).isTrue();
+        assertThat(captor.getValue().getExecuteStatus())
+            .isEqualTo(GisControlExecuteStatusEnum.SUCCESS.getCode());
     }
 
     private GisControlCommandOutbox waitingOutbox(Long outboxId, String adapterCode) {
