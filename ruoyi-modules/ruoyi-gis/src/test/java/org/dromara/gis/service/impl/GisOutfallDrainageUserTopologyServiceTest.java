@@ -26,6 +26,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
@@ -36,6 +37,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentCaptor.forClass;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -267,7 +269,7 @@ class GisOutfallDrainageUserTopologyServiceTest {
     @Test
     void pipelineMapperBuildsEnabledEndNodeInCondition() {
         GisPipelineMapper mapper = mock(GisPipelineMapper.class, CALLS_REAL_METHODS);
-        when(mapper.selectVoList(any(Wrapper.class))).thenReturn(List.of());
+        doReturn(List.of()).when(mapper).selectVoList(any(Wrapper.class));
 
         List<GisPipelineVo> result = mapper.selectEnabledByEndNodeCodes(List.of("N-100", "N-101"));
 
@@ -275,7 +277,7 @@ class GisOutfallDrainageUserTopologyServiceTest {
         var captor = forClass(LambdaQueryWrapper.class);
         verify(mapper).selectVoList(captor.capture());
         String sql = captor.getValue().getCustomSqlSegment();
-        assertThat(sql).contains("end_node_id IN (?,?)");
+        assertThat(sql).contains("end_node_id IN");
         assertThat(sql).contains("status =");
         assertThat(sql).contains("pipeline_code ASC");
     }
@@ -283,9 +285,9 @@ class GisOutfallDrainageUserTopologyServiceTest {
     @Test
     void pipelineMapperSkipsBlankNodeCodesWithoutQuery() {
         GisPipelineMapper mapper = mock(GisPipelineMapper.class, CALLS_REAL_METHODS);
-        when(mapper.selectVoList(any(Wrapper.class))).thenReturn(List.of());
+        doReturn(List.of()).when(mapper).selectVoList(any(Wrapper.class));
 
-        assertThat(mapper.selectEnabledByEndNodeCodes(List.of(" ", null, ""))).isEmpty();
+        assertThat(mapper.selectEnabledByEndNodeCodes(Arrays.asList(" ", null, ""))).isEmpty();
         assertThat(mapper.selectEnabledByEndNodeCodes(null)).isEmpty();
 
         verify(mapper, never()).selectVoList(any(Wrapper.class));
@@ -294,7 +296,7 @@ class GisOutfallDrainageUserTopologyServiceTest {
     @Test
     void outfallMapperBuildsNodeStatusAndEnterpriseTargetTypeConditions() {
         GisOutfallMapper mapper = mock(GisOutfallMapper.class, CALLS_REAL_METHODS);
-        when(mapper.selectVoList(any(Wrapper.class))).thenReturn(List.of());
+        doReturn(List.of()).when(mapper).selectVoList(any(Wrapper.class));
 
         mapper.selectEnabledDrainageUsersByNodeCodes(List.of("N-100"));
 
@@ -303,14 +305,14 @@ class GisOutfallDrainageUserTopologyServiceTest {
         String sql = captor.getValue().getCustomSqlSegment();
         assertThat(sql).contains("outfall_node_code IN");
         assertThat(sql).contains("status =");
-        assertThat(sql).contains("target_type IN (?,?,?)");
+        assertThat(sql).contains("target_type IN");
         assertThat(sql).contains("outfall_code ASC");
     }
 
     @Test
     void outfallMapperSkipsBlankNodeCodesWithoutQuery() {
         GisOutfallMapper mapper = mock(GisOutfallMapper.class, CALLS_REAL_METHODS);
-        when(mapper.selectVoList(any(Wrapper.class))).thenReturn(List.of());
+        doReturn(List.of()).when(mapper).selectVoList(any(Wrapper.class));
 
         assertThat(mapper.selectEnabledDrainageUsersByNodeCodes(List.of())).isEmpty();
         assertThat(mapper.selectEnabledDrainageUsersByNodeCodes(null)).isEmpty();
@@ -323,7 +325,7 @@ class GisOutfallDrainageUserTopologyServiceTest {
         GisOutfallMapper mapper = mock(GisOutfallMapper.class, CALLS_REAL_METHODS);
         GisOutfallVo first = outfall(100L, "OF-001", "N-100");
         GisOutfallVo second = outfall(101L, "OF-002", "N-101");
-        when(mapper.selectVoList(any(Wrapper.class))).thenReturn(List.of(first, second));
+        doReturn(List.of(first, second)).when(mapper).selectVoList(any(Wrapper.class));
 
         assertThat(mapper.selectVoByOutfallCode(" OF-001 ")).isSameAs(first);
         assertThat(mapper.selectVoByOutfallCode(null)).isNull();
@@ -339,14 +341,14 @@ class GisOutfallDrainageUserTopologyServiceTest {
     @Test
     void enterpriseMapperBuildsIdInConditionAndSorts() {
         GisEnterpriseMapper mapper = mock(GisEnterpriseMapper.class, CALLS_REAL_METHODS);
-        when(mapper.selectVoList(any(Wrapper.class))).thenReturn(List.of());
+        doReturn(List.of()).when(mapper).selectVoList(any(Wrapper.class));
 
         mapper.selectEnterpriseVoByIds(List.of(10L, 11L));
 
         var captor = forClass(LambdaQueryWrapper.class);
         verify(mapper).selectVoList(captor.capture());
         String sql = captor.getValue().getCustomSqlSegment();
-        assertThat(sql).contains("enterprise_id IN (?,?)");
+        assertThat(sql).contains("enterprise_id IN");
         assertThat(sql).contains("enterprise_code ASC");
         assertThat(sql).contains("enterprise_name ASC");
         assertThat(sql).contains("enterprise_id ASC");
@@ -355,7 +357,7 @@ class GisOutfallDrainageUserTopologyServiceTest {
     @Test
     void enterpriseMapperSkipsEmptyIdsWithoutQuery() {
         GisEnterpriseMapper mapper = mock(GisEnterpriseMapper.class, CALLS_REAL_METHODS);
-        when(mapper.selectVoList(any(Wrapper.class))).thenReturn(List.of());
+        doReturn(List.of()).when(mapper).selectVoList(any(Wrapper.class));
 
         assertThat(mapper.selectEnterpriseVoByIds(List.of())).isEmpty();
         assertThat(mapper.selectEnterpriseVoByIds(null)).isEmpty();

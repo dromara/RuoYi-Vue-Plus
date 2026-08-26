@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisOutfall;
@@ -11,6 +12,7 @@ import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -55,6 +57,23 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
     default GisOutfall selectByOutfallCode(String outfallCode) {
         List<GisOutfall> records = selectList(Wrappers.lambdaQuery(GisOutfall.class)
             .eq(GisOutfall::getOutfallCode, outfallCode)
+            .orderByAsc(GisOutfall::getOutfallId));
+        return records.isEmpty() ? null : records.get(0);
+    }
+
+    /**
+     * 按排口编号查询排口视图对象。
+     *
+     * @param outfallCode 排口编号
+     * @return 排口视图对象，未找到时返回 {@code null}
+     */
+    default GisOutfallVo selectVoByOutfallCode(String outfallCode) {
+        String code = StringUtils.trim(outfallCode);
+        if (StringUtils.isBlank(code)) {
+            return null;
+        }
+        List<GisOutfallVo> records = selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getOutfallCode, code)
             .orderByAsc(GisOutfall::getOutfallId));
         return records.isEmpty() ? null : records.get(0);
     }
@@ -149,6 +168,27 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
             .eq(GisOutfall::getTargetType, targetType)
             .eq(GisOutfall::getTargetId, targetId)
             .eq(GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode())
+            .orderByAsc(GisOutfall::getOutfallCode, GisOutfall::getOutfallId));
+    }
+
+    /**
+     * 按节点编号集合查询启用且所属对象为企业类的排口列表。
+     *
+     * @param nodeCodes 节点编号集合
+     * @return 启用排口列表，按排口编号、排口ID升序
+     */
+    default List<GisOutfallVo> selectEnabledDrainageUsersByNodeCodes(Collection<String> nodeCodes) {
+        List<String> codes = nodeCodes == null ? List.of() : nodeCodes.stream()
+            .filter(StringUtils::isNotBlank)
+            .distinct()
+            .toList();
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
+            .in(GisOutfall::getOutfallNodeCode, codes)
+            .eq(GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode())
+            .in(GisOutfall::getTargetType, GisOutfallTargetTypeEnum.enterpriseCodes())
             .orderByAsc(GisOutfall::getOutfallCode, GisOutfall::getOutfallId));
     }
 }

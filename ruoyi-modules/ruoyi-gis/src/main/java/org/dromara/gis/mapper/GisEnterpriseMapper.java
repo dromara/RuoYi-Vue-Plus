@@ -10,7 +10,9 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 排水户基础信息Mapper接口。
@@ -84,5 +86,24 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
         return exists(Wrappers.lambdaQuery(GisEnterprise.class)
             .eq(GisEnterprise::getCreditCode, creditCode)
             .ne(excludeId != null, GisEnterprise::getEnterpriseId, excludeId));
+    }
+
+    /**
+     * 按排水户ID集合批量查询排水户视图对象。
+     *
+     * @param enterpriseIds 排水户ID集合
+     * @return 排水户视图对象列表，按排水户编号、排水户名称、排水户ID升序
+     */
+    default List<GisEnterpriseVo> selectEnterpriseVoByIds(Collection<Long> enterpriseIds) {
+        List<Long> ids = enterpriseIds == null ? List.of() : enterpriseIds.stream()
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisEnterprise.class)
+            .in(GisEnterprise::getEnterpriseId, ids)
+            .orderByAsc(GisEnterprise::getEnterpriseCode, GisEnterprise::getEnterpriseName, GisEnterprise::getEnterpriseId));
     }
 }

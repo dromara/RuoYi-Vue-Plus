@@ -4,12 +4,14 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -103,6 +105,26 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
         }
         return selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
             .eq(GisPipeline::getEndNodeId, nodeCode)
+            .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode())
+            .orderByAsc(GisPipeline::getPipelineCode, GisPipeline::getPipelineId));
+    }
+
+    /**
+     * 按终点节点编号集合查询启用管网，用于排口上游节点追溯。
+     *
+     * @param nodeCodes 终点节点编号集合
+     * @return 启用管网列表，按管网编号、管网ID升序
+     */
+    default List<GisPipelineVo> selectEnabledByEndNodeCodes(Collection<String> nodeCodes) {
+        List<String> codes = nodeCodes == null ? List.of() : nodeCodes.stream()
+            .filter(StringUtils::isNotBlank)
+            .distinct()
+            .toList();
+        if (codes.isEmpty()) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisPipeline.class)
+            .in(GisPipeline::getEndNodeId, codes)
             .eq(GisPipeline::getStatus, GisCommonStatusEnum.ENABLED.getCode())
             .orderByAsc(GisPipeline::getPipelineCode, GisPipeline::getPipelineId));
     }
