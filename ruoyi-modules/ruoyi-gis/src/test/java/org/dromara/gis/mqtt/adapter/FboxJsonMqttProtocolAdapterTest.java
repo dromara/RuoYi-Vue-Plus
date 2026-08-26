@@ -35,14 +35,14 @@ class FboxJsonMqttProtocolAdapterTest {
         "SN1787116630", "COMMAND", "FBOX_JSON", "device/SN1787116630/server");
 
     @Test
-    void scalesCabinetValuesAndPreservesBinaryStates() {
+    void returnsRawValuesAndPreservesBinaryStates() {
         GisMqttTelemetryMessage cabinet = adapter.parseTelemetry(cabinetContext,
             "{\"A_voltage\":23717,\"A_current\":1234,\"electricity\":1111,\"hour\":15,\"minute\":32,\"second\":27}",
             List.of(metric("A_VOLTAGE", "A_voltage"), metric("A_CURRENT", "A_current"),
                 metric("ELECTRICITY", "electricity")));
-        assertThat(cabinet.metrics()).containsEntry("A_VOLTAGE", "237.17")
-            .containsEntry("A_CURRENT", "12.34")
-            .containsEntry("ELECTRICITY", "11.11");
+        assertThat(cabinet.metrics()).containsEntry("A_VOLTAGE", "23717")
+            .containsEntry("A_CURRENT", "1234")
+            .containsEntry("ELECTRICITY", "1111");
 
         GisMqttTelemetryMessage pump = adapter.parseTelemetry(pumpContext,
             "{\"mode\":0,\"status\":1,\"hour\":15,\"minute\":31,\"second\":58}",

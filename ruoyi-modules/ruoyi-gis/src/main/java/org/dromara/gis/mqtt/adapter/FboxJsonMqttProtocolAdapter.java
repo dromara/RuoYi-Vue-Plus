@@ -26,8 +26,6 @@ import java.util.*;
  */
 @Component
 public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
-    private static final Set<String> SCALED_FIELDS = Set.of(
-        "A_voltage", "B_voltage", "C_voltage", "A_current", "B_current", "C_current", "electricity");
     private final JsonMapper jsonMapper;
     private final int maxPayloadBytes;
     private final Set<String> successErrorCodes;
@@ -79,7 +77,7 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
                 }
                 JsonNode value = root.at(toPointer(metric.getSourceField()));
                 if (!value.isMissingNode() && !value.isNull()) {
-                    metrics.put(metric.getMetricCode(), normalize(metric.getSourceField(), value));
+                    metrics.put(metric.getMetricCode(), normalize(value));
                 }
             }
             if (metrics.isEmpty()) {
@@ -154,11 +152,7 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
         }
     }
 
-    private String normalize(String pointer, JsonNode value) {
-        String field = pointer.substring(pointer.lastIndexOf('/') + 1);
-        if (SCALED_FIELDS.contains(field)) {
-            return value.decimalValue().movePointLeft(2).stripTrailingZeros().toPlainString();
-        }
+    private String normalize(JsonNode value) {
         return value.asString();
     }
 
