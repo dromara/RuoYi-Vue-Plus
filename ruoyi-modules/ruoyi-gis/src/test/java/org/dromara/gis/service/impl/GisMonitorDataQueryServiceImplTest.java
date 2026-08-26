@@ -389,6 +389,53 @@ class GisMonitorDataQueryServiceImplTest {
     }
 
     /**
+     * 设备最新指标小时值平均值规整为最多两位小数。
+     */
+    @Test
+    void queryDeviceLatestHourRoundsAverageToTwoDecimals() {
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号监测设备");
+        device.setDeviceBrand("SCJ");
+        device.setDeviceModel("RTU01");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
+        when(latestMapper.selectVoList(any())).thenReturn(List.of(
+            latest(10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
+        ));
+        when(tdengineStore.queryBucket(
+            "DEV-010", "PH", LocalDateTime.of(2026, 7, 21, 9, 0), LocalDateTime.of(2026, 7, 21, 10, 0)))
+            .thenReturn(List.of(
+                history(2L, 10L, "PH", "7.125", LocalDateTime.of(2026, 7, 21, 9, 5)),
+                history(4L, 10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 9, 30))
+            ));
+
+        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, "PH", "HOUR");
+
+        assertThat(rows).singleElement().satisfies(item -> {
+            assertThat(item.getMetricValue()).isEqualTo("8.06");
+            assertThat(item.getCollectTime()).isEqualTo(LocalDateTime.of(2026, 7, 21, 9, 0));
+        });
+    }
+
+    /**
+     * 设备最新指标分钟值规整为最多两位小数。
+     */
+    @Test
+    void queryDeviceLatestMinuteRoundsMetricValuesToTwoDecimals() {
+        GisMonitorDeviceVo device = device(10L, "DEV-010", "十号监测设备");
+        device.setDeviceBrand("SCJ");
+        device.setDeviceModel("RTU01");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByDeviceBrandModel(device)).thenReturn(List.of(metric("PH", "PH值", null)));
+        when(latestMapper.selectVoList(any())).thenReturn(List.of(
+            latest(10L, "PH", "7.126", LocalDateTime.of(2026, 7, 21, 9, 30))
+        ));
+
+        List<GisMonitorDataLatestVo> rows = latestService.queryDeviceLatest(10L, "PH", "MINUTE");
+
+        assertThat(rows).singleElement().satisfies(item -> assertThat(item.getMetricValue()).isEqualTo("7.13"));
+    }
+
+    /**
      * 设备最新指标小时值只查询最近小时桶内历史数据，避免加载全量历史。
      */
     @Test
@@ -446,6 +493,29 @@ class GisMonitorDataQueryServiceImplTest {
     }
 
     /**
+     * 设备历史趋势分钟值指标值规整为最多两位小数，非数值原样返回。
+     */
+    @Test
+    void queryDeviceHistoryMinuteRoundsMetricValuesToTwoDecimals() {
+        LocalDateTime beginTime = LocalDateTime.of(2026, 7, 21, 0, 0);
+        LocalDateTime endTime = LocalDateTime.of(2026, 7, 21, 23, 59);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device(10L, "DEV-010", "十号监测设备"));
+        when(tdengineStore.queryDeviceHistory("DEV-010", "PH", "MINUTE", beginTime, endTime, 0, 10))
+            .thenReturn(List.of(
+                history(1L, 10L, "PH", "7.126", LocalDateTime.of(2026, 7, 21, 9, 5)),
+                history(2L, 10L, "PH", "8", LocalDateTime.of(2026, 7, 21, 9, 6)),
+                history(3L, 10L, "PH", "正常", LocalDateTime.of(2026, 7, 21, 9, 7))
+            ));
+        when(tdengineStore.countDeviceHistory("DEV-010", "PH", beginTime, endTime)).thenReturn(3L);
+
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryDeviceHistory(
+            10L, "PH", "MINUTE", beginTime, endTime, new PageQuery(10, 1));
+
+        assertThat(result.getRows()).extracting(GisMonitorDataHistoryVo::getMetricValue)
+            .containsExactly("7.13", "8", "正常");
+    }
+
+    /**
      * 设备历史趋势小时值使用TDengine聚合结果并分页。
      */
     @Test
@@ -472,6 +542,27 @@ class GisMonitorDataQueryServiceImplTest {
             assertThat(item.getRawDataId()).isNull();
         });
         verify(tdengineStore).queryDeviceAverage("DEV-010", "PH", "HOUR", beginTime, endTime);
+    }
+
+    /**
+     * 设备历史趋势小时值聚合结果规整为最多两位小数。
+     */
+    @Test
+    void queryDeviceHistoryHourRoundsTdengineAveragesToTwoDecimals() {
+        LocalDateTime beginTime = LocalDateTime.of(2026, 7, 21, 0, 0);
+        LocalDateTime endTime = LocalDateTime.of(2026, 7, 21, 23, 59);
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device(10L, "DEV-010", "十号监测设备"));
+        when(tdengineStore.queryDeviceAverage("DEV-010", "PH", "HOUR", beginTime, endTime))
+            .thenReturn(List.of(
+                history(null, 10L, "PH", "8.0625", LocalDateTime.of(2026, 7, 21, 9, 0)),
+                history(null, 10L, "PH", "9.0", LocalDateTime.of(2026, 7, 21, 8, 0))
+            ));
+
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryDeviceHistory(
+            10L, "PH", "HOUR", beginTime, endTime, new PageQuery());
+
+        assertThat(result.getRows()).extracting(GisMonitorDataHistoryVo::getMetricValue)
+            .containsExactly("8.06", "9");
     }
 
     /**

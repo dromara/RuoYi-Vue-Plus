@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-08-26 监测数据精度口径分散需统一收口
+
+**现象**：监测数据按分钟值、小时值、日均值查询时返回精度不一致：历史趋势分钟值直出 TDengine 原始字符串，历史趋势小时/日均值直出 TDengine `avg()` 聚合结果，最新指标小时/日均值 Java 聚合却按 6 位小数格式化，页面和图表出现一长串小数。
+
+**根因**：`MINUTE/HOUR/DAY` 三种时间粒度分别走 TDengine 原始查询、TDengine SQL 聚合和 Java 内存聚合三条链路，指标值精度在各链路内各自决定，没有统一的响应精度收口点。
+
+**解决方案**：在 `GisMonitorDataTimeAggregationSupport` 新增 `formatMetricValue`（`BigDecimal.setScale(2, HALF_UP).stripTrailingZeros()`）作为唯一精度收口，历史趋势与最新指标服务在返回前统一调用；Java 聚合的 `formatAverage` 复用该方法；TDengine SQL 保持原样，不动存储与数据库层精度。详见 `GIS-CHANGE-0172`。
+
+**相关文件**：`GisMonitorDataTimeAggregationSupport.java`、`GisMonitorDataHistoryServiceImpl.java`、`GisMonitorDataLatestServiceImpl.java`、`docs/superpowers/specs/2026-08-26-gis-monitor-data-value-precision-design.md`。
+
 ## 2026-08-25 修改公共模块后不带 -am 会解析到本地仓库旧构件
 
 **现象**：在 `ruoyi-common-mqtt` 新增 `MqttChan`/`CommonTopicResponse` 后，仅用 `mvn -pl ruoyi-modules/ruoyi-gis -Dgroups=local,dev test` 编译 GIS 测试源码报 `程序包 org.dromara.common.mqtt.core 不存在`。

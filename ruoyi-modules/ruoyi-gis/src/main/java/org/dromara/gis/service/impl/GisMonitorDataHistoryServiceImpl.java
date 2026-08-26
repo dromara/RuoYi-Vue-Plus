@@ -118,6 +118,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         if (timeType != GisMonitorDataTimeTypeEnum.MINUTE) {
             List<GisMonitorDataHistoryVo> averages = tdengineStore.queryDeviceAverage(
                 deviceCode, metricCode, timeType.name(), beginTime, endTime);
+            normalizeMetricValues(averages);
             PageResult<GisMonitorDataHistoryVo> result = GisMonitorDataTimeAggregationSupport.page(averages, pageQuery);
             fillEnterprise(result.getRows().stream().toList());
             return result;
@@ -126,9 +127,26 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         int limit = pageQuery.getPageSize() == null ? PageQuery.DEFAULT_PAGE_SIZE : pageQuery.getPageSize();
         List<GisMonitorDataHistoryVo> rows = tdengineStore.queryDeviceHistory(
             deviceCode, metricCode, timeType.name(), beginTime, endTime, offset, limit);
+        normalizeMetricValues(rows);
         fillDevice(rows);
         fillEnterprise(rows);
         return PageResult.build(rows, tdengineStore.countDeviceHistory(deviceCode, metricCode, beginTime, endTime));
+    }
+
+    /**
+     * 规整监测数据指标值为最多保留两位小数。
+     *
+     * @param records 历史监测数据列表
+     */
+    private void normalizeMetricValues(List<GisMonitorDataHistoryVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        records.forEach(item -> {
+            if (item != null) {
+                item.setMetricValue(GisMonitorDataTimeAggregationSupport.formatMetricValue(item.getMetricValue()));
+            }
+        });
     }
 
     /**

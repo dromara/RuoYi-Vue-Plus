@@ -6,6 +6,8 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
@@ -102,6 +104,26 @@ public final class GisMonitorDataTimeAggregationSupport {
      */
     public static boolean isNumericMetricValue(String metricValue) {
         return StringUtils.isNotBlank(metricValue) && NUMBER_PATTERN.matcher(metricValue.trim()).matches();
+    }
+
+    /**
+     * 规整数值型指标值为最多保留两位小数。
+     *
+     * @param metricValue 指标值
+     * @return 规整后的指标值，空值或非数值原样返回
+     */
+    public static String formatMetricValue(String metricValue) {
+        if (StringUtils.isBlank(metricValue)) {
+            return metricValue;
+        }
+        try {
+            return new BigDecimal(metricValue.trim())
+                .setScale(2, RoundingMode.HALF_UP)
+                .stripTrailingZeros()
+                .toPlainString();
+        } catch (NumberFormatException ex) {
+            return metricValue;
+        }
     }
 
     /**
@@ -223,7 +245,7 @@ public final class GisMonitorDataTimeAggregationSupport {
          */
         private String formatAverage() {
             String formatted = String.format(Locale.ROOT, "%.6f", sum / count);
-            return formatted.replaceAll("0+$", "").replaceAll("\\.$", "");
+            return formatMetricValue(formatted);
         }
 
         /**

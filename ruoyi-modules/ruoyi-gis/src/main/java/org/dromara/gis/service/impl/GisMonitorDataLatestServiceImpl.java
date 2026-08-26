@@ -182,9 +182,27 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         Map<String, GisMonitorDataLatestVo> latestMap = latestRecords.stream()
             .filter(item -> StringUtils.isNotBlank(item.getMetricCode()))
             .collect(Collectors.toMap(GisMonitorDataLatestVo::getMetricCode, Function.identity(), (left, right) -> left));
-        return metrics.stream()
+        List<GisMonitorDataLatestVo> items = metrics.stream()
             .map(metric -> buildDeviceLatest(device, metric, latestMap.get(metric.getMetricCode())))
             .toList();
+        normalizeMetricValues(items);
+        return items;
+    }
+
+    /**
+     * 规整监测数据指标值为最多保留两位小数。
+     *
+     * @param records 最新监测数据列表
+     */
+    private void normalizeMetricValues(List<GisMonitorDataLatestVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        records.forEach(item -> {
+            if (item != null) {
+                item.setMetricValue(GisMonitorDataTimeAggregationSupport.formatMetricValue(item.getMetricValue()));
+            }
+        });
     }
 
     /**

@@ -64,6 +64,7 @@
 
 | 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 监测数据 | 分钟/小时/日均值最多保留两位小数 | 监测数据按 `MINUTE`（分钟值）、`HOUR`（小时值）、`DAY`（日均值）查询时，指标值最多保留 2 位小数（四舍五入、去尾随零），非数值原样返回；覆盖设备历史趋势与设备最新指标两类接口 | [设计](../specs/2026-08-26-gis-monitor-data-value-precision-design.md) / [计划](../plans/2026-08-26-gis-monitor-data-value-precision.md) / [GIS-CHANGE-0172](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 新增 `formatMetricValue` 统一精度收口，历史趋势 `MINUTE/HOUR/DAY` 与最新指标 `MINUTE/HOUR/DAY` 返回前统一规整；JDK 25 聚焦测试 23 个通过（查询服务 21 个 + 辅助类 2 个），关联 TDengine/策略回归通过（仅仓库已知控制指令基线错误），主代码编译与 `git diff --check` 通过 | ✅ 已完成 |
 | 远程控制 | 设备指令同步执行与执行日志 | 新增同步执行接口（设备SN+动作编码，10秒超时等待回执）；发送前强制认证通过；移除指令重试；进度查询改为执行日志（一对多）；修复MQTT回执落库设备ID为空报错；Topic规则消息类型收口为枚举；页面交互按测试反馈调整（操作列收敛、右侧抽屉、表格滚动/分页、信息展示、按执行日志撤销） | [设计](../specs/2026-08-25-gis-device-command-sn-send-and-mqtt-enums-design.md) / [计划](../plans/2026-08-25-gis-device-command-sn-send-and-mqtt-enums.md) / [GIS-CHANGE-0163](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0164](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 后端聚焦 59 个测试通过（含执行/超时/认证/去重试/执行日志/回执等待器/撤销/SQL契约）；前端控制指令与Topic规则聚焦 16 个测试通过，修改路径 ESLint 与类型检查无新增诊断 | ✅ 已完成 |
 | 远程控制 | 执行指令回执同步 Redis 化 | 同步执行接口的回执等待从 JVM 内存改为 Redis 阻塞队列（leftPop/rightPush），支持多实例部署共享等待状态 | [GIS-CHANGE-0165](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 新增 `RedisUtils.leftPop/rightPush`、`common-mqtt` 的 `MqttChan`/`CommonTopicResponse`；`GisMqttCommandReplyWaiter` 改为 Redis 通道实现。聚焦 26 个测试通过；`ruoyi-gis` 全量 703 个用例中 701 个通过（2 个为 0163 遗留基线错误） | ✅ 已完成 |
 | 配置管理 | 设备协议配置页面补齐 | 新增设备控制动作配置与 MQTT Topic 路由规则的后端 CRUD、菜单权限和前端页面；旧 MQTT 指令映射不再新增管理入口；动态 Topic 使用共享 `#` 订阅并按规则分派 | [设计](../specs/2026-08-23-gis-device-control-config-pages-design.md) / [计划](../plans/2026-08-23-gis-device-control-config-pages.md) / [GIS-CHANGE-0150](../GIS-DESIGN-CHANGES.md) | 后端 `3611b9de6` / 前端 `97c37ea18` | 后端 `ruoyi-gis` 642 个测试通过、19 模块编译通过；前端 12 个聚焦测试、Prettier、ESLint 通过；全量 typecheck 仅有既有地图/大屏/工作流等非本次诊断；双仓库 diff 检查通过 | ✅ 已完成 |
@@ -149,6 +150,7 @@
 
 | 日期 | 范围 | 验证命令或方式 | 结果 | 说明 |
 | --- | --- | --- | --- | --- |
+| 2026-08-26 | 监测数据分钟/小时/日均值精度 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dgroups=local,dev -Dtest=GisMonitorDataQueryServiceImplTest,GisMonitorDataTimeAggregationSupportTest test`；`mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=true compile`；`git diff --check` | ✅ 通过 | 查询服务 21 个、辅助类 2 个测试通过；`MINUTE/HOUR/DAY` 指标值均收敛为最多 2 位小数，非数值原样返回；变更记录 [GIS-CHANGE-0172](../GIS-DESIGN-CHANGES.md) |
 | 2026-08-25 | 控制指令回执直接成功 | `mvn -pl ruoyi-modules/ruoyi-gis -am -Dmaven.test.skip=false -Dtest=GisMqttCommandReplyConsumerTest,GisControlEnumPolicyTest,GisMqttTelemetryServiceImplTest -Dgroups=dev -Dsurefire.failIfNoSpecifiedTests=false test`；`git diff --check` | ✅ 通过 | 回执命中成功码直接置 SUCCESS，移除遥测状态确认链路；变更记录 [GIS-CHANGE-0166](../GIS-DESIGN-CHANGES.md) |
 | 2026-07-15 | 三期全量底座设计 | 文档自检 | ✅ 通过 | 规格文档、全局变更和三期台账已检查临时标记、范围边界、状态口径和文档链接 |
 | 2026-07-15 | 三期全量底座实施计划 | 计划自检 | ✅ 通过 | 计划已覆盖设计范围，按 8 个可验收任务拆分，并列出目标测试和最终验证命令 |
