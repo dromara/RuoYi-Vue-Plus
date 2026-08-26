@@ -36,6 +36,7 @@
 | 后端计划 | [导入导出计划](../plans/2026-06-16-gis-phase1-excel-import-export.md) | 第 4 步后端任务 |
 | 后端计划 | [日志审计计划](../plans/2026-06-16-gis-phase1-audit-logs.md) | 第 5 步后端任务 |
 | 后端计划 | [权限验收计划](../plans/2026-06-17-gis-phase1-permission-acceptance.md) | 一期权限验收 |
+| 后端计划 | [排口上游排水户拓扑分析计划](../plans/2026-08-26-gis-outfall-drainage-user-topology-analysis.md) | 排口沿启用管网追溯上游节点并返回排水户清单 |
 | 前端计划 | [前端后台管理计划](../plans/2026-06-17-gis-phase1-frontend.md) | 一期前端任务 |
 
 ## 总体状态
@@ -81,7 +82,7 @@
 | 导入导出 | 第 4 步交付复盘 | 主代码编译、diff 检查、状态核对、GIS 复盘更新 | [计划 Task 6](../plans/2026-06-16-gis-phase1-excel-import-export.md#task-6复盘与交付验证) | `cf366b15d` | `mvn ... compile`、`git diff --check` | ✅ 已完成 |
 | 导入导出 | 排口导入导出口径统一 | 排口导入“所属对象”列按“所属对象类型”查对应业务表名称转ID，转换失败原因透出；导出字典字段同步转中文标签 | [设计](../specs/2026-08-24-gis-outfall-import-target-name-to-id-design.md) / 变更 `GIS-CHANGE-0159`、`GIS-CHANGE-0160` | 待提交 | `GisTargetObjectNameResolverTest`、`GisTargetObjectExcelConverterTest`、`GisOutfallExcelImportPolicyTest`、`GisRelationObjectVoPolicyTest`；`ruoyi-gis` 全量 626 个测试通过 | ✅ 已完成 |
 | 导入导出 | 排口所属对象类型字典独立 | 排口“所属对象类型”单独使用 `gis_outfall_target_type`（河道/公建/小区/企业），选择器按类型切换河道/排水户并过滤排水户类型，排水户选择器展示类型列，导入按新字典解析 | [变更 `GIS-CHANGE-0161`](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisOutfallTargetTypeSqlPolicyTest`、`GisTargetObjectNameResolverTest`、`GisOutfallServiceImplTest`、`GisMapServiceImplTest`、`GisTopologyServiceImplTest`、`GisEnterpriseServiceImplTest`；`ruoyi-gis` 全量 683 个测试通过；前端排口 schema 与共享关系选择器测试通过 | ✅ 已完成 |
-| 关联查询 | 排口上游排水户拓扑分析设计 | 新增排口专用查询接口，沿启用管网追溯全部上游节点，按节点筛选三类排水户并返回完整 `GisEnterpriseVo` | [设计](../specs/2026-08-26-gis-outfall-drainage-user-topology-analysis-design.md) / [变更 `GIS-CHANGE-0168`](../GIS-DESIGN-CHANGES.md) | 待实施 | 待编写实施计划；服务、Mapper、Controller 契约测试待补 | 🔄 设计已确认 |
+| 关联查询 | 排口上游排水户拓扑分析设计 | 新增排口专用查询接口，沿启用管网追溯全部上游节点，按节点筛选三类排水户并返回完整 `GisEnterpriseVo` | [设计](../specs/2026-08-26-gis-outfall-drainage-user-topology-analysis-design.md) / [计划](../plans/2026-08-26-gis-outfall-drainage-user-topology-analysis.md) / [变更 `GIS-CHANGE-0168`](../GIS-DESIGN-CHANGES.md) | 待实施 | 实施计划已编写；服务、Mapper、Controller 契约测试待补 | 🔄 计划待执行 |
 | 日志审计 | 日志表与枚举 | 新增导入日志、导出日志、变更日志三张表和 3 个枚举 | [计划 Task 1](../plans/2026-06-16-gis-phase1-audit-logs.md#task-1日志表与枚举) | `43dd867b2` | 编译和 SQL 核对 | ✅ 已完成 |
 | 日志审计 | 日志查询分层 | 三类日志 Entity、BO、VO、Mapper、Service、Controller | [计划 Task 2](../plans/2026-06-16-gis-phase1-audit-logs.md#task-2日志查询分层) | `43dd867b2` | 日志列表和详情接口核对 | ✅ 已完成 |
 | 日志审计 | 导入导出日志接入 | 导入成功/失败和 9 类导出操作写日志 | [计划 Task 3](../plans/2026-06-16-gis-phase1-audit-logs.md#task-3导入导出日志接入) | `43dd867b2` | `GisExcelImportServiceTest`、`GisAuditLogServiceTest` | ✅ 已完成 |
