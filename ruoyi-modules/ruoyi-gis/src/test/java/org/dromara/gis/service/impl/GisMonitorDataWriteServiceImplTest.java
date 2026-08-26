@@ -30,6 +30,7 @@ import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
+import org.dromara.gis.service.support.GisMetricValueConvertService;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -404,6 +405,53 @@ class GisMonitorDataWriteServiceImplTest {
     }
 
     /**
+     * 写入口对带换算表达式的配置先换算再做最小值/最大值校验。
+     */
+    @Test
+    void writeAppliesConvertExpressionBeforeMinMaxValidation() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
+        metric.setConvertExpr("value * 0.1");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataWriteBo bo = writeBo();
+        bo.setMetricValue("80");
+        service.write(bo);
+
+        verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest ->
+            "8".equals(latest.getMetricValue()) && "NORMAL".equals(latest.getDataStatus())));
+        verify(tdengineStore).insertBatch(ArgumentMatchers.<List<GisMonitorDataHistoryTaos>>argThat(rows ->
+            rows.size() == 1 && "NORMAL".equals(rows.get(0).getDataStatus())));
+    }
+
+    /**
+     * 换算表达式执行失败时拒绝写入，不产生原始数据与最新数据。
+     */
+    @Test
+    void writeFailsWhenConvertExpressionEvaluationFails() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 100D);
+        metric.setConvertExpr("value *");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+
+        assertThatThrownBy(() -> service.write(writeBo()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("指标换算");
+
+        verify(rawDataMapper, never()).insert(ArgumentMatchers.<GisDeviceRawData>any());
+        verify(latestMapper, never()).insert(ArgumentMatchers.<GisMonitorDataLatest>any());
+    }
+
+    /**
      * 传入指标配置ID时按命中的作用域配置校验数据状态。
      */
     @Test
@@ -761,6 +809,16 @@ class GisMonitorDataWriteServiceImplTest {
         }
 
         /**
+         * 指标值SpEL换算服务。
+         *
+         * @return 换算服务
+         */
+        @Bean
+        GisMetricValueConvertService metricValueConvertService() {
+            return new GisMetricValueConvertService();
+        }
+
+        /**
          * 监测数据统一写入服务。
          *
          * @param rawDataMapper 原始数据Mapper
@@ -770,6 +828,7 @@ class GisMonitorDataWriteServiceImplTest {
          * @param metricConfigCacheService 指标配置缓存服务
          * @param warningEvaluateService 预警计算服务
          * @param targetResolveService 监测业务归属解析服务
+         * @param metricValueConvertService 指标值SpEL换算服务
          * @return 监测数据统一写入服务
          */
         @Bean
@@ -781,7 +840,8 @@ class GisMonitorDataWriteServiceImplTest {
             GisDeviceMetricConfigMapper metricConfigMapper,
             GisDeviceMetricConfigCacheService metricConfigCacheService,
             IGisWarningEvaluateService warningEvaluateService,
-            GisMonitorTargetResolveService targetResolveService
+            GisMonitorTargetResolveService targetResolveService,
+            GisMetricValueConvertService metricValueConvertService
         ) {
             return new GisMonitorDataWriteServiceImpl(
                 rawDataMapper,
@@ -791,7 +851,8 @@ class GisMonitorDataWriteServiceImplTest {
                 metricConfigMapper,
                 metricConfigCacheService,
                 warningEvaluateService,
-                targetResolveService
+                targetResolveService,
+                metricValueConvertService
             );
         }
 

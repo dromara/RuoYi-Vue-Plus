@@ -27,6 +27,7 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.IGisWarningEvaluateService;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
+import org.dromara.gis.service.support.GisMetricValueConvertService;
 import org.dromara.gis.service.support.GisMonitorTargetContext;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.dromara.gis.service.support.GisReportLogPolicySupport;
@@ -55,6 +56,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
     private final GisDeviceMetricConfigCacheService metricConfigCacheService;
     private final IGisWarningEvaluateService warningEvaluateService;
     private final GisMonitorTargetResolveService targetResolveService;
+    private final GisMetricValueConvertService metricValueConvertService;
 
     /** TDengine历史数据存储。 */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -73,6 +75,7 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         LocalDateTime collectTime = bo.getCollectTime() == null ? LocalDateTime.now() : bo.getCollectTime();
         GisMonitorDeviceVo device = requireDevice(bo.getDeviceId());
         GisDeviceMetricConfigVo metric = requireMetric(device, bo);
+        applyMetricValueConversion(bo, metric);
         GisMonitorTargetContext target = targetResolveService.resolveByDeviceId(device.getDeviceId());
         boolean recordReportLog = shouldRecordReportLog(device);
         GisDeviceRawData raw = recordReportLog ? resolveRawData(bo, device, collectTime) : null;
@@ -196,6 +199,23 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
             throw new ServiceException("设备指标配置与写入指标不匹配");
         }
         return metric;
+    }
+
+    /**
+     * 按指标配置的SpEL表达式换算原始指标值。
+     *
+     * @param bo     监测数据写入请求
+     * @param metric 指标配置
+     */
+    private void applyMetricValueConversion(GisMonitorDataWriteBo bo, GisDeviceMetricConfigVo metric) {
+        if (StringUtils.isBlank(metric.getConvertExpr())) {
+            return;
+        }
+        try {
+            bo.setMetricValue(metricValueConvertService.convert(bo.getMetricValue(), metric.getConvertExpr()));
+        } catch (IllegalArgumentException ex) {
+            throw new ServiceException("指标换算失败，指标编码：" + metric.getMetricCode() + "，" + ex.getMessage());
+        }
     }
 
     /**
