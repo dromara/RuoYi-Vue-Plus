@@ -2,7 +2,7 @@
 
 ## 1. 需求概述
 
-排口管理增加“上游排水户拓扑分析”能力。调用方传入排口 ID 或排口编号，系统取得排口节点编号，沿启用管网的“终点节点 → 起点节点”方向持续向上游追溯，收集全部可达节点编号；随后按这些节点编号筛选启用排口，提取所属对象类型为 `COMPANY`、`PUBLIC`、`RESIDENTIAL` 的所属对象 ID，批量查询并返回完整的 `GisEnterpriseVo` 排水户清单。
+排口管理增加“上游排水户拓扑分析”能力。调用方传入排口 ID 或排口编号，系统取得排口节点编号，沿启用管网的“终点节点 → 起点节点”方向持续向上游追溯，收集全部可达节点编号；随后按这些节点编号筛选启用排口，提取所属对象类型为 `COMPANY`、`PUBLIC`、`RESIDENTIAL` 的所属对象 ID，批量查询排水户并返回精简的 `GisEnterpriseBriefVo` 排水户清单（仅含基础信息与空间定位字段）。
 
 本次只设计后端查询能力，不新增数据表、不维护独立拓扑边、不从坐标或管线几何进行推断。
 
@@ -13,7 +13,7 @@
 - 只沿启用管网（`status=0`）向上游追溯。
 - 只筛选启用排口（`status=0`）。
 - 排水户所属对象类型包含 `COMPANY`、`PUBLIC`、`RESIDENTIAL` 三类。
-- 返回完整 `GisEnterpriseVo`，按 `enterpriseId` 去重。
+- 返回精简 `GisEnterpriseBriefVo`（`enterpriseId`、`enterpriseCode`、`enterpriseName`、`enterpriseType`、`deptId`、`deptName`、`coordinateSystem`、`boundaryJson`、`latitude`、`longitude`），按 `enterpriseId` 去重。
 - 起始排口的节点编号也属于分析节点集合，因此同节点的启用排口可以被筛选；若起始排口本身属于排水户，其所属排水户允许出现在结果中。
 - 不限制固定递归深度，以没有新的上游节点为终止条件；使用已访问节点集合防止环路。
 - 排口、管网或所属排水户存在脏关联时，不阻断整体分析；无法查到的所属排水户不进入返回清单。
@@ -45,7 +45,7 @@ GET /gis/outfall/topology/drainage-users
 | --- | --- | --- |
 | `outfall` | `GisOutfallVo` | 实际作为分析起点的排口 |
 | `nodeCodes` | `List<String>` | 按拓扑可达的全部节点编号，包含起始节点，按首次发现顺序返回 |
-| `drainageUsers` | `List<GisEnterpriseVo>` | 去重后的完整排水户对象清单 |
+| `drainageUsers` | `List<GisEnterpriseBriefVo>` | 去重后的精简排水户对象清单（`enterpriseId`、`enterpriseCode`、`enterpriseName`、`enterpriseType`、`deptId`、`deptName`、`coordinateSystem`、`boundaryJson`、`latitude`、`longitude`） |
 | `total` | `Long` | 排水户清单数量 |
 
 空结果仍返回排口信息、节点编号和空数组，不返回 `null` 数组。
@@ -91,7 +91,7 @@ AND status = ENABLED
 AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 ```
 
-从结果提取非空 `targetId`，使用 `LinkedHashSet<Long>` 去重后批量查询 `GisEnterpriseVo`。排口所属对象类型与排水户类型保持原有业务映射，不额外改写类型；返回对象的 `enterpriseType` 由排水户主表实际值决定。批量结果按排水户编号、排水户名称、排水户 ID 稳定排序。
+从结果提取非空 `targetId`，使用 `LinkedHashSet<Long>` 去重后批量查询排水户并转换为精简 `GisEnterpriseBriefVo`。排口所属对象类型与排水户类型保持原有业务映射，不额外改写类型；返回对象的 `enterpriseType` 由排水户主表实际值决定。批量结果按排水户编号、排水户名称、排水户 ID 稳定排序。
 
 ## 5. 分层改造边界
 
@@ -107,7 +107,7 @@ AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 
 - `GisPipelineMapper`：新增按终点节点编号集合查询启用管网的方法。
 - `GisOutfallMapper`：新增按节点编号集合、启用状态和排水户类型查询排口的方法。
-- `GisEnterpriseMapper`：新增按排水户 ID 集合批量查询完整 VO 的方法，避免循环单查。
+- `GisEnterpriseMapper`：新增按排水户 ID 集合批量查询 VO 的方法，避免循环单查，Service 侧转换为精简 VO。
 
 优先使用 `BaseMapperPlus` 和 Lambda Wrapper；不新增 XML，除非现有 Mapper 扩展无法清晰表达批量条件。
 
@@ -140,7 +140,7 @@ AND target_type IN (COMPANY, PUBLIC, RESIDENTIAL)
 7. 仅启用管网参与追溯，禁用管网不扩展节点。
 8. 仅启用排口参与筛选，禁用排口不贡献排水户。
 9. `COMPANY`、`PUBLIC`、`RESIDENTIAL` 三类均被纳入，其他类型被排除。
-10. 多个排口关联同一排水户时只返回一个完整 `GisEnterpriseVo`。
+10. 多个排口关联同一排水户时只返回一个精简 `GisEnterpriseBriefVo`。
 11. 脏关联排水户不存在时不阻断其他有效排水户返回。
 12. 无上游时返回起始节点和空/仅起始节点关联结果。
 
