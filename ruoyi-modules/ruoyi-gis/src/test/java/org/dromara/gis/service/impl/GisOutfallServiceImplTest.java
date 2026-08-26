@@ -11,7 +11,9 @@ import org.dromara.gis.domain.vo.GisOutfallVoToGisOutfallMapperImpl;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -255,6 +257,16 @@ class GisOutfallServiceImplTest {
         }
 
         @Bean
+        GisPipelineMapper pipelineMapper() {
+            return mock(GisPipelineMapper.class);
+        }
+
+        @Bean
+        GisEnterpriseMapper enterpriseMapper() {
+            return mock(GisEnterpriseMapper.class);
+        }
+
+        @Bean
         GisRelationResponseAssembler relationResponseAssembler() {
             return mock(GisRelationResponseAssembler.class);
         }
@@ -266,9 +278,12 @@ class GisOutfallServiceImplTest {
 
         @Bean
         GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper,
+                                                GisPipelineMapper pipelineMapper,
+                                                GisEnterpriseMapper enterpriseMapper,
                                                 GisRelationResponseAssembler relationResponseAssembler,
                                                 BusinessCodeService businessCodeService) {
-            return new GisOutfallServiceImpl(outfallMapper, relationResponseAssembler, businessCodeService);
+            return new GisOutfallServiceImpl(outfallMapper, pipelineMapper, enterpriseMapper,
+                relationResponseAssembler, businessCodeService);
         }
 
         @Bean

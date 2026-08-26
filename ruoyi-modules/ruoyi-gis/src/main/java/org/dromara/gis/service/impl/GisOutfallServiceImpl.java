@@ -11,18 +11,27 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
 import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.service.IGisOutfallService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 排口信息Service业务层处理。
@@ -34,6 +43,8 @@ import java.util.List;
 public class GisOutfallServiceImpl implements IGisOutfallService {
 
     private final GisOutfallMapper outfallMapper;
+    private final GisPipelineMapper pipelineMapper;
+    private final GisEnterpriseMapper enterpriseMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
     private final BusinessCodeService businessCodeService;
 
@@ -227,6 +238,95 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
             GisBusinessCodeSupport.recycleDeletedCodes(records, GisOutfall::getOutfallCode, businessCodeService,
                 GisMapBizTypeEnum.OUTFALL);
         }
+        return result;
+    }
+
+    /**
+     * 分析排口上游排水户拓扑。
+     *
+     * @param outfallId   排口ID
+     * @param outfallCode 排口编号
+     * @return 排口上游排水户拓扑分析结果
+     */
+    @Override
+    public GisOutfallDrainageUserAnalysisVo analyzeDrainageUsers(Long outfallId, String outfallCode) {
+        GisOutfallVo source = resolveSourceOutfall(outfallId, outfallCode);
+        String rootNode = requireNodeCode(source);
+        LinkedHashSet<String> nodeCodes = new LinkedHashSet<>();
+        nodeCodes.add(rootNode);
+        List<String> frontier = List.of(rootNode);
+        while (!frontier.isEmpty()) {
+            List<GisPipelineVo> pipelines = pipelineMapper.selectEnabledByEndNodeCodes(frontier);
+            List<String> next = new ArrayList<>();
+            for (GisPipelineVo pipeline : pipelines) {
+                String startNode = StringUtils.trim(pipeline.getStartNodeId());
+                if (StringUtils.isNotBlank(startNode) && nodeCodes.add(startNode)) {
+                    next.add(startNode);
+                }
+            }
+            frontier = next;
+        }
+        List<GisOutfallVo> linkedOutfalls = outfallMapper.selectEnabledDrainageUsersByNodeCodes(nodeCodes);
+        LinkedHashSet<Long> enterpriseIds = linkedOutfalls.stream()
+            .map(GisOutfallVo::getTargetId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        List<GisEnterpriseVo> drainageUsers = enterpriseMapper.selectEnterpriseVoByIds(enterpriseIds);
+        return buildAnalysisResult(source, nodeCodes, drainageUsers);
+    }
+
+    /**
+     * 解析分析起点排口，ID 优先，编号仅在未传 ID 时兜底。
+     *
+     * @param outfallId   排口ID
+     * @param outfallCode 排口编号
+     * @return 分析起点排口
+     */
+    private GisOutfallVo resolveSourceOutfall(Long outfallId, String outfallCode) {
+        GisOutfallVo source;
+        if (outfallId != null) {
+            source = outfallMapper.selectVoById(outfallId);
+        } else if (StringUtils.isNotBlank(StringUtils.trim(outfallCode))) {
+            source = outfallMapper.selectVoByOutfallCode(StringUtils.trim(outfallCode));
+        } else {
+            throw new ServiceException("排口ID或排口编号至少传入一个");
+        }
+        if (source == null) {
+            throw new ServiceException("排口不存在");
+        }
+        relationResponseAssembler.enrichOutfalls(List.of(source));
+        return source;
+    }
+
+    /**
+     * 校验并返回排口节点编号。
+     *
+     * @param source 分析起点排口
+     * @return 节点编号
+     */
+    private String requireNodeCode(GisOutfallVo source) {
+        String nodeCode = StringUtils.trim(source.getOutfallNodeCode());
+        if (StringUtils.isBlank(nodeCode)) {
+            throw new ServiceException("排口未配置节点编号");
+        }
+        return nodeCode;
+    }
+
+    /**
+     * 组装排口上游排水户拓扑分析结果。
+     *
+     * @param source        分析起点排口
+     * @param nodeCodes     可达节点编号
+     * @param drainageUsers 排水户清单
+     * @return 分析结果
+     */
+    private GisOutfallDrainageUserAnalysisVo buildAnalysisResult(GisOutfallVo source, LinkedHashSet<String> nodeCodes,
+                                                                 List<GisEnterpriseVo> drainageUsers) {
+        GisOutfallDrainageUserAnalysisVo result = new GisOutfallDrainageUserAnalysisVo();
+        result.setOutfall(source);
+        result.setNodeCodes(new ArrayList<>(nodeCodes));
+        result.setDrainageUsers(drainageUsers == null ? new ArrayList<>() : drainageUsers);
+        result.setTotal((long) result.getDrainageUsers().size());
         return result;
     }
 }
