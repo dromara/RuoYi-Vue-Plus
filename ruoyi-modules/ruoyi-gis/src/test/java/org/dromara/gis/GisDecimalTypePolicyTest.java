@@ -24,7 +24,9 @@ class GisDecimalTypePolicyTest {
         "domain/GisLayer.java",
         "domain/bo/GisLayerBo.java",
         "domain/vo/GisLayerVo.java",
-        "service/impl/GisLayerServiceImpl.java"
+        "service/impl/GisLayerServiceImpl.java",
+        "service/support/GisMetricValueConvertService.java",
+        "service/support/GisMonitorDataTimeAggregationSupport.java"
     );
 
     @Test
