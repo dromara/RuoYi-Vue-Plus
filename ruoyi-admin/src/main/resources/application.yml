@@ -272,7 +272,7 @@ mqtt.client:
   # 客户端名称
   name: Mqtt-Client
   # 客户端Id（非常重要，一般为设备 sn，不可重复）
-  client-id: 3bfb6cee-4653-42dd-bd33-0ca8460dfd80
+  client-id: cf353597-530b-4f69-b601-9e1b348e82e8
   username: admin
   password: muniu@2022
   # 超时时间，单位：秒，默认：5秒
