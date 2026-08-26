@@ -17,6 +17,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
@@ -184,5 +185,20 @@ public class GisOutfallController extends BaseController {
             }
         }
         return toAjax(result);
+    }
+
+    /**
+     * 查询排口上游排水户拓扑分析结果。
+     *
+     * @param outfallId   排口ID
+     * @param outfallCode 排口编号
+     * @return 排口上游排水户拓扑分析结果
+     */
+    @SaCheckPermission("gis:topology:query")
+    @GetMapping("/topology/drainage-users")
+    public R<GisOutfallDrainageUserAnalysisVo> drainageUsers(
+        @RequestParam(required = false) Long outfallId,
+        @RequestParam(required = false) String outfallCode) {
+        return R.ok(outfallService.analyzeDrainageUsers(outfallId, outfallCode));
     }
 }
