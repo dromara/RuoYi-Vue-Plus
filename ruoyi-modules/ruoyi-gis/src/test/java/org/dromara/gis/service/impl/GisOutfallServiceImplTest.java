@@ -101,6 +101,18 @@ class GisOutfallServiceImplTest {
     }
 
     @Test
+    void insertByBoRejectsBlankNodeCode() {
+        GisOutfallBo bo = buildBo();
+        bo.setOutfallNodeCode(null);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("节点编号不能为空");
+
+        verify(outfallMapper, never()).insert(any(GisOutfall.class));
+    }
+
+    @Test
     void insertByBoWritesIdAfterInsert() {
         GisOutfallBo bo = buildBo();
         when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(false);
@@ -192,6 +204,18 @@ class GisOutfallServiceImplTest {
     }
 
     @Test
+    void queryListSupportsNodeCodeFilter() {
+        GisOutfallBo bo = new GisOutfallBo();
+        bo.setOutfallNodeCode("NODE-001");
+
+        service.queryList(bo);
+
+        var wrapperCaptor = forClass(com.baomidou.mybatisplus.core.conditions.Wrapper.class);
+        verify(outfallMapper).selectVoList(wrapperCaptor.capture());
+        assertThat(wrapperCaptor.getValue().getCustomSqlSegment()).contains("outfall_node_code =");
+    }
+
+    @Test
     void queryListEnrichesRelationObjects() {
         GisOutfallVo vo = new GisOutfallVo();
         when(outfallMapper.selectVoList(any())).thenReturn(List.of(vo));
@@ -207,6 +231,7 @@ class GisOutfallServiceImplTest {
         bo.setDeptId(10L);
         bo.setOutfallCode("OF-001");
         bo.setOutfallName("测试排口");
+        bo.setOutfallNodeCode("NODE-001");
         bo.setTargetType("COMPANY");
         bo.setTargetId(1L);
         bo.setDeptId(1761000000000000101L);

@@ -171,6 +171,7 @@ create table gis_outfall
     dept_id                 bigint       null comment '所属园区ID（部门ID）',
     outfall_code            varchar(64)  null comment '排口编号',
     outfall_name            varchar(128) not null comment '排口名称',
+    outfall_node_code       varchar(64)  not null comment '节点编号',
     target_type             varchar(32)  null comment '所属对象类型，参考GIS排口所属对象类型字典：RIVER河道，PUBLIC公建，RESIDENTIAL小区，COMPANY企业',
     target_id               bigint       null comment '所属对象ID',
     outfall_type            varchar(32)  null comment '排口类型',

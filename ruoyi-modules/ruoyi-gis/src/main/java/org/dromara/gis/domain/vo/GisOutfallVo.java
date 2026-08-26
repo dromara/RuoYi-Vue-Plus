@@ -58,6 +58,12 @@ public class GisOutfallVo implements Serializable {
     private String outfallName;
 
     /**
+     * 节点编号。
+     */
+    @ExcelProperty(value = "节点编号")
+    private String outfallNodeCode;
+
+    /**
      * 所属对象类型。
      * 导出时转换为字典标签（河道、公建、小区、企业）。
      */

@@ -44,6 +44,11 @@ public class GisOutfall extends BaseEntity {
     private String outfallName;
 
     /**
+     * 节点编号。
+     */
+    private String outfallNodeCode;
+
+    /**
      * 所属对象类型。
      */
     private String targetType;
@@ -131,6 +136,6 @@ public class GisOutfall extends BaseEntity {
     /**
      * 删除标志。
      */
-    @TableLogic
+    // @TableLogic
     private String delFlag;
 }

@@ -87,6 +87,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         return Wrappers.lambdaQuery(GisOutfall.class)
             .like(StringUtils.isNotBlank(bo.getOutfallName()), GisOutfall::getOutfallName, bo.getOutfallName())
             .eq(StringUtils.isNotBlank(bo.getOutfallCode()), GisOutfall::getOutfallCode, bo.getOutfallCode())
+            .eq(StringUtils.isNotBlank(bo.getOutfallNodeCode()), GisOutfall::getOutfallNodeCode, bo.getOutfallNodeCode())
             .eq(StringUtils.isNotBlank(bo.getTargetType()), GisOutfall::getTargetType, bo.getTargetType())
             .eq(bo.getTargetId() != null, GisOutfall::getTargetId, bo.getTargetId())
             .in(bo.getTargetId() == null && bo.getTargetIds() != null && !bo.getTargetIds().isEmpty(),
@@ -180,6 +181,9 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         }
         if (StringUtils.isBlank(entity.getOutfallName())) {
             throw new ServiceException("排口名称不能为空");
+        }
+        if (StringUtils.isBlank(entity.getOutfallNodeCode())) {
+            throw new ServiceException("节点编号不能为空");
         }
         if (StringUtils.isNotBlank(entity.getOutfallCode())
             && outfallMapper.existsByOutfallCode(entity.getOutfallCode(), entity.getOutfallId())) {

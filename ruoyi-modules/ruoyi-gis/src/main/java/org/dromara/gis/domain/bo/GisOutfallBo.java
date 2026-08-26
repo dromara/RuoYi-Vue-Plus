@@ -60,6 +60,13 @@ public class GisOutfallBo implements Serializable {
     private String outfallName;
 
     /**
+     * 节点编号。
+     */
+    @ExcelProperty(value = "节点编号")
+    @NotBlank(message = "节点编号不能为空", groups = {AddGroup.class, EditGroup.class})
+    private String outfallNodeCode;
+
+    /**
      * 所属对象类型。
      * 枚举值参考 GIS 排口所属对象类型：RIVER=河道，PUBLIC=公建，RESIDENTIAL=小区，COMPANY=企业。
      */
