@@ -80,9 +80,14 @@ public class GisPipeline extends BaseEntity {
     private String pipeMaterial;
 
     /**
-     * 埋设深度。
+     * 起点埋深。
      */
-    private Double buriedDepth;
+    private Double startBurialDepth;
+
+    /**
+     * 终点埋深。
+     */
+    private Double endBurialDepth;
 
     /**
      * 流向描述。

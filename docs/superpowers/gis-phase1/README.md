@@ -55,6 +55,7 @@
 | 基础主数据 | 企业 CRUD 闭环 | 企业分页、列表、详情、新增、修改、状态、删除保护，历史空间要素同步已从一期收口移除 | [计划 Task 3](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-3实现企业基础信息闭环) | `ec7b50692` | `GisEnterpriseServiceImplTest`、主模块编译 | ✅ 已完成 |
 | 基础主数据 | 河道 CRUD 闭环 | 河道分页、列表、详情、新增、修改、状态、删除保护 | [计划 Task 4](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-4实现河道基础信息闭环) | `ec7b50692` | `GisRiverServiceImplTest`、主模块编译 | ✅ 已完成 |
 | 基础主数据 | 管网 CRUD 闭环 | 管网页面所需后端分页、列表、详情、新增、修改、状态、删除保护 | [计划 Task 5](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-5实现管网基础信息闭环) | `ec7b50692` | `GisPipelineServiceImplTest`、主模块编译 | ✅ 已完成 |
+| 基础主数据 | 管网埋深拆分起终点 | 管网“埋设深度”拆分为“起点埋深”“终点埋深”两个字段；已确认不保留历史数据，全量 SQL 与增量 SQL 同步调整 | [变更 `GIS-CHANGE-0167`](../GIS-DESIGN-CHANGES.md) | 本轮待提交 | `GisPipelineBurialDepthPolicyTest`（后端聚焦测试通过）；前端 `pipeline-burial-depth.test.ts` 通过 | ✅ 已完成 |
 | 基础主数据 | 第 1 步交付复盘 | diff 检查、SQL 类型检查、编译验证、GIS 复盘更新 | [计划 Task 6](../plans/2026-06-16-gis-phase1-basic-master-data.md#task-6验证文档和提交) | `ec7b50692` | `git diff --check`、`mvn ... compile` | ✅ 已完成 |
 | 关联数据 | 关联数据测试先行 | 补充排口、应急池、水利设施、排水节点和删除保护测试 | [设计](../specs/2026-06-16-gis-phase1-associated-data-design.md) / [计划 Task 1](../plans/2026-06-16-gis-phase1-associated-data.md#task-1测试先行) | `c05829380` | 目标测试红绿验证 | ✅ 已完成 |
 | 关联数据 | 排口 CRUD 闭环 | 排口 SQL、枚举、分层代码、业务校验和 Controller | [计划 Task 2](../plans/2026-06-16-gis-phase1-associated-data.md#task-2实现排口后端闭环) | `c05829380` | `GisOutfallServiceImplTest` | ✅ 已完成 |

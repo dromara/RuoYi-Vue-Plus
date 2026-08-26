@@ -225,7 +225,8 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         GisValidationSupport.validStatus(entity.getStatus());
         GisValidationSupport.validNonNegative(entity.getTotalLength(), "管网长度");
         GisValidationSupport.validNonNegative(entity.getPipeDiameter(), "管径");
-        GisValidationSupport.validNonNegative(entity.getBuriedDepth(), "埋设深度");
+        GisValidationSupport.validNonNegative(entity.getStartBurialDepth(), "起点埋深");
+        GisValidationSupport.validNonNegative(entity.getEndBurialDepth(), "终点埋深");
         validEndpointNodes(entity);
     }
 
@@ -345,7 +346,8 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         pipeline.setTotalLength(resolveImportedLength(bo, endpointNodeMap));
         pipeline.setPipeDiameter(bo.getPipeDiameter());
         pipeline.setPipeMaterial(bo.getPipeMaterial());
-        pipeline.setBuriedDepth(bo.getBuriedDepth());
+        pipeline.setStartBurialDepth(bo.getStartBurialDepth());
+        pipeline.setEndBurialDepth(bo.getEndBurialDepth());
         pipeline.setFlowDirection(bo.getFlowDirection());
         pipeline.setStatus(SystemConstants.NORMAL);
         return pipeline;

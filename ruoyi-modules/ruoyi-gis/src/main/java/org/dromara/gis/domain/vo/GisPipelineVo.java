@@ -126,10 +126,18 @@ public class GisPipelineVo implements Serializable {
     private String pipeMaterial;
 
     /**
-     * 埋设深度。
+     * 起点埋深。
      */
-    @ExcelProperty(value = "埋设深度")
-    private Double buriedDepth;
+    @ExcelProperty(value = "起点埋深")
+    @ColumnWidth(10)
+    private Double startBurialDepth;
+
+    /**
+     * 终点埋深。
+     */
+    @ExcelProperty(value = "终点埋深")
+    @ColumnWidth(10)
+    private Double endBurialDepth;
 
     /**
      * 流向描述。
