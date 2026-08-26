@@ -3,6 +3,7 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 
 import java.util.Collection;
@@ -81,4 +82,14 @@ public interface IGisOutfallService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * 分析排口上游排水户拓扑。
+     * outfallId 与 outfallCode 同时传入时优先使用 outfallId，ID 查询不到时不回退按编号查询。
+     *
+     * @param outfallId   排口ID，可为空
+     * @param outfallCode 排口编号，仅在未传 outfallId 时使用
+     * @return 排口上游排水户拓扑分析结果
+     */
+    GisOutfallDrainageUserAnalysisVo analyzeDrainageUsers(Long outfallId, String outfallCode);
 }
