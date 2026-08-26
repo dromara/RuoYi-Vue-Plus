@@ -166,7 +166,8 @@ public class GisEnterpriseBo implements Serializable {
      * 状态。
      * 枚举值：0=启用，1=禁用。
      */
-    @ExcelProperty(value = "状态")
+    @ExcelProperty(value = "状态", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_common_status")
     private String status;
 
     /**
