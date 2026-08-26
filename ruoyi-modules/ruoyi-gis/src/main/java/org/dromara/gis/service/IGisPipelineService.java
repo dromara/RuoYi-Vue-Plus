@@ -3,7 +3,6 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisPipelineBo;
-import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 
 import java.util.Collection;
@@ -84,18 +83,10 @@ public interface IGisPipelineService {
     GisPipelineVo getInfo(GisPipelineBo gisPipelineBo);
 
     /**
-     * 导入单条管线Excel行。
-     *
-     * @param bo 管线Excel行
-     * @return 是否导入成功
-     */
-    Boolean importExcelRow(GisPipelineExcelBo bo);
-
-    /**
      * 批量导入管线Excel行。
      *
      * @param rows 管线Excel行列表
      * @return 是否导入成功
      */
-    Boolean importExcelRows(List<GisPipelineExcelBo> rows);
+    Boolean importExcelRows(List<GisPipelineBo> rows);
 }

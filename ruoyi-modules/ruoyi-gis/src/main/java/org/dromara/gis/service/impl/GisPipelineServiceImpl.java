@@ -14,17 +14,15 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
-import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
-import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisInspectionBizTypeEnum;
-import org.dromara.gis.enums.GisPipelineFlowDirectionEnum;
+import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
-import org.dromara.gis.service.IGisPipelineService;
 import org.dromara.gis.service.IGisInspectionRecordService;
+import org.dromara.gis.service.IGisPipelineService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,7 +45,6 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     private final GisPipelineMapper pipelineMapper;
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final BusinessCodeService businessCodeService;
-    private final GisParkDeptResolver parkDeptResolver;
     private final IGisInspectionRecordService inspectionRecordService;
 
     /**
@@ -313,12 +310,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     }
 
     @Override
-    public Boolean importExcelRow(GisPipelineExcelBo bo) {
-        return importExcelRows(List.of(bo));
-    }
-
-    @Override
-    public Boolean importExcelRows(List<GisPipelineExcelBo> rows) {
+    public Boolean importExcelRows(List<GisPipelineBo> rows) {
         if (rows == null || rows.isEmpty()) {
             return true;
         }
@@ -340,31 +332,21 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param endpointNodeMap 起终点节点映射
      * @return 管网实体
      */
-    private GisPipeline buildImportedPipeline(GisPipelineExcelBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
+    private GisPipeline buildImportedPipeline(GisPipelineBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
         GisPipeline pipeline = new GisPipeline();
         pipeline.setPipelineId(IdUtil.getSnowflakeNextId());
         pipeline.setDeptId(bo.getDeptId());
-        pipeline.setPipelineCode(bo.getStartPointNo() + "_" + bo.getEndPointNo());
-        pipeline.setPipelineName(bo.getPipeType());
-        pipeline.setPipelineType(bo.getType());
-        pipeline.setRegionName(bo.getRoad());
-        pipeline.setStartNodeId(bo.getStartPointNo());
-        pipeline.setEndNodeId(bo.getEndPointNo());
+        pipeline.setPipelineCode(bo.getStartNodeId() + "_" + bo.getEndNodeId());
+        pipeline.setPipelineName(bo.getPipelineName());
+        pipeline.setPipelineType(bo.getPipelineType());
+        pipeline.setRegionName(bo.getRegionName());
+        pipeline.setStartNodeId(bo.getStartNodeId());
+        pipeline.setEndNodeId(bo.getEndNodeId());
         pipeline.setTotalLength(resolveImportedLength(bo, endpointNodeMap));
         pipeline.setPipeDiameter(bo.getPipeDiameter());
-        pipeline.setPipeMaterial(bo.getMaterial());
-        if (bo.getStartBurialDepth() != null && bo.getEndBurialDepth() != null) {
-            pipeline.setBuriedDepth((bo.getStartBurialDepth() + bo.getEndBurialDepth()) / 2);
-        } else if (bo.getStartBurialDepth() != null) {
-            pipeline.setBuriedDepth(bo.getStartBurialDepth());
-        } else if (bo.getEndBurialDepth() != null) {
-            pipeline.setBuriedDepth(bo.getEndBurialDepth());
-        }
-        if (StringUtils.isNotEmpty(bo.getFlowDirection()) && bo.getFlowDirection().equals(GisPipelineFlowDirectionEnum.AGAINST.getInfo())) {
-            pipeline.setFlowDirection(GisPipelineFlowDirectionEnum.AGAINST.getCode());
-        } else {
-            pipeline.setFlowDirection(GisPipelineFlowDirectionEnum.WITH.getCode());
-        }
+        pipeline.setPipeMaterial(bo.getPipeMaterial());
+        pipeline.setBuriedDepth(bo.getBuriedDepth());
+        pipeline.setFlowDirection(bo.getFlowDirection());
         pipeline.setStatus(SystemConstants.NORMAL);
         return pipeline;
     }
@@ -375,15 +357,15 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param rows Excel导入行
      * @return 节点编号到节点视图对象的映射
      */
-    private Map<String, GisPipelineNodeVo> loadImportEndpointNodes(List<GisPipelineExcelBo> rows) {
+    private Map<String, GisPipelineNodeVo> loadImportEndpointNodes(List<GisPipelineBo> rows) {
         List<String> nodeCodes = new ArrayList<>();
         rows.forEach(item -> {
-            if (item != null && item.getLength() == null) {
-                if (StringUtils.isNotBlank(item.getStartPointNo())) {
-                    nodeCodes.add(item.getStartPointNo());
+            if (item != null && item.getTotalLength() == null) {
+                if (StringUtils.isNotBlank(item.getStartNodeId())) {
+                    nodeCodes.add(item.getStartNodeId());
                 }
-                if (StringUtils.isNotBlank(item.getEndPointNo())) {
-                    nodeCodes.add(item.getEndPointNo());
+                if (StringUtils.isNotBlank(item.getEndNodeId())) {
+                    nodeCodes.add(item.getEndNodeId());
                 }
             }
         });
@@ -401,15 +383,15 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
      * @param endpointNodeMap 起终点节点映射
      * @return 管网长度，单位米
      */
-    private Double resolveImportedLength(GisPipelineExcelBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
-        if (bo.getLength() != null) {
-            return bo.getLength();
+    private Double resolveImportedLength(GisPipelineBo bo, Map<String, GisPipelineNodeVo> endpointNodeMap) {
+        if (bo.getTotalLength() != null) {
+            return bo.getTotalLength();
         }
         if (endpointNodeMap == null || endpointNodeMap.isEmpty()) {
             return null;
         }
-        GisPipelineNodeVo startNode = endpointNodeMap.get(bo.getStartPointNo());
-        GisPipelineNodeVo endNode = endpointNodeMap.get(bo.getEndPointNo());
+        GisPipelineNodeVo startNode = endpointNodeMap.get(bo.getStartNodeId());
+        GisPipelineNodeVo endNode = endpointNodeMap.get(bo.getEndNodeId());
         if (!hasCoordinate(startNode) || !hasCoordinate(endNode)) {
             return null;
         }

@@ -95,7 +95,7 @@ public class GisPipelineController extends BaseController {
     @Log(title = "管网基础信息", businessType = BusinessType.IMPORT)
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<Void> importData(@RequestPart("file") MultipartFile file) throws Exception {
-        ExcelResult<GisPipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineExcelBo.class)
+        ExcelResult<GisPipelineBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineBo.class)
             .validate(false)
             .failFast(false)
             .doRead();
@@ -207,7 +207,7 @@ public class GisPipelineController extends BaseController {
      * @param bo 管线Excel行
      * @return 行标识
      */
-    private String pipelineExcelLabel(GisPipelineExcelBo bo) {
-        return bo.getStartPointNo() + "_" + bo.getEndPointNo();
+    private String pipelineExcelLabel(GisPipelineBo bo) {
+        return bo.getStartNodeId() + "_" + bo.getEndNodeId();
     }
 }
