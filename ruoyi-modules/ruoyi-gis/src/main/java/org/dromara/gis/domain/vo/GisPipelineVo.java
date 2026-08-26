@@ -31,7 +31,7 @@ public class GisPipelineVo implements Serializable {
     /**
      * 管网ID。
      */
-    @ExcelProperty(value = "管网ID")
+    @ExcelIgnore
     private Long pipelineId;
 
     /**
