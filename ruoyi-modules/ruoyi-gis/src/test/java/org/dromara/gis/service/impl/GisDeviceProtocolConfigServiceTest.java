@@ -7,6 +7,7 @@ import org.dromara.gis.domain.GisDeviceControlAction;
 import org.dromara.gis.domain.GisMqttTopicRule;
 import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
 import org.dromara.gis.domain.bo.GisMqttTopicRuleBo;
+import org.dromara.gis.control.state.GisDeviceStateConfirmationAdapterRegistry;
 import org.dromara.gis.mapper.GisDeviceControlActionMapper;
 import org.dromara.gis.mapper.GisMqttTopicRuleMapper;
 import org.dromara.gis.service.cache.GisMqttTopicRuleCacheService;
@@ -193,10 +194,17 @@ class GisDeviceProtocolConfigServiceTest {
             return mock(GisMqttTopicRuleCacheService.class);
         }
 
+        /** 提供状态确认适配器注册表模拟。 */
+        @Bean
+        GisDeviceStateConfirmationAdapterRegistry stateConfirmationAdapterRegistry() {
+            return mock(GisDeviceStateConfirmationAdapterRegistry.class);
+        }
+
         /** 提供动作配置Service。 */
         @Bean
-        GisDeviceControlActionServiceImpl actionService(GisDeviceControlActionMapper actionMapper) {
-            return new GisDeviceControlActionServiceImpl(actionMapper);
+        GisDeviceControlActionServiceImpl actionService(GisDeviceControlActionMapper actionMapper,
+                                                        GisDeviceStateConfirmationAdapterRegistry stateConfirmationAdapterRegistry) {
+            return new GisDeviceControlActionServiceImpl(actionMapper, stateConfirmationAdapterRegistry);
         }
 
         /** 提供Topic规则Service。 */

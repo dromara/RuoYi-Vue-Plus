@@ -9,6 +9,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.control.state.GisDeviceStateConfirmationAdapterRegistry;
 import org.dromara.gis.control.reply.GisControlReplyRuleEvaluator;
 import org.dromara.gis.domain.GisDeviceControlAction;
 import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
@@ -33,6 +34,7 @@ public class GisDeviceControlActionServiceImpl implements IGisDeviceControlActio
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     private final GisDeviceControlActionMapper actionMapper;
+    private final GisDeviceStateConfirmationAdapterRegistry stateConfirmationAdapterRegistry;
 
     /** {@inheritDoc} */
     @Override
@@ -154,6 +156,10 @@ public class GisDeviceControlActionServiceImpl implements IGisDeviceControlActio
         if ("0".equals(entity.getStateConfirmationRequired())
             && StringUtils.isBlank(entity.getStateConfirmationAdapterCode())) {
             throw new ServiceException("状态确认适配器编码不能为空");
+        }
+        if ("0".equals(entity.getStateConfirmationRequired())
+            && StringUtils.isNotBlank(entity.getStateConfirmationAdapterCode())) {
+            stateConfirmationAdapterRegistry.getRequired(entity.getStateConfirmationAdapterCode());
         }
         GisValidationSupport.validStatus(entity.getStatus());
     }

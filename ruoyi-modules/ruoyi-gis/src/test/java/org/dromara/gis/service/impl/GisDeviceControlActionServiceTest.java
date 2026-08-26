@@ -3,6 +3,8 @@ package org.dromara.gis.service.impl;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisDeviceControlAction;
 import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
+import org.dromara.gis.control.state.GisDeviceStateConfirmationAdapterRegistry;
+import org.dromara.gis.control.state.IGisDeviceStateConfirmationAdapter;
 import org.dromara.gis.mapper.GisDeviceControlActionMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -14,6 +16,8 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,10 +37,13 @@ class GisDeviceControlActionServiceTest {
     @Autowired
     private GisDeviceControlActionServiceImpl actionService;
 
+    @Autowired
+    private GisDeviceStateConfirmationAdapterRegistry stateConfirmationAdapterRegistry;
+
     /** 重置测试间共享的Mapper模拟。 */
     @BeforeEach
     void resetMappers() {
-        reset(actionMapper);
+        reset(actionMapper, stateConfirmationAdapterRegistry);
     }
 
     @Test
@@ -77,6 +84,50 @@ class GisDeviceControlActionServiceTest {
         ArgumentCaptor<GisDeviceControlAction> captor = ArgumentCaptor.forClass(GisDeviceControlAction.class);
         verify(actionMapper).insert(captor.capture());
         assertThat(captor.getValue().getReplyRule()).contains("\"operator\":\"IN\"");
+    }
+
+    @Test
+    void unregisteredStateConfirmationAdapterCodeIsRejected() {
+        when(stateConfirmationAdapterRegistry.getRequired("UNKNOWN_STATE"))
+            .thenThrow(new ServiceException("状态确认适配器未注册: UNKNOWN_STATE"));
+        GisDeviceControlActionBo bo = baseBo();
+        bo.setStateConfirmationRequired("0");
+        bo.setStateConfirmationAdapterCode("UNKNOWN_STATE");
+
+        assertThatThrownBy(() -> actionService.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("状态确认适配器未注册");
+    }
+
+    @Test
+    void registeredStateConfirmationAdapterCodePassesWhenRequired() {
+        when(stateConfirmationAdapterRegistry.getRequired("FBOX_STATE_CONFIRM"))
+            .thenReturn(mock(IGisDeviceStateConfirmationAdapter.class));
+        when(actionMapper.insert(any(GisDeviceControlAction.class))).thenAnswer(invocation -> {
+            GisDeviceControlAction entity = invocation.getArgument(0);
+            entity.setActionConfigId(202L);
+            return 1;
+        });
+        GisDeviceControlActionBo bo = baseBo();
+        bo.setStateConfirmationRequired("0");
+        bo.setStateConfirmationAdapterCode("FBOX_STATE_CONFIRM");
+
+        assertThat(actionService.insertByBo(bo)).isTrue();
+        verify(stateConfirmationAdapterRegistry).getRequired("FBOX_STATE_CONFIRM");
+    }
+
+    @Test
+    void stateConfirmationNotRequiredAllowsBlankAdapterCode() {
+        when(actionMapper.insert(any(GisDeviceControlAction.class))).thenAnswer(invocation -> {
+            GisDeviceControlAction entity = invocation.getArgument(0);
+            entity.setActionConfigId(203L);
+            return 1;
+        });
+        GisDeviceControlActionBo bo = baseBo();
+        bo.setStateConfirmationRequired("1");
+
+        assertThat(actionService.insertByBo(bo)).isTrue();
+        verify(stateConfirmationAdapterRegistry, never()).getRequired(any());
     }
 
     private GisDeviceControlActionBo baseBo() {
