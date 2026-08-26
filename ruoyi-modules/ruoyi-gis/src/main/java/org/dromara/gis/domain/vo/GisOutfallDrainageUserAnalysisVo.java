@@ -33,6 +33,11 @@ public class GisOutfallDrainageUserAnalysisVo implements Serializable {
     private List<GisEnterpriseBriefVo> drainageUsers;
 
     /**
+     * 拓扑路径涉及的启用管网线段，用于地图渲染流向线。
+     */
+    private List<GisPipelineFlowLineVo> flowLines;
+
+    /**
      * 排水户清单数量。
      */
     private Long total;

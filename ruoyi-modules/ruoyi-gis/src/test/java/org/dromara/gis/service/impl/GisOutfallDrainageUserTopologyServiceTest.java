@@ -11,11 +11,14 @@ import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineFlowLineVo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.BeforeAll;
@@ -30,6 +33,7 @@ import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -66,6 +70,9 @@ class GisOutfallDrainageUserTopologyServiceTest {
     private GisEnterpriseMapper enterpriseMapper;
 
     @Autowired
+    private GisPipelineNodeMapper pipelineNodeMapper;
+
+    @Autowired
     private GisRelationResponseAssembler relationResponseAssembler;
 
     @Autowired
@@ -80,7 +87,7 @@ class GisOutfallDrainageUserTopologyServiceTest {
 
     @BeforeEach
     void resetMock() {
-        reset(outfallMapper, pipelineMapper, enterpriseMapper, relationResponseAssembler);
+        reset(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper, relationResponseAssembler);
     }
 
     @Test
@@ -166,6 +173,11 @@ class GisOutfallDrainageUserTopologyServiceTest {
             .thenReturn(List.of(pipeline(4L, "PL-04", "N-ROOT", "N-C")));
         when(outfallMapper.selectEnabledDrainageUsersByNodeCodes(anyCollection())).thenReturn(List.of());
         when(enterpriseMapper.selectEnterpriseVoByIds(anyCollection())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(anyCollection())).thenReturn(Map.of(
+            "N-ROOT", node("N-ROOT", 118.70D, 32.00D),
+            "N-A", node("N-A", 118.71D, 32.01D),
+            "N-B", node("N-B", 118.72D, 32.02D),
+            "N-C", node("N-C", 118.73D, 32.03D)));
 
         GisOutfallDrainageUserAnalysisVo result = service.analyzeDrainageUsers(100L, null);
 
@@ -177,6 +189,22 @@ class GisOutfallDrainageUserTopologyServiceTest {
         var nodeCodesCaptor = forClass(Collection.class);
         verify(outfallMapper).selectEnabledDrainageUsersByNodeCodes(nodeCodesCaptor.capture());
         assertThat(nodeCodesCaptor.getValue()).containsExactly("N-ROOT", "N-A", "N-B", "N-C");
+
+        assertThat(result.getFlowLines()).extracting(GisPipelineFlowLineVo::getPipelineCode)
+            .containsExactly("PL-01", "PL-02", "PL-03", "PL-04");
+        GisPipelineFlowLineVo firstLine = result.getFlowLines().getFirst();
+        assertThat(firstLine.getStartLongitude()).isEqualTo(118.71D);
+        assertThat(firstLine.getStartLatitude()).isEqualTo(32.01D);
+        assertThat(firstLine.getEndLongitude()).isEqualTo(118.70D);
+        assertThat(firstLine.getEndLatitude()).isEqualTo(32.00D);
+        assertThat(firstLine.getTotalLength()).isEqualTo(1200D);
+        assertThat(firstLine.getPipeMaterial()).isEqualTo("HDPE");
+        assertThat(firstLine.getStartBurialDepth()).isEqualTo(1.2D);
+        assertThat(firstLine.getEndBurialDepth()).isEqualTo(2.4D);
+
+        var lineNodeCodesCaptor = forClass(Collection.class);
+        verify(pipelineNodeMapper).selectVoMapByNodeCodes(lineNodeCodesCaptor.capture());
+        assertThat(lineNodeCodesCaptor.getValue()).containsExactlyInAnyOrder("N-ROOT", "N-A", "N-B", "N-C");
     }
 
     @Test
@@ -191,6 +219,7 @@ class GisOutfallDrainageUserTopologyServiceTest {
 
         assertThat(result.getNodeCodes()).containsExactly("N-100");
         assertThat(result.getDrainageUsers()).isEmpty();
+        assertThat(result.getFlowLines()).isEmpty();
         assertThat(result.getTotal()).isZero();
     }
 
@@ -202,11 +231,13 @@ class GisOutfallDrainageUserTopologyServiceTest {
             .thenReturn(List.of(pipeline(1L, "PL-01", " ", "N-100"), pipeline(2L, "PL-02", null, "N-100")));
         when(outfallMapper.selectEnabledDrainageUsersByNodeCodes(anyCollection())).thenReturn(List.of());
         when(enterpriseMapper.selectEnterpriseVoByIds(anyCollection())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(anyCollection())).thenReturn(Map.of());
 
         GisOutfallDrainageUserAnalysisVo result = service.analyzeDrainageUsers(100L, null);
 
         assertThat(result.getNodeCodes()).containsExactly("N-100");
         verify(pipelineMapper, times(1)).selectEnabledByEndNodeCodes(anyList());
+        assertThat(result.getFlowLines()).isEmpty();
     }
 
     @Test
@@ -219,10 +250,35 @@ class GisOutfallDrainageUserTopologyServiceTest {
         when(pipelineMapper.selectEnabledByEndNodeCodes(List.of("N-A"))).thenReturn(List.of());
         when(outfallMapper.selectEnabledDrainageUsersByNodeCodes(anyCollection())).thenReturn(List.of());
         when(enterpriseMapper.selectEnterpriseVoByIds(anyCollection())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(anyCollection())).thenReturn(Map.of(
+            "N-ROOT", node("N-ROOT", 118.70D, 32.00D),
+            "N-A", node("N-A", 118.71D, 32.01D)));
 
         GisOutfallDrainageUserAnalysisVo result = service.analyzeDrainageUsers(100L, null);
 
         assertThat(result.getNodeCodes()).containsExactly("N-ROOT", "N-A");
+        assertThat(result.getFlowLines()).extracting(GisPipelineFlowLineVo::getPipelineCode)
+            .containsExactly("PL-01");
+    }
+
+    @Test
+    void flowLinesSkipSegmentsWithoutNodeCoordinates() {
+        GisOutfallVo source = outfall(100L, "OF-001", "N-ROOT");
+        when(outfallMapper.selectVoById(100L)).thenReturn(source);
+        when(pipelineMapper.selectEnabledByEndNodeCodes(List.of("N-ROOT")))
+            .thenReturn(List.of(pipeline(1L, "PL-01", "N-A", "N-ROOT"), pipeline(2L, "PL-02", "N-B", "N-ROOT")));
+        when(pipelineMapper.selectEnabledByEndNodeCodes(List.of("N-A", "N-B"))).thenReturn(List.of());
+        when(outfallMapper.selectEnabledDrainageUsersByNodeCodes(anyCollection())).thenReturn(List.of());
+        when(enterpriseMapper.selectEnterpriseVoByIds(anyCollection())).thenReturn(List.of());
+        // N-B 节点缺失坐标，PL-02 整条线段跳过。
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(anyCollection())).thenReturn(Map.of(
+            "N-ROOT", node("N-ROOT", 118.70D, 32.00D),
+            "N-A", node("N-A", 118.71D, 32.01D)));
+
+        GisOutfallDrainageUserAnalysisVo result = service.analyzeDrainageUsers(100L, null);
+
+        assertThat(result.getFlowLines()).extracting(GisPipelineFlowLineVo::getPipelineCode)
+            .containsExactly("PL-01");
     }
 
     @Test
@@ -393,7 +449,19 @@ class GisOutfallDrainageUserTopologyServiceTest {
         vo.setPipelineName("管网" + pipelineCode);
         vo.setStartNodeId(startNodeId);
         vo.setEndNodeId(endNodeId);
+        vo.setTotalLength(1200D);
+        vo.setPipeMaterial("HDPE");
+        vo.setStartBurialDepth(1.2D);
+        vo.setEndBurialDepth(2.4D);
         vo.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+        return vo;
+    }
+
+    private GisPipelineNodeVo node(String nodeCode, Double longitude, Double latitude) {
+        GisPipelineNodeVo vo = new GisPipelineNodeVo();
+        vo.setNodeCode(nodeCode);
+        vo.setLongitude(longitude);
+        vo.setLatitude(latitude);
         return vo;
     }
 
@@ -431,6 +499,11 @@ class GisOutfallDrainageUserTopologyServiceTest {
         }
 
         @Bean
+        GisPipelineNodeMapper pipelineNodeMapper() {
+            return mock(GisPipelineNodeMapper.class);
+        }
+
+        @Bean
         GisRelationResponseAssembler relationResponseAssembler() {
             return mock(GisRelationResponseAssembler.class);
         }
@@ -444,9 +517,10 @@ class GisOutfallDrainageUserTopologyServiceTest {
         GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper,
                                                 GisPipelineMapper pipelineMapper,
                                                 GisEnterpriseMapper enterpriseMapper,
+                                                GisPipelineNodeMapper pipelineNodeMapper,
                                                 GisRelationResponseAssembler relationResponseAssembler,
                                                 BusinessCodeService businessCodeService) {
-            return new GisOutfallServiceImpl(outfallMapper, pipelineMapper, enterpriseMapper,
+            return new GisOutfallServiceImpl(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper,
                 relationResponseAssembler, businessCodeService);
         }
     }

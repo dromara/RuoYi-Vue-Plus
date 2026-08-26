@@ -14,6 +14,8 @@ import org.dromara.gis.domain.bo.GisOutfallBo;
 import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineFlowLineVo;
+import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisOutfallDischargeTypeEnum;
@@ -21,6 +23,7 @@ import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.service.IGisOutfallService;
 import org.dromara.system.api.BusinessCodeService;
@@ -30,8 +33,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 排口信息Service业务层处理。
@@ -45,6 +51,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
     private final GisOutfallMapper outfallMapper;
     private final GisPipelineMapper pipelineMapper;
     private final GisEnterpriseMapper enterpriseMapper;
+    private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
     private final BusinessCodeService businessCodeService;
 
@@ -254,9 +261,11 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         String rootNode = requireNodeCode(source);
         LinkedHashSet<String> nodeCodes = new LinkedHashSet<>();
         nodeCodes.add(rootNode);
+        List<GisPipelineVo> traversedPipelines = new ArrayList<>();
         List<String> frontier = List.of(rootNode);
         while (!frontier.isEmpty()) {
             List<GisPipelineVo> pipelines = pipelineMapper.selectEnabledByEndNodeCodes(frontier);
+            traversedPipelines.addAll(pipelines);
             List<String> next = new ArrayList<>();
             for (GisPipelineVo pipeline : pipelines) {
                 String startNode = StringUtils.trim(pipeline.getStartNodeId());
@@ -274,7 +283,8 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
         List<GisEnterpriseBriefVo> drainageUsers = enterpriseMapper.selectEnterpriseVoByIds(enterpriseIds).stream()
             .map(GisEnterpriseBriefVo::from)
             .toList();
-        return buildAnalysisResult(source, nodeCodes, drainageUsers);
+        List<GisPipelineFlowLineVo> flowLines = buildFlowLines(traversedPipelines);
+        return buildAnalysisResult(source, nodeCodes, drainageUsers, flowLines);
     }
 
     /**
@@ -323,12 +333,59 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
      * @return 分析结果
      */
     private GisOutfallDrainageUserAnalysisVo buildAnalysisResult(GisOutfallVo source, LinkedHashSet<String> nodeCodes,
-                                                                 List<GisEnterpriseBriefVo> drainageUsers) {
+                                                                 List<GisEnterpriseBriefVo> drainageUsers,
+                                                                 List<GisPipelineFlowLineVo> flowLines) {
         GisOutfallDrainageUserAnalysisVo result = new GisOutfallDrainageUserAnalysisVo();
         result.setOutfall(source);
         result.setNodeCodes(new ArrayList<>(nodeCodes));
         result.setDrainageUsers(drainageUsers == null ? new ArrayList<>() : drainageUsers);
+        result.setFlowLines(flowLines == null ? new ArrayList<>() : flowLines);
         result.setTotal((long) result.getDrainageUsers().size());
         return result;
+    }
+
+    /**
+     * 组装拓扑路径涉及的管网流向线，缺少起点或终点坐标的线段跳过。
+     *
+     * @param pipelines 遍历到的启用管网列表
+     * @return 管网流向线列表
+     */
+    private List<GisPipelineFlowLineVo> buildFlowLines(List<GisPipelineVo> pipelines) {
+        if (pipelines == null || pipelines.isEmpty()) {
+            return List.of();
+        }
+        Set<String> nodeCodes = pipelines.stream()
+            .flatMap(pipeline -> Stream.of(pipeline.getStartNodeId(), pipeline.getEndNodeId()))
+            .filter(StringUtils::isNotBlank)
+            .collect(Collectors.toSet());
+        Map<String, GisPipelineNodeVo> nodeMap = pipelineNodeMapper.selectVoMapByNodeCodes(nodeCodes);
+        if (nodeMap == null) {
+            nodeMap = Map.of();
+        }
+        List<GisPipelineFlowLineVo> flowLines = new ArrayList<>();
+        for (GisPipelineVo pipeline : pipelines) {
+            String startNodeCode = StringUtils.trim(pipeline.getStartNodeId());
+            String endNodeCode = StringUtils.trim(pipeline.getEndNodeId());
+            GisPipelineNodeVo startNode = StringUtils.isBlank(startNodeCode) ? null : nodeMap.get(startNodeCode);
+            GisPipelineNodeVo endNode = StringUtils.isBlank(endNodeCode) ? null : nodeMap.get(endNodeCode);
+            if (startNode == null || endNode == null
+                || startNode.getLongitude() == null || startNode.getLatitude() == null
+                || endNode.getLongitude() == null || endNode.getLatitude() == null) {
+                continue;
+            }
+            GisPipelineFlowLineVo line = new GisPipelineFlowLineVo();
+            line.setPipelineId(pipeline.getPipelineId());
+            line.setPipelineCode(pipeline.getPipelineCode());
+            line.setTotalLength(pipeline.getTotalLength());
+            line.setPipeMaterial(pipeline.getPipeMaterial());
+            line.setStartBurialDepth(pipeline.getStartBurialDepth());
+            line.setEndBurialDepth(pipeline.getEndBurialDepth());
+            line.setStartLongitude(startNode.getLongitude());
+            line.setStartLatitude(startNode.getLatitude());
+            line.setEndLongitude(endNode.getLongitude());
+            line.setEndLatitude(endNode.getLatitude());
+            flowLines.add(line);
+        }
+        return flowLines;
     }
 }
