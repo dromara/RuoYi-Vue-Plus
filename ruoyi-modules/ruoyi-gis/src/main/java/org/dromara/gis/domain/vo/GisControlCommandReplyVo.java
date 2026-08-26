@@ -21,5 +21,6 @@ public class GisControlCommandReplyVo implements Serializable {
     /** 原始回执报文。 */ private String payload;
     /** 执行状态。 */ private String executeStatus;
     /** 失败原因。 */ private String reason;
+    /** 响应码。 */ private String responseCode;
     /** 回执时间。 */ private LocalDateTime replyTime;
 }

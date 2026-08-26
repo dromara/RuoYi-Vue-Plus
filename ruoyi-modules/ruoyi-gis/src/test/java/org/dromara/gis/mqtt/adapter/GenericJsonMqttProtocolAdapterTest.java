@@ -45,6 +45,12 @@ class GenericJsonMqttProtocolAdapterTest {
     }
 
     @Test
+    void parsesReplyCodeIntoErrorCode() {
+        GisMqttReplyMessage reply = adapter.parseReply("{\"messageId\":\"m-1\",\"code\":0,\"reason\":\"ok\"}");
+        assertThat(reply.errorCode()).isEqualTo("0");
+    }
+
+    @Test
     void rejectsPayloadWithoutMappedMetric() {
         assertThatThrownBy(() -> adapter.parseTelemetry(context, "{\"x\":1}", List.of(metric("pressure", "/pressure"))))
             .isInstanceOf(IllegalArgumentException.class);

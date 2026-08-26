@@ -1,15 +1,19 @@
 package org.dromara.gis.mqtt.command;
 
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.*;
+import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
 import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
+import org.dromara.gis.mqtt.observability.GisMqttMetrics;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Tag;
 import org.mockito.ArgumentCaptor;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -75,5 +79,27 @@ class GisMqttCommandReplyConsumerTest {
         ArgumentCaptor<org.dromara.gis.domain.GisControlCommandReply> captor=ArgumentCaptor.forClass(org.dromara.gis.domain.GisControlCommandReply.class);
         verify(replies).insert(captor.capture());
         assertThat(captor.getValue().getDeviceId()).isEqualTo(2L);
+    }
+
+    @Test
+    void replyCarriesResponseCodeToWaiter() {
+        GisControlCommandMapper commands = mock(GisControlCommandMapper.class);
+        GisControlCommandReplyMapper replies = mock(GisControlCommandReplyMapper.class);
+        GisControlCommandOutboxMapper outboxes = mock(GisControlCommandOutboxMapper.class);
+        GisMqttProtocolAdapter adapter = mock(GisMqttProtocolAdapter.class);
+        GisMqttAdapterRegistry registry = mock(GisMqttAdapterRegistry.class);
+        when(registry.getRequired("GENERIC_JSON")).thenReturn(adapter);
+        when(adapter.parseReply(anyString())).thenReturn(new GisMqttReplyMessage("m5", false, false, "failed", "7", null));
+        GisControlCommandOutbox outbox = new GisControlCommandOutbox();
+        outbox.setCommandId(13L);
+        outbox.setDeviceId(2L);
+        when(outboxes.selectOne(any())).thenReturn(outbox);
+        GisMqttCommandReplyWaiter waiter = mock(GisMqttCommandReplyWaiter.class);
+        GisMqttCommandReplyConsumer consumer = new GisMqttCommandReplyConsumer(
+            commands, replies, outboxes, registry, new GisMqttMetrics(), waiter);
+        assertThat(consumer.consume(2L, "GENERIC_JSON", "reply", "{}")).isTrue();
+        ArgumentCaptor<GisControlCommandReplyVo> captor = ArgumentCaptor.forClass(GisControlCommandReplyVo.class);
+        verify(waiter).complete(eq("m5"), captor.capture());
+        assertThat(captor.getValue().getResponseCode()).isEqualTo("7");
     }
 }

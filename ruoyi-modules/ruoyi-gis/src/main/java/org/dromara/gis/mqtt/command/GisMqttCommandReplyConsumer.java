@@ -12,7 +12,9 @@ import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
+import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -149,16 +151,7 @@ public class GisMqttCommandReplyConsumer {
         saved.setReplyTime(LocalDateTime.now());
         replyMapper.insert(saved);
         if (replyWaiter != null) {
-            GisControlCommandReplyVo replyVo = new GisControlCommandReplyVo();
-            replyVo.setReplyId(saved.getReplyId());
-            replyVo.setCommandId(saved.getCommandId());
-            replyVo.setDeviceId(saved.getDeviceId());
-            replyVo.setMessageId(saved.getMessageId());
-            replyVo.setTopic(saved.getTopic());
-            replyVo.setPayload(saved.getPayload());
-            replyVo.setExecuteStatus(saved.getExecuteStatus());
-            replyVo.setReason(saved.getReason());
-            replyVo.setReplyTime(saved.getReplyTime());
+            GisControlCommandReplyVo replyVo = buildCommonReplyVo(saved, reply);
             replyWaiter.complete(reply.messageId(), replyVo);
         }
         GisControlCommand command = new GisControlCommand();
@@ -171,5 +164,20 @@ public class GisMqttCommandReplyConsumer {
         outboxMapper.updateById(outbox);
         metrics.replied();
         return true;
+    }
+
+    private static @NonNull GisControlCommandReplyVo buildCommonReplyVo(GisControlCommandReply saved, GisMqttReplyMessage reply) {
+        GisControlCommandReplyVo replyVo = new GisControlCommandReplyVo();
+        replyVo.setReplyId(saved.getReplyId());
+        replyVo.setCommandId(saved.getCommandId());
+        replyVo.setDeviceId(saved.getDeviceId());
+        replyVo.setMessageId(saved.getMessageId());
+        replyVo.setTopic(saved.getTopic());
+        replyVo.setPayload(saved.getPayload());
+        replyVo.setExecuteStatus(saved.getExecuteStatus());
+        replyVo.setReason(saved.getReason());
+        replyVo.setResponseCode(reply.errorCode());
+        replyVo.setReplyTime(saved.getReplyTime());
+        return replyVo;
     }
 }

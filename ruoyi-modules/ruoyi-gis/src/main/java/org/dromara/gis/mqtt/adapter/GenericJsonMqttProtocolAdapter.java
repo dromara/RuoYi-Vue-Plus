@@ -134,7 +134,7 @@ public class GenericJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
             }
             boolean success = root.path("success").asBoolean(root.path("code").asInt(-1) == 0);
             return new GisMqttReplyMessage(messageId, success, false, root.path("reason").asString(null),
-                null, null);
+                root.path("code").asText(null), null);
         } catch (GisMqttProtocolException ex) {
             throw ex;
         } catch (Exception ex) {
