@@ -4,6 +4,7 @@ import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.apache.fesod.sheet.annotation.write.style.ColumnWidth;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
 import org.dromara.common.excel.convert.DeptExcelConverter;
 import org.dromara.common.excel.convert.ExcelDictConvert;
@@ -105,12 +106,14 @@ public class GisPipelineVo implements Serializable {
      * 总长度。
      */
     @ExcelProperty(value = "总长度")
+    @ColumnWidth(30)
     private Double totalLength;
 
     /**
      * 管径。
      */
     @ExcelProperty(value = "管径")
+    @ColumnWidth(30)
     private Double pipeDiameter;
 
     /**
@@ -118,6 +121,7 @@ public class GisPipelineVo implements Serializable {
      */
     @ExcelProperty(value = "管材", converter = ExcelDictConvert.class)
     @ExcelDictFormat(dictType = "gis_pipeline_material")
+    @ColumnWidth(30)
     private String pipeMaterial;
 
     /**
