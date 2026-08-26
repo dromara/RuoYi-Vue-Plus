@@ -1,5 +1,17 @@
 # GIS 集成问题复盘
 
+## 2026-08-26 前端共享 CRUD/搜索组件迁移需按契约测试分批落地
+
+**现象**：三期 10 个 CRUD 页面全部通过 `Phase3CrudPage :config` 承载列表生命周期，14 个 GIS 搜索组件只是 `GisNativeSearchForm` 的透传包装；任何页面新增按钮、弹窗或特殊动作都要改共享页面组件，搜索时间范围映射、序列化集中在共享层，页面无法独立演进，还残留“监测数据页不是 Phase3CrudPage”这类特判。
+
+**根因**：早期为快速交付把 CRUD 生命周期、复选框、状态切换、详情/编辑弹窗统一收敛到单一共享页面组件，搜索表单统一走 schema 驱动的共享包装。页面自身职责被共享组件接管，模块边界消失，新增需求不得不在共享组件上堆分支。
+
+**解决方案**：先写迁移契约测试（全仓 `views/gisControl` 残留扫描、10 个三期页面本地搜索引用断言、12 个新搜索组件结构断言），确认失败后再逐组实现；26 个搜索组件各自用原生 `Form/FormItem` + `SearchButtonGroup` + `tableSeachClass` 直接维护表单模型与时间映射，范围字段统一 `formatDateTime` 映射 `params.beginTime/params.endTime`（看板为顶层 `beginTime/endTime`），空范围删除原字段；10 个 CRUD 页面内联 `Page/Spin/useTableQuery/withDefaultVxeGridOptions`、复选框合并与清理、详情/编辑、状态切换、批量删除和特殊操作；最后残留扫描后删除 `phase3-crud-page.vue`、`phase3/shared/types.ts`、`_shared/native-search-form.vue`，保留 `GisNativeForm` 作为编辑/写入表单。
+
+**相关文件**：`nanda-gis-web/src/views/gisControl/phase3/shared/phase3-crud-page.vue`（已删）、`nanda-gis-web/src/views/gisControl/_shared/native-search-form.vue`（已删）、`nanda-gis-web/src/views/gisControl/phase3/__tests__/phase3-contract.test.ts`、`nanda-gis-web/src/views/gisControl/_shared/__tests__/native-search-migration.test.ts`、10 个三期 `index.vue`、26 个 `*-search.vue`、`docs/superpowers/specs/2026-08-26-gis-frontend-native-page-migration-design.md`。
+
+**预防**：GIS 新页面不得重新引入共享 CRUD 页面或共享搜索表单抽象；每个模块独立维护 `*-search.vue` 与时间映射；时间范围空值必须删除原字段，范围映射目标按页面约定（默认 `params`，看板顶层）；残留扫描契约测试必须排除 `__tests__` 目录，否则测试自身的负面断言会造成自引用假失败；聚焦验证使用 `pnpm exec vitest run --dom <test-file>`，`pnpm test:unit -- <file>` 会触发更大测试集合并暴露既有非 GIS 基线失败。
+
 ## 2026-08-26 监测数据精度口径分散需统一收口
 
 **现象**：监测数据按分钟值、小时值、日均值查询时返回精度不一致：历史趋势分钟值直出 TDengine 原始字符串，历史趋势小时/日均值直出 TDengine `avg()` 聚合结果，最新指标小时/日均值 Java 聚合却按 6 位小数格式化，页面和图表出现一长串小数。

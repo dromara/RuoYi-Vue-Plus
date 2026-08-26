@@ -96,9 +96,9 @@ src/views/gisControl/<module>/__tests__/*.test.ts
 
 ## GIS data.tsx
 
-`data.tsx` 负责 query schema、modal schema、columns，必要时也负责 detail fields。
+`data.tsx` 负责 modal schema、columns，必要时也负责 detail fields。
 
-- 搜索 schema 通过 `GisNativeSearchForm` 渲染。
+- 搜索区不再使用共享 `GisNativeSearchForm`：各模块本地 `*-search.vue` 直接使用原生 `Form/FormItem` 与控件维护自己的表单模型和时间范围映射。
 - 弹窗 schema 通过 `GisNativeForm` 渲染。
 - Select 类字段应传 `getPopupContainer` 和 `_shared/options` 中的 options。
 - 隐藏 id 字段使用 `dependencies: { show: () => false, triggerFields: [''] }`。
@@ -112,7 +112,8 @@ src/views/gisControl/<module>/__tests__/*.test.ts
 
 - `src/views/gisControl/_shared/native-form.ts`
 - `src/views/gisControl/_shared/native-form.vue`
-- `src/views/gisControl/_shared/native-search-form.vue`
+
+> `_shared/native-search-form.vue` 已于 2026-08-26 删除（GIS-CHANGE-0173）；搜索区由各模块本地 `*-search.vue` 原生实现。
 
 支持的组件名包括 `Input`、`Textarea`、`InputNumber`、`Select`、`RadioGroup`、`Switch`、`DatePicker`、`RangePicker`、`GisRelationSelector`、`GisParkDeptSelect`、`GisDeviceBindTargetSelector`。
 
@@ -122,7 +123,7 @@ src/views/gisControl/<module>/__tests__/*.test.ts
 - `getValues()` 会压缩 `undefined`、`null` 和空字符串。
 - `componentProps` 可写成 `(formModel, formApi) => props`。
 - `updateSchema` 只合并对象形式的 `componentProps`；不能合并函数形式 props。
-- 搜索表单的 `timeMappings` 默认把范围字段转成 `params.beginTime`/`params.endTime`。
+- 本地 `*-search.vue` 的时间范围字段自行转换：默认映射 `params.beginTime`/`params.endTime`，看板映射顶层 `beginTime`/`endTime`，空范围删除原字段，日期格式化统一使用 `formatDateTime`。
 
 ## GIS 弹窗写法
 
