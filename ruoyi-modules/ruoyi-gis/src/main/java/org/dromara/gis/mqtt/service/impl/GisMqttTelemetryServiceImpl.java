@@ -14,6 +14,7 @@ import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
+import org.dromara.gis.control.state.GisDeviceStateConfirmationService;
 import org.dromara.gis.mqtt.service.IGisMqttMessageLogService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
@@ -49,6 +50,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final GisMqttMetrics metrics;
     private final GisDeviceMetricConfigCacheService metricConfigCacheService;
     private final GisDeviceAccessConfigMapper accessConfigMapper;
+    private final GisDeviceStateConfirmationService stateConfirmationService;
 
     /**
      * 创建MQTT监测消息处理服务。
@@ -88,8 +90,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
             monitorDataWriteService, metrics, null, null);
     }
 
-    /** 创建带指标配置缓存和接入配置映射的服务。 */
-    @Autowired
+    /** 创建带指标配置缓存和接入配置映射的服务，兼容旧测试与扩展调用方。 */
     public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
                                        GisMonitorDeviceMapper monitorDeviceMapper,
                                        IGisMqttMessageLogService messageLogService,
@@ -98,6 +99,21 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
                                        GisMqttMetrics metrics,
                                        GisDeviceMetricConfigCacheService metricConfigCacheService,
                                        GisDeviceAccessConfigMapper accessConfigMapper) {
+        this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
+            monitorDataWriteService, metrics, metricConfigCacheService, accessConfigMapper, null);
+    }
+
+    /** 创建带指标配置缓存、接入配置映射和状态确认服务的实现。 */
+    @Autowired
+    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
+                                       GisMonitorDeviceMapper monitorDeviceMapper,
+                                       IGisMqttMessageLogService messageLogService,
+                                       GisDeviceRawDataMapper rawDataMapper,
+                                       IGisMonitorDataWriteService monitorDataWriteService,
+                                       GisMqttMetrics metrics,
+                                       GisDeviceMetricConfigCacheService metricConfigCacheService,
+                                       GisDeviceAccessConfigMapper accessConfigMapper,
+                                       GisDeviceStateConfirmationService stateConfirmationService) {
         this.adapterRegistry = adapterRegistry;
         this.monitorDeviceMapper = monitorDeviceMapper;
         this.messageLogService = messageLogService;
@@ -106,6 +122,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
         this.metrics = metrics;
         this.metricConfigCacheService = metricConfigCacheService;
         this.accessConfigMapper = accessConfigMapper;
+        this.stateConfirmationService = stateConfirmationService;
     }
 
     /**
@@ -238,6 +255,9 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
             }
             log.setProcessStatus(GisRawDataParseStatusEnum.SUCCESS.getCode());
             metrics.parsed();
+            if (stateConfirmationService != null) {
+                stateConfirmationService.confirm(device.getDeviceId(), telemetry.metrics(), telemetry.collectTime());
+            }
         } catch (RuntimeException ex) {
             metrics.rejected();
             String errorMessage = trimError(ex);

@@ -1,6 +1,8 @@
 package org.dromara.gis.mqtt.command;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.dromara.gis.control.reply.GisControlReplyDecision;
+import org.dromara.gis.control.reply.GisControlReplyRuleEvaluator;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandReply;
 import org.dromara.gis.domain.GisControlCommandOutbox;
@@ -18,6 +20,7 @@ import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 
 /**
@@ -132,6 +135,18 @@ public class GisMqttCommandReplyConsumer {
         if (outbox == null || (deviceId != null && !deviceId.equals(outbox.getDeviceId()))) {
             return false;
         }
+        GisControlReplyDecision decision = GisControlReplyRuleEvaluator.evaluate(outbox.getReplyRule(), payload);
+        LocalDateTime replyTime = LocalDateTime.now();
+        boolean success = Boolean.TRUE.equals(decision.success());
+        boolean needsStateConfirmation = success && "0".equals(outbox.getStateConfirmationRequired());
+        String replyStatus = needsStateConfirmation
+            ? GisControlExecuteStatusEnum.REPLIED.getCode()
+            : (success ? GisControlExecuteStatusEnum.SUCCESS.getCode()
+            : GisControlExecuteStatusEnum.FAILED.getCode());
+        String targetStatus = needsStateConfirmation
+            ? GisControlOutboxStatusEnum.WAITING_STATE.getCode()
+            : (success ? GisControlOutboxStatusEnum.SUCCESS.getCode()
+            : GisControlOutboxStatusEnum.FAILED.getCode());
         GisControlCommandReply saved = new GisControlCommandReply();
         saved.setCommandId(outbox.getCommandId());
         // MQTT回执Topic通常不携带平台设备ID，设备可能为空；Outbox已按messageId关联到设备，直接复用其设备ID。
@@ -139,34 +154,52 @@ public class GisMqttCommandReplyConsumer {
         saved.setMessageId(reply.messageId());
         saved.setTopic(topic);
         saved.setPayload(payload);
-        // 回执判定成功直接落成功终态，不再进入等待遥测状态确认阶段（GIS-CHANGE-0166）。
-        String executeStatus = Boolean.TRUE.equals(reply.success())
-            ? GisControlExecuteStatusEnum.SUCCESS.getCode()
-            : GisControlExecuteStatusEnum.FAILED.getCode();
-        String outboxStatus = Boolean.TRUE.equals(reply.success())
-            ? GisControlOutboxStatusEnum.SUCCESS.getCode()
-            : GisControlOutboxStatusEnum.FAILED.getCode();
-        saved.setExecuteStatus(executeStatus);
-        saved.setReason(reply.reason());
-        saved.setReplyTime(LocalDateTime.now());
+        saved.setExecuteStatus(replyStatus);
+        saved.setReason(decision.reason());
+        saved.setResponseCode(decision.responseCode());
+        saved.setReplyTime(replyTime);
         replyMapper.insert(saved);
         if (replyWaiter != null) {
-            GisControlCommandReplyVo replyVo = buildCommonReplyVo(saved, reply);
+            GisControlCommandReplyVo replyVo = buildCommonReplyVo(saved, decision);
             replyWaiter.complete(reply.messageId(), replyVo);
         }
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());
-        command.setExecuteStatus(executeStatus);
-        command.setExecuteResult(reply.reason());
-        command.setFeedbackTime(LocalDateTime.now());
+        command.setExecuteStatus(targetStatus);
+        command.setExecuteResult(decision.reason());
+        command.setFeedbackTime(replyTime);
         commandMapper.updateById(command);
-        outbox.setExecuteStatus(outboxStatus);
+        outbox.setExecuteStatus(targetStatus);
+        if (needsStateConfirmation) {
+            outbox.setStateConfirmationStartedTime(replyTime);
+            outbox.setTimeoutTime(extendTimeout(outbox, replyTime));
+        }
         outboxMapper.updateById(outbox);
         metrics.replied();
         return true;
     }
 
-    private static @NonNull GisControlCommandReplyVo buildCommonReplyVo(GisControlCommandReply saved, GisMqttReplyMessage reply) {
+    /**
+     * 回执进入状态确认阶段后按“回执时间 + 原执行阶段超时时长”顺延截止时间，
+     * 无法推导时长时保留原截止时间，避免立即误判超时。
+     *
+     * @param outbox 控制指令Outbox
+     * @param replyTime 回执时间
+     * @return 顺延后的超时时间
+     */
+    private static LocalDateTime extendTimeout(GisControlCommandOutbox outbox, LocalDateTime replyTime) {
+        long phaseSeconds = -1;
+        if (outbox.getPublishedTime() != null && outbox.getTimeoutTime() != null) {
+            phaseSeconds = Duration.between(outbox.getPublishedTime(), outbox.getTimeoutTime()).getSeconds();
+        }
+        if (phaseSeconds > 0) {
+            return replyTime.plusSeconds(phaseSeconds);
+        }
+        return outbox.getTimeoutTime() == null ? replyTime.plusSeconds(30) : outbox.getTimeoutTime();
+    }
+
+    private static @NonNull GisControlCommandReplyVo buildCommonReplyVo(GisControlCommandReply saved,
+                                                                       GisControlReplyDecision decision) {
         GisControlCommandReplyVo replyVo = new GisControlCommandReplyVo();
         replyVo.setReplyId(saved.getReplyId());
         replyVo.setCommandId(saved.getCommandId());
@@ -176,7 +209,7 @@ public class GisMqttCommandReplyConsumer {
         replyVo.setPayload(saved.getPayload());
         replyVo.setExecuteStatus(saved.getExecuteStatus());
         replyVo.setReason(saved.getReason());
-        replyVo.setResponseCode(reply.errorCode());
+        replyVo.setResponseCode(decision.responseCode());
         replyVo.setReplyTime(saved.getReplyTime());
         return replyVo;
     }

@@ -107,14 +107,15 @@ public class GisMqttCommandOutboxScheduler {
     }
 
     private void timeout(GisControlCommandOutbox outbox) {
+        int rows = outboxMapper.markTimedOutIfActive(outbox.getOutboxId(), "执行指令超时");
+        if (rows == 0) {
+            return;
+        }
         metrics.timedOut();
-        outbox.setExecuteStatus(GisControlOutboxStatusEnum.TIMEOUT.getCode());
-        outbox.setLastError("执行指令超时");
-        outboxMapper.updateById(outbox);
         GisControlCommand command = new GisControlCommand();
         command.setCommandId(outbox.getCommandId());
         command.setExecuteStatus(GisControlExecuteStatusEnum.TIMEOUT.getCode());
-        command.setExecuteResult(outbox.getLastError());
+        command.setExecuteResult("执行指令超时");
         command.setFeedbackTime(LocalDateTime.now());
         commandMapper.updateById(command);
     }

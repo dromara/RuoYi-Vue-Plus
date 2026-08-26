@@ -13,6 +13,7 @@ import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
+import org.dromara.gis.control.state.GisDeviceStateConfirmationService;
 import org.dromara.gis.mqtt.service.impl.GisMqttTelemetryServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -23,12 +24,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
@@ -45,6 +48,7 @@ class GisMqttTelemetryServiceImplTest {
     @Mock private GisDeviceRawDataMapper rawDataMapper;
     @Mock private IGisMonitorDataWriteService monitorDataWriteService;
     @Mock private GisDeviceMetricConfigCacheService metricConfigCacheService;
+    @Mock private GisDeviceStateConfirmationService stateConfirmationService;
 
     private GisMqttTelemetryServiceImpl service;
     private final GisMqttDeviceContext context = new GisMqttDeviceContext(
@@ -55,7 +59,7 @@ class GisMqttTelemetryServiceImplTest {
         service = new GisMqttTelemetryServiceImpl(
             new GisMqttAdapterRegistry(List.of(new GenericJsonMqttProtocolAdapter(JsonMapper.builder().build()))),
             monitorDeviceMapper, messageLogService, rawDataMapper, monitorDataWriteService,
-            new GisMqttMetrics(), metricConfigCacheService);
+            new GisMqttMetrics(), metricConfigCacheService, null, stateConfirmationService);
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(10L);
         device.setDeviceCode("dev-001");
@@ -89,6 +93,21 @@ class GisMqttTelemetryServiceImplTest {
         verify(messageLogService).updateStatus(org.mockito.ArgumentMatchers.<GisMqttMessageLog>argThat(log -> "SUCCESS".equals(log.getProcessStatus())));
         verify(rawDataMapper).insert(org.mockito.ArgumentMatchers.<GisDeviceRawData>argThat(raw -> "SUCCESS".equals(raw.getParseStatus())
             && Long.valueOf(20L).equals(raw.getAccessConfigId())));
+    }
+
+    @Test
+    void successfulTelemetryTriggersStateConfirmation() {
+        service.handle(context, "{\"messageId\":\"m-1\",\"collectTime\":\"2026-08-18T20:00:00\",\"data\":{\"pressure\":12.5}}");
+
+        verify(stateConfirmationService).confirm(eq(10L),
+            argThat(metrics -> "12.5".equals(metrics.get("pressure"))), any(LocalDateTime.class));
+    }
+
+    @Test
+    void parseFailureDoesNotTriggerStateConfirmation() {
+        service.handle(context, "{bad");
+
+        verify(stateConfirmationService, never()).confirm(any(), any(), any());
     }
 
     @Test

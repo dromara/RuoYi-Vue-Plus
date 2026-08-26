@@ -169,6 +169,7 @@ class GisMqttSqlPolicyTest {
             .contains("state_confirmation_adapter_code")
             .contains("FBOX_STATE_CONFIRM")
             .contains("state_confirmation_started_time", "state_confirmation_time", "state_confirmation_result")
+            .contains("response_code")
             .contains("升级前未保存配置快照")
             .contains("information_schema.columns")
             .contains("状态确认规则适配器编码", "动作配置ID快照", "状态确认开始时间");

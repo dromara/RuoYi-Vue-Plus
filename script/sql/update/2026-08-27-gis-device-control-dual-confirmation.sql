@@ -32,6 +32,22 @@ prepare gis_outbox_snapshot_stmt from @gis_outbox_snapshot_sql;
 execute gis_outbox_snapshot_stmt;
 deallocate prepare gis_outbox_snapshot_stmt;
 
+set @gis_reply_response_code_exists := (
+    select count(1)
+    from information_schema.columns
+    where table_schema = database()
+      and table_name = 'gis_control_command_reply'
+      and column_name = 'response_code'
+);
+set @gis_reply_response_code_sql := if(
+    @gis_reply_response_code_exists = 0,
+    'alter table gis_control_command_reply add column response_code varchar(32) null comment ''业务响应码'' after reason',
+    'select 1'
+);
+prepare gis_reply_response_code_stmt from @gis_reply_response_code_sql;
+execute gis_reply_response_code_stmt;
+deallocate prepare gis_reply_response_code_stmt;
+
 -- FBOX 动作补充回执规则与状态确认适配器编码
 update gis_device_control_action
 set reply_rule = '{"success":{"pointer":"/flexem_error_code","operator":"IN","values":["200"]},"responseCodePointer":"/flexem_error_code","reasonPointer":"/flexem_message"}',

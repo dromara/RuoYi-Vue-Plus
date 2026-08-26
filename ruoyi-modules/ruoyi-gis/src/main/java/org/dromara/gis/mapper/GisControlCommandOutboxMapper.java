@@ -85,4 +85,53 @@ public interface GisControlCommandOutboxMapper extends BaseMapperPlus<GisControl
             .last("limit 1"));
     }
 
+    /**
+     * 仅当Outbox仍处于活动状态（PENDING/SENT/WAITING_STATE）时标记超时，
+     * 防止超时流程覆盖已被回执或状态确认终结的记录。
+     *
+     * @param outboxId Outbox记录ID
+     * @param lastError 超时原因
+     * @return 受影响行数，0表示已被其他流程终结
+     */
+    default int markTimedOutIfActive(Long outboxId, String lastError) {
+        if (outboxId == null) {
+            return 0;
+        }
+        GisControlCommandOutbox update = new GisControlCommandOutbox();
+        update.setOutboxId(outboxId);
+        update.setExecuteStatus(GisControlOutboxStatusEnum.TIMEOUT.getCode());
+        update.setLastError(lastError);
+        return update(update, Wrappers.lambdaUpdate(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getOutboxId, outboxId)
+            .in(GisControlCommandOutbox::getExecuteStatus,
+                GisControlOutboxStatusEnum.PENDING.getCode(),
+                GisControlOutboxStatusEnum.SENT.getCode(),
+                GisControlOutboxStatusEnum.WAITING_STATE.getCode()));
+    }
+
+    /**
+     * 仅当Outbox仍处于等待状态确认时写入状态确认终态，防止确认与超时互相覆盖。
+     *
+     * @param outboxId Outbox记录ID
+     * @param targetStatus 目标状态，SUCCESS或FAILED
+     * @param resultMessage 状态确认结果说明
+     * @param confirmationTime 状态确认完成时间
+     * @return 受影响行数，0表示已非等待状态
+     */
+    default int updateStateConfirmationIfWaiting(Long outboxId, String targetStatus,
+                                                 String resultMessage, LocalDateTime confirmationTime) {
+        if (outboxId == null) {
+            return 0;
+        }
+        GisControlCommandOutbox update = new GisControlCommandOutbox();
+        update.setOutboxId(outboxId);
+        update.setExecuteStatus(targetStatus);
+        update.setStateConfirmationResult(resultMessage);
+        update.setStateConfirmationTime(confirmationTime);
+        return update(update, Wrappers.lambdaUpdate(GisControlCommandOutbox.class)
+            .eq(GisControlCommandOutbox::getOutboxId, outboxId)
+            .eq(GisControlCommandOutbox::getExecuteStatus,
+                GisControlOutboxStatusEnum.WAITING_STATE.getCode()));
+    }
+
 }

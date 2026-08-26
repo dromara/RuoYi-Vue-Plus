@@ -38,6 +38,8 @@ public class GisControlCommandReply extends BaseEntity {
     private String executeStatus;
     /** 设备失败原因。 */
     private String reason;
+    /** 业务响应码。 */
+    private String responseCode;
     /** 回执时间。 */
     private LocalDateTime replyTime;
     /** 删除标志。 */
