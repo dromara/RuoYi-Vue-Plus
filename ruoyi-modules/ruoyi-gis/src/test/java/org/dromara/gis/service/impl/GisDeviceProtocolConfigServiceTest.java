@@ -93,6 +93,20 @@ class GisDeviceProtocolConfigServiceTest {
     }
 
     @Test
+    void actionConfigurationRejectsMissingStateConfirmationAdapterWhenRequired() {
+        GisDeviceControlActionBo bo = new GisDeviceControlActionBo();
+        bo.setActionCode("VALVE_OPEN_CONFIRMED");
+        bo.setActionName("现场开阀确认");
+        bo.setAdapterCode("HJ212_CUSTOM");
+        bo.setRequestTemplate("CN=2011;CP=&&Param&&");
+        bo.setStateConfirmationRequired("0");
+
+        assertThatThrownBy(() -> actionService.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("状态确认适配器");
+    }
+
+    @Test
     void actionConfigurationRejectsDuplicateActionCode() {
         when(actionMapper.existsByActionCode("VALVE_OPEN_CUSTOM", null)).thenReturn(true);
         GisDeviceControlActionBo bo = new GisDeviceControlActionBo();

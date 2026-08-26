@@ -147,6 +147,10 @@ public class GisDeviceControlActionServiceImpl implements IGisDeviceControlActio
         validJson(entity.getRequestMeta(), "请求元数据");
         validJson(entity.getReplyRule(), "回执规则");
         GisValidationSupport.validStatus(entity.getStateConfirmationRequired());
+        if ("0".equals(entity.getStateConfirmationRequired())
+            && StringUtils.isBlank(entity.getStateConfirmationAdapterCode())) {
+            throw new ServiceException("状态确认适配器编码不能为空");
+        }
         GisValidationSupport.validStatus(entity.getStatus());
     }
 

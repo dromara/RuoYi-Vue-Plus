@@ -32,6 +32,22 @@ public class GisControlCommandOutbox extends BaseEntity {
     private String protocolType;
     /** 控制协议适配器编码。 */
     private String adapterCode;
+    /** 动作配置ID快照。 */
+    private Long actionConfigId;
+    /** 动作编码快照。 */
+    private String actionCode;
+    /** 回执规则快照。 */
+    private String replyRule;
+    /** 是否需要状态确认快照，0是，1否。 */
+    private String stateConfirmationRequired;
+    /** 状态确认适配器编码快照。 */
+    private String stateConfirmationAdapterCode;
+    /** 状态确认开始时间。 */
+    private LocalDateTime stateConfirmationStartedTime;
+    /** 状态确认完成时间。 */
+    private LocalDateTime stateConfirmationTime;
+    /** 状态确认结果说明。 */
+    private String stateConfirmationResult;
     /** 接入配置ID。 */
     private Long accessConfigId;
     /** 控制指令认证状态。 */

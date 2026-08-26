@@ -139,6 +139,42 @@ class GisMqttSqlPolicyTest {
     }
 
     /**
+     * 校验设备指令双阶段确认的全量与增量SQL契约：
+     * 动作配置状态确认适配器编码、Outbox配置快照字段、FBOX适配器编码与中文注释。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void dualConfirmationSqlDefinesSnapshotAndAdapterColumns() throws Exception {
+        Path migrationPath = repositoryRoot()
+            .resolve("script/sql/update/2026-08-27-gis-device-control-dual-confirmation.sql");
+        assertThat(migrationPath).isRegularFile();
+
+        String fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String migrationSql = Files.readString(migrationPath);
+
+        String actionBlock = tableBlock(fullSql, "gis_device_control_action");
+        assertThat(actionBlock).contains("state_confirmation_adapter_code varchar(64) null comment '状态确认规则适配器编码'");
+
+        String outboxBlock = tableBlock(fullSql, "gis_control_command_outbox");
+        for (String column : List.of(
+            "action_config_id", "action_code", "reply_rule", "state_confirmation_required",
+            "state_confirmation_adapter_code", "state_confirmation_started_time",
+            "state_confirmation_time", "state_confirmation_result")) {
+            assertThat(outboxBlock).contains(column);
+        }
+
+        assertThat(fullSql).contains("state_confirmation_adapter_code");
+        assertThat(migrationSql)
+            .contains("state_confirmation_adapter_code")
+            .contains("FBOX_STATE_CONFIRM")
+            .contains("state_confirmation_started_time", "state_confirmation_time", "state_confirmation_result")
+            .contains("升级前未保存配置快照")
+            .contains("information_schema.columns")
+            .contains("状态确认规则适配器编码", "动作配置ID快照", "状态确认开始时间");
+    }
+
+    /**
      * 校验MQTT增量SQL的每个字段均包含中文列注释。
      *
      * @throws Exception 读取SQL失败时抛出
@@ -226,6 +262,9 @@ class GisMqttSqlPolicyTest {
      */
     private String tableBlock(String sql, String table) {
         int start = sql.indexOf("create table if not exists " + table);
+        if (start < 0) {
+            start = sql.indexOf("create table " + table);
+        }
         assertThat(start).as("SQL未定义表 %s", table).isGreaterThanOrEqualTo(0);
         int end = sql.indexOf("create table ", start + 1);
         return sql.substring(start, end < 0 ? sql.length() : end);

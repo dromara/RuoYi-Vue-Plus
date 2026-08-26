@@ -64,6 +64,8 @@ public class GisDeviceControlActionBo implements Serializable {
     private Integer retryCount;
     /** 是否需要设备状态确认，0是，1否。 */
     private String stateConfirmationRequired;
+    /** 状态确认规则适配器编码。 */
+    private String stateConfirmationAdapterCode;
     /** 状态，0启用，1禁用。 */
     private String status;
     /** 备注。 */
