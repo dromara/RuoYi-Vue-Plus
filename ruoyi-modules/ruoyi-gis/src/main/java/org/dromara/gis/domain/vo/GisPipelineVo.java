@@ -106,14 +106,14 @@ public class GisPipelineVo implements Serializable {
      * 总长度。
      */
     @ExcelProperty(value = "总长度")
-    @ColumnWidth(30)
+    @ColumnWidth(10)
     private Double totalLength;
 
     /**
      * 管径。
      */
     @ExcelProperty(value = "管径")
-    @ColumnWidth(30)
+    @ColumnWidth(10)
     private Double pipeDiameter;
 
     /**
@@ -121,7 +121,7 @@ public class GisPipelineVo implements Serializable {
      */
     @ExcelProperty(value = "管材", converter = ExcelDictConvert.class)
     @ExcelDictFormat(dictType = "gis_pipeline_material")
-    @ColumnWidth(30)
+    @ColumnWidth(10)
     private String pipeMaterial;
 
     /**
