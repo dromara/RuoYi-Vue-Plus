@@ -22,6 +22,8 @@
 | 计划 | [三期实时监测与预警底座实施计划](../plans/2026-07-15-gis-phase3-monitoring-foundation.md) | 将三期全量底座拆成 SQL/枚举、配置 CRUD、监测写入、设备状态、预警闭环、视频控制、看板汇总和文档复盘 |
 | 前端设计 | [三期前端后台管理设计](../specs/2026-07-15-gis-phase3-frontend-admin-design.md) | 用户确认方案 A：只实现后台管理页和 API 接入，不建设大屏，不修改真实一张图 |
 | 前端计划 | [三期前端后台管理实施计划](../plans/2026-07-15-gis-phase3-frontend-admin.md) | 按字典/API、配置类页面、监测数据、预警处置、后台看板和文档验收拆分 |
+| 前端设计 | [GIS 前端移除三期共享 CRUD 与共享搜索表单设计](../specs/2026-08-26-gis-frontend-native-page-migration-design.md) | 10 个三期 CRUD 页面独立使用原生页面组件，全部 GIS 搜索模块独立维护原生 `*-search.vue` |
+| 前端计划 | [GIS 前端移除三期共享 CRUD 与共享搜索表单实施计划](../plans/2026-08-26-gis-frontend-native-page-migration.md) | 按迁移契约、本地搜索组件、两组三期页面、监测/看板、共享文件删除和验收拆分 |
 | 真实设备接入设计 | [SCJ-RTU01 HTTP 设备接入设计](../specs/2026-07-20-gis-scj-rtu01-http-adapter-design.md) | 真实设备文档确认 `/data/upload`、ACK、设备编号和指标字段映射；当前 SCJ 已收口为通用 HTTP JSON 上报链路 |
 | 真实设备接入设计 | [HJ 212-2017 TCP 设备接入设计](../specs/2026-08-17-gis-hj212-2017-tcp-access-design.md) | 标准 TCP 长连接，使用 Netty、properties 监听配置、可选 PW 校验，首期接收实时/分钟/小时/日数据 |
 | 计划 | [HJ 212-2017 TCP 设备接入实施计划](../plans/2026-08-17-gis-hj212-2017-tcp-access.md) | 按配置与 SQL、协议编解码、Netty 拆包、业务写入、服务生命周期、TCP 回环和文档验收分步实施 |
@@ -64,6 +66,7 @@
 
 | 阶段 | 任务 | 任务说明 | 设计/计划 | 实现提交 | 验证记录 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- |
+| 前端架构 | 移除三期共享 CRUD 与共享搜索表单 | 移除 `Phase3CrudPage` 和 `GisNativeSearchForm`；10 个三期 CRUD 页面各自内联原生列表/弹窗逻辑，所有 GIS 搜索页面各自维护 `*-search.vue`，保留 `GisNativeForm` 作为编辑/写入表单 | [设计](../specs/2026-08-26-gis-frontend-native-page-migration-design.md) / [计划](../plans/2026-08-26-gis-frontend-native-page-migration.md) / [GIS-CHANGE-0173](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 文档阶段已完成；实现阶段待补迁移契约测试、逐组页面迁移、共享文件删除、Vitest/ESLint/typecheck 和残留扫描 | 🔄 进行中 |
 | 监测数据 | 分钟/小时/日均值最多保留两位小数 | 监测数据按 `MINUTE`（分钟值）、`HOUR`（小时值）、`DAY`（日均值）查询时，指标值最多保留 2 位小数（四舍五入、去尾随零），非数值原样返回；覆盖设备历史趋势与设备最新指标两类接口 | [设计](../specs/2026-08-26-gis-monitor-data-value-precision-design.md) / [计划](../plans/2026-08-26-gis-monitor-data-value-precision.md) / [GIS-CHANGE-0172](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 新增 `formatMetricValue` 统一精度收口，历史趋势 `MINUTE/HOUR/DAY` 与最新指标 `MINUTE/HOUR/DAY` 返回前统一规整；JDK 25 聚焦测试 23 个通过（查询服务 21 个 + 辅助类 2 个），关联 TDengine/策略回归通过（仅仓库已知控制指令基线错误），主代码编译与 `git diff --check` 通过 | ✅ 已完成 |
 | 远程控制 | 设备指令同步执行与执行日志 | 新增同步执行接口（设备SN+动作编码，10秒超时等待回执）；发送前强制认证通过；移除指令重试；进度查询改为执行日志（一对多）；修复MQTT回执落库设备ID为空报错；Topic规则消息类型收口为枚举；页面交互按测试反馈调整（操作列收敛、右侧抽屉、表格滚动/分页、信息展示、按执行日志撤销） | [设计](../specs/2026-08-25-gis-device-command-sn-send-and-mqtt-enums-design.md) / [计划](../plans/2026-08-25-gis-device-command-sn-send-and-mqtt-enums.md) / [GIS-CHANGE-0163](../GIS-DESIGN-CHANGES.md) / [GIS-CHANGE-0164](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 后端聚焦 59 个测试通过（含执行/超时/认证/去重试/执行日志/回执等待器/撤销/SQL契约）；前端控制指令与Topic规则聚焦 16 个测试通过，修改路径 ESLint 与类型检查无新增诊断 | ✅ 已完成 |
 | 远程控制 | 执行指令回执同步 Redis 化 | 同步执行接口的回执等待从 JVM 内存改为 Redis 阻塞队列（leftPop/rightPush），支持多实例部署共享等待状态 | [GIS-CHANGE-0165](../GIS-DESIGN-CHANGES.md) | 当前工作区 | 新增 `RedisUtils.leftPop/rightPush`、`common-mqtt` 的 `MqttChan`/`CommonTopicResponse`；`GisMqttCommandReplyWaiter` 改为 Redis 通道实现。聚焦 26 个测试通过；`ruoyi-gis` 全量 703 个用例中 701 个通过（2 个为 0163 遗留基线错误） | ✅ 已完成 |
