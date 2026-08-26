@@ -189,7 +189,7 @@ class GisMetricValueConvertServiceTest {
 
     @Test
     void supportsOffsetAndRegisteredFunctions() {
-        assertThat(service.convert("18", "#round(value / 4, 1)")).isEqualTo("4.5");
+        assertThat(service.convert("18", "#round(value * 0.125, 1)")).isEqualTo("2.3");
         assertThat(service.convert("-3", "#abs(value)")).isEqualTo("3");
     }
 
@@ -283,10 +283,6 @@ public class GisMetricValueConvertService {
         "stripTrailingZeros", "substring", "subtract", "toLowerCase", "toPlainString",
         "toUpperCase", "trim");
 
-    /** 仅允许方法声明在这三个安全类型上（Object 上只放行 toString）。 */
-    private static final Set<Class<?>> SAFE_DECLARING_TYPES = Set.of(
-        BigDecimal.class, Number.class, String.class, Object.class);
-
     private final SpelExpressionParser parser = new SpelExpressionParser();
     private final Map<String, Expression> expressionCache = new ConcurrentHashMap<>();
 
@@ -339,7 +335,8 @@ public class GisMetricValueConvertService {
 
     private StandardEvaluationContext restrictedContext(String rawValue) {
         StandardEvaluationContext context = new StandardEvaluationContext();
-        context.setVariable("value", toNumeric(rawValue));
+        context.setRootObject(toNumeric(rawValue));
+        context.setPropertyAccessors(List.of(new ValuePropertyAccessor()));
         context.setVariable("round", function("round", Object.class, int.class));
         context.setVariable("abs", function("abs", Object.class));
         context.setVariable("floor", function("floor", Object.class));
@@ -347,19 +344,52 @@ public class GisMetricValueConvertService {
         context.setTypeLocator(typeName -> {
             throw new org.springframework.expression.spel.SpelEvaluationException(SpelMessage.TYPE_NOT_FOUND, typeName);
         });
-        context.setConstructorResolver((ctx, arguments, targetType) -> null);
-        context.setMethodResolvers(new ReflectiveMethodResolver(restrictedMethodFilter()));
+        context.setConstructorResolvers(List.of((ctx, name, arguments) -> null));
+        ReflectiveMethodResolver methodResolver = new ReflectiveMethodResolver();
+        methodResolver.registerMethodFilter(BigDecimal.class, restrictedMethodFilter());
+        methodResolver.registerMethodFilter(String.class, restrictedMethodFilter());
+        context.setMethodResolvers(List.of(methodResolver));
         return context;
+    }
+
+    /**
+     * 只读属性访问器，把根对象的值暴露为value属性。
+     */
+    static final class ValuePropertyAccessor implements PropertyAccessor {
+
+        @Override
+        public Class<?>[] getSpecificTargetClasses() {
+            return null;
+        }
+
+        @Override
+        public boolean canRead(EvaluationContext context, Object target, String name) {
+            return "value".equals(name);
+        }
+
+        @Override
+        public TypedValue read(EvaluationContext context, Object target, String name) {
+            return new TypedValue(target);
+        }
+
+        @Override
+        public boolean canWrite(EvaluationContext context, Object target, String name) {
+            return false;
+        }
+
+        @Override
+        public void write(EvaluationContext context, Object target, String name, Object newValue) {
+            throw new UnsupportedOperationException("换算表达式不支持写操作");
+        }
     }
 
     private MethodFilter restrictedMethodFilter() {
         return methods -> {
             List<Method> allowed = new ArrayList<>();
             for (Method method : methods) {
-                boolean safeType = SAFE_DECLARING_TYPES.contains(method.getDeclaringClass());
                 boolean toStringOnlyOnObject = method.getDeclaringClass() == Object.class
                     ? "toString".equals(method.getName()) : true;
-                if (safeType && SAFE_METHOD_NAMES.contains(method.getName()) && toStringOnlyOnObject) {
+                if (SAFE_METHOD_NAMES.contains(method.getName()) && toStringOnlyOnObject) {
                     allowed.add(method);
                 }
             }
