@@ -7,6 +7,7 @@ import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisPipeline;
+import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
@@ -257,13 +258,23 @@ class GisOutfallDrainageUserTopologyServiceTest {
 
         GisOutfallDrainageUserAnalysisVo result = service.analyzeDrainageUsers(100L, null);
 
-        assertThat(result.getDrainageUsers()).extracting(GisEnterpriseVo::getEnterpriseId)
+        assertThat(result.getDrainageUsers()).extracting(GisEnterpriseBriefVo::getEnterpriseId)
             .containsExactly(10L, 11L, 12L);
         assertThat(result.getTotal()).isEqualTo(3L);
 
         var idsCaptor = forClass(Collection.class);
         verify(enterpriseMapper).selectEnterpriseVoByIds(idsCaptor.capture());
         assertThat(idsCaptor.getValue()).containsExactlyInAnyOrder(10L, 11L, 12L, 999L);
+
+        GisEnterpriseBriefVo first = result.getDrainageUsers().getFirst();
+        assertThat(first.getEnterpriseCode()).isEqualTo("ENT-001");
+        assertThat(first.getEnterpriseName()).isEqualTo("排水户A");
+        assertThat(first.getEnterpriseType()).isEqualTo(GisOutfallTargetTypeEnum.COMPANY.getCode());
+        assertThat(first.getDeptId()).isEqualTo(100L);
+        assertThat(first.getCoordinateSystem()).isEqualTo("CGCS2000");
+        assertThat(first.getBoundaryJson()).isEqualTo("{\"type\":\"Polygon\"}");
+        assertThat(first.getLongitude()).isEqualTo(118.7D);
+        assertThat(first.getLatitude()).isEqualTo(32.0D);
     }
 
     @Test
@@ -391,6 +402,12 @@ class GisOutfallDrainageUserTopologyServiceTest {
         vo.setEnterpriseId(enterpriseId);
         vo.setEnterpriseCode(enterpriseCode);
         vo.setEnterpriseName(enterpriseName);
+        vo.setEnterpriseType(GisOutfallTargetTypeEnum.COMPANY.getCode());
+        vo.setDeptId(100L);
+        vo.setCoordinateSystem("CGCS2000");
+        vo.setBoundaryJson("{\"type\":\"Polygon\"}");
+        vo.setLongitude(118.7D);
+        vo.setLatitude(32.0D);
         vo.setStatus(GisCommonStatusEnum.ENABLED.getCode());
         return vo;
     }

@@ -28,9 +28,9 @@ public class GisOutfallDrainageUserAnalysisVo implements Serializable {
     private List<String> nodeCodes;
 
     /**
-     * 去重后的完整排水户对象清单。
+     * 去重后的精简排水户对象清单。
      */
-    private List<GisEnterpriseVo> drainageUsers;
+    private List<GisEnterpriseBriefVo> drainageUsers;
 
     /**
      * 排水户清单数量。

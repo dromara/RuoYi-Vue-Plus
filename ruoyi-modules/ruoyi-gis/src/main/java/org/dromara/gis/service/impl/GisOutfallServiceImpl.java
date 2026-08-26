@@ -11,7 +11,7 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.bo.GisOutfallBo;
-import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
@@ -271,7 +271,9 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
             .map(GisOutfallVo::getTargetId)
             .filter(Objects::nonNull)
             .collect(Collectors.toCollection(LinkedHashSet::new));
-        List<GisEnterpriseVo> drainageUsers = enterpriseMapper.selectEnterpriseVoByIds(enterpriseIds);
+        List<GisEnterpriseBriefVo> drainageUsers = enterpriseMapper.selectEnterpriseVoByIds(enterpriseIds).stream()
+            .map(GisEnterpriseBriefVo::from)
+            .toList();
         return buildAnalysisResult(source, nodeCodes, drainageUsers);
     }
 
@@ -321,7 +323,7 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
      * @return 分析结果
      */
     private GisOutfallDrainageUserAnalysisVo buildAnalysisResult(GisOutfallVo source, LinkedHashSet<String> nodeCodes,
-                                                                 List<GisEnterpriseVo> drainageUsers) {
+                                                                 List<GisEnterpriseBriefVo> drainageUsers) {
         GisOutfallDrainageUserAnalysisVo result = new GisOutfallDrainageUserAnalysisVo();
         result.setOutfall(source);
         result.setNodeCodes(new ArrayList<>(nodeCodes));
