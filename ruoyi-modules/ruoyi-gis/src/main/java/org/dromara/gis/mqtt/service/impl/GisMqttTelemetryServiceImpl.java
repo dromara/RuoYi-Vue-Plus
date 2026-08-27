@@ -34,6 +34,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * MQTT监测消息标准化处理。
@@ -234,7 +235,7 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
                 rawInserted = true;
             }
             Map<String, GisDeviceMetricConfigVo> metricConfigMap = metricConfigs.stream()
-                .collect(java.util.stream.Collectors.toMap(GisDeviceMetricConfigVo::getMetricCode,
+                .collect(Collectors.toMap(GisDeviceMetricConfigVo::getMetricCode,
                     item -> item, (left, right) -> left));
             for (Map.Entry<String, String> entry : telemetry.metrics().entrySet()) {
                 GisMonitorDataWriteBo write = new GisMonitorDataWriteBo();
