@@ -1,6 +1,5 @@
 package org.dromara.gis.service.impl;
 
-import cn.dev33.satoken.exception.NotLoginException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -10,7 +9,6 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
-import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
@@ -440,49 +438,50 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
     /**
      * 发送远程控制指令。
      *
-     * @param bo 控制指令
+     * @param commandId 指令ID
      * @return 已记录的控制指令
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public GisControlCommandVo send(@NotNull GisControlCommandBo bo) {
-        GisControlCommand existing = bo == null || bo.getCommandId() == null
-            ? null : controlCommandMapper.selectById(bo.getCommandId());
-        if (bo != null && bo.getCommandId() != null && existing == null) {
+    public GisControlCommandVo send(@NotNull Long commandId) {
+        if (commandId == null) {
+            throw new ServiceException("指令ID不能为空");
+        }
+        GisControlCommand existing = controlCommandMapper.selectById(commandId);
+        if (existing == null) {
             throw new ServiceException("远程控制指令不存在");
         }
-        if (existing != null) {
-            bo.setDeviceId(existing.getDeviceId());
-            if (controlCommandOutboxMapper != null
-                && controlCommandOutboxMapper.selectActiveByCommandId(existing.getCommandId()) != null) {
-                throw new ServiceException("远程控制指令已提交发送，请勿重复发送");
-            }
+        if (existing.getDeviceId() == null) {
+            throw new ServiceException("设备不存在");
         }
-        precheck(bo);
         if (controlCommandOutboxMapper != null
-            && controlCommandOutboxMapper.selectActiveStateConfirmationByDeviceId(bo.getDeviceId()) != null) {
+            && controlCommandOutboxMapper.selectActiveByCommandId(commandId) != null) {
+            throw new ServiceException("远程控制指令已提交发送，请勿重复发送");
+        }
+        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(existing.getDeviceId());
+        if (device == null) {
+            throw new ServiceException("设备不存在");
+        }
+        validateControlDevice(device);
+        if (controlCommandOutboxMapper != null
+            && controlCommandOutboxMapper.selectActiveStateConfirmationByDeviceId(device.getDeviceId()) != null) {
             throw new ServiceException("同一设备存在等待状态确认的指令，请勿并发发送");
         }
-        String sendAuthStatus = existing != null && StringUtils.isNotBlank(existing.getAuthStatus())
-            ? existing.getAuthStatus() : bo.getAuthStatus();
-        if (!GisControlAuthStatusEnum.PASSED.getCode().equals(sendAuthStatus)) {
+        if (!GisControlAuthStatusEnum.PASSED.getCode().equals(existing.getAuthStatus())) {
             throw new ServiceException("指令未认证通过，禁止发送");
         }
-        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
-        String actionCode = StringUtils.isNotBlank(bo.getActionCode()) ? bo.getActionCode()
-            : (existing != null && StringUtils.isNotBlank(existing.getActionCode())
-            ? existing.getActionCode() : bo.getCommandType());
         if (actionResolver == null || controlAdapterRegistry == null) {
             throw new ServiceException("设备控制动作配置能力未启用");
         }
+        String actionCode = StringUtils.isNotBlank(existing.getActionCode())
+            ? existing.getActionCode() : existing.getCommandType();
         GisDeviceControlActionVo action = actionResolver.resolve(device, actionCode);
         if (SystemConstants.NORMAL.equals(action.getStateConfirmationRequired())
             && StringUtils.isBlank(action.getStateConfirmationAdapterCode())) {
             throw new ServiceException("状态确认适配器编码不能为空");
         }
-        String actionParams = StringUtils.isNotBlank(bo.getActionParams()) ? bo.getActionParams()
-            : (existing != null && StringUtils.isNotBlank(existing.getActionParams())
-            ? existing.getActionParams() : bo.getCommandPayload());
+        String actionParams = StringUtils.isNotBlank(existing.getActionParams())
+            ? existing.getActionParams() : existing.getCommandPayload();
         if (actionParameterValidator != null) {
             actionParameterValidator.validate(action, actionParams);
         }
@@ -495,35 +494,22 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         String messageId = StringUtils.isNotBlank(request.correlationId())
             ? request.correlationId() : UUID.randomUUID().toString();
         GisControlCommand command = new GisControlCommand();
-        command.setCommandId(existing == null ? null : existing.getCommandId());
-        command.setCommandCode(existing != null ? existing.getCommandCode()
-            : (StringUtils.isBlank(bo.getCommandCode()) ? generateCommandCode() : bo.getCommandCode()));
-        command.setDeviceId(bo.getDeviceId());
-        command.setTargetType(StringUtils.isNotBlank(bo.getTargetType()) ? bo.getTargetType()
-            : (existing == null ? null : existing.getTargetType()));
-        command.setTargetId(bo.getTargetId() != null ? bo.getTargetId()
-            : (existing == null ? null : existing.getTargetId()));
+        command.setCommandId(existing.getCommandId());
+        command.setCommandCode(existing.getCommandCode());
+        command.setDeviceId(existing.getDeviceId());
+        command.setTargetType(existing.getTargetType());
+        command.setTargetId(existing.getTargetId());
         command.setCommandType(actionCode);
         command.setActionCode(actionCode);
         command.setActionParams(actionParams);
         command.setCommandPayload(request.requestPayload());
-        command.setRequestUserId(existing != null && existing.getRequestUserId() != null
-            ? existing.getRequestUserId() : currentUserId());
-        command.setRequestTime(existing != null && existing.getRequestTime() != null
-            ? existing.getRequestTime() : LocalDateTime.now());
-        command.setAuthStatus(existing != null && StringUtils.isNotBlank(existing.getAuthStatus())
-            ? existing.getAuthStatus()
-            : (StringUtils.isNotBlank(bo.getAuthStatus()) ? bo.getAuthStatus()
-            : GisControlAuthStatusEnum.PENDING.getCode()));
+        command.setRequestUserId(existing.getRequestUserId());
+        command.setRequestTime(existing.getRequestTime());
+        command.setAuthStatus(existing.getAuthStatus());
         command.setExecuteStatus(GisControlExecuteStatusEnum.PENDING.getCode());
-        command.setRemark(StringUtils.isNotBlank(bo.getRemark()) ? bo.getRemark()
-            : (existing == null ? null : existing.getRemark()));
+        command.setRemark(existing.getRemark());
         validEntityBeforeSave(command);
-        if (existing == null) {
-            controlCommandMapper.insert(command);
-        } else {
-            controlCommandMapper.updateById(command);
-        }
+        controlCommandMapper.updateById(command);
         GisControlCommandOutbox outbox = new GisControlCommandOutbox();
         outbox.setCommandId(command.getCommandId());
         outbox.setDeviceId(command.getDeviceId());
@@ -799,19 +785,6 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      */
     private String generateCommandCode() {
         return "CTRL" + System.currentTimeMillis() + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
-    }
-
-    /**
-     * 获取当前用户ID。
-     *
-     * @return 用户ID
-     */
-    private Long currentUserId() {
-        try {
-            return LoginHelper.getUserId();
-        } catch (NotLoginException e) {
-            return null;
-        }
     }
 
     /**

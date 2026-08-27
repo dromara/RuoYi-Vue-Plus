@@ -68,24 +68,23 @@ class GisControlCommandServiceExecuteTest {
         GisDeviceControlAdapterRegistry registry = mock(GisDeviceControlAdapterRegistry.class);
         GisMonitorDeviceVo device = device();
         when(devices.selectVoById(20L)).thenReturn(device);
-        when(commands.insert(any(GisControlCommand.class))).thenAnswer(invocation -> {
-            invocation.<GisControlCommand>getArgument(0).setCommandId(100L);
-            return 1;
-        });
+        GisControlCommand existing = new GisControlCommand();
+        existing.setCommandId(100L);
+        existing.setCommandCode("CTRL-PUMP-SNAP");
+        existing.setDeviceId(20L);
+        existing.setTargetType("MONITOR_DEVICE");
+        existing.setTargetId(20L);
+        existing.setActionCode("PUMP_START");
+        existing.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        when(commands.selectById(100L)).thenReturn(existing);
+        when(commands.updateById(any(GisControlCommand.class))).thenReturn(1);
         GisDeviceControlActionVo action = action("PUMP_START", "1");
         when(resolver.resolve(device, "PUMP_START")).thenReturn(action);
         when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any())).thenReturn(
             new GisDeviceControlRequest(device, "PUMP_START", "FBOX_JSON", "{}",
                 "snap-id", "device/SN1787118957/server", "{}", "{\"remote_open\":1}", 17));
 
-        GisControlCommandBo bo = new GisControlCommandBo();
-        bo.setDeviceId(20L);
-        bo.setTargetType("MONITOR_DEVICE");
-        bo.setTargetId(20L);
-        bo.setActionCode("PUMP_START");
-        bo.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
-
-        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(bo);
+        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(100L);
 
         ArgumentCaptor<GisControlCommandOutbox> captor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
         verify(outboxes).insert(captor.capture());

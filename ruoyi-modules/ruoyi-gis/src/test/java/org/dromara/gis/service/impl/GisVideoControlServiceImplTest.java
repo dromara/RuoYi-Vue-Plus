@@ -75,25 +75,25 @@ class GisVideoControlServiceImplTest {
     }
 
     @Test
-    void sendControlCommandRecordsPendingWithoutRealDeviceDispatch() {
-        GisControlCommandBo bo = new GisControlCommandBo();
-        bo.setDeviceId(20L);
-        bo.setTargetType("MONITOR_DEVICE");
-        bo.setTargetId(20L);
-        bo.setActionCode("VIDEO_RESET_CUSTOM");
-        bo.setCommandPayload("{\"reason\":\"test\"}");
+    void sendExistingControlCommandRecordsPendingWithoutRealDeviceDispatch() {
+        GisControlCommand existing = new GisControlCommand();
+        existing.setCommandId(100L);
+        existing.setCommandCode("CTRL-VIDEO-100");
+        existing.setDeviceId(20L);
+        existing.setTargetType("MONITOR_DEVICE");
+        existing.setTargetId(20L);
+        existing.setActionCode("VIDEO_RESET_CUSTOM");
+        existing.setCommandPayload("{\"reason\":\"test\"}");
+        existing.setAuthStatus("PASSED");
         when(monitorDeviceMapper.selectVoById(20L)).thenReturn(enabledDevice());
-        when(controlCommandMapper.insert(org.mockito.ArgumentMatchers.<GisControlCommand>any())).thenAnswer(invocation -> {
-            GisControlCommand command = invocation.getArgument(0);
-            command.setCommandId(100L);
-            return 1;
-        });
+        when(controlCommandMapper.selectById(100L)).thenReturn(existing);
+        when(controlCommandMapper.updateById(org.mockito.ArgumentMatchers.<GisControlCommand>any())).thenReturn(1);
 
-        GisControlCommandVo result = controlCommandService.send(bo);
+        GisControlCommandVo result = controlCommandService.send(100L);
 
         assertThat(result.getExecuteStatus()).isEqualTo("PENDING");
-        assertThat(result.getAuthStatus()).isEqualTo("PENDING");
-        verify(controlCommandMapper).insert(org.mockito.ArgumentMatchers.<GisControlCommand>argThat(command ->
+        assertThat(result.getAuthStatus()).isEqualTo("PASSED");
+        verify(controlCommandMapper).updateById(org.mockito.ArgumentMatchers.<GisControlCommand>argThat(command ->
             command.getCommandCode() != null
                 && "VIDEO_RESET_CUSTOM".equals(command.getCommandType())
                 && "PENDING".equals(command.getExecuteStatus())

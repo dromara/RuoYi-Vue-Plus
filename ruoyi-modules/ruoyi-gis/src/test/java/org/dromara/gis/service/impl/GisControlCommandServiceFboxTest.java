@@ -80,10 +80,17 @@ class GisControlCommandServiceFboxTest {
         device.setStatus("0");
         device.setHealthStatus("ONLINE");
         when(devices.selectVoById(20L)).thenReturn(device);
-        when(commands.insert(any(GisControlCommand.class))).thenAnswer(invocation -> {
-            invocation.<GisControlCommand>getArgument(0).setCommandId(100L);
-            return 1;
-        });
+        GisControlCommand existing = new GisControlCommand();
+        existing.setCommandId(100L);
+        existing.setCommandCode("CTRL-PUMP-START");
+        existing.setDeviceId(20L);
+        existing.setTargetType("MONITOR_DEVICE");
+        existing.setTargetId(20L);
+        existing.setActionCode("PUMP_START");
+        existing.setCommandPayload("ignored");
+        existing.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
+        when(commands.selectById(100L)).thenReturn(existing);
+        when(commands.updateById(any(GisControlCommand.class))).thenReturn(1);
         GisDeviceControlActionVo action = new GisDeviceControlActionVo();
         action.setActionCode("PUMP_START");
         action.setAdapterCode("FBOX_JSON");
@@ -97,15 +104,7 @@ class GisControlCommandServiceFboxTest {
             "{\"remote_open\":1,\"flexem_message_id\":\"fixed-id\",\"flexem_timestamp\":1}", 17);
         when(registry.prepare(eq("FBOX_JSON"), any(), any(), any(), any())).thenReturn(request);
 
-        GisControlCommandBo bo = new GisControlCommandBo();
-        bo.setDeviceId(20L);
-        bo.setTargetType("MONITOR_DEVICE");
-        bo.setTargetId(20L);
-        bo.setActionCode("PUMP_START");
-        bo.setCommandPayload("ignored");
-        bo.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
-
-        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(bo);
+        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(100L);
 
         ArgumentCaptor<GisControlCommandOutbox> captor = ArgumentCaptor.forClass(GisControlCommandOutbox.class);
         verify(outboxes).insert(captor.capture());
@@ -142,6 +141,7 @@ class GisControlCommandServiceFboxTest {
         existing.setCommandId(100L);
         existing.setCommandCode("CTRL-EXISTING");
         existing.setDeviceId(20L);
+        existing.setActionCode("PUMP_START");
         existing.setAuthStatus(GisControlAuthStatusEnum.PASSED.getCode());
         existing.setExecuteStatus(GisControlExecuteStatusEnum.PENDING.getCode());
         when(commands.selectById(100L)).thenReturn(existing);
@@ -156,12 +156,7 @@ class GisControlCommandServiceFboxTest {
                 "fixed-id", "device/SN1787118957/server", null,
                 "{\"remote_open\":1}", 30));
 
-        GisControlCommandBo bo = new GisControlCommandBo();
-        bo.setCommandId(100L);
-        bo.setDeviceId(20L);
-        bo.setActionCode("PUMP_START");
-
-        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(bo);
+        new GisControlCommandServiceImpl(commands, outboxes, devices, resolver, registry, null).send(100L);
 
         verify(commands, never()).insert(any(GisControlCommand.class));
         verify(commands).updateById(any(GisControlCommand.class));
@@ -181,13 +176,14 @@ class GisControlCommandServiceFboxTest {
         device.setStatus("0");
         device.setHealthStatus("ONLINE");
         when(devices.selectVoById(20L)).thenReturn(device);
+        GisControlCommand existing = new GisControlCommand();
+        existing.setCommandId(100L);
+        existing.setDeviceId(20L);
+        existing.setActionCode("PUMP_START");
+        existing.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
+        when(commands.selectById(100L)).thenReturn(existing);
 
-        GisControlCommandBo bo = new GisControlCommandBo();
-        bo.setDeviceId(20L);
-        bo.setActionCode("PUMP_START");
-        bo.setAuthStatus(GisControlAuthStatusEnum.PENDING.getCode());
-
-        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, outboxes, devices).send(bo))
+        assertThatThrownBy(() -> new GisControlCommandServiceImpl(commands, outboxes, devices).send(100L))
             .isInstanceOf(ServiceException.class)
             .hasMessage("指令未认证通过，禁止发送");
     }

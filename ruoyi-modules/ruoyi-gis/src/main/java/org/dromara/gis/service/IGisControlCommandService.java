@@ -73,8 +73,11 @@ public interface IGisControlCommandService {
 
     /**
      * 发送远程控制指令。
+     *
+     * @param commandId 指令ID
+     * @return 已记录的控制指令
      */
-    GisControlCommandVo send(@NotNull GisControlCommandBo bo);
+    GisControlCommandVo send(@NotNull Long commandId);
 
     /**
      * 按设备SN同步执行远程控制指令，发送后等待设备回执，超过10秒返回超时。

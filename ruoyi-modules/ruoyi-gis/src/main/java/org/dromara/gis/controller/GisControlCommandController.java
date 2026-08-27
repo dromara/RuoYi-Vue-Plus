@@ -105,9 +105,10 @@ public class GisControlCommandController extends BaseController {
     @SaCheckPermission("gis:controlCommand:send")
     @Log(title = "远程控制指令发送", businessType = BusinessType.INSERT)
     @RepeatSubmit
-    @PostMapping("/send")
-    public R<GisControlCommandVo> send(@RequestBody GisControlCommandBo bo) {
-        return R.ok(controlCommandService.send(bo));
+    @PostMapping("/send/{commandId}")
+    public R<GisControlCommandVo> send(
+        @NotNull(message = "指令ID不能为空") @PathVariable Long commandId) {
+        return R.ok(controlCommandService.send(commandId));
     }
 
     /** 按设备SN同步执行远程控制指令。 */
