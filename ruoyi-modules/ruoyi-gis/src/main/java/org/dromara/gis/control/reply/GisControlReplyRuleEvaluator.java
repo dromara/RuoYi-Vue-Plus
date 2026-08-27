@@ -1,5 +1,7 @@
 package org.dromara.gis.control.reply;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.dromara.common.core.utils.StringUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -17,14 +19,12 @@ import java.util.Set;
  *
  * @author Liu Hao
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class GisControlReplyRuleEvaluator {
 
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
 
     private static final Set<String> OPERATORS = Set.of("EQ", "IN", "EXISTS", "TRUE", "FALSE");
-
-    private GisControlReplyRuleEvaluator() {
-    }
 
     /**
      * 按回执规则判定原始回执载荷。
@@ -133,11 +133,11 @@ public final class GisControlReplyRuleEvaluator {
     private static Boolean evaluateComparison(JsonNode successNode, String operator, JsonNode payload) {
         JsonNode actual = resolvePointer(text(successNode.get("pointer")), payload);
         if (actual == null) {
-            return null;
+            return false;
         }
         JsonNode valuesNode = successNode.get("values");
         if (valuesNode == null || !valuesNode.isArray() || valuesNode.isEmpty()) {
-            return null;
+            return false;
         }
         Set<String> expected = new LinkedHashSet<>();
         for (JsonNode value : valuesNode) {
@@ -146,7 +146,7 @@ public final class GisControlReplyRuleEvaluator {
             }
         }
         if (expected.isEmpty()) {
-            return null;
+            return false;
         }
         String actualText = actual.asString();
         return "EQ".equals(operator) ? actualText.equals(valuesNode.get(0).asString()) : expected.contains(actualText);
@@ -238,7 +238,6 @@ public final class GisControlReplyRuleEvaluator {
         if (node == null || node.isMissingNode() || node.isNull() || !node.isValueNode()) {
             return null;
         }
-        String value = node.asString();
-        return value == null ? null : value;
+        return node.asString();
     }
 }

@@ -1,11 +1,12 @@
 package org.dromara.gis.control;
 
+import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.vo.GisDeviceControlActionVo;
+import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -16,25 +17,10 @@ import java.util.Set;
  * @author Liu Hao
  */
 @Component
+@RequiredArgsConstructor
 public class GisDeviceControlActionParameterValidator {
 
     private final JsonMapper jsonMapper;
-
-    /**
-     * 创建使用默认JSON映射器的动作参数校验器。
-     */
-    public GisDeviceControlActionParameterValidator() {
-        this(JsonMapper.builder().build());
-    }
-
-    /**
-     * 创建动作参数校验器。
-     *
-     * @param jsonMapper JSON映射器
-     */
-    public GisDeviceControlActionParameterValidator(JsonMapper jsonMapper) {
-        this.jsonMapper = jsonMapper;
-    }
 
     /**
      * 校验动作参数。
@@ -61,14 +47,14 @@ public class GisDeviceControlActionParameterValidator {
             throw new ServiceException("控制动作参数Schema配置不合法");
         }
         JsonNode type = schema.get("type");
-        if (type != null && type.isTextual() && "object".equals(type.asText()) && !params.isObject()) {
+        if (type != null && type.isString() && "object".equals(type.asString()) && !params.isObject()) {
             throw new ServiceException("控制动作参数类型不合法");
         }
         JsonNode required = schema.get("required");
         if (required != null && required.isArray()) {
             for (JsonNode item : required) {
-                if (item.isTextual() && !params.has(item.asText())) {
-                    throw new ServiceException("控制动作参数缺少必填字段: " + item.asText());
+                if (item.isString() && !params.has(item.asString())) {
+                    throw new ServiceException("控制动作参数缺少必填字段: " + item.asString());
                 }
             }
         }
