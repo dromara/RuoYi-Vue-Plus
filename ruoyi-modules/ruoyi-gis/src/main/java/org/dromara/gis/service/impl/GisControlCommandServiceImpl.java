@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.validation.constraints.NotNull;
+import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
@@ -475,7 +476,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
             throw new ServiceException("设备控制动作配置能力未启用");
         }
         GisDeviceControlActionVo action = actionResolver.resolve(device, actionCode);
-        if ("0".equals(action.getStateConfirmationRequired())
+        if (SystemConstants.NORMAL.equals(action.getStateConfirmationRequired())
             && StringUtils.isBlank(action.getStateConfirmationAdapterCode())) {
             throw new ServiceException("状态确认适配器编码不能为空");
         }
