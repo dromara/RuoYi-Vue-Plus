@@ -1,6 +1,7 @@
 package org.dromara.gis.mqtt.command;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
@@ -9,9 +10,9 @@ import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
+import org.dromara.mica.mqtt.codec.MqttQoS;
 import org.dromara.mica.mqtt.spring.client.MqttClientTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -24,41 +25,12 @@ import java.time.LocalDateTime;
  */
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class GisMqttCommandPublisher {
     private final GisControlCommandMapper commandMapper;
     private final GisControlCommandOutboxMapper outboxMapper;
     private final GisMqttPublishPort publishPort;
     private final GisMqttMetrics metrics;
-
-    /**
-     * 创建控制指令发布器。
-     *
-     * @param commandMapper 控制指令Mapper
-     * @param outboxMapper 控制指令Outbox Mapper
-     * @param publishPort MQTT消息发布端口
-     */
-    public GisMqttCommandPublisher(GisControlCommandMapper commandMapper,
-                                   GisControlCommandOutboxMapper outboxMapper,
-                                   GisMqttPublishPort publishPort) {
-        this(commandMapper, outboxMapper, publishPort, new GisMqttMetrics());
-    }
-
-    /**
-     * 创建带运行计数器的控制指令发布器。
-     *
-     * @param commandMapper 控制指令Mapper
-     * @param outboxMapper 控制指令Outbox Mapper
-     * @param publishPort MQTT消息发布端口
-     * @param metrics MQTT运行计数器
-     */
-    public GisMqttCommandPublisher(GisControlCommandMapper commandMapper,
-                                   GisControlCommandOutboxMapper outboxMapper, GisMqttPublishPort publishPort,
-                                   GisMqttMetrics metrics) {
-        this.commandMapper = commandMapper;
-        this.outboxMapper = outboxMapper;
-        this.publishPort = publishPort;
-        this.metrics = metrics;
-    }
 
     /**
      * 创建使用平台MQTT客户端的控制指令发布器。
@@ -75,7 +47,7 @@ public class GisMqttCommandPublisher {
                                    GisMqttMetrics metrics) {
         this(commandMapper, outboxMapper, (topic, payload, qos) -> client.publish(topic,
             payload.getBytes(StandardCharsets.UTF_8),
-            org.dromara.mica.mqtt.codec.MqttQoS.valueOf("QOS" + qos)), metrics);
+            MqttQoS.valueOf("QOS" + qos)), metrics);
     }
 
     /**

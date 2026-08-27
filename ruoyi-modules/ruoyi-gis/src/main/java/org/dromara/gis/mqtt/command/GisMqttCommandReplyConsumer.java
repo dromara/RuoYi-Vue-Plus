@@ -4,17 +4,16 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.dromara.gis.control.reply.GisControlReplyDecision;
 import org.dromara.gis.control.reply.GisControlReplyRuleEvaluator;
 import org.dromara.gis.domain.GisControlCommand;
-import org.dromara.gis.domain.GisControlCommandReply;
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.domain.GisControlCommandReply;
 import org.dromara.gis.domain.vo.GisControlCommandReplyVo;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
-import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
+import org.dromara.gis.mapper.GisControlCommandReplyMapper;
 import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.adapter.GisMqttProtocolAdapter;
-import org.dromara.gis.mqtt.model.GisMqttReplyMessage;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,23 +56,6 @@ public class GisMqttCommandReplyConsumer {
         this.compatibilityAdapter = adapter;
         this.metrics = new GisMqttMetrics();
         this.replyWaiter = null;
-    }
-
-    /**
-     * 创建带运行计数器的控制指令回执消费者。
-     *
-     * @param commandMapper 控制指令Mapper
-     * @param replyMapper 控制指令回执Mapper
-     * @param outboxMapper 控制指令Outbox Mapper
-     * @param adapterRegistry MQTT协议适配器
-     * @param metrics MQTT运行计数器
-     */
-    public GisMqttCommandReplyConsumer(GisControlCommandMapper commandMapper,
-                                       GisControlCommandReplyMapper replyMapper,
-                                       GisControlCommandOutboxMapper outboxMapper,
-                                       GisMqttAdapterRegistry adapterRegistry,
-                                       GisMqttMetrics metrics) {
-        this(commandMapper, replyMapper, outboxMapper, adapterRegistry, metrics, null);
     }
 
     /**

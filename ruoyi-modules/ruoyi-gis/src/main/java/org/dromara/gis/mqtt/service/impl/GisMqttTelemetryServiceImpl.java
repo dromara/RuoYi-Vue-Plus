@@ -1,29 +1,29 @@
 package org.dromara.gis.mqtt.service.impl;
 
+import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.control.state.GisDeviceStateConfirmationService;
 import org.dromara.gis.domain.GisDeviceRawData;
 import org.dromara.gis.domain.GisMqttMessageLog;
 import org.dromara.gis.domain.bo.GisMonitorDataWriteBo;
-import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
 import org.dromara.gis.enums.GisRawDataParseStatusEnum;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceRawDataMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mqtt.adapter.GisMqttAdapterRegistry;
 import org.dromara.gis.mqtt.model.GisMqttDeviceContext;
 import org.dromara.gis.mqtt.model.GisMqttTelemetryMessage;
 import org.dromara.gis.mqtt.observability.GisMqttMetrics;
-import org.dromara.gis.control.state.GisDeviceStateConfirmationService;
 import org.dromara.gis.mqtt.service.IGisMqttMessageLogService;
 import org.dromara.gis.mqtt.service.IGisMqttTelemetryService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
 import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
-import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.service.support.GisReportLogPolicySupport;
 import org.springframework.dao.DuplicateKeyException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -31,8 +31,8 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
 import java.util.HexFormat;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -42,6 +42,7 @@ import java.util.stream.Collectors;
  * @author Liu Hao
  */
 @Service
+@RequiredArgsConstructor
 public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final GisMqttAdapterRegistry adapterRegistry;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
@@ -53,100 +54,6 @@ public class GisMqttTelemetryServiceImpl implements IGisMqttTelemetryService {
     private final GisDeviceAccessConfigMapper accessConfigMapper;
     private final GisDeviceStateConfirmationService stateConfirmationService;
 
-    /**
-     * 创建MQTT监测消息处理服务。
-     *
-     * @param adapterRegistry 协议适配器注册表
-     * @param monitorDeviceMapper 监测设备Mapper
-     * @param messageLogService MQTT消息日志服务
-     * @param rawDataMapper 设备原始数据Mapper
-     * @param monitorDataWriteService 统一监测数据写入服务
-     */
-    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
-                                       GisMonitorDeviceMapper monitorDeviceMapper,
-                                       IGisMqttMessageLogService messageLogService,
-                                       GisDeviceRawDataMapper rawDataMapper,
-                                       IGisMonitorDataWriteService monitorDataWriteService) {
-        this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
-            monitorDataWriteService, new GisMqttMetrics(), null, null);
-    }
-
-    /**
-     * 创建带运行计数器的MQTT监测消息处理服务。
-     *
-     * @param adapterRegistry 协议适配器注册表
-     * @param monitorDeviceMapper 监测设备Mapper
-     * @param messageLogService MQTT消息日志服务
-     * @param rawDataMapper 设备原始数据Mapper
-     * @param monitorDataWriteService 统一监测数据写入服务
-     * @param metrics MQTT运行计数器
-     */
-    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
-                                       GisMonitorDeviceMapper monitorDeviceMapper,
-                                       IGisMqttMessageLogService messageLogService,
-                                       GisDeviceRawDataMapper rawDataMapper,
-                                       IGisMonitorDataWriteService monitorDataWriteService,
-                                       GisMqttMetrics metrics) {
-        this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
-            monitorDataWriteService, metrics, null, null);
-    }
-
-    /** 创建带指标配置缓存和接入配置映射的服务，兼容旧测试与扩展调用方。 */
-    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
-                                       GisMonitorDeviceMapper monitorDeviceMapper,
-                                       IGisMqttMessageLogService messageLogService,
-                                       GisDeviceRawDataMapper rawDataMapper,
-                                       IGisMonitorDataWriteService monitorDataWriteService,
-                                       GisMqttMetrics metrics,
-                                       GisDeviceMetricConfigCacheService metricConfigCacheService,
-                                       GisDeviceAccessConfigMapper accessConfigMapper) {
-        this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
-            monitorDataWriteService, metrics, metricConfigCacheService, accessConfigMapper, null);
-    }
-
-    /** 创建带指标配置缓存、接入配置映射和状态确认服务的实现。 */
-    @Autowired
-    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
-                                       GisMonitorDeviceMapper monitorDeviceMapper,
-                                       IGisMqttMessageLogService messageLogService,
-                                       GisDeviceRawDataMapper rawDataMapper,
-                                       IGisMonitorDataWriteService monitorDataWriteService,
-                                       GisMqttMetrics metrics,
-                                       GisDeviceMetricConfigCacheService metricConfigCacheService,
-                                       GisDeviceAccessConfigMapper accessConfigMapper,
-                                       GisDeviceStateConfirmationService stateConfirmationService) {
-        this.adapterRegistry = adapterRegistry;
-        this.monitorDeviceMapper = monitorDeviceMapper;
-        this.messageLogService = messageLogService;
-        this.rawDataMapper = rawDataMapper;
-        this.monitorDataWriteService = monitorDataWriteService;
-        this.metrics = metrics;
-        this.metricConfigCacheService = metricConfigCacheService;
-        this.accessConfigMapper = accessConfigMapper;
-        this.stateConfirmationService = stateConfirmationService;
-    }
-
-    /**
-     * 兼容旧测试和扩展调用方的构造器。
-     *
-     * @param adapterRegistry 协议适配器注册表
-     * @param monitorDeviceMapper 设备Mapper
-     * @param messageLogService 消息日志Service
-     * @param rawDataMapper 原始数据Mapper
-     * @param monitorDataWriteService 统一监测写入Service
-     * @param metrics 运行计数器
-     * @param metricConfigCacheService 指标配置缓存Service
-     */
-    public GisMqttTelemetryServiceImpl(GisMqttAdapterRegistry adapterRegistry,
-                                       GisMonitorDeviceMapper monitorDeviceMapper,
-                                       IGisMqttMessageLogService messageLogService,
-                                       GisDeviceRawDataMapper rawDataMapper,
-                                       IGisMonitorDataWriteService monitorDataWriteService,
-                                       GisMqttMetrics metrics,
-                                       GisDeviceMetricConfigCacheService metricConfigCacheService) {
-        this(adapterRegistry, monitorDeviceMapper, messageLogService, rawDataMapper,
-            monitorDataWriteService, metrics, metricConfigCacheService, null);
-    }
 
     /**
      * 处理入站消息。消息日志不加入事务，确保解析失败和未知设备也能留下审计记录。

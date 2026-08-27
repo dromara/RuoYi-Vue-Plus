@@ -1,5 +1,6 @@
 package org.dromara.gis.mqtt.consumer;
 
+import lombok.RequiredArgsConstructor;
 import org.dromara.gis.enums.GisMqttMessageTypeEnum;
 import org.dromara.gis.mqtt.command.GisMqttCommandReplyConsumer;
 import org.dromara.gis.mqtt.router.GisMqttRouteService;
@@ -17,26 +18,13 @@ import java.nio.charset.StandardCharsets;
  * @author Liu Hao
  */
 @Component
+@RequiredArgsConstructor
 @ConditionalOnProperty(prefix = "gis.mqtt", name = "enabled", havingValue = "true")
 public class GisFboxMqttInboundListener {
     private final GisMqttRouteService routeService;
     private final IGisMqttTelemetryService telemetryService;
     private final GisMqttCommandReplyConsumer replyConsumer;
 
-    /**
-     * 创建FBOX MQTT订阅入口。
-     *
-     * @param routeService MQTT规则路由服务
-     * @param telemetryService MQTT遥测服务
-     * @param replyConsumer MQTT回执消费者
-     */
-    public GisFboxMqttInboundListener(GisMqttRouteService routeService,
-                                      IGisMqttTelemetryService telemetryService,
-                                      GisMqttCommandReplyConsumer replyConsumer) {
-        this.routeService = routeService;
-        this.telemetryService = telemetryService;
-        this.replyConsumer = replyConsumer;
-    }
 
     /** 接收配置范围内的 MQTT 消息并按消息类型分派。 */
     @MqttClientSubscribe(value = "$share/${GIS_MQTT_SHARED_GROUP:gis-access}/#", qos = MqttQoS.QOS1)
