@@ -154,7 +154,7 @@ public class GisDeviceStateConfirmationService {
         GisStateConfirmationContext context = new GisStateConfirmationContext(
             outbox.getDeviceId(), outbox.getActionCode(), null,
             outbox.getRequestPayload(), null, metrics, collectTime,
-            outbox.getStateConfirmationStartedTime());
+            outbox.getStateConfirmationStartedTime(), outbox.getStateConfirmationRule());
         return adapter.confirm(context);
     }
 }

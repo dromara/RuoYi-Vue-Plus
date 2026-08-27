@@ -520,6 +520,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         outbox.setReplyRule(action.getReplyRule());
         outbox.setStateConfirmationRequired(action.getStateConfirmationRequired());
         outbox.setStateConfirmationAdapterCode(action.getStateConfirmationAdapterCode());
+        outbox.setStateConfirmationRule(action.getStateConfirmationRule());
         outbox.setAccessConfigId(device.getAccessConfigId());
         outbox.setAuthStatus(command.getAuthStatus());
         outbox.setMessageId(messageId);
@@ -609,6 +610,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
         outbox.setReplyRule(action.getReplyRule());
         outbox.setStateConfirmationRequired(action.getStateConfirmationRequired());
         outbox.setStateConfirmationAdapterCode(action.getStateConfirmationAdapterCode());
+        outbox.setStateConfirmationRule(action.getStateConfirmationRule());
         outbox.setAccessConfigId(device.getAccessConfigId());
         outbox.setAuthStatus(command.getAuthStatus());
         outbox.setMessageId(messageId);

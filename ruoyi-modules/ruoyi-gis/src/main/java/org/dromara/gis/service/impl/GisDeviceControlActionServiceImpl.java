@@ -10,6 +10,8 @@ import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.control.state.GisDeviceStateConfirmationAdapterRegistry;
+import org.dromara.gis.control.state.GisStateConfirmationRuleEvaluator;
+import org.dromara.gis.control.state.MetricExpressionStateConfirmationAdapter;
 import org.dromara.gis.control.reply.GisControlReplyRuleEvaluator;
 import org.dromara.gis.domain.GisDeviceControlAction;
 import org.dromara.gis.domain.bo.GisDeviceControlActionBo;
@@ -160,6 +162,11 @@ public class GisDeviceControlActionServiceImpl implements IGisDeviceControlActio
         if ("0".equals(entity.getStateConfirmationRequired())
             && StringUtils.isNotBlank(entity.getStateConfirmationAdapterCode())) {
             stateConfirmationAdapterRegistry.getRequired(entity.getStateConfirmationAdapterCode());
+        }
+        if ("0".equals(entity.getStateConfirmationRequired())
+            && MetricExpressionStateConfirmationAdapter.CODE.equals(entity.getStateConfirmationAdapterCode())
+            && !GisStateConfirmationRuleEvaluator.validate(entity.getStateConfirmationRule())) {
+            throw new ServiceException("状态确认规则表达式格式不合法");
         }
         GisValidationSupport.validStatus(entity.getStatus());
     }

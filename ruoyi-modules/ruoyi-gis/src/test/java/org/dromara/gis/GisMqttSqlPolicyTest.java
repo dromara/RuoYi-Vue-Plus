@@ -174,6 +174,36 @@ class GisMqttSqlPolicyTest {
             .contains("information_schema.columns")
             .contains("状态确认规则适配器编码", "动作配置ID快照", "状态确认开始时间");
     }
+    /**
+     * 校验设备状态确认表达式配置的全量与增量SQL契约：
+     * 动作配置与Outbox快照均包含状态确认规则表达式字段与中文注释。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void stateConfirmationExpressionSqlDefinesRuleColumns() throws Exception {
+        Path migrationPath = repositoryRoot()
+            .resolve("script/sql/update/2026-08-27-gis-state-confirmation-expression.sql");
+        assertThat(migrationPath).isRegularFile();
+
+        String fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String migrationSql = Files.readString(migrationPath);
+
+        String actionBlock = tableBlock(fullSql, "gis_device_control_action");
+        assertThat(actionBlock).contains("state_confirmation_rule text null comment '状态确认规则表达式JSON'");
+
+        String outboxBlock = tableBlock(fullSql, "gis_control_command_outbox");
+        assertThat(outboxBlock).contains("state_confirmation_rule text null comment '状态确认规则表达式快照'");
+
+        assertThat(migrationSql)
+            .contains("state_confirmation_rule")
+            .contains("状态确认规则表达式JSON")
+            .contains("状态确认规则表达式快照")
+            .contains("information_schema.columns")
+            .contains("alter table gis_device_control_action add column state_confirmation_rule")
+            .contains("alter table gis_control_command_outbox add column state_confirmation_rule");
+    }
+
 
     /**
      * 校验MQTT增量SQL的每个字段均包含中文列注释。

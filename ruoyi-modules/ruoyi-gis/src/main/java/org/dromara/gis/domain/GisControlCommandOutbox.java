@@ -40,6 +40,8 @@ public class GisControlCommandOutbox extends BaseEntity {
     private String replyRule;
     /** 是否需要状态确认快照，0是，1否。 */
     private String stateConfirmationRequired;
+    /** 状态确认规则表达式快照。 */
+    private String stateConfirmationRule;
     /** 状态确认适配器编码快照。 */
     private String stateConfirmationAdapterCode;
     /** 状态确认开始时间。 */

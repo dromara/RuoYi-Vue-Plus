@@ -14,6 +14,7 @@ import java.util.Map;
  * @param metrics 最新标准指标快照
  * @param collectTime 指标采集时间
  * @param confirmationStartedTime 状态确认开始时间
+ * @param confirmationRule 状态确认规则表达式JSON快照
  * @author Liu Hao
  */
 public record GisStateConfirmationContext(
@@ -24,5 +25,6 @@ public record GisStateConfirmationContext(
     String replyPayload,
     Map<String, String> metrics,
     LocalDateTime collectTime,
-    LocalDateTime confirmationStartedTime) {
+    LocalDateTime confirmationStartedTime,
+    String confirmationRule) {
 }

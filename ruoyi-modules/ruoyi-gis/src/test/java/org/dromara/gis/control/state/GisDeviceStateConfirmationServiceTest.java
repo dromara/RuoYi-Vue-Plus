@@ -158,6 +158,24 @@ class GisDeviceStateConfirmationServiceTest {
             .isEqualTo(GisControlExecuteStatusEnum.SUCCESS.getCode());
     }
 
+    @Test
+    void expressionAdapterReceivesOutboxRuleSnapshot() {
+        GisControlCommandOutbox outbox = waitingOutbox(7L, "METRIC_EXPRESSION_CONFIRM");
+        outbox.setStateConfirmationRule(
+            "{\"combine\":\"AND\",\"conditions\":[{\"metric\":\"PUMP_STATUS\",\"operator\":\"EQ\",\"value\":\"1\"}]}");
+        when(outboxMapper.selectWaitingForState(2L, 20)).thenReturn(List.of(outbox));
+        when(registry.getRequired("METRIC_EXPRESSION_CONFIRM"))
+            .thenReturn(new MetricExpressionStateConfirmationAdapter());
+        when(outboxMapper.update(any(), any())).thenReturn(1);
+
+        int count = new GisDeviceStateConfirmationService(outboxMapper, commandMapper, registry)
+            .confirm(2L, Map.of("PUMP_STATUS", "1"), LocalDateTime.now());
+
+        assertThat(count).isEqualTo(1);
+        verify(outboxMapper).update(argThat((GisControlCommandOutbox o) ->
+            GisControlOutboxStatusEnum.SUCCESS.getCode().equals(o.getExecuteStatus())), any());
+    }
+
     private GisControlCommandOutbox waitingOutbox(Long outboxId, String adapterCode) {
         GisControlCommandOutbox outbox = new GisControlCommandOutbox();
         outbox.setOutboxId(outboxId);

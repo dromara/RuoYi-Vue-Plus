@@ -95,6 +95,6 @@ class FboxStateConfirmationAdapterTest {
     private GisStateConfirmationContext context(String actionCode, String requestPayload,
                                                 Map<String, String> metrics) {
         return new GisStateConfirmationContext(1L, actionCode, "{}", requestPayload, "{}",
-            metrics, LocalDateTime.now(), LocalDateTime.now());
+            metrics, LocalDateTime.now(), LocalDateTime.now(), null);
     }
 }
