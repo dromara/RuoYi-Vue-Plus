@@ -1,16 +1,16 @@
 package org.dromara.gis.control.state;
 
+import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisControlCommand;
 import org.dromara.gis.domain.GisControlCommandOutbox;
+import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.enums.GisControlExecuteStatusEnum;
 import org.dromara.gis.enums.GisControlOutboxStatusEnum;
 import org.dromara.gis.mapper.GisControlCommandMapper;
 import org.dromara.gis.mapper.GisControlCommandOutboxMapper;
-import org.dromara.gis.domain.vo.GisControlCommandExecuteResultVo;
 import org.dromara.gis.mqtt.command.GisMqttCommandReplyWaiter;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -26,44 +26,13 @@ import java.util.Map;
  * @author Liu Hao
  */
 @Service
+@RequiredArgsConstructor
 public class GisDeviceStateConfirmationService {
 
     private final GisControlCommandOutboxMapper outboxMapper;
     private final GisControlCommandMapper commandMapper;
     private final GisDeviceStateConfirmationAdapterRegistry adapterRegistry;
     private final GisMqttCommandReplyWaiter replyWaiter;
-
-    /**
-     * 创建设备状态确认服务。
-     *
-     * @param outboxMapper 控制指令Outbox Mapper
-     * @param commandMapper 控制指令Mapper
-     * @param adapterRegistry 状态确认适配器注册表
-     */
-    public GisDeviceStateConfirmationService(GisControlCommandOutboxMapper outboxMapper,
-                                             GisControlCommandMapper commandMapper,
-                                             GisDeviceStateConfirmationAdapterRegistry adapterRegistry) {
-        this(outboxMapper, commandMapper, adapterRegistry, null);
-    }
-
-    /**
-     * 创建带同步执行通知能力的设备状态确认服务。
-     *
-     * @param outboxMapper 控制指令Outbox Mapper
-     * @param commandMapper 控制指令Mapper
-     * @param adapterRegistry 状态确认适配器注册表
-     * @param replyWaiter 回执同步等待器
-     */
-    @Autowired
-    public GisDeviceStateConfirmationService(GisControlCommandOutboxMapper outboxMapper,
-                                             GisControlCommandMapper commandMapper,
-                                             GisDeviceStateConfirmationAdapterRegistry adapterRegistry,
-                                             GisMqttCommandReplyWaiter replyWaiter) {
-        this.outboxMapper = outboxMapper;
-        this.commandMapper = commandMapper;
-        this.adapterRegistry = adapterRegistry;
-        this.replyWaiter = replyWaiter;
-    }
 
     /**
      * 依据最新标准指标推进设备等待状态确认的指令，返回新写入最终成功状态的Outbox数量。
