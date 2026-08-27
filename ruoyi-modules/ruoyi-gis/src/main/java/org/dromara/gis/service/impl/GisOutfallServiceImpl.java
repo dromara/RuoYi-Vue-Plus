@@ -288,6 +288,22 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
     }
 
     /**
+     * 按排水户ID查询直接关联的排口列表，不限制所属对象类型。
+     *
+     * @param enterpriseId 排水户ID
+     * @return 排口列表，按排口编号、排口ID升序
+     */
+    @Override
+    public List<GisOutfallVo> listByDrainageUser(Long enterpriseId) {
+        if (enterpriseId == null) {
+            return List.of();
+        }
+        List<GisOutfallVo> records = outfallMapper.selectByTargetId(enterpriseId);
+        relationResponseAssembler.enrichOutfalls(records);
+        return records;
+    }
+
+    /**
      * 解析分析起点排口，ID 优先，编号仅在未传 ID 时兜底。
      *
      * @param outfallId   排口ID

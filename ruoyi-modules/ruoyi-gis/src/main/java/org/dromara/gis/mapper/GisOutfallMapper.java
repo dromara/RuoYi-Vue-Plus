@@ -154,6 +154,21 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
     }
 
     /**
+     * 按所属对象ID查询排口列表，不限制所属对象类型。
+     *
+     * @param targetId 所属对象ID（排水户ID）
+     * @return 排口列表，按排口编号、排口ID升序
+     */
+    default List<GisOutfallVo> selectByTargetId(Long targetId) {
+        if (targetId == null) {
+            return List.of();
+        }
+        return selectVoList(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getTargetId, targetId)
+            .orderByAsc(GisOutfall::getOutfallCode, GisOutfall::getOutfallId));
+    }
+
+    /**
      * 按所属对象查询启用状态排口列表。
      *
      * @param targetType 所属对象类型

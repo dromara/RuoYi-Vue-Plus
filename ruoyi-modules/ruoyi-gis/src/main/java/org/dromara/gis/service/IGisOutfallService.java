@@ -92,4 +92,12 @@ public interface IGisOutfallService {
      * @return 排口上游排水户拓扑分析结果
      */
     GisOutfallDrainageUserAnalysisVo analyzeDrainageUsers(Long outfallId, String outfallCode);
+
+    /**
+     * 按排水户ID查询直接关联的排口列表，不限制所属对象类型。
+     *
+     * @param enterpriseId 排水户ID
+     * @return 排口列表，按排口编号、排口ID升序
+     */
+    List<GisOutfallVo> listByDrainageUser(Long enterpriseId);
 }

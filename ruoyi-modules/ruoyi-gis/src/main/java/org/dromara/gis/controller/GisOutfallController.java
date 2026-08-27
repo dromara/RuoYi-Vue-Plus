@@ -201,4 +201,17 @@ public class GisOutfallController extends BaseController {
         @RequestParam(required = false) String outfallCode) {
         return R.ok(outfallService.analyzeDrainageUsers(outfallId, outfallCode));
     }
+
+    /**
+     * 查询排水户直接关联的排口列表。
+     *
+     * @param enterpriseId 排水户ID
+     * @return 排口列表
+     */
+    @SaCheckPermission("gis:outfall:list")
+    @GetMapping("/drainage-user/{enterpriseId}")
+    public R<List<GisOutfallVo>> listByDrainageUser(
+        @NotNull(message = "排水户ID不能为空") @PathVariable Long enterpriseId) {
+        return R.ok(outfallService.listByDrainageUser(enterpriseId));
+    }
 }

@@ -1125,3 +1125,13 @@
 **解决方案**：wrapper SQL 断言只匹配列名与关键字（如 `end_node_id IN`、`status =`、`target_type IN`、排序列），不依赖占位符数量；默认方法打桩改用 `doReturn(...).when(mapper).selectVoList(any(Wrapper.class))`，避免打桩阶段产生额外调用计数；含 null 的桩数据改用 `Arrays.asList(...)`。最终服务 BFS（`LinkedHashSet` 防环）、启用状态/三类企业编码过滤、排水户按 ID 去重与脏关联跳过均通过 18 个服务测试验证。
 
 **相关文件**：`GisOutfallDrainageUserTopologyServiceTest.java`、`GisPipelineMapper.java`、`GisOutfallMapper.java`、`GisEnterpriseMapper.java`、`GisOutfallServiceImpl.java`、`GisOutfallController.java`、`docs/superpowers/specs/2026-08-26-gis-outfall-drainage-user-topology-analysis-design.md`。
+
+## 2026-08-27 通过排水户获取排口
+
+**现象**：新增“通过排水户获取排口”接口的 TDD 实施中，发现仓库已有 `GisOutfallMapper.selectByEnterpriseTarget/countByEnterpriseTarget` 会按企业类三种类型（`COMPANY`/`PUBLIC`/`RESIDENTIAL`）过滤，直接复用会导致河道等非企业类 `target_type` 的关联排口被漏查，与“只按 `targetId` 直接关联、不做类型判断”的需求口径不符。
+
+**根因**：`selectByEnterpriseTarget` 是为排水户删除保护、地图企业关系、拓扑分析等场景设计的，携带 `target_type IN (...)` 条件；新接口需要的是纯 `target_id =` 关联语义，复用旧方法会引入未确认的类型过滤。
+
+**解决方案**：新增 `GisOutfallMapper.selectByTargetId(Long targetId)`，只追加 `target_id =` 条件并按排口编号、排口 ID 升序，空 ID 直接返回空列表不触发 SQL；`IGisOutfallService.listByDrainageUser` 复用 `GisRelationResponseAssembler.enrichOutfalls` 补全关联响应；Controller 新增 `GET /gis/outfall/drainage-user/{enterpriseId}`，权限复用 `gis:outfall:list`。通过 Mapper wrapper 契约测试断言 SQL 片段不含 `target_type`，防止未来误加类型过滤。未发现新增集成陷阱。
+
+**相关文件**：`GisOutfallMapper.java`、`GisOutfallServiceImpl.java`、`IGisOutfallService.java`、`GisOutfallController.java`、`GisOutfallByDrainageUserServiceTest.java`、`GisOutfallByDrainageUserControllerPolicyTest.java`、`docs/superpowers/specs/2026-08-27-gis-outfall-by-drainage-user-design.md`。
