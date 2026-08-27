@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisRiver;
+import org.dromara.gis.domain.vo.GisRiverOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 
 import java.util.List;
@@ -56,4 +58,41 @@ public interface GisRiverMapper extends GisDeptDataPermissionMapper<GisRiver, Gi
             .orderByAsc(GisRiver::getRiverId));
         return records.isEmpty() ? null : records.get(0);
     }
+
+    /**
+     * 统计河道总数（不含已删除数据）。
+     *
+     * @return 河道总数
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_river
+        where del_flag = '0'
+        """)
+    Long countTotal();
+
+    /**
+     * 统计各河道排口总数（不含已删除数据）。
+     *
+     * @param targetType 排口所属对象类型
+     * @return 各河道排口总数列表，按排口总数降序
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "r.dept_id")
+    })
+    @Select("""
+        select r.river_id as riverId, r.river_name as riverName, count(o.outfall_id) as outfallTotal
+        from gis_river r
+        left join gis_outfall o
+          on o.target_type = #{targetType}
+         and o.target_id = r.river_id
+         and o.del_flag = '0'
+        where r.del_flag = '0'
+        group by r.river_id, r.river_name
+        order by outfallTotal desc, r.river_id
+        """)
+    List<GisRiverOutfallStatisticsVo> selectRiverOutfallTotals(@Param("targetType") String targetType);
 }

@@ -9,6 +9,7 @@ create table gis_enterprise
     enterprise_code               varchar(64)  null comment '排水户编号',
     enterprise_name               varchar(128) not null comment '排水户名称',
     enterprise_type               varchar(32)  not null default 'COMPANY' comment '排水户类型，COMPANY公司，RESIDENTIAL小区，PUBLIC公建',
+    drainage_user_level           varchar(32)  not null default 'NORMAL' comment '排水户等级，NORMAL一般，KEY重点',
     credit_code                   varchar(64)  null comment '统一社会信用代码',
     industry                      varchar(64)  null comment '所属行业',
     address                       varchar(255) null comment '排水户地址',
@@ -1396,6 +1397,7 @@ insert into sys_menu values(1762500000000000431, '变更日志查询', 176250000
 delete from sys_dict_data where dict_type in (
     'gis_common_status',
     'gis_enterprise_type',
+    'gis_drainage_user_level',
     'gis_river_level',
     'gis_pipeline_type',
     'gis_pipeline_material',
@@ -1451,6 +1453,7 @@ delete from sys_dict_data where dict_type in (
 delete from sys_dict_type where dict_type in (
     'gis_common_status',
     'gis_enterprise_type',
+    'gis_drainage_user_level',
     'gis_river_level',
     'gis_pipeline_type',
     'gis_pipeline_material',
@@ -1506,6 +1509,7 @@ delete from sys_dict_type where dict_type in (
 
 insert into sys_dict_type values(1762510000000000001, 'GIS通用状态', 'gis_common_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用业务状态');
 insert into sys_dict_type values(1762510000000000053, 'GIS排水户类型', 'gis_enterprise_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水户类型');
+insert into sys_dict_type values(1762510000000000300, 'GIS排水户等级', 'gis_drainage_user_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水户等级');
 insert into sys_dict_type values(1762510000000000002, 'GIS河道等级', 'gis_river_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道等级');
 insert into sys_dict_type values(1762510000000000003, 'GIS管网类型', 'gis_pipeline_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网类型');
 insert into sys_dict_type values(1762510000000000023, 'GIS管材', 'gis_pipeline_material', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS管网管材');
@@ -1564,6 +1568,8 @@ insert into sys_dict_data values(1762520000000000001, 1, '启用', '0', 'gis_com
 insert into sys_dict_data values(1762520000000000053, 1, '公司', 'COMPANY', 'gis_enterprise_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公司排水户');
 insert into sys_dict_data values(1762520000000000054, 2, '小区', 'RESIDENTIAL', 'gis_enterprise_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '小区排水户');
 insert into sys_dict_data values(1762520000000000055, 3, '公建', 'PUBLIC', 'gis_enterprise_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公建排水户');
+insert into sys_dict_data values(1762520000000000300, 1, '一般', 'NORMAL', 'gis_drainage_user_level', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '一般排水户');
+insert into sys_dict_data values(1762520000000000301, 2, '重点', 'KEY', 'gis_drainage_user_level', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '重点排水户');
 insert into sys_dict_data values(1762520000000000002, 2, '禁用', '1', 'gis_common_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '禁用');
 insert into sys_dict_data values(1762520000000000011, 1, '主干河道', 'MAIN', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '主干河道');
 insert into sys_dict_data values(1762520000000000012, 2, '支流河道', 'BRANCH', 'gis_river_level', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '支流河道');

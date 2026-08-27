@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipeline;
+import org.dromara.gis.domain.vo.GisPipelineMaterialLengthVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 
@@ -145,4 +147,42 @@ public interface GisPipelineMapper extends GisDeptDataPermissionMapper<GisPipeli
                 .or()
                 .eq(GisPipeline::getEndNodeId, nodeCode)));
     }
+
+    /**
+     * 按管网类型统计管网总长度（不含已删除数据）。
+     *
+     * @param pipelineType 管网类型
+     * @return 管网总长度（米），无数据时返回 0
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select coalesce(sum(total_length), 0)
+        from gis_pipeline
+        where pipeline_type = #{pipelineType}
+          and del_flag = '0'
+        """)
+    Double sumLengthByType(@Param("pipelineType") String pipelineType);
+
+    /**
+     * 按管网类型统计各管材长度（不含已删除数据）。
+     *
+     * @param pipelineType 管网类型
+     * @return 各管材长度列表，按长度降序
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select pipe_material as material, sum(total_length) as length
+        from gis_pipeline
+        where pipeline_type = #{pipelineType}
+          and del_flag = '0'
+          and pipe_material is not null
+          and trim(pipe_material) <> ''
+        group by pipe_material
+        order by length desc, material
+        """)
+    List<GisPipelineMaterialLengthVo> selectMaterialLengthByType(@Param("pipelineType") String pipelineType);
 }

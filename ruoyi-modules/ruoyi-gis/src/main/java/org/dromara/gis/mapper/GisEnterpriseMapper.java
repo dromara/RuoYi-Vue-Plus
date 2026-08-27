@@ -4,11 +4,13 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisParkEnterpriseStatisticsVo;
 
 import java.util.Collection;
 import java.util.List;
@@ -106,4 +108,77 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
             .in(GisEnterprise::getEnterpriseId, ids)
             .orderByAsc(GisEnterprise::getEnterpriseCode, GisEnterprise::getEnterpriseName, GisEnterprise::getEnterpriseId));
     }
+
+    /**
+     * 统计排水户总数（不含已删除数据）。
+     *
+     * @return 排水户总数
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_enterprise
+        where del_flag = '0'
+        """)
+    Long countTotal();
+
+    /**
+     * 按排水户类型统计数量（不含已删除数据）。
+     *
+     * @param enterpriseType 排水户类型
+     * @return 数量
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_enterprise
+        where enterprise_type = #{enterpriseType}
+          and del_flag = '0'
+        """)
+    Long countByEnterpriseType(@Param("enterpriseType") String enterpriseType);
+
+    /**
+     * 按排水户等级统计数量（不含已删除数据）。
+     *
+     * @param drainageUserLevel 排水户等级
+     * @return 数量
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_enterprise
+        where drainage_user_level = #{drainageUserLevel}
+          and del_flag = '0'
+        """)
+    Long countByDrainageUserLevel(@Param("drainageUserLevel") String drainageUserLevel);
+
+    /**
+     * 按排水户类型统计各园区企业总数（不含已删除数据）。
+     *
+     * @param enterpriseType 排水户类型
+     * @return 各园区企业总数列表
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        <script>
+        select dept_id as deptId, count(*) as enterpriseTotal
+        from gis_enterprise
+        where del_flag = '0'
+          and dept_id is not null
+          <if test="enterpriseType != null and enterpriseType != ''">
+          and enterprise_type = #{enterpriseType}
+          </if>
+        group by dept_id
+        order by enterpriseTotal desc, dept_id
+        </script>
+        """)
+    List<GisParkEnterpriseStatisticsVo> selectParkEnterpriseTotals(@Param("enterpriseType") String enterpriseType);
 }

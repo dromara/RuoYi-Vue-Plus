@@ -1,0 +1,76 @@
+package org.dromara.gis.controller;
+
+import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.validation.constraints.NotBlank;
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.R;
+import org.dromara.common.web.core.BaseController;
+import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
+import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
+import org.dromara.gis.domain.vo.GisPipelineLengthStatisticsVo;
+import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
+import org.dromara.gis.service.IGisStatisticsService;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * GIS统计控制器。
+ *
+ * @author Liu Hao
+ */
+@Validated
+@RequiredArgsConstructor
+@RestController
+@RequestMapping("/gis/statistics")
+public class GisStatisticsController extends BaseController {
+
+    private final IGisStatisticsService statisticsService;
+
+    /**
+     * 统计企业与排水户数据。
+     *
+     * @return 企业与排水户统计
+     */
+    @SaCheckPermission("gis:statistics:query")
+    @GetMapping("/enterprise")
+    public R<GisEnterpriseStatisticsVo> enterprise() {
+        return R.ok(statisticsService.enterpriseStatistics());
+    }
+
+    /**
+     * 按管网类型统计管网长度。
+     *
+     * @param pipelineType 管网类型（RAIN 雨水 / SEWAGE 污水）
+     * @return 管网长度统计
+     */
+    @SaCheckPermission("gis:statistics:query")
+    @GetMapping("/pipeline-length")
+    public R<GisPipelineLengthStatisticsVo> pipelineLength(@NotBlank(message = "管网类型不能为空") @RequestParam String pipelineType) {
+        return R.ok(statisticsService.pipelineLengthStatistics(pipelineType));
+    }
+
+    /**
+     * 统计排口数据。
+     *
+     * @return 排口统计
+     */
+    @SaCheckPermission("gis:statistics:query")
+    @GetMapping("/outfall")
+    public R<GisOutfallStatisticsVo> outfall() {
+        return R.ok(statisticsService.outfallStatistics());
+    }
+
+    /**
+     * 统计河道数据。
+     *
+     * @return 河道统计
+     */
+    @SaCheckPermission("gis:statistics:query")
+    @GetMapping("/river")
+    public R<GisRiverStatisticsVo> river() {
+        return R.ok(statisticsService.riverStatistics());
+    }
+}

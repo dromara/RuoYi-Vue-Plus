@@ -67,6 +67,14 @@ public class GisEnterpriseBo implements Serializable {
     private String enterpriseType;
 
     /**
+     * 排水户等级。
+     * 枚举值：NORMAL=一般，KEY=重点。
+     */
+    @ExcelProperty(value = "排水户等级", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_drainage_user_level")
+    private String drainageUserLevel;
+
+    /**
      * 统一社会信用代码。
      */
     @ExcelProperty(value = "统一社会信用代码")

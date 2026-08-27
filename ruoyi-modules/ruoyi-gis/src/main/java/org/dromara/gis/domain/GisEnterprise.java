@@ -51,6 +51,12 @@ public class GisEnterprise extends BaseEntity {
     private String enterpriseType;
 
     /**
+     * 排水户等级。
+     * 枚举值：NORMAL=一般，KEY=重点。
+     */
+    private String drainageUserLevel;
+
+    /**
      * 统一社会信用代码。
      */
     private String creditCode;

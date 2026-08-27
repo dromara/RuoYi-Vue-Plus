@@ -14,6 +14,7 @@ import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
+import org.dromara.gis.enums.GisDrainageUserLevelEnum;
 import org.dromara.gis.enums.GisEnterpriseTypeEnum;
 import org.dromara.gis.enums.GisImportResultStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
@@ -125,6 +126,7 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         GisEnterprise add = MapstructUtils.convert(bo, GisEnterprise.class);
         if (add != null) {
             normalizeEnterpriseType(add);
+            normalizeDrainageUserLevel(add);
             add.setEnterpriseCode(GisBusinessCodeSupport.generateWhenBlank(add.getEnterpriseCode(), businessCodeService,
                 GisMapBizTypeEnum.ENTERPRISE, code -> enterpriseMapper.existsByEnterpriseCode(code, null)));
         }
@@ -320,6 +322,10 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         if (!GisEnterpriseTypeEnum.isValid(entity.getEnterpriseType())) {
             throw new ServiceException("排水户类型值不合法");
         }
+        if (StringUtils.isNotBlank(entity.getDrainageUserLevel())
+            && !GisDrainageUserLevelEnum.isValid(entity.getDrainageUserLevel())) {
+            throw new ServiceException("排水户等级值不合法");
+        }
         GisValidationSupport.validCoordinate(entity.getLongitude(), entity.getLatitude());
     }
 
@@ -329,6 +335,17 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private void normalizeEnterpriseType(GisEnterprise entity) {
         if (entity != null && StringUtils.isBlank(entity.getEnterpriseType())) {
             entity.setEnterpriseType(GisEnterpriseTypeEnum.COMPANY.getCode());
+        }
+    }
+
+    /**
+     * 规范化排水户等级，为空时默认一般排水户。
+     *
+     * @param entity 排水户实体
+     */
+    private void normalizeDrainageUserLevel(GisEnterprise entity) {
+        if (entity != null && StringUtils.isBlank(entity.getDrainageUserLevel())) {
+            entity.setDrainageUserLevel(GisDrainageUserLevelEnum.NORMAL.getCode());
         }
     }
 

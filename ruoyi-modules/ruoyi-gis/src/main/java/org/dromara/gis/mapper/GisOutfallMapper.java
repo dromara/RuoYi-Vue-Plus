@@ -4,11 +4,13 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisRiverOutfallTypeStatisticsVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 
@@ -206,4 +208,72 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
             .in(GisOutfall::getTargetType, GisOutfallTargetTypeEnum.enterpriseCodes())
             .orderByAsc(GisOutfall::getOutfallCode, GisOutfall::getOutfallId));
     }
+
+    /**
+     * 统计排口总数（不含已删除数据）。
+     *
+     * @return 排口总数
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_outfall
+        where del_flag = '0'
+        """)
+    Long countTotal();
+
+    /**
+     * 按所属对象类型统计排口数量（不含已删除数据）。
+     *
+     * @param targetType 所属对象类型
+     * @return 排口数量
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_outfall
+        where target_type = #{targetType}
+          and del_flag = '0'
+        """)
+    Long countByTargetType(@Param("targetType") String targetType);
+
+    /**
+     * 按排口类型统计排口数量（不含已删除数据）。
+     *
+     * @param outfallType 排口类型
+     * @return 排口数量
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_outfall
+        where outfall_type = #{outfallType}
+          and del_flag = '0'
+        """)
+    Long countByOutfallType(@Param("outfallType") String outfallType);
+
+    /**
+     * 按所属对象类型统计各排口类型数量（不含已删除数据）。
+     *
+     * @param targetType 所属对象类型
+     * @return 各排口类型数量列表
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select outfall_type as outfallType, count(*) as outfallTotal
+        from gis_outfall
+        where target_type = #{targetType}
+          and del_flag = '0'
+        group by outfall_type
+        order by outfallTotal desc, outfallType
+        """)
+    List<GisRiverOutfallTypeStatisticsVo> selectOutfallTypeTotalsByTargetType(@Param("targetType") String targetType);
 }

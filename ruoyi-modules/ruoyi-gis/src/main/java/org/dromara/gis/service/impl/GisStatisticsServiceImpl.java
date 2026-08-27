@@ -1,0 +1,219 @@
+package org.dromara.gis.service.impl;
+
+import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
+import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
+import org.dromara.gis.domain.vo.GisParkEnterpriseStatisticsVo;
+import org.dromara.gis.domain.vo.GisPipelineLengthStatisticsVo;
+import org.dromara.gis.domain.vo.GisPipelineMaterialLengthVo;
+import org.dromara.gis.domain.vo.GisRiverOutfallStatisticsVo;
+import org.dromara.gis.domain.vo.GisRiverOutfallTypeStatisticsVo;
+import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
+import org.dromara.gis.enums.GisDrainageUserLevelEnum;
+import org.dromara.gis.enums.GisOutfallTypeEnum;
+import org.dromara.gis.enums.GisPipelineMaterialEnum;
+import org.dromara.gis.enums.GisPipelineTypeEnum;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisPipelineMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.gis.service.IGisStatisticsService;
+import org.dromara.system.api.DeptService;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * GIS统计Service业务层处理。
+ *
+ * @author Liu Hao
+ */
+@RequiredArgsConstructor
+@Service
+public class GisStatisticsServiceImpl implements IGisStatisticsService {
+
+    private final GisEnterpriseMapper enterpriseMapper;
+    private final GisPipelineMapper pipelineMapper;
+    private final GisOutfallMapper outfallMapper;
+    private final GisRiverMapper riverMapper;
+    private final DeptService deptService;
+
+    /**
+     * 统计企业与排水户数据。
+     *
+     * @return 企业与排水户统计
+     */
+    @Override
+    public GisEnterpriseStatisticsVo enterpriseStatistics() {
+        GisEnterpriseStatisticsVo vo = new GisEnterpriseStatisticsVo();
+        // 当前 gis_enterprise 即排水户档案表，企业总数与排水户总数口径一致
+        long total = defaultLong(enterpriseMapper.countTotal());
+        vo.setEnterpriseTotal(total);
+        vo.setDrainageUserTotal(total);
+        // 一般/重点排水户按排水户档案中的排水户等级字段统计
+        vo.setNormalDrainageUserTotal(defaultLong(enterpriseMapper
+            .countByDrainageUserLevel(GisDrainageUserLevelEnum.NORMAL.getCode())));
+        vo.setKeyDrainageUserTotal(defaultLong(enterpriseMapper
+            .countByDrainageUserLevel(GisDrainageUserLevelEnum.KEY.getCode())));
+        // 各园区企业总数（园区按部门维度统计全部排水户类型）
+        List<GisParkEnterpriseStatisticsVo> parkList = enterpriseMapper.selectParkEnterpriseTotals(null);
+        fillParkDeptName(parkList);
+        vo.setParkEnterpriseList(parkList);
+        return vo;
+    }
+
+    /**
+     * 按管网类型统计管网长度。
+     *
+     * @param pipelineType 管网类型
+     * @return 管网长度统计
+     */
+    @Override
+    public GisPipelineLengthStatisticsVo pipelineLengthStatistics(String pipelineType) {
+        GisPipelineTypeEnum type = GisPipelineTypeEnum.fromCode(pipelineType)
+            .orElseThrow(() -> new ServiceException("管网类型不合法：" + pipelineType));
+        GisPipelineLengthStatisticsVo vo = new GisPipelineLengthStatisticsVo();
+        vo.setPipelineType(type.getCode());
+        vo.setPipelineTypeName(type.getInfo());
+        vo.setTotalLength(defaultDouble(pipelineMapper.sumLengthByType(type.getCode())));
+        List<GisPipelineMaterialLengthVo> materials = pipelineMapper.selectMaterialLengthByType(type.getCode());
+        for (GisPipelineMaterialLengthVo item : materials) {
+            item.setLength(defaultDouble(item.getLength()));
+            item.setMaterialName(materialName(item.getMaterial()));
+        }
+        vo.setMaterialLengthList(materials);
+        return vo;
+    }
+
+    /**
+     * 统计排口数据。
+     *
+     * @return 排口统计
+     */
+    @Override
+    public GisOutfallStatisticsVo outfallStatistics() {
+        GisOutfallStatisticsVo vo = new GisOutfallStatisticsVo();
+        vo.setOutfallTotal(defaultLong(outfallMapper.countTotal()));
+        // 企业排口 = 企业、公建、小区类排口之和
+        long enterpriseOutfallTotal = 0L;
+        for (String code : GisOutfallTargetTypeEnum.enterpriseCodes()) {
+            enterpriseOutfallTotal += defaultLong(outfallMapper.countByTargetType(code));
+        }
+        vo.setEnterpriseOutfallTotal(enterpriseOutfallTotal);
+        vo.setRiverOutfallTotal(defaultLong(outfallMapper.countByTargetType(GisOutfallTargetTypeEnum.RIVER.getCode())));
+        vo.setSewageOutfallTotal(defaultLong(outfallMapper.countByOutfallType(GisOutfallTypeEnum.SEWAGE.getCode())));
+        vo.setRainOutfallTotal(defaultLong(outfallMapper.countByOutfallType(GisOutfallTypeEnum.RAIN.getCode())));
+        // 各河道排口的排口类型总数
+        List<GisRiverOutfallTypeStatisticsVo> riverOutfallTypes = outfallMapper
+            .selectOutfallTypeTotalsByTargetType(GisOutfallTargetTypeEnum.RIVER.getCode());
+        for (GisRiverOutfallTypeStatisticsVo item : riverOutfallTypes) {
+            item.setOutfallTotal(defaultLong(item.getOutfallTotal()));
+            item.setOutfallTypeName(outfallTypeName(item.getOutfallType()));
+        }
+        vo.setRiverOutfallTypeList(riverOutfallTypes);
+        return vo;
+    }
+
+    /**
+     * 统计河道数据。
+     *
+     * @return 河道统计
+     */
+    @Override
+    public GisRiverStatisticsVo riverStatistics() {
+        GisRiverStatisticsVo vo = new GisRiverStatisticsVo();
+        vo.setRiverTotal(defaultLong(riverMapper.countTotal()));
+        vo.setRiverOutfallTotal(defaultLong(outfallMapper.countByTargetType(GisOutfallTargetTypeEnum.RIVER.getCode())));
+        List<GisRiverOutfallStatisticsVo> riverOutfallList = riverMapper
+            .selectRiverOutfallTotals(GisOutfallTargetTypeEnum.RIVER.getCode());
+        for (GisRiverOutfallStatisticsVo item : riverOutfallList) {
+            item.setOutfallTotal(defaultLong(item.getOutfallTotal()));
+        }
+        vo.setRiverOutfallList(riverOutfallList);
+        return vo;
+    }
+
+    /**
+     * 补全园区部门名称。
+     *
+     * @param parkList 园区企业统计列表
+     */
+    private void fillParkDeptName(List<GisParkEnterpriseStatisticsVo> parkList) {
+        List<Long> deptIds = parkList.stream()
+            .map(GisParkEnterpriseStatisticsVo::getDeptId)
+            .filter(id -> id != null)
+            .toList();
+        if (deptIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> deptNames = deptService.selectDeptNamesByIds(deptIds);
+        if (deptNames == null || deptNames.isEmpty()) {
+            return;
+        }
+        for (GisParkEnterpriseStatisticsVo item : parkList) {
+            if (item.getDeptId() != null) {
+                item.setDeptName(deptNames.get(item.getDeptId()));
+            }
+            item.setEnterpriseTotal(defaultLong(item.getEnterpriseTotal()));
+        }
+    }
+
+    /**
+     * 根据管材编码获取管材名称，未匹配到则原样返回。
+     *
+     * @param code 管材编码
+     * @return 管材名称
+     */
+    private static String materialName(String code) {
+        if (code == null || code.isBlank()) {
+            return code;
+        }
+        for (GisPipelineMaterialEnum item : GisPipelineMaterialEnum.values()) {
+            if (item.getCode().equals(code)) {
+                return item.getInfo();
+            }
+        }
+        return code;
+    }
+
+    /**
+     * 根据排口类型编码获取类型名称，未匹配到则原样返回。
+     *
+     * @param code 排口类型编码
+     * @return 排口类型名称
+     */
+    private static String outfallTypeName(String code) {
+        if (code == null || code.isBlank()) {
+            return code;
+        }
+        for (GisOutfallTypeEnum item : GisOutfallTypeEnum.values()) {
+            if (item.getCode().equals(code)) {
+                return item.getInfo();
+            }
+        }
+        return code;
+    }
+
+    /**
+     * Long 空值兜底。
+     *
+     * @param value 原始值
+     * @return 非空值，为空时返回 0
+     */
+    private static long defaultLong(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    /**
+     * Double 空值兜底。
+     *
+     * @param value 原始值
+     * @return 非空值，为空时返回 0
+     */
+    private static double defaultDouble(Double value) {
+        return value == null ? 0D : value;
+    }
+}
