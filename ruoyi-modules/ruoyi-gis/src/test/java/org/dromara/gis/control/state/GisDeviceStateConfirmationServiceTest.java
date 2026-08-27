@@ -69,8 +69,25 @@ class GisDeviceStateConfirmationServiceTest {
     }
 
     @Test
-    void rejectedTerminatesOutboxAsFailed() {
+    void rejectedBeforeTimeoutKeepsWaitingState() {
         GisControlCommandOutbox outbox = waitingOutbox(2L, "FBOX_STATE_CONFIRM");
+        when(outboxMapper.selectWaitingForState(2L, 20)).thenReturn(List.of(outbox));
+        IGisDeviceStateConfirmationAdapter adapter = adapter(
+            GisStateConfirmationResult.rejected("未达到目标状态: PUMP_STATUS=0"));
+        when(registry.getRequired("FBOX_STATE_CONFIRM")).thenReturn(adapter);
+
+        int count = new GisDeviceStateConfirmationService(outboxMapper, commandMapper, registry)
+            .confirm(2L, Map.of("PUMP_STATUS", "0"), LocalDateTime.now());
+
+        assertThat(count).isZero();
+        verify(outboxMapper, never()).update(any(), any());
+        verify(commandMapper, never()).updateById(any(GisControlCommand.class));
+    }
+
+    @Test
+    void rejectedAfterTimeoutTerminatesOutboxAsFailed() {
+        GisControlCommandOutbox outbox = waitingOutbox(2L, "FBOX_STATE_CONFIRM");
+        outbox.setTimeoutTime(LocalDateTime.now().minusSeconds(1));
         when(outboxMapper.selectWaitingForState(2L, 20)).thenReturn(List.of(outbox));
         IGisDeviceStateConfirmationAdapter adapter = adapter(
             GisStateConfirmationResult.rejected("未达到目标状态"));
@@ -120,8 +137,9 @@ class GisDeviceStateConfirmationServiceTest {
     }
 
     @Test
-    void unknownAdapterIsRejectedToFailed() {
+    void unknownAdapterRejectedAfterTimeoutIsFailed() {
         GisControlCommandOutbox outbox = waitingOutbox(5L, "UNKNOWN_STATE");
+        outbox.setTimeoutTime(LocalDateTime.now().minusSeconds(1));
         when(outboxMapper.selectWaitingForState(2L, 20)).thenReturn(List.of(outbox));
         when(registry.getRequired("UNKNOWN_STATE")).thenThrow(new ServiceException(
             "状态确认适配器未注册: UNKNOWN_STATE"));
@@ -184,6 +202,7 @@ class GisDeviceStateConfirmationServiceTest {
         outbox.setExecuteStatus(GisControlOutboxStatusEnum.WAITING_STATE.getCode());
         outbox.setStateConfirmationAdapterCode(adapterCode);
         outbox.setStateConfirmationStartedTime(LocalDateTime.now().minusSeconds(5));
+        outbox.setTimeoutTime(LocalDateTime.now().plusSeconds(10));
         return outbox;
     }
 

@@ -85,6 +85,10 @@ public class GisDeviceStateConfirmationService {
                 continue;
             }
             boolean confirmed = result.decision() == GisStateConfirmationResult.GisStateConfirmationDecision.CONFIRMED;
+            if (!confirmed && !isExpired(outbox)) {
+                // 未达到目标状态但尚未超过动作配置超时时间，继续等待下一次遥测。
+                continue;
+            }
             String targetStatus = confirmed
                 ? GisControlOutboxStatusEnum.SUCCESS.getCode()
                 : GisControlOutboxStatusEnum.FAILED.getCode();
@@ -107,6 +111,22 @@ public class GisDeviceStateConfirmationService {
             notifySyncExecutor(outbox, confirmed, result);
         }
         return confirmedCount;
+    }
+
+    /**
+     * 判断状态确认是否已超过动作配置的超时时间。
+     *
+     * <p>进入状态确认阶段时 Outbox 超时时间已顺延为"状态确认开始时间 + 动作配置超时秒数"，
+     * 与调度器超时扫描使用同一截止时间；为 null 时防御性视为未超时。</p>
+     *
+     * @param outbox 等待状态确认的Outbox
+     * @return true表示已超过超时时间
+     */
+    private boolean isExpired(GisControlCommandOutbox outbox) {
+        if (outbox == null || outbox.getTimeoutTime() == null) {
+            return false;
+        }
+        return !outbox.getTimeoutTime().isAfter(LocalDateTime.now());
     }
 
     /**
