@@ -1,5 +1,6 @@
 package org.dromara.gis.service;
 
+import jakarta.validation.constraints.NotNull;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisControlCommandBo;
@@ -73,7 +74,7 @@ public interface IGisControlCommandService {
     /**
      * 发送远程控制指令。
      */
-    GisControlCommandVo send(GisControlCommandBo bo);
+    GisControlCommandVo send(@NotNull GisControlCommandBo bo);
 
     /**
      * 按设备SN同步执行远程控制指令，发送后等待设备回执，超过10秒返回超时。

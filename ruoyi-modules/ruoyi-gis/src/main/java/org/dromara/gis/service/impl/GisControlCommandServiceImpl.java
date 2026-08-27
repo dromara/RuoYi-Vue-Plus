@@ -4,6 +4,7 @@ import cn.dev33.satoken.exception.NotLoginException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import jakarta.validation.constraints.NotNull;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
@@ -443,7 +444,7 @@ public class GisControlCommandServiceImpl implements IGisControlCommandService {
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public GisControlCommandVo send(GisControlCommandBo bo) {
+    public GisControlCommandVo send(@NotNull GisControlCommandBo bo) {
         GisControlCommand existing = bo == null || bo.getCommandId() == null
             ? null : controlCommandMapper.selectById(bo.getCommandId());
         if (bo != null && bo.getCommandId() != null && existing == null) {

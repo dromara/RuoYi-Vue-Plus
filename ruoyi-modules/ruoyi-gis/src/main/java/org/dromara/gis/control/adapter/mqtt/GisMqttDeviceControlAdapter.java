@@ -1,5 +1,6 @@
 package org.dromara.gis.control.adapter.mqtt;
 
+import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.control.adapter.GisDeviceControlRequest;
@@ -20,21 +21,11 @@ import java.util.Map;
  * @author Liu Hao
  */
 @Component
+@RequiredArgsConstructor
 public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
 
     private final JsonMapper jsonMapper;
     private final FboxJsonMqttProtocolAdapter fboxAdapter;
-
-    /**
-     * 创建MQTT设备控制适配器。
-     *
-     * @param jsonMapper JSON映射器
-     * @param fboxAdapter FBOX JSON协议适配器
-     */
-    public GisMqttDeviceControlAdapter(JsonMapper jsonMapper, FboxJsonMqttProtocolAdapter fboxAdapter) {
-        this.jsonMapper = jsonMapper;
-        this.fboxAdapter = fboxAdapter;
-    }
 
     @Override
     public String code() {
