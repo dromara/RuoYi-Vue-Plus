@@ -1,5 +1,7 @@
 package org.dromara.gis.control.state;
 
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.gis.control.state.GisStateConfirmationResult.GisStateConfirmationDecision;
 import tools.jackson.databind.JsonNode;
@@ -18,6 +20,7 @@ import java.util.regex.Pattern;
  *
  * @author Liu Hao
  */
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class GisStateConfirmationRuleEvaluator {
 
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
@@ -27,9 +30,6 @@ public final class GisStateConfirmationRuleEvaluator {
     private static final Set<String> COMBINES = Set.of("AND", "OR");
 
     private static final Set<String> OPERATORS = Set.of("EQ", "NE", "GT", "LT", "GTE", "LTE", "IN", "REGEX");
-
-    private GisStateConfirmationRuleEvaluator() {
-    }
 
     /**
      * 依据最新标准指标快照执行状态确认规则。
