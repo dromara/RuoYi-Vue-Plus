@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisHydraulicFacility;
@@ -30,6 +31,23 @@ public interface GisHydraulicFacilityMapper extends GisDeptDataPermissionMapper<
         @DataColumn(key = "deptName", value = "dept_id")
     })
     int updateById(@Param(Constants.ENTITY) GisHydraulicFacility entity);
+
+    /**
+     * 按设施类型统计水利设施数量（不含已删除数据）。
+     *
+     * @param facilityType 设施类型
+     * @return 设施数量
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_hydraulic_facility
+        where facility_type = #{facilityType}
+          and del_flag = '0'
+        """)
+    Long countByFacilityType(@Param("facilityType") String facilityType);
 
     /**
      * 判断水利设施编号是否存在。

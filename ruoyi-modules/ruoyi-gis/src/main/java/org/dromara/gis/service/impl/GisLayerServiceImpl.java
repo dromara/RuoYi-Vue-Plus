@@ -464,7 +464,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
      * @param layerName 图层名称
      * @param layerCode 图层编码
      * @param dataType  数据类型：pipeline 或 point
-     * @param wellType  WellType 1-篦   2-井
+     * @param wellType  WellType 1-雨水篦（RAIN_GRATE） 2-雨水井（RAIN_WELL）
      * @param workspace 工作区
      * @param srs       坐标系
      * @return 发布后的图层信息
@@ -489,12 +489,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 throw new ServiceException("wellType不能为空");
             }
 
-            if ("1".equals(wellType)){
-                points = points.stream().filter(point -> point.getAnnex().contains("篦")).collect(Collectors.toList());
-            }
-            if ("2".equals(wellType)){
-                points = points.stream().filter(point -> ! point.getAnnex().contains("篦")).collect(Collectors.toList());
-            }
+            points = filterPointsByWellType(points, wellType);
 
             log.info("从 Excel 导入管点数据: fileName={}, count={}", file.getOriginalFilename(), points.size());
 
@@ -539,7 +534,8 @@ public class GisLayerServiceImpl implements IGisLayerService {
     @Override
     public Object layerInfo(String id, String type) {
         GisPipelineNodeTypeEnum nodeType = GisPipelineNodeTypeEnum.fromCode(type).orElse(null);
-        if (nodeType == GisPipelineNodeTypeEnum.SEWAGE_WELL || nodeType == GisPipelineNodeTypeEnum.RAIN_WELL) {
+        if (nodeType == GisPipelineNodeTypeEnum.SEWAGE_WELL || nodeType == GisPipelineNodeTypeEnum.RAIN_WELL
+            || nodeType == GisPipelineNodeTypeEnum.RAIN_GRATE) {
             return gisPipelineNodeMapper.selectOne(new LambdaQueryWrapper<GisPipelineNode>().eq(GisPipelineNode::getNodeCode, id).eq(GisPipelineNode::getNodeType, type));
         }
         GisPipelineTypeEnum pipelineType = GisPipelineTypeEnum.fromCode(type).orElse(null);
@@ -694,6 +690,65 @@ public class GisLayerServiceImpl implements IGisLayerService {
             // 10. 清理临时文件
             ShapefileGeneratorUtil.cleanupTempFiles(tempPath);
         }
+    }
+
+    /**
+     * 按井篦类型过滤管点。
+     * wellType 1-雨水篦（RAIN_GRATE），2-雨水井（RAIN_WELL）。
+     * 优先按节点类型字段判断（兼容中文“雨水篦/雨水井”），类型缺失时回退按附属物含不含“篦”判断。
+     *
+     * @param points   管点列表
+     * @param wellType 井篦类型
+     * @return 过滤后的管点列表
+     */
+    List<PipelineNodeExcelBo> filterPointsByWellType(List<PipelineNodeExcelBo> points, String wellType) {
+        if ("1".equals(wellType)) {
+            // 雨水篦图层：按节点类型 RAIN_GRATE 筛选，类型缺失时回退按附属物含“篦”判断
+            return points.stream()
+                .filter(point -> isRainGrate(point.getType())
+                    || (StringUtils.isBlank(point.getType()) && containsGrate(point.getAnnex())))
+                .collect(Collectors.toList());
+        }
+        if ("2".equals(wellType)) {
+            // 雨水井图层：按节点类型 RAIN_WELL 筛选，类型缺失时回退按附属物不含“篦”判断
+            return points.stream()
+                .filter(point -> isRainWell(point.getType())
+                    || (StringUtils.isBlank(point.getType()) && !containsGrate(point.getAnnex())))
+                .collect(Collectors.toList());
+        }
+        return points;
+    }
+
+    /**
+     * 判断管点是否为雨水篦（节点类型 RAIN_GRATE，兼容中文“雨水篦”）。
+     *
+     * @param type 节点类型
+     * @return true 表示雨水篦
+     */
+    private boolean isRainGrate(String type) {
+        return GisPipelineNodeTypeEnum.RAIN_GRATE.getCode().equalsIgnoreCase(type)
+            || GisPipelineNodeTypeEnum.RAIN_GRATE.getInfo().equals(type);
+    }
+
+    /**
+     * 判断管点是否为雨水井（节点类型 RAIN_WELL，兼容中文“雨水井”）。
+     *
+     * @param type 节点类型
+     * @return true 表示雨水井
+     */
+    private boolean isRainWell(String type) {
+        return GisPipelineNodeTypeEnum.RAIN_WELL.getCode().equalsIgnoreCase(type)
+            || GisPipelineNodeTypeEnum.RAIN_WELL.getInfo().equals(type);
+    }
+
+    /**
+     * 判断附属物是否含“篦”（历史数据兼容兜底）。
+     *
+     * @param annex 附属物
+     * @return true 表示含“篦”
+     */
+    private boolean containsGrate(String annex) {
+        return StringUtils.isNotBlank(annex) && annex.contains("篦");
     }
 
     /**

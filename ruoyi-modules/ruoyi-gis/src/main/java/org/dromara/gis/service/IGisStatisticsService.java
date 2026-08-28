@@ -1,6 +1,7 @@
 package org.dromara.gis.service;
 
 import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
+import org.dromara.gis.domain.vo.GisFacilityStatisticsVo;
 import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisPipelineLengthStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
@@ -35,9 +36,16 @@ public interface IGisStatisticsService {
     GisOutfallStatisticsVo outfallStatistics();
 
     /**
-     * 统计河道数据（河道总数、河道排口总数、各河道排口总数）。
+     * 统计河道数据（河道总数、河道排口总数、各河道排口总数及长度）。
      *
      * @return 河道统计
      */
     GisRiverStatisticsVo riverStatistics();
+
+    /**
+     * 统计设施数据（雨水井、雨水篦、污水井、泵站、节制闸、监测设备数量）。
+     *
+     * @return 设施统计
+     */
+    GisFacilityStatisticsVo facilityStatistics();
 }

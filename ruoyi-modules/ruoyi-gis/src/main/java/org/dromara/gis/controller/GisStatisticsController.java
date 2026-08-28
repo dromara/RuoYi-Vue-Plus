@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
+import org.dromara.gis.domain.vo.GisFacilityStatisticsVo;
 import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisPipelineLengthStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
@@ -72,5 +73,16 @@ public class GisStatisticsController extends BaseController {
     @GetMapping("/river")
     public R<GisRiverStatisticsVo> river() {
         return R.ok(statisticsService.riverStatistics());
+    }
+
+    /**
+     * 统计设施数据（雨水井、雨水篦、污水井、泵站、节制闸、监测设备数量）。
+     *
+     * @return 设施统计
+     */
+    @SaCheckPermission("gis:statistics:query")
+    @GetMapping("/facility")
+    public R<GisFacilityStatisticsVo> facility() {
+        return R.ok(statisticsService.facilityStatistics());
     }
 }

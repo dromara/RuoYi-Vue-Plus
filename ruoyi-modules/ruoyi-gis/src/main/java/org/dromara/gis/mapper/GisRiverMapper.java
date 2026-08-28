@@ -84,7 +84,7 @@ public interface GisRiverMapper extends GisDeptDataPermissionMapper<GisRiver, Gi
         @DataColumn(key = "deptName", value = "r.dept_id")
     })
     @Select("""
-        select r.river_id as riverId, r.river_name as riverName, count(o.outfall_id) as outfallTotal
+        select r.river_id as riverId, r.river_name as riverName, r.length as length, count(o.outfall_id) as outfallTotal
         from gis_river r
         left join gis_outfall o
           on o.target_type = #{targetType}

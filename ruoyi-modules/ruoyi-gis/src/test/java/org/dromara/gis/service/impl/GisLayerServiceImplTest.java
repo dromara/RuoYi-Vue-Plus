@@ -4,6 +4,7 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.client.GeoServerRestClient;
 import org.dromara.gis.config.GeoServerProperties;
 import org.dromara.gis.domain.GisUserLayerPreference;
+import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
@@ -130,5 +131,38 @@ class GisLayerServiceImplTest {
         layer.setVisible(true);
         layer.setPublished(true);
         return layer;
+    }
+
+    @Test
+    void filterPointsByWellTypeUsesNodeTypeFirstAndFallsBackToAnnex() {
+        // 类型显式填写（编码/中文）优先判断
+        PipelineNodeExcelBo grateByCode = point("雨水篦01", null, "RAIN_GRATE");
+        PipelineNodeExcelBo grateByLabel = point("雨水篦02", null, "雨水篦");
+        PipelineNodeExcelBo wellByCode = point("雨水井01", null, "RAIN_WELL");
+        PipelineNodeExcelBo wellByLabel = point("雨水井02", null, "雨水井");
+        // 类型缺失回退按附属物含不含“篦”判断
+        PipelineNodeExcelBo grateByAnnex = point("井01", "雨水篦", null);
+        PipelineNodeExcelBo wellByAnnex = point("井02", null, null);
+        // 类型与附属物冲突时以类型为准
+        PipelineNodeExcelBo conflict = point("井03", "雨水篦", "RAIN_WELL");
+
+        List<PipelineNodeExcelBo> points = List.of(
+            grateByCode, grateByLabel, grateByAnnex, wellByCode, wellByLabel, wellByAnnex, conflict
+        );
+
+        assertThat(service.filterPointsByWellType(points, "1"))
+            .extracting(PipelineNodeExcelBo::getPointNo)
+            .containsExactly("雨水篦01", "雨水篦02", "井01");
+        assertThat(service.filterPointsByWellType(points, "2"))
+            .extracting(PipelineNodeExcelBo::getPointNo)
+            .containsExactly("雨水井01", "雨水井02", "井02", "井03");
+    }
+
+    private PipelineNodeExcelBo point(String pointNo, String annex, String type) {
+        PipelineNodeExcelBo point = new PipelineNodeExcelBo();
+        point.setPointNo(pointNo);
+        point.setAnnex(annex);
+        point.setType(type);
+        return point;
     }
 }

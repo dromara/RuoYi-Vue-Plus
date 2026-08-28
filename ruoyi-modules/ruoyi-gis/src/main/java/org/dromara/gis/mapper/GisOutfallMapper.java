@@ -242,21 +242,30 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
     Long countByTargetType(@Param("targetType") String targetType);
 
     /**
-     * 按排口类型统计排口数量（不含已删除数据）。
+     * 统计企业类排口按排口类型的数量（不含已删除数据）。
+     * 企业类排口指所属对象类型为企业、公建、小区的排口。
      *
      * @param outfallType 排口类型
+     * @param targetTypes 企业类所属对象类型编码集合
      * @return 排口数量
      */
     @DataPermission({
         @DataColumn(key = "deptName", value = "dept_id")
     })
     @Select("""
+        <script>
         select count(*)
         from gis_outfall
         where outfall_type = #{outfallType}
+          and target_type in
+          <foreach collection="targetTypes" item="targetType" open="(" separator="," close=")">
+          #{targetType}
+          </foreach>
           and del_flag = '0'
+        </script>
         """)
-    Long countByOutfallType(@Param("outfallType") String outfallType);
+    Long countEnterpriseOutfallByType(@Param("outfallType") String outfallType,
+                                      @Param("targetTypes") Collection<String> targetTypes);
 
     /**
      * 按所属对象类型统计各排口类型数量（不含已删除数据）。

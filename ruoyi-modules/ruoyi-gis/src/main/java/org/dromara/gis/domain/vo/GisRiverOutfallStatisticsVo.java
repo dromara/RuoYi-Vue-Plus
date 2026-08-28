@@ -22,6 +22,9 @@ public class GisRiverOutfallStatisticsVo implements Serializable {
     /** 河道名称。 */
     private String riverName;
 
+    /** 河道长度。 */
+    private Double length;
+
     /** 排口总数。 */
     private Long outfallTotal;
 }

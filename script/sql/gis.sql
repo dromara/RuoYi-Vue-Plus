@@ -1619,6 +1619,7 @@ insert into sys_dict_data values(1762520000000000083, 3, '污水井', 'SEWAGE_WE
 insert into sys_dict_data values(1762520000000000086, 4, '三通井', 'THREE_WAY_WELL', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三通井');
 insert into sys_dict_data values(1762520000000000084, 5, '其他', 'OTHER', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他节点');
 insert into sys_dict_data values(1762520000000000085, 6, '管网端点', 'PIPELINE_ENDPOINT', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网端点');
+insert into sys_dict_data values(1762520000000000087, 7, '雨水篦', 'RAIN_GRATE', 'gis_pipeline_node_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨水篦');
 insert into sys_dict_data values(1762520000000000711, 1, '三通井', 'THREE_WAY_WELL', 'gis_pipeline_chamber_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三通井');
 insert into sys_dict_data values(1762520000000000721, 1, '满水', 'FULL', 'gis_pipeline_full_water', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '满水');
 insert into sys_dict_data values(1762520000000000722, 2, '不满水', 'NOT_FULL', 'gis_pipeline_full_water', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '不满水');

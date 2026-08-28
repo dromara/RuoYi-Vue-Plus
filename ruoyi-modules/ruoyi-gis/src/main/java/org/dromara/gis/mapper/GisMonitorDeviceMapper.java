@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
@@ -35,6 +36,21 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
         @DataColumn(key = "deptName", value = "dept_id")
     })
     int updateById(@Param(Constants.ENTITY) GisMonitorDevice entity);
+
+    /**
+     * 统计监测设备总数（不含已删除数据）。
+     *
+     * @return 监测设备总数
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_monitor_device
+        where del_flag = '0'
+        """)
+    Long countAll();
 
     /**
      * 判断设备编号是否存在。

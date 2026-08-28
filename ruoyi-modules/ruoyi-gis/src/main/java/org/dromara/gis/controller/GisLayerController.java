@@ -179,7 +179,7 @@ public class GisLayerController extends BaseController {
      * @param layerName  图层名称（GeoServer 发布名称）
      * @param layerCode  图层编码（数据库唯一标识）
      * @param dataType   数据类型：pipeline（管线，默认）或 point（管点）
-     * @param wellType  WellType 1-篦   2-井
+     * @param wellType  WellType 1-雨水篦（RAIN_GRATE） 2-雨水井（RAIN_WELL）
      * @param workspace  工作区名称（可选，默认 nandaGIS）
      * @param srs        坐标系（可选，默认 EPSG:4548）
      * @return 发布后的图层信息

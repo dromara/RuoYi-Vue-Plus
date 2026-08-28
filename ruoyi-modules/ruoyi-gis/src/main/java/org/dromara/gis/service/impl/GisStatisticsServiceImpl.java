@@ -3,6 +3,7 @@ package org.dromara.gis.service.impl;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
+import org.dromara.gis.domain.vo.GisFacilityStatisticsVo;
 import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisParkEnterpriseStatisticsVo;
 import org.dromara.gis.domain.vo.GisPipelineLengthStatisticsVo;
@@ -10,14 +11,18 @@ import org.dromara.gis.domain.vo.GisPipelineMaterialLengthVo;
 import org.dromara.gis.domain.vo.GisRiverOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverOutfallTypeStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
-import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisDrainageUserLevelEnum;
+import org.dromara.gis.enums.GisHydraulicFacilityTypeEnum;
+import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
 import org.dromara.gis.enums.GisPipelineMaterialEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
+import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisStatisticsService;
 import org.dromara.system.api.DeptService;
@@ -39,6 +44,9 @@ public class GisStatisticsServiceImpl implements IGisStatisticsService {
     private final GisPipelineMapper pipelineMapper;
     private final GisOutfallMapper outfallMapper;
     private final GisRiverMapper riverMapper;
+    private final GisPipelineNodeMapper pipelineNodeMapper;
+    private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final DeptService deptService;
 
     /**
@@ -104,8 +112,12 @@ public class GisStatisticsServiceImpl implements IGisStatisticsService {
         }
         vo.setEnterpriseOutfallTotal(enterpriseOutfallTotal);
         vo.setRiverOutfallTotal(defaultLong(outfallMapper.countByTargetType(GisOutfallTargetTypeEnum.RIVER.getCode())));
-        vo.setSewageOutfallTotal(defaultLong(outfallMapper.countByOutfallType(GisOutfallTypeEnum.SEWAGE.getCode())));
-        vo.setRainOutfallTotal(defaultLong(outfallMapper.countByOutfallType(GisOutfallTypeEnum.RAIN.getCode())));
+        // 污水/雨水排口按企业类排口（企业、公建、小区）统计，两者之和等于企业排口总数
+        List<String> enterpriseTargetTypes = GisOutfallTargetTypeEnum.enterpriseCodes();
+        vo.setSewageOutfallTotal(defaultLong(outfallMapper.countEnterpriseOutfallByType(
+            GisOutfallTypeEnum.SEWAGE.getCode(), enterpriseTargetTypes)));
+        vo.setRainOutfallTotal(defaultLong(outfallMapper.countEnterpriseOutfallByType(
+            GisOutfallTypeEnum.RAIN.getCode(), enterpriseTargetTypes)));
         // 各河道排口的排口类型总数
         List<GisRiverOutfallTypeStatisticsVo> riverOutfallTypes = outfallMapper
             .selectOutfallTypeTotalsByTargetType(GisOutfallTargetTypeEnum.RIVER.getCode());
@@ -130,9 +142,31 @@ public class GisStatisticsServiceImpl implements IGisStatisticsService {
         List<GisRiverOutfallStatisticsVo> riverOutfallList = riverMapper
             .selectRiverOutfallTotals(GisOutfallTargetTypeEnum.RIVER.getCode());
         for (GisRiverOutfallStatisticsVo item : riverOutfallList) {
+            item.setLength(defaultDouble(item.getLength()));
             item.setOutfallTotal(defaultLong(item.getOutfallTotal()));
         }
         vo.setRiverOutfallList(riverOutfallList);
+        return vo;
+    }
+
+    /**
+     * 统计设施数据。
+     * 雨水井（RAIN_WELL）与雨水篦（RAIN_GRATE）为独立节点类型，按节点类型分别统计；
+     * 泵站、节制闸按水利设施类型统计；监测设备按监测设备表统计。
+     *
+     * @return 设施统计
+     */
+    @Override
+    public GisFacilityStatisticsVo facilityStatistics() {
+        GisFacilityStatisticsVo vo = new GisFacilityStatisticsVo();
+        vo.setRainWellTotal(defaultLong(pipelineNodeMapper.countRainWell()));
+        vo.setRainGrateTotal(defaultLong(pipelineNodeMapper.countRainGrate()));
+        vo.setSewageWellTotal(defaultLong(pipelineNodeMapper.countSewageWell()));
+        vo.setPumpStationTotal(defaultLong(hydraulicFacilityMapper
+            .countByFacilityType(GisHydraulicFacilityTypeEnum.PUMP_STATION.getCode())));
+        vo.setCheckGateTotal(defaultLong(hydraulicFacilityMapper
+            .countByFacilityType(GisHydraulicFacilityTypeEnum.GATE.getCode())));
+        vo.setMonitorDeviceTotal(defaultLong(monitorDeviceMapper.countAll()));
         return vo;
     }
 

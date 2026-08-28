@@ -26,6 +26,11 @@ public enum GisPipelineNodeTypeEnum {
     RAIN_WELL("RAIN_WELL", "雨水井"),
 
     /**
+     * 雨水篦。
+     */
+    RAIN_GRATE("RAIN_GRATE", "雨水篦"),
+
+    /**
      * 污水井。
      */
     SEWAGE_WELL("SEWAGE_WELL", "污水井"),

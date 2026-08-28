@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisPipelineNode;
@@ -33,6 +34,56 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
         @DataColumn(key = "deptName", value = "dept_id")
     })
     int updateById(@Param(Constants.ENTITY) GisPipelineNode entity);
+
+    /**
+     * 统计雨水井总数（不含已删除数据）。
+     * 雨水井指节点类型为 RAIN_WELL 的节点，与雨水篦（RAIN_GRATE）独立区分。
+     *
+     * @return 雨水井总数
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_pipeline_node
+        where node_type = 'RAIN_WELL'
+          and del_flag = '0'
+        """)
+    Long countRainWell();
+
+    /**
+     * 统计雨水篦总数（不含已删除数据）。
+     * 雨水篦指节点类型为 RAIN_GRATE 的节点，与雨水井（RAIN_WELL）独立区分。
+     *
+     * @return 雨水篦总数
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_pipeline_node
+        where node_type = 'RAIN_GRATE'
+          and del_flag = '0'
+        """)
+    Long countRainGrate();
+
+    /**
+     * 统计污水井总数（不含已删除数据）。
+     *
+     * @return 污水井总数
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_pipeline_node
+        where node_type = 'SEWAGE_WELL'
+          and del_flag = '0'
+        """)
+    Long countSewageWell();
 
     /**
      * 判断排水节点编号是否存在。

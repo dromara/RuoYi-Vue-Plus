@@ -4,6 +4,7 @@ import cn.dev33.satoken.annotation.SaCheckPermission;
 import org.dromara.common.core.domain.R;
 import org.dromara.gis.controller.GisStatisticsController;
 import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
+import org.dromara.gis.domain.vo.GisFacilityStatisticsVo;
 import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisPipelineLengthStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
@@ -43,6 +44,7 @@ class GisStatisticsControllerPolicyTest {
         assertEndpoint("pipelineLength", "/pipeline-length", GisPipelineLengthStatisticsVo.class, 1);
         assertEndpoint("outfall", "/outfall", GisOutfallStatisticsVo.class, 0);
         assertEndpoint("river", "/river", GisRiverStatisticsVo.class, 0);
+        assertEndpoint("facility", "/facility", GisFacilityStatisticsVo.class, 0);
     }
 
     /**
