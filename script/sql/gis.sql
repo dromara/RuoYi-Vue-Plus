@@ -53,7 +53,7 @@ create table gis_river
     start_location  varchar(255) null comment '起点描述',
     end_location    varchar(255) null comment '终点描述',
     length          double       null comment '河道长度',
-    centerline_json text         null comment '河道中心线JSON',
+    boundary_json   text         null comment '河道边界JSON',
     basin_area      double       null comment '流域面积',
     management_unit varchar(128) null comment '管理单位',
     contact_person  varchar(64)  null comment '联系人',

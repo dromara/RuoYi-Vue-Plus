@@ -126,14 +126,14 @@ public final class GisMapFeatureAssembler {
     }
 
     /**
-     * 将河道转换为地图线要素，缺中心线时返回空。
+     * 将河道转换为地图要素，缺边界时返回空。
      *
      * @param river     河道信息
      * @param layerCode 图层编码
-     * @return 地图线要素
+     * @return 地图要素
      */
     public static GisMapFeatureVo fromRiverOrNull(GisRiverVo river, String layerCode) {
-        if (river == null || StringUtils.isBlank(river.getCenterlineJson())) {
+        if (river == null || StringUtils.isBlank(river.getBoundaryJson())) {
             return null;
         }
         Map<String, Object> summary = summary(
@@ -148,7 +148,7 @@ public final class GisMapFeatureAssembler {
             river.getRiverName(),
             river.getRiverCode(),
             river.getStatus(),
-            river.getCenterlineJson(),
+            river.getBoundaryJson(),
             summary
         );
     }

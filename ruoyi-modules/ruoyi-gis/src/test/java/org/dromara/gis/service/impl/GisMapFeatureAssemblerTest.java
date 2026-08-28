@@ -97,7 +97,7 @@ class GisMapFeatureAssemblerTest {
         river.setRiverId(4L);
         river.setRiverCode("RIVER-001");
         river.setRiverName("测试河道");
-        river.setCenterlineJson("{\"type\":\"LineString\",\"coordinates\":[[118.8,32.06],[118.81,32.07]]}");
+        river.setBoundaryJson("{\"type\":\"LineString\",\"coordinates\":[[118.8,32.06],[118.81,32.07]]}");
         river.setDeptId(1761000000000000101L);
 
         GisMapFeatureVo feature = GisMapFeatureAssembler.fromRiverOrNull(river, "river");

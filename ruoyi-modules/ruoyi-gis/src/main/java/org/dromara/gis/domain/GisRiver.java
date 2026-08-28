@@ -64,9 +64,9 @@ public class GisRiver extends BaseEntity {
     private Double length;
 
     /**
-     * 河道中心线JSON。
+     * 河道边界JSON。
      */
-    private String centerlineJson;
+    private String boundaryJson;
 
     /**
      * 流域面积。

@@ -1182,7 +1182,7 @@ class GisMapServiceImplTest {
         river.setRiverId(riverId);
         river.setRiverCode(code);
         river.setRiverName(name);
-        river.setCenterlineJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
+        river.setBoundaryJson("{\"type\":\"LineString\",\"coordinates\":[[118.7,32.0],[118.8,32.1]]}");
         river.setStatus("0");
         return river;
     }

@@ -378,9 +378,9 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
     private GisMapSearchItemVo riverSearchItem(GisRiverVo river) {
         GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.RIVER, river.getRiverId(),
             river.getRiverName(), river.getRiverCode(), river.getStatus());
-        item.setGeometryType(StringUtils.isBlank(river.getCenterlineJson()) ? null : "LineString");
-        item.setGeometry(river.getCenterlineJson());
-        item.setLocated(StringUtils.isNotBlank(river.getCenterlineJson()));
+        item.setGeometryType(StringUtils.isBlank(river.getBoundaryJson()) ? null : "LineString");
+        item.setGeometry(river.getBoundaryJson());
+        item.setLocated(StringUtils.isNotBlank(river.getBoundaryJson()));
         return item;
     }
 

@@ -76,10 +76,10 @@ public class GisRiverBo implements Serializable {
     private Double length;
 
     /**
-     * 河道中心线JSON。
+     * 河道边界JSON。
      */
-    @ExcelProperty(value = "河道中心线JSON")
-    private String centerlineJson;
+    @ExcelProperty(value = "河道边界JSON")
+    private String boundaryJson;
 
     /**
      * 流域面积。

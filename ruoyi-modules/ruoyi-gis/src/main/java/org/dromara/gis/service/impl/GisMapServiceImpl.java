@@ -925,7 +925,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
-            river.getCenterlineJson(),
+            river.getBoundaryJson(),
             river
         );
     }
@@ -1335,7 +1335,7 @@ public class GisMapServiceImpl implements IGisMapService {
                 null,
                 null,
                 GisMapGeometryTypeEnum.LINE.getCode(),
-                item.getCenterlineJson(),
+                item.getBoundaryJson(),
                 result -> applyRiverFields(result, item)
             ))
             .toList();
@@ -1646,7 +1646,7 @@ public class GisMapServiceImpl implements IGisMapService {
             null,
             null,
             GisMapGeometryTypeEnum.LINE.getCode(),
-            river.getCenterlineJson(),
+            river.getBoundaryJson(),
             item -> applyRiverFields(item, river)
         );
     }
