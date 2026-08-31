@@ -304,6 +304,32 @@ class GisPipelineNodeServiceImplTest {
     }
 
     @Test
+    void importShpNodesDeduplicatesBatchCodes() {
+        GisPipelineNode first = new GisPipelineNode();
+        first.setNodeCode("WS501557");
+        GisPipelineNode duplicate = new GisPipelineNode();
+        duplicate.setNodeCode("WS501557");
+
+        when(pipelineNodeMapper.selectList(any())).thenReturn(List.of());
+        when(pipelineNodeMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+
+        int imported;
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
+
+            imported = service.importShpNodes(List.of(first, duplicate));
+        }
+
+        assertThat(imported).isEqualTo(1);
+        ArgumentCaptor<Collection<GisPipelineNode>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineNodeMapper).insertBatch(insertCaptor.capture(), eq(500));
+        GisPipelineNode inserted = insertCaptor.getValue().iterator().next();
+        assertThat(inserted).isSameAs(first);
+        assertThat(inserted.getNodeCode()).isEqualTo("WS501557");
+    }
+
+    @Test
     void importShpNodesReturnsZeroForEmptyList() {
         assertThat(service.importShpNodes(List.of())).isZero();
         verify(pipelineNodeMapper, never()).insertBatch(anyCollection(), anyInt());

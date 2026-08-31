@@ -330,7 +330,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     }
 
     /**
-     * SHP 导入管线批量入库：编码已存在跳过，分批插入。
+     * SHP 导入管线批量入库：编码已存在跳过，批内编码去重（首条胜出），分批插入。
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -338,11 +338,14 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         if (CollUtil.isEmpty(pipelines)) {
             return 0;
         }
+        Map<String, GisPipeline> uniquePipelines = new LinkedHashMap<>();
+        pipelines.forEach(pipeline -> uniquePipelines.putIfAbsent(pipeline.getPipelineCode(), pipeline));
+        List<GisPipeline> uniqueList = new ArrayList<>(uniquePipelines.values());
         Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
         int inserted = 0;
-        for (int fromIndex = 0; fromIndex < pipelines.size(); fromIndex += IMPORT_BATCH_SIZE) {
-            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, pipelines.size());
-            List<GisPipeline> batch = pipelines.subList(fromIndex, toIndex);
+        for (int fromIndex = 0; fromIndex < uniqueList.size(); fromIndex += IMPORT_BATCH_SIZE) {
+            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, uniqueList.size());
+            List<GisPipeline> batch = uniqueList.subList(fromIndex, toIndex);
             batch.forEach(pipeline -> {
                 pipeline.setDeptId(deptId);
                 pipeline.setStatus(SystemConstants.NORMAL);
