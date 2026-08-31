@@ -550,7 +550,8 @@ public class GisLayerServiceImpl implements IGisLayerService {
 
         Path tempDir = Files.createTempDirectory("shp-import-");
         try {
-            File zipFile = tempDir.resolve(filename).toFile();
+            // originalFilename 由客户端可控，不能用于构造落盘路径（防路径穿越），仅做 .zip 后缀校验
+            File zipFile = tempDir.resolve("import-" + System.currentTimeMillis() + ".zip").toFile();
             file.transferTo(zipFile);
 
             ShpFileParser.ParseResult parsed = ShpFileParser.parse(zipFile);
