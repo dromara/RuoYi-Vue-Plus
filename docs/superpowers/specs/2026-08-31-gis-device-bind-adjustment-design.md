@@ -36,12 +36,13 @@
 
 ### 3.2 设备响应返回绑定对象列表
 
-- 新增 `GisDeviceBindTargetVo`：`targetType`（绑定对象类型）、`targetId`（绑定对象 ID）、`targetName`（绑定对象名称）。
+- 新增 `GisDeviceBindTargetVo`：`targetType`（绑定对象类型）、`targetId`（绑定对象 ID）、`targetName`（绑定对象名称）、`targetCode`（绑定对象编码）。
 - `GisMonitorDeviceVo` 删除单值 `currentBindId`/`bindTargetType`/`bindTargetId`/`bindTargetName`，新增 `@ExcelIgnore private List<GisDeviceBindTargetVo> bindTargets`。
-- `enrichCurrentBinds` 改为：批量查询设备集合的**全部启用绑定**（`bindStatus=启用`，按 `bind_time`/`bind_id` 倒序），经 `GisRelationResponseAssembler.enrichDeviceBinds` 补全 `targetName` 后按 `deviceId` 分组填入 `bindTargets`；无启用绑定时为空列表。
+- `enrichCurrentBinds` 改为：批量查询设备集合的**全部启用绑定**（`bindStatus=启用`，按 `bind_time`/`bind_id` 倒序），经 `GisRelationResponseAssembler.enrichDeviceBinds` 补全 `targetName` 与 `targetCode` 后按 `deviceId` 分组填入 `bindTargets`；无启用绑定时为空列表。
+- `GisDeviceBindVo` 新增响应专用 `targetCode` 字段，由装配器 `targetCodeOf` 按目标 VO 类型解析（企业/河道/管网/排口/应急池/水利设施/节点各自的业务编码）。
 - 前端：
   - 列表“安装位置”列改为 `bindTargets` 的 `targetName` 拼接（顿号分隔），无绑定时显示空。
-  - 详情弹窗移除单值“位置类型/安装位置”，改为绑定对象列表展示（每项“类型 + 名称”，多个）。
+  - 详情弹窗“安装位置”改为绑定对象列表展示，每项格式为 `名称(编码)`，多个用逗号分隔；编码为空时仅展示名称。
   - Excel 导出“当前绑定对象”单值列随单值字段删除，绑定关系导出由设备绑定管理承担。
 
 ### 3.3 绑定状态启用时清空解绑时间

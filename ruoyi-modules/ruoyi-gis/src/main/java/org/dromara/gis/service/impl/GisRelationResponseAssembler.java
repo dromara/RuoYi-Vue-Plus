@@ -258,7 +258,39 @@ public class GisRelationResponseAssembler {
                 T target = targetMap.get(item.getTargetId());
                 item.setTarget(target);
                 item.setTargetName(targetNameOrId(target, item.getTargetId()));
+                item.setTargetCode(targetCodeOf(target));
             });
+    }
+
+    /**
+     * 解析绑定目标对象的业务编码。
+     *
+     * @param target 绑定目标对象
+     * @return 业务编码，无法解析时返回 null
+     */
+    private static String targetCodeOf(Object target) {
+        if (target instanceof GisEnterpriseVo enterprise) {
+            return enterprise.getEnterpriseCode();
+        }
+        if (target instanceof GisRiverVo river) {
+            return river.getRiverCode();
+        }
+        if (target instanceof GisPipelineVo pipeline) {
+            return pipeline.getPipelineCode();
+        }
+        if (target instanceof GisOutfallVo outfall) {
+            return outfall.getOutfallCode();
+        }
+        if (target instanceof GisEmergencyPoolVo pool) {
+            return pool.getPoolCode();
+        }
+        if (target instanceof GisHydraulicFacilityVo facility) {
+            return facility.getFacilityCode();
+        }
+        if (target instanceof GisPipelineNodeVo node) {
+            return node.getNodeCode();
+        }
+        return null;
     }
 
     private Map<Long, GisEnterpriseVo> selectEnterpriseMap(Collection<Long> ids) {

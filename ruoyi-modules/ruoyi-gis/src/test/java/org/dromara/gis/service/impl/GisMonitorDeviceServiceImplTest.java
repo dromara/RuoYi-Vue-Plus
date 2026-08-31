@@ -207,8 +207,8 @@ class GisMonitorDeviceServiceImplTest {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(21L);
         device.setAccessConfigId(300L);
-        GisDeviceBindVo outfall = buildBindVo(21L, "OUTFALL", 31L, "一号排口");
-        GisDeviceBindVo river = buildBindVo(21L, "RIVER", 32L, "测试河道");
+        GisDeviceBindVo outfall = buildBindVo(21L, "OUTFALL", 31L, "一号排口", "OUT-001");
+        GisDeviceBindVo river = buildBindVo(21L, "RIVER", 32L, "测试河道", "RIV-001");
         GisDeviceAccessConfigVo accessConfig = new GisDeviceAccessConfigVo();
         accessConfig.setConfigId(300L);
         accessConfig.setConfigName("默认MQTT接入");
@@ -219,10 +219,10 @@ class GisMonitorDeviceServiceImplTest {
         GisMonitorDeviceVo result = service.queryById(21L);
 
         assertThat(result.getBindTargets())
-            .extracting("targetType", "targetId", "targetName")
+            .extracting("targetType", "targetId", "targetName", "targetCode")
             .containsExactly(
-                org.assertj.core.groups.Tuple.tuple("OUTFALL", 31L, "一号排口"),
-                org.assertj.core.groups.Tuple.tuple("RIVER", 32L, "测试河道"));
+                org.assertj.core.groups.Tuple.tuple("OUTFALL", 31L, "一号排口", "OUT-001"),
+                org.assertj.core.groups.Tuple.tuple("RIVER", 32L, "测试河道", "RIV-001"));
         assertThat(result.getAccessConfigName()).isEqualTo("默认MQTT接入");
         @SuppressWarnings("unchecked")
         var wrapperCaptor = forClass(LambdaQueryWrapper.class);
@@ -246,7 +246,7 @@ class GisMonitorDeviceServiceImplTest {
     void queryByIdDoesNotLeakOtherDeviceBinds() {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(21L);
-        GisDeviceBindVo other = buildBindVo(22L, "OUTFALL", 31L, "一号排口");
+        GisDeviceBindVo other = buildBindVo(22L, "OUTFALL", 31L, "一号排口", "OUT-001");
         when(monitorDeviceMapper.selectVoById(21L)).thenReturn(device);
         when(deviceBindMapper.selectVoList(any())).thenReturn(List.of(other));
 
@@ -352,12 +352,14 @@ class GisMonitorDeviceServiceImplTest {
         verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(22L, "OFFLINE");
     }
 
-    private GisDeviceBindVo buildBindVo(Long deviceId, String targetType, Long targetId, String targetName) {
+    private GisDeviceBindVo buildBindVo(Long deviceId, String targetType, Long targetId, String targetName,
+                                        String targetCode) {
         GisDeviceBindVo bind = new GisDeviceBindVo();
         bind.setDeviceId(deviceId);
         bind.setTargetType(targetType);
         bind.setTargetId(targetId);
         bind.setTargetName(targetName);
+        bind.setTargetCode(targetCode);
         return bind;
     }
 

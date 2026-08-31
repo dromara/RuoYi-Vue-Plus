@@ -65,6 +65,12 @@ public class GisDeviceBindVo implements Serializable {
     private String targetName;
 
     /**
+     * 绑定对象编码。
+     */
+    @ExcelIgnore
+    private String targetCode;
+
+    /**
      * 绑定目标对象，按 targetType 返回对应 GIS 业务 VO。
      */
     @ExcelIgnore

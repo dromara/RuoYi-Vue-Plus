@@ -30,4 +30,9 @@ public class GisDeviceBindTargetVo implements Serializable {
      * 绑定对象名称。
      */
     private String targetName;
+
+    /**
+     * 绑定对象编码。
+     */
+    private String targetCode;
 }

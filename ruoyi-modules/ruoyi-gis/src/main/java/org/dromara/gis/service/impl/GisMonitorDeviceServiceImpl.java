@@ -215,6 +215,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         target.setTargetType(bind.getTargetType());
         target.setTargetId(bind.getTargetId());
         target.setTargetName(bind.getTargetName());
+        target.setTargetCode(bind.getTargetCode());
         return target;
     }
 

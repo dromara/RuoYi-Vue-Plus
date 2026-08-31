@@ -169,6 +169,7 @@ class GisRelationResponseAssemblerTest {
         GisOutfallVo target = new GisOutfallVo();
         target.setOutfallId(6L);
         target.setOutfallName("排口A");
+        target.setOutfallCode("OUT-001");
         when(monitorDeviceMapper.selectVoByIds(List.of(5L))).thenReturn(List.of(device));
         when(outfallMapper.selectVoByIds(List.of(6L))).thenReturn(List.of(target));
 
@@ -178,6 +179,7 @@ class GisRelationResponseAssemblerTest {
         assertThat(bind.getDeviceName()).isEqualTo("设备A");
         assertThat(bind.getTarget()).isSameAs(target);
         assertThat(bind.getTargetName()).isEqualTo("排口A");
+        assertThat(bind.getTargetCode()).isEqualTo("OUT-001");
         assertThat(target.getTarget()).isNull();
         assertThat(target.getTargetName()).isNull();
     }
