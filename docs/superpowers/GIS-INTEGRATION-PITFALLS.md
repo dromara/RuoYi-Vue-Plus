@@ -1135,3 +1135,13 @@
 **解决方案**：新增 `GisOutfallMapper.selectByTargetId(Long targetId)`，只追加 `target_id =` 条件并按排口编号、排口 ID 升序，空 ID 直接返回空列表不触发 SQL；`IGisOutfallService.listByDrainageUser` 复用 `GisRelationResponseAssembler.enrichOutfalls` 补全关联响应；Controller 新增 `GET /gis/outfall/drainage-user/{enterpriseId}`，权限复用 `gis:outfall:list`。通过 Mapper wrapper 契约测试断言 SQL 片段不含 `target_type`，防止未来误加类型过滤。未发现新增集成陷阱。
 
 **相关文件**：`GisOutfallMapper.java`、`GisOutfallServiceImpl.java`、`IGisOutfallService.java`、`GisOutfallController.java`、`GisOutfallByDrainageUserServiceTest.java`、`GisOutfallByDrainageUserControllerPolicyTest.java`、`docs/superpowers/specs/2026-08-27-gis-outfall-by-drainage-user-design.md`。
+
+## 2026-08-31 设备绑定状态启用后解绑时间残留
+
+**现象**：设备绑定管理把绑定状态从解绑切回启用后，列表/详情中 `unbind_time` 仍是历史解绑时间，没有被清空。
+
+**根因**：`GisDeviceBindServiceImpl.updateStatus` 计算了 `unbindTime = 启用 ? null : now` 并放入实体后调用 MyBatis-Plus `updateById`；`updateById` 默认忽略实体中的 null 字段，`unbind_time` 的置空意图永远不会下发到 UPDATE 语句。另注意新 VO 上误标类级 `@ExcelIgnore`（仅支持字段级）会导致整个模块 Lombok 注解处理中断、大量无关类报“找不到符号 getter”，属级联假象。
+
+**解决方案**：状态更新改用 `LambdaUpdateWrapper` 显式 `set(GisDeviceBind::getUnbindTime, unbindTime)`，启用时 set null、解绑时 set 当前时间；断言用 `getSqlSet()`（SET 子句）+ `getParamNameValuePairs().containsValue(null)` 而不是 `getSqlSegment()`（只含 WHERE）。类级 Excel 排除字段不存在，字段级 `@ExcelIgnore` 只能标在字段上。
+
+**相关文件**：`GisDeviceBindServiceImpl.java`、`GisDeviceBindServiceImplTest.java`、`GisDeviceBindTargetVo.java`、`docs/superpowers/specs/2026-08-31-gis-device-bind-adjustment-design.md`。
