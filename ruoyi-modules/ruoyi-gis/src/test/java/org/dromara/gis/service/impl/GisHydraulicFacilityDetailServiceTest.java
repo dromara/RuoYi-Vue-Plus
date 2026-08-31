@@ -61,13 +61,14 @@ class GisHydraulicFacilityDetailServiceTest {
         when(hydraulicFacilityService.queryById(100L)).thenReturn(facility);
 
         when(deviceBindMapper.selectEnabledByTarget("HYDRAULIC_FACILITY", 100L)).thenReturn(List.of(
-            bind(1L), bind(1L), bind(2L), bind(3L), bind(4L)
+            bind(1L), bind(1L), bind(2L), bind(3L), bind(4L), bind(5L)
         ));
         when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of(
             device(1L, "PUMP_STATION", "0"),
             device(2L, "ELECTRIC_CABINET", "0"),
             device(3L, "VIDEO,PUMP_STATION", "0"),
-            device(4L, "VIDEO", "1")
+            device(4L, "VIDEO", "1"),
+            device(5L, "GATE", "0")
         ));
         when(latestService.queryDeviceLatest(any(), any(), org.mockito.ArgumentMatchers.eq("MINUTE")))
             .thenAnswer(invocation -> List.of(metric(invocation.getArgument(0))));
@@ -78,9 +79,11 @@ class GisHydraulicFacilityDetailServiceTest {
         assertThat(result.getPumps()).extracting(item -> item.getDevice().getDeviceId()).containsExactly(1L, 3L);
         assertThat(result.getElectricCabinets()).extracting(item -> item.getDevice().getDeviceId()).containsExactly(2L);
         assertThat(result.getVideos()).extracting(item -> item.getDevice().getDeviceId()).containsExactly(3L);
+        assertThat(result.getGates()).extracting(item -> item.getDevice().getDeviceId()).containsExactly(5L);
         assertThat(result.getPumps()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
         assertThat(result.getElectricCabinets()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
         assertThat(result.getVideos()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
+        assertThat(result.getGates()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
         assertThat(result.getPumps()).allSatisfy(item -> {
             assertThat(item.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);
             assertThat(item.getMetrics()).allSatisfy(metric -> assertThat(metric.getDevice()).isNull());
@@ -88,6 +91,7 @@ class GisHydraulicFacilityDetailServiceTest {
         verify(latestService, times(1)).queryDeviceLatest(1L, null, "MINUTE");
         verify(latestService, times(1)).queryDeviceLatest(2L, null, "MINUTE");
         verify(latestService, times(1)).queryDeviceLatest(3L, null, "MINUTE");
+        verify(latestService, times(1)).queryDeviceLatest(5L, null, "MINUTE");
     }
 
     /**

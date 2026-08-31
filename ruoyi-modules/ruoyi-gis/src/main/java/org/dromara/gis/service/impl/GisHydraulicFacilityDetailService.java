@@ -77,6 +77,7 @@ public class GisHydraulicFacilityDetailService {
         result.setPumps(filterByType(facilityDevices, GisDeviceTypeEnum.PUMP_STATION.getCode()));
         result.setElectricCabinets(filterByType(facilityDevices, GisDeviceTypeEnum.ELECTRIC_CABINET.getCode()));
         result.setVideos(filterByType(facilityDevices, GisDeviceTypeEnum.VIDEO.getCode()));
+        result.setGates(filterByType(facilityDevices, GisDeviceTypeEnum.GATE.getCode()));
         return result;
     }
 

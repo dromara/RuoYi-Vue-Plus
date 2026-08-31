@@ -28,4 +28,7 @@ public class GisHydraulicFacilityDetailVo implements Serializable {
 
     /** 关联视频设备及最新指标。 */
     private List<GisHydraulicFacilityDeviceVo> videos = List.of();
+
+    /** 关联节制闸设备及最新指标。 */
+    private List<GisHydraulicFacilityDeviceVo> gates = List.of();
 }
