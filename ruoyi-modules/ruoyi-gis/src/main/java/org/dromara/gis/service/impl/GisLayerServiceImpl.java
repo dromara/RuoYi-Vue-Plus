@@ -271,9 +271,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (StringUtils.isBlank(entity.getWorkspace())) {
             throw new ServiceException("工作区不能为空");
         }
-        if (layerMapper.existsByLayerCode(entity.getLayerCode(), entity.getId())) {
-            throw new ServiceException("图层编码已存在");
-        }
+        // 图层编码允许重复，不做唯一性校验
         // 校验几何类型
         validGeometryType(entity.getGeometryType());
         // 校验透明度范围

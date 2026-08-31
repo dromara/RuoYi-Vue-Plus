@@ -17,19 +17,6 @@ import java.util.List;
 public interface GisLayerMapper extends BaseMapperPlus<GisLayer, GisLayerVo> {
 
     /**
-     * 判断图层编码是否存在。
-     *
-     * @param layerCode 图层编码
-     * @param excludeId 排除的图层ID
-     * @return true 表示存在
-     */
-    default boolean existsByLayerCode(String layerCode, Long excludeId) {
-        return exists(Wrappers.lambdaQuery(GisLayer.class)
-            .eq(GisLayer::getLayerCode, layerCode)
-            .ne(excludeId != null, GisLayer::getId, excludeId));
-    }
-
-    /**
      * 按图层编码查询图层。
      *
      * @param layerCode 图层编码

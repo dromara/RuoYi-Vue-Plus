@@ -23,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
 import java.util.List;
 
@@ -41,33 +42,24 @@ import static org.mockito.Mockito.when;
  */
 @Tag("local")
 @Tag("dev")
+@SpringJUnitConfig(GisLayerServiceImplTest.TestConfig.class)
 class GisLayerServiceImplTest {
 
+    @jakarta.annotation.Resource
     private GisLayerMapper layerMapper;
+
+    @jakarta.annotation.Resource
     private GisUserLayerPreferenceMapper preferenceMapper;
-    private GisLayerCacheService layerCacheService;
+
+    @jakarta.annotation.Resource
     private GisLayerServiceImpl service;
+
+    @jakarta.annotation.Resource
+    private GisLayerCacheService layerCacheService;
 
     @BeforeEach
     void setUp() {
-        layerMapper = mock(GisLayerMapper.class);
-        preferenceMapper = mock(GisUserLayerPreferenceMapper.class);
-        layerCacheService = mock(GisLayerCacheService.class);
-        service = new GisLayerServiceImpl(
-            layerMapper,
-            layerCacheService,
-            mock(GeoServerRestClient.class),
-            mock(GeoServerProperties.class),
-            mock(GisPipelineMapper.class),
-            mock(GisPipelineNodeMapper.class),
-            mock(GisEnterpriseMapper.class),
-            mock(GisOutfallMapper.class),
-            mock(GisEmergencyPoolMapper.class),
-            mock(GisHydraulicFacilityMapper.class),
-            mock(GisMarkerMapper.class),
-            preferenceMapper
-        );
-        reset(layerMapper, layerCacheService, preferenceMapper);
+        reset(layerMapper, preferenceMapper, layerCacheService);
     }
 
     @Test
@@ -123,6 +115,22 @@ class GisLayerServiceImplTest {
         verify(preferenceMapper).deleteByLayerCodes(List.of("pipe_main"));
     }
 
+    @Test
+    void saveValidationAllowsDuplicateLayerCode() {
+        // 图层编码允许重复，保存校验不做唯一性判断
+        org.dromara.gis.domain.bo.GisLayerBo bo = new org.dromara.gis.domain.bo.GisLayerBo();
+        bo.setLayerCode("pipe_main");
+        bo.setLayerName("重复编码图层");
+        bo.setWorkspace("nandaGIS");
+
+        // 走 updateByBo 校验链路，即使存在同编码记录也不抛“图层编码已存在”
+        when(layerMapper.updateById(any(org.dromara.gis.domain.GisLayer.class))).thenReturn(1);
+        when(layerMapper.exists(any())).thenReturn(true);
+
+        assertThat(service.updateByBo(bo)).isTrue();
+        verify(layerMapper, org.mockito.Mockito.never()).exists(any());
+    }
+
     private static GisLayerVo layer(Long id, String layerCode, String layerName) {
         GisLayerVo layer = new GisLayerVo();
         layer.setId(id);
@@ -164,5 +172,54 @@ class GisLayerServiceImplTest {
         point.setAnnex(annex);
         point.setType(type);
         return point;
+    }
+
+    @org.springframework.context.annotation.Configuration
+    static class TestConfig {
+
+        @org.springframework.context.annotation.Bean
+        GisLayerMapper layerMapper() {
+            return mock(GisLayerMapper.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        GisUserLayerPreferenceMapper preferenceMapper() {
+            return mock(GisUserLayerPreferenceMapper.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        GisLayerCacheService layerCacheService() {
+            return mock(GisLayerCacheService.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        GisLayerServiceImpl service(GisLayerMapper layerMapper,
+                                    GisLayerCacheService layerCacheService,
+                                    GisUserLayerPreferenceMapper preferenceMapper) {
+            return new GisLayerServiceImpl(
+                layerMapper,
+                layerCacheService,
+                mock(GeoServerRestClient.class),
+                mock(GeoServerProperties.class),
+                mock(GisPipelineMapper.class),
+                mock(GisPipelineNodeMapper.class),
+                mock(GisEnterpriseMapper.class),
+                mock(GisOutfallMapper.class),
+                mock(GisEmergencyPoolMapper.class),
+                mock(GisHydraulicFacilityMapper.class),
+                mock(GisMarkerMapper.class),
+                preferenceMapper
+            );
+        }
+
+        @org.springframework.context.annotation.Bean
+        static org.dromara.common.core.utils.SpringUtils springUtils() {
+            return new org.dromara.common.core.utils.SpringUtils();
+        }
+
+        @org.springframework.context.annotation.Bean
+        io.github.linpeilie.Converter converter() {
+            return new io.github.linpeilie.Converter(new org.dromara.gis.GisTestConverterFactory());
+        }
     }
 }
