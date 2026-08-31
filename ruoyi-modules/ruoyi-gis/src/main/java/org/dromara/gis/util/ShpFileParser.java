@@ -1,0 +1,602 @@
+package org.dromara.gis.util;
+
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.IdUtil;
+import cn.hutool.core.util.ZipUtil;
+import lombok.Getter;
+import org.apache.commons.lang3.StringUtils;
+import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.GisPipeline;
+import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.enums.GisPipelineConstructionMethodEnum;
+import org.dromara.gis.enums.GisPipelineFlowDirectionEnum;
+import org.dromara.gis.enums.GisPipelineMaterialEnum;
+import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
+import org.dromara.gis.enums.GisPipelineTypeEnum;
+import org.geotools.api.data.SimpleFeatureSource;
+import org.geotools.api.feature.simple.SimpleFeature;
+import org.geotools.api.feature.simple.SimpleFeatureType;
+import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
+import org.geotools.api.referencing.operation.MathTransform;
+import org.geotools.data.shapefile.ShapefileDataStore;
+import org.geotools.data.shapefile.ShapefileDataStoreFactory;
+import org.geotools.data.simple.SimpleFeatureIterator;
+import org.geotools.geometry.jts.JTS;
+import org.geotools.referencing.CRS;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.LineString;
+import org.locationtech.jts.geom.MultiLineString;
+import org.locationtech.jts.geom.Point;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Stream;
+
+/**
+ * SHP ZIP 文件解析工具类。
+ * <p>
+ * 解压 ZIP、读取 Shapefile（含 DBF 属性与几何）、按字段别名映射为
+ * 管点（{@link GisPipelineNode}）或管线（{@link GisPipeline}）实体，
+ * 非 EPSG:4326 坐标自动重投影为 WGS84 经纬度。
+ * </p>
+ *
+ * @author Liu Hao
+ */
+public final class ShpFileParser {
+
+    /**
+     * 数据类型：管点。
+     */
+    public static final String DATA_TYPE_POINT = "point";
+
+    /**
+     * 数据类型：管线。
+     */
+    public static final String DATA_TYPE_PIPELINE = "pipeline";
+
+    /**
+     * 管点编码字段别名。
+     */
+    private static final List<String> NODE_CODE_ALIASES = List.of("text", "newtext", "Text", "POINT_NO");
+
+    /**
+     * 管点类型字段别名（编码值，如 SEWAGE_WELL）。
+     */
+    private static final List<String> NODE_TYPE_ALIASES = List.of("type", "节点类", "appurtenan");
+
+    /**
+     * 管点名称字段别名（中文描述值，如 窨井）。
+     */
+    private static final List<String> NODE_NAME_ALIASES = List.of("appurtenan", "节点类");
+
+    /**
+     * 地面高程字段别名。
+     */
+    private static final List<String> GROUND_ELEVATION_ALIASES = List.of("ground_ele", "GRD_EL");
+
+    /**
+     * 井深字段别名。
+     */
+    private static final List<String> WELL_DEPTH_ALIASES = List.of("well_depth", "DEPTH");
+
+    /**
+     * 起点编号字段别名。
+     */
+    private static final List<String> START_NODE_ALIASES = List.of("start_poin", "起点");
+
+    /**
+     * 终点编号字段别名。
+     */
+    private static final List<String> END_NODE_ALIASES = List.of("end_point", "终点");
+
+    /**
+     * 管材字段别名。
+     */
+    private static final List<String> MATERIAL_ALIASES = List.of("material", "材质_1");
+
+    /**
+     * 管径字段别名。
+     */
+    private static final List<String> DIAMETER_ALIASES = List.of("pipe_diame", "管径_1");
+
+    /**
+     * 起点埋深字段别名。
+     */
+    private static final List<String> START_BURIAL_ALIASES = List.of("start_buri", "起点埋");
+
+    /**
+     * 终点埋深字段别名。
+     */
+    private static final List<String> END_BURIAL_ALIASES = List.of("end_burial", "终点埋");
+
+    /**
+     * 流向字段别名。
+     */
+    private static final List<String> FLOW_DIRECTION_ALIASES = List.of("flow_direc", "流向");
+
+    /**
+     * 埋设类型字段别名。
+     */
+    private static final List<String> BURIAL_TYPE_ALIASES = List.of("burial_typ", "埋设类");
+
+    /**
+     * 通用脏文本值（Excel join 痕迹/占位符）。
+     */
+    private static final Set<String> DIRTY_TEXT_VALUES = Set.of("#N/A");
+
+    /**
+     * 管材专属脏值（编号前缀误填为材质）。
+     */
+    private static final Set<String> MATERIAL_DIRTY_VALUES = Set.of("WS", "YS", "DN", "污水", "雨水", "PC");
+
+    /**
+     * 节点类型归一（数据值 → 枚举编码）。
+     */
+    private static final Map<String, String> NODE_TYPE_NORMALIZE = Map.of(
+        "雨篦", GisPipelineNodeTypeEnum.RAIN_GRATE.getCode(),
+        "三通", GisPipelineNodeTypeEnum.THREE_WAY_WELL.getCode());
+
+    /**
+     * 管材归一（数据值 → 枚举编码）。
+     */
+    private static final Map<String, String> MATERIAL_NORMALIZE = Map.of(
+        "砖", GisPipelineMaterialEnum.MASONRY.getCode(),
+        "PE拖拉管", GisPipelineMaterialEnum.TRACTION_PIPE.getCode(),
+        "拖拉管", GisPipelineMaterialEnum.TRACTION_PIPE.getCode());
+
+    private ShpFileParser() {
+    }
+
+    /**
+     * 解析 SHP ZIP 文件。
+     *
+     * @param shpZipFile SHP ZIP 文件（内含 .shp/.shx/.dbf/.prj）
+     * @return 解析结果（管点或管线实体列表 + 统计信息）
+     * @throws IOException 文件读取异常
+     */
+    public static ParseResult parse(File shpZipFile) throws IOException {
+        Path tempDir = Files.createTempDirectory("shp-parse-");
+        try {
+            ZipUtil.unzip(shpZipFile, tempDir.toFile(), StandardCharsets.UTF_8);
+            File shpFile = findShpFile(tempDir.toFile());
+            if (shpFile == null) {
+                throw new ServiceException("ZIP 中未找到 .shp 文件");
+            }
+            ShapefileDataStore store = openDataStore(shpFile);
+            try {
+                String typeName = store.getTypeNames()[0];
+                SimpleFeatureSource featureSource = store.getFeatureSource(typeName);
+                SimpleFeatureType schema = featureSource.getSchema();
+                Class<?> geomClass = schema.getGeometryDescriptor().getType().getBinding();
+                boolean isPoint = Point.class.isAssignableFrom(geomClass);
+                boolean isLine = LineString.class.isAssignableFrom(geomClass)
+                    || MultiLineString.class.isAssignableFrom(geomClass);
+                if (!isPoint && !isLine) {
+                    throw new ServiceException("不支持的几何类型，仅支持管点(Point)或管线(LineString)");
+                }
+
+                CoordinateReferenceSystem sourceCrs = schema.getCoordinateReferenceSystem();
+                CoordinateReferenceSystem targetCrs = CRS.decode("EPSG:4326", true);
+                MathTransform transform = (sourceCrs == null
+                    || CRS.equalsIgnoreMetadata(sourceCrs, targetCrs))
+                    ? null
+                    : CRS.findMathTransform(sourceCrs, targetCrs, true);
+
+                ParseResult result = new ParseResult();
+                result.setDataType(isPoint ? DATA_TYPE_POINT : DATA_TYPE_PIPELINE);
+                String identifier = sourceCrs == null ? null : CRS.lookupIdentifier(sourceCrs, true);
+                result.setSrs(identifier == null ? "EPSG:4326" : identifier);
+
+                try (SimpleFeatureIterator iterator = featureSource.getFeatures().features()) {
+                    while (iterator.hasNext()) {
+                        SimpleFeature feature = iterator.next();
+                        Geometry geometry = (Geometry) feature.getDefaultGeometry();
+                        if (geometry == null || geometry.isEmpty()) {
+                            result.skippedNoGeometry++;
+                            continue;
+                        }
+                        if (transform != null) {
+                            geometry = JTS.transform(geometry, transform);
+                        }
+                        if (isPoint) {
+                            parsePointFeature(feature, (Point) geometry, result);
+                        } else {
+                            parseLineFeature(feature, geometry, result);
+                        }
+                    }
+                }
+                return result;
+            } finally {
+                store.dispose();
+            }
+        } catch (ServiceException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new ServiceException("SHP 文件解析失败: " + e.getMessage());
+        } finally {
+            FileUtil.del(tempDir.toFile());
+        }
+    }
+
+    /**
+     * 递归查找 .shp 文件。
+     *
+     * @param dir 解压后的目录
+     * @return .shp 文件，未找到返回 null
+     */
+    private static File findShpFile(File dir) {
+        try (Stream<Path> paths = Files.walk(dir.toPath())) {
+            return paths.filter(path -> path.toString().toLowerCase(Locale.ROOT).endsWith(".shp"))
+                .findFirst()
+                .map(Path::toFile)
+                .orElse(null);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 打开 Shapefile DataStore，DBF 字符集优先取 .cst（GeoServer 导出）或 .cpg 声明，默认 UTF-8。
+     *
+     * @param shpFile .shp 文件
+     * @return Shapefile DataStore
+     * @throws IOException 打开异常
+     */
+    private static ShapefileDataStore openDataStore(File shpFile) throws IOException {
+        String charset = resolveDbfCharset(shpFile);
+        ShapefileDataStoreFactory factory = new ShapefileDataStoreFactory();
+        Map<String, Object> params = new HashMap<>();
+        params.put(ShapefileDataStoreFactory.URLP.key, shpFile.toURI().toURL());
+        params.put(ShapefileDataStoreFactory.DBFCHARSET.key, charset);
+        return (ShapefileDataStore) factory.createDataStore(params);
+    }
+
+    /**
+     * 解析 DBF 字符集声明文件（.cst 优先，其次 .cpg，默认 UTF-8）。
+     *
+     * @param shpFile .shp 文件
+     * @return 字符集名称
+     */
+    private static String resolveDbfCharset(File shpFile) {
+        String baseName = shpFile.getAbsolutePath().substring(0, shpFile.getAbsolutePath().length() - 4);
+        for (String suffix : new String[]{".cst", ".cpg"}) {
+            File charsetFile = new File(baseName + suffix);
+            if (charsetFile.isFile()) {
+                String content = FileUtil.readString(charsetFile, StandardCharsets.UTF_8).trim();
+                if (StringUtils.isNotBlank(content)) {
+                    return content;
+                }
+            }
+        }
+        return StandardCharsets.UTF_8.name();
+    }
+
+    /**
+     * 解析管点要素。
+     *
+     * @param feature 要素
+     * @param point   WGS84 几何
+     * @param result  解析结果
+     */
+    private static void parsePointFeature(SimpleFeature feature, Point point, ParseResult result) {
+        String nodeCode = firstText(feature, NODE_CODE_ALIASES);
+        if (nodeCode == null) {
+            result.skippedNoCode++;
+            return;
+        }
+        GisPipelineNode node = new GisPipelineNode();
+        node.setNodeId(IdUtil.getSnowflakeNextId());
+        node.setNodeCode(nodeCode);
+        String rawType = firstText(feature, NODE_TYPE_ALIASES);
+        String rawName = firstText(feature, NODE_NAME_ALIASES);
+        node.setPipelineNodeName(StringUtils.defaultIfBlank(rawName,
+            StringUtils.defaultIfBlank(rawType, nodeCode)));
+        node.setNodeType(normalizeNodeType(rawType, result));
+        node.setLongitude(point.getX());
+        node.setLatitude(point.getY());
+        Double groundElevation = firstDouble(feature, GROUND_ELEVATION_ALIASES);
+        if (groundElevation == null || groundElevation == 0D) {
+            groundElevation = point.getCoordinate().getZ();
+            if (Double.isNaN(groundElevation)) {
+                groundElevation = null;
+            }
+        }
+        node.setGroundElevation(groundElevation);
+        node.setWellDepth(nonZero(firstDouble(feature, WELL_DEPTH_ALIASES)));
+        result.nodes.add(node);
+    }
+
+    /**
+     * 解析管线要素。
+     *
+     * @param feature  要素
+     * @param geometry WGS84 几何
+     * @param result   解析结果
+     */
+    private static void parseLineFeature(SimpleFeature feature, Geometry geometry, ParseResult result) {
+        String startCode = firstText(feature, START_NODE_ALIASES);
+        String endCode = firstText(feature, END_NODE_ALIASES);
+        if (startCode == null || endCode == null) {
+            result.skippedNoCode++;
+            return;
+        }
+        GisPipeline pipeline = new GisPipeline();
+        pipeline.setPipelineId(IdUtil.getSnowflakeNextId());
+        pipeline.setPipelineCode(startCode + "_" + endCode);
+        pipeline.setPipelineName(startCode + "-" + endCode);
+        pipeline.setStartNodeId(startCode);
+        pipeline.setEndNodeId(endCode);
+        pipeline.setPipelineType(resolvePipelineType(startCode));
+        pipeline.setPipeMaterial(normalizeMaterial(firstText(feature, MATERIAL_ALIASES), result));
+        pipeline.setPipeDiameter(nonZero(firstDouble(feature, DIAMETER_ALIASES)));
+        pipeline.setStartBurialDepth(nonZero(firstDouble(feature, START_BURIAL_ALIASES)));
+        pipeline.setEndBurialDepth(nonZero(firstDouble(feature, END_BURIAL_ALIASES)));
+        pipeline.setFlowDirection(normalizeFlowDirection(firstText(feature, FLOW_DIRECTION_ALIASES)));
+        pipeline.setConstructionMethod(normalizeConstructionMethod(firstText(feature, BURIAL_TYPE_ALIASES)));
+        pipeline.setTotalLength(geodesicLengthMeters(geometry));
+        result.pipelines.add(pipeline);
+    }
+
+    /**
+     * 按起点编号前缀推断管网类型：WS 前缀为污水，其余为雨水。
+     *
+     * @param startNodeCode 起点编号
+     * @return 管网类型编码
+     */
+    private static String resolvePipelineType(String startNodeCode) {
+        return startNodeCode.toUpperCase(Locale.ROOT).startsWith("WS")
+            ? GisPipelineTypeEnum.SEWAGE.getCode()
+            : GisPipelineTypeEnum.RAIN.getCode();
+    }
+
+    /**
+     * 节点类型归一：别名表 → 枚举编码 → 枚举中文 → 未映射原文（记告警）。
+     *
+     * @param raw    原始值
+     * @param result 解析结果
+     * @return 归一后的编码
+     */
+    private static String normalizeNodeType(String raw, ParseResult result) {
+        if (isDirtyText(raw)) {
+            return null;
+        }
+        String normalized = NODE_TYPE_NORMALIZE.getOrDefault(raw, raw);
+        Optional<GisPipelineNodeTypeEnum> byCode = GisPipelineNodeTypeEnum.fromCode(normalized);
+        if (byCode.isPresent()) {
+            return byCode.get().getCode();
+        }
+        Optional<GisPipelineNodeTypeEnum> byInfo = Arrays.stream(GisPipelineNodeTypeEnum.values())
+            .filter(item -> item.getInfo().equals(normalized))
+            .findFirst();
+        if (byInfo.isPresent()) {
+            return byInfo.get().getCode();
+        }
+        result.addWarning("未映射的节点类型: " + raw);
+        return raw;
+    }
+
+    /**
+     * 管材归一：别名表 → 枚举编码 → 脏值置空 → 未映射原文（记告警）。
+     *
+     * @param raw    原始值
+     * @param result 解析结果
+     * @return 归一后的编码
+     */
+    private static String normalizeMaterial(String raw, ParseResult result) {
+        if (isDirtyText(raw)) {
+            return null;
+        }
+        if (MATERIAL_DIRTY_VALUES.contains(raw)) {
+            return null;
+        }
+        String normalized = MATERIAL_NORMALIZE.getOrDefault(raw, raw);
+        if (GisPipelineMaterialEnum.isValid(normalized)) {
+            return normalized;
+        }
+        result.addWarning("未映射的管材: " + raw);
+        return raw;
+    }
+
+    /**
+     * 流向归一：顺→1，逆→0，其余置空。
+     *
+     * @param raw 原始值
+     * @return 归一后的编码
+     */
+    private static String normalizeFlowDirection(String raw) {
+        if (isDirtyText(raw)) {
+            return null;
+        }
+        if (GisPipelineFlowDirectionEnum.WITH.getInfo().equals(raw)) {
+            return GisPipelineFlowDirectionEnum.WITH.getCode();
+        }
+        if (GisPipelineFlowDirectionEnum.AGAINST.getInfo().equals(raw)) {
+            return GisPipelineFlowDirectionEnum.AGAINST.getCode();
+        }
+        return null;
+    }
+
+    /**
+     * 埋设类型归一：直埋→明挖(OPEN_CUT)，其余置空。
+     *
+     * @param raw 原始值
+     * @return 归一后的编码
+     */
+    private static String normalizeConstructionMethod(String raw) {
+        if (isDirtyText(raw)) {
+            return null;
+        }
+        if ("直埋".equals(raw)) {
+            return GisPipelineConstructionMethodEnum.OPEN_CUT.getCode();
+        }
+        return null;
+    }
+
+    /**
+     * 判断是否为脏文本（空/#N/A）。
+     *
+     * @param raw 原始值
+     * @return true 表示脏值
+     */
+    private static boolean isDirtyText(String raw) {
+        return StringUtils.isBlank(raw) || DIRTY_TEXT_VALUES.contains(raw);
+    }
+
+    /**
+     * 数值脏值清洗：null 或 0 视为缺失返回 null。
+     *
+     * @param value 原始值
+     * @return 清洗后的值
+     */
+    private static Double nonZero(Double value) {
+        return value == null || value == 0D ? null : value;
+    }
+
+    /**
+     * 按别名顺序取第一个非脏文本值。
+     *
+     * @param feature  要素
+     * @param aliases  字段别名
+     * @return 字段值
+     */
+    private static String firstText(SimpleFeature feature, List<String> aliases) {
+        for (String alias : aliases) {
+            Object value = feature.getAttribute(alias);
+            if (value != null && !isDirtyText(String.valueOf(value))) {
+                return String.valueOf(value).trim();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 按别名顺序取第一个非空数值。
+     *
+     * @param feature 要素
+     * @param aliases 字段别名
+     * @return 字段值
+     */
+    private static Double firstDouble(SimpleFeature feature, List<String> aliases) {
+        for (String alias : aliases) {
+            Object value = feature.getAttribute(alias);
+            if (value instanceof Number number) {
+                return number.doubleValue();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * 计算几何的测地线长度（米，WGS84）。
+     *
+     * @param geometry WGS84 几何
+     * @return 长度（米），异常返回 null
+     */
+    private static Double geodesicLengthMeters(Geometry geometry) {
+        try {
+            CoordinateReferenceSystem crs = CRS.decode("EPSG:4326", true);
+            double total = 0D;
+            List<LineString> lines = new ArrayList<>();
+            if (geometry instanceof MultiLineString multi) {
+                for (int i = 0; i < multi.getNumGeometries(); i++) {
+                    lines.add((LineString) multi.getGeometryN(i));
+                }
+            } else {
+                lines.add((LineString) geometry);
+            }
+            for (LineString line : lines) {
+                Coordinate[] coordinates = line.getCoordinates();
+                for (int i = 1; i < coordinates.length; i++) {
+                    total += JTS.orthodromicDistance(coordinates[i - 1], coordinates[i], crs);
+                }
+            }
+            return Math.round(total * 10D) / 10D;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * SHP 解析结果。
+     *
+     * @author Liu Hao
+     */
+    @Getter
+    public static final class ParseResult {
+
+        /**
+         * 数据类型：point / pipeline。
+         */
+        private String dataType;
+
+        /**
+         * 源数据坐标系（如 EPSG:4326）。
+         */
+        private String srs;
+
+        /**
+         * 管点实体列表（未设置 deptId/status/regionName）。
+         */
+        private final List<GisPipelineNode> nodes = new ArrayList<>();
+
+        /**
+         * 管线实体列表（未设置 deptId/status/regionName）。
+         */
+        private final List<GisPipeline> pipelines = new ArrayList<>();
+
+        /**
+         * 告警信息（去重，如未映射的枚举值）。
+         */
+        private final Set<String> warnings = new LinkedHashSet<>();
+
+        /**
+         * 空几何跳过数。
+         */
+        private int skippedNoGeometry;
+
+        /**
+         * 缺编码跳过数。
+         */
+        private int skippedNoCode;
+
+        /**
+         * 设置数据类型（仅解析器内部使用）。
+         *
+         * @param dataType point / pipeline
+         */
+        private void setDataType(String dataType) {
+            this.dataType = dataType;
+        }
+
+        /**
+         * 设置源数据坐标系（仅解析器内部使用）。
+         *
+         * @param srs 坐标系标识
+         */
+        private void setSrs(String srs) {
+            this.srs = srs;
+        }
+
+        /**
+         * 添加告警（自动去重）。
+         *
+         * @param warning 告警信息
+         */
+        void addWarning(String warning) {
+            warnings.add(warning);
+        }
+    }
+}
