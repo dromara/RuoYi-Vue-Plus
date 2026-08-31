@@ -31,8 +31,8 @@ class GisShpImportDictSqlPolicyTest {
         }
 
         assertThat(sql).contains("'GIS管材', 'gis_pipeline_material'");
-        for (String value : List.of("CAST_IRON", "IRON", "TRACTION_PIPE", "SQUARE_CHANNEL", "CHANNEL", "EMPTY_PIPE")) {
-            assertThat(sql).contains("'" + value + "'");
+        for (String value : List.of("铸铁", "铁", "拖拉管", "方渠", "渠", "空管")) {
+            assertThat(sql).contains("'" + value + "', '" + value + "', 'gis_pipeline_material'");
         }
     }
 
