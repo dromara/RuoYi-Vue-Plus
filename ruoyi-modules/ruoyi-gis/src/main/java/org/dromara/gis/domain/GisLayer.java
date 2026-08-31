@@ -97,7 +97,7 @@ public class GisLayer extends BaseEntity {
     /**
      * 删除标志。
      */
-    @TableLogic
+    //@TableLogic
     private String delFlag;
 
     /**
