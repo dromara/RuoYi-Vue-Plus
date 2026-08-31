@@ -46,6 +46,61 @@ public enum GisPipelineNodeTypeEnum {
     PIPELINE_ENDPOINT("PIPELINE_ENDPOINT", "管网端点"),
 
     /**
+     * 窨井。
+     */
+    CELLAR_WELL("CELLAR_WELL", "窨井"),
+
+    /**
+     * 化粪池。
+     */
+    SEPTIC_TANK("SEPTIC_TANK", "化粪池"),
+
+    /**
+     * 预留口。
+     */
+    RESERVED_OUTLET("RESERVED_OUTLET", "预留口"),
+
+    /**
+     * 户出。
+     */
+    HOUSEHOLD_OUTLET("HOUSEHOLD_OUTLET", "户出"),
+
+    /**
+     * 泵站。
+     */
+    PUMP_STATION("PUMP_STATION", "泵站"),
+
+    /**
+     * 出水口。
+     */
+    OUTLET("OUTLET", "出水口"),
+
+    /**
+     * 进水口。
+     */
+    INLET("INLET", "进水口"),
+
+    /**
+     * 暗井。
+     */
+    BLIND_WELL("BLIND_WELL", "暗井"),
+
+    /**
+     * 排口。
+     */
+    DISCHARGE_OUTLET("DISCHARGE_OUTLET", "排口"),
+
+    /**
+     * 检修井。
+     */
+    MAINTENANCE_WELL("MAINTENANCE_WELL", "检修井"),
+
+    /**
+     * 立管。
+     */
+    RISER("RISER", "立管"),
+
+    /**
      * 其他节点。
      */
     OTHER("OTHER", "其他");

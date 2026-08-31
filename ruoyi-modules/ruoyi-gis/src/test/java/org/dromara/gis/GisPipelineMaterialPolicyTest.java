@@ -33,7 +33,8 @@ class GisPipelineMaterialPolicyTest {
             .map(GisPipelineMaterialEnum::getCode)
             .toList();
 
-        assertThat(codes).containsExactly("PVC", "HDPE", "砼", "波纹管", "钢", "PE", "砖石", "玻璃钢");
+        assertThat(codes).containsExactly("PVC", "HDPE", "砼", "波纹管", "钢", "PE", "砖石", "玻璃钢",
+            "铸铁", "铁", "拖拉管", "方渠", "渠", "空管");
         assertThat(Arrays.stream(GisPipelineMaterialEnum.values()).map(GisPipelineMaterialEnum::getInfo).toList())
             .containsExactlyElementsOf(codes);
     }
