@@ -43,6 +43,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -225,27 +226,35 @@ public final class ShpFileParser {
         } catch (ServiceException e) {
             throw e;
         } catch (Exception e) {
-            throw new ServiceException("SHP 文件解析失败: " + e.getMessage());
+            throw new ServiceException("SHP 文件解析失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());
         } finally {
             FileUtil.del(tempDir.toFile());
         }
     }
 
     /**
-     * 递归查找 .shp 文件。
+     * 递归查找 .shp 文件，多于一个视为多图层混装直接拒绝。
      *
      * @param dir 解压后的目录
-     * @return .shp 文件，未找到返回 null
+     * @return 唯一的 .shp 文件，未找到返回 null
+     * @throws IOException 目录遍历异常
+     * @throws ServiceException 包含多个 .shp 文件（多图层混装）
      */
-    private static File findShpFile(File dir) {
+    private static File findShpFile(File dir) throws IOException {
+        List<Path> shpFiles;
         try (Stream<Path> paths = Files.walk(dir.toPath())) {
-            return paths.filter(path -> path.toString().toLowerCase(Locale.ROOT).endsWith(".shp"))
-                .findFirst()
-                .map(Path::toFile)
-                .orElse(null);
-        } catch (IOException e) {
-            return null;
+            shpFiles = paths.filter(path -> path.toString().toLowerCase(Locale.ROOT).endsWith(".shp"))
+                .toList();
         }
+        if (shpFiles.size() > 1) {
+            String fileNames = shpFiles.stream()
+                .limit(5)
+                .map(path -> path.getFileName().toString())
+                .collect(Collectors.joining("，"));
+            throw new ServiceException("ZIP 中包含 " + shpFiles.size()
+                + " 个 .shp 文件，请分层打包后逐个上传（" + fileNames + "）");
+        }
+        return shpFiles.isEmpty() ? null : shpFiles.get(0).toFile();
     }
 
     /**

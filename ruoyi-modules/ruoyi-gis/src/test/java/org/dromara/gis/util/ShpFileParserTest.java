@@ -184,4 +184,28 @@ class ShpFileParserTest {
             .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
             .hasMessageContaining("未找到 .shp 文件");
     }
+
+    @Test
+    void rejectsZipContainingMultipleShpFiles() throws Exception {
+        Map<String, Object> row = new HashMap<>();
+        row.put("x1", 118.27471);
+        row.put("y1", 32.15888);
+        row.put("x2", 118.27439);
+        row.put("y2", 32.15903);
+        row.put("起点", "WS501556");
+        row.put("终点", "WS501554");
+
+        // 两个独立图层目录各含一个 .shp，再合并打成一个 zip
+        ShapefileTestSupport.buildPipelineZip(workDir, "qj_wsx_layer1", List.of(row));
+        ShapefileTestSupport.buildPipelineZip(workDir, "qj_wsx_layer2", List.of(row));
+        Path multiDir = Files.createDirectories(workDir.resolve("multi"));
+        Files.move(workDir.resolve("qj_wsx_layer1"), multiDir.resolve("qj_wsx_layer1"));
+        Files.move(workDir.resolve("qj_wsx_layer2"), multiDir.resolve("qj_wsx_layer2"));
+        java.io.File zip = workDir.resolve("multi.zip").toFile();
+        cn.hutool.core.util.ZipUtil.zip(zip, true, multiDir.toFile());
+
+        assertThatThrownBy(() -> ShpFileParser.parse(zip))
+            .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
+            .hasMessageContaining("2 个 .shp");
+    }
 }

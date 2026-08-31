@@ -37,7 +37,7 @@ class GisDatabaseSchemaContractTest {
         String pipelineService = read("src/main/java/org/dromara/gis/service/impl/GisPipelineServiceImpl.java");
         String layerService = read("src/main/java/org/dromara/gis/service/impl/GisLayerServiceImpl.java");
 
-        assertThat(pipelineService).contains("pipeline.setRegionName(bo.getRoad())");
+        assertThat(pipelineService).contains("pipeline.setRegionName(bo.getRegionName())");
         assertThat(layerService).contains(".set(GisPipelineNode::getRegionName,regionName)");
     }
 
