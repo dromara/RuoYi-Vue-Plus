@@ -8,6 +8,7 @@ import org.dromara.gis.domain.GisLayer;
 import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisShpImportBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
 import org.dromara.gis.domain.vo.ShpImportResultVo;
@@ -183,8 +184,8 @@ class GisLayerServiceImplTest {
         when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
             "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
 
-        ShpImportResultVo result = service.importShpAndPublish(multipartFile,
-            "qj_wsj_import", "qj_wsj", null, "全椒县");
+        GisShpImportBo bo = shpBo("qj_wsj_import", "qj_wsj", null, "全椒县", null);
+        ShpImportResultVo result = service.importShpAndPublish(multipartFile, bo);
 
         assertThat(result.getDataType()).isEqualTo("point");
         assertThat(result.getTotal()).isEqualTo(2);
@@ -199,6 +200,108 @@ class GisLayerServiceImplTest {
         verify(layerCacheService).clearAll();
 
         FileUtil.del(workDir.toFile());
+    }
+
+    @Test
+    void importShpImportOnlySkipsPublishing() throws Exception {
+        Path workDir = Files.createTempDirectory("shp-import-only");
+        Map<String, Object> row = new HashMap<>();
+        row.put("x", 118.2746);
+        row.put("y", 32.1587);
+        row.put("z", 9.96);
+        row.put("text", "WS501556");
+        row.put("ground_ele", 1.0);
+        File zip = ShapefileTestSupport.buildPointZip(workDir, "qj_wsj_only", List.of(row));
+        MockMultipartFile multipartFile = new MockMultipartFile("file", "qj_wsj_only.zip",
+            "application/zip", Files.readAllBytes(zip.toPath()));
+
+        when(pipelineNodeService.importShpNodes(anyList())).thenReturn(1);
+
+        ShpImportResultVo result = service.importShpAndPublish(multipartFile,
+            shpBo("qj_wsj_only", "qj_wsj_only", null, null, "IMPORT"));
+
+        assertThat(result.getImported()).isEqualTo(1);
+        assertThat(result.getPublishUrl()).isNull();
+        verify(pipelineNodeService).importShpNodes(anyList());
+        verify(geoServerClient, org.mockito.Mockito.never()).createShapefileDataStore(any(), any(), any());
+        verify(layerMapper, org.mockito.Mockito.never()).insert(any(GisLayer.class));
+
+        FileUtil.del(workDir.toFile());
+    }
+
+    @Test
+    void importShpPublishOnlySkipsBusinessImport() throws Exception {
+        Path workDir = Files.createTempDirectory("shp-publish-only");
+        Map<String, Object> row = new HashMap<>();
+        row.put("x", 118.2746);
+        row.put("y", 32.1587);
+        row.put("z", 9.96);
+        row.put("text", "WS501556");
+        row.put("ground_ele", 1.0);
+        File zip = ShapefileTestSupport.buildPointZip(workDir, "qj_wsj_pub", List.of(row));
+        MockMultipartFile multipartFile = new MockMultipartFile("file", "qj_wsj_pub.zip",
+            "application/zip", Files.readAllBytes(zip.toPath()));
+
+        when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
+        when(geoServerProperties.getDefaultStyle()).thenReturn("point");
+        when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
+            "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
+
+        ShpImportResultVo result = service.importShpAndPublish(multipartFile,
+            shpBo("qj_wsj_pub", "qj_wsj_pub", null, null, "PUBLISH"));
+
+        assertThat(result.getPublishUrl()).isNotBlank();
+        assertThat(result.getTotal()).isZero();
+        assertThat(result.getImported()).isZero();
+        verify(geoServerClient).createShapefileDataStore(any(), any(), any(File.class));
+        verify(layerMapper).insert(any(GisLayer.class));
+        verify(pipelineNodeService, org.mockito.Mockito.never()).importShpNodes(anyList());
+
+        FileUtil.del(workDir.toFile());
+    }
+
+    /**
+     * 构建 SHP 导入 BO。
+     */
+    private GisShpImportBo shpBo(String layerName, String layerCode, String workspace,
+                                 String regionName, String importMode) {
+        GisShpImportBo bo = new GisShpImportBo();
+        bo.setLayerName(layerName);
+        bo.setLayerCode(layerCode);
+        bo.setWorkspace(workspace);
+        bo.setRegionName(regionName);
+        bo.setImportMode(importMode);
+        return bo;
+    }
+
+    @Test
+    void deleteLayerDeletesGeoServerDataStoreBeforeLocalRecord() {
+        GisLayerVo gisLayer = layer(10L, "pipe_main", "主干管网");
+        gisLayer.setWorkspace("nandaGIS");
+        when(layerMapper.selectVoByIds(List.of(10L))).thenReturn(List.of(gisLayer));
+        when(layerMapper.deleteByIds(List.of(10L))).thenReturn(1);
+        when(preferenceMapper.deleteByLayerCodes(List.of("pipe_main"))).thenReturn(1);
+
+        assertThat(service.deleteWithValidByIds(List.of(10L), true)).isTrue();
+
+        org.mockito.InOrder order = org.mockito.Mockito.inOrder(geoServerClient, layerMapper);
+        order.verify(geoServerClient).deleteDataStoreIfExists("nandaGIS", "主干管网");
+        order.verify(layerMapper).deleteByIds(List.of(10L));
+        verify(layerCacheService).clearAll();
+    }
+
+    @Test
+    void deleteLayerAbortsWhenGeoServerDeletionFails() {
+        GisLayerVo gisLayer = layer(10L, "pipe_main", "主干管网");
+        gisLayer.setWorkspace("nandaGIS");
+        when(layerMapper.selectVoByIds(List.of(10L))).thenReturn(List.of(gisLayer));
+        org.mockito.Mockito.doThrow(new org.dromara.common.core.exception.ServiceException("删除图层失败"))
+            .when(geoServerClient).deleteDataStoreIfExists("nandaGIS", "主干管网");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.deleteWithValidByIds(List.of(10L), true))
+            .isInstanceOf(org.dromara.common.core.exception.ServiceException.class);
+        verify(layerMapper, org.mockito.Mockito.never()).deleteByIds(any());
+        verify(preferenceMapper, org.mockito.Mockito.never()).deleteByLayerCodes(any());
     }
 
     private static GisLayerVo layer(Long id, String layerCode, String layerName) {

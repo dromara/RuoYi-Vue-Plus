@@ -14,8 +14,10 @@ import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
+import org.dromara.gis.domain.bo.GisExcelImportBo;
 import org.dromara.gis.domain.bo.GisLayerBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
+import org.dromara.gis.domain.bo.GisShpImportBo;
 import org.dromara.gis.domain.bo.PipelinePublishBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
 import org.dromara.gis.domain.vo.ShpImportResultVo;
@@ -184,38 +186,25 @@ public class GisLayerController extends BaseController {
      * 支持管线数据（dataType=pipeline）和管点数据（dataType=point）。
      * </p>
      *
-     * @param file       Excel 文件（.xlsx/.xls）
-     * @param layerName  图层名称（GeoServer 发布名称）
-     * @param layerCode  图层编码（数据库唯一标识）
-     * @param dataType   数据类型：pipeline（管线，默认）或 point（管点）
-     * @param wellType  WellType 1-雨水篦（RAIN_GRATE） 2-雨水井（RAIN_WELL）
-     * @param workspace  工作区名称（可选，默认 nandaGIS）
-     * @param srs        坐标系（可选，默认 EPSG:4548）
+     * @param file Excel 文件（.xlsx/.xls）
+     * @param bo   导入请求参数（图层名称/编码、数据类型、井类型、工作区、坐标系）
      * @return 发布后的图层信息
      */
     @SaCheckPermission("gis:layer:publish")
     @Log(title = "GIS数据Excel导入发布", businessType = BusinessType.INSERT)
     @RepeatSubmit
-    @PostMapping(value = "/importAndPublish", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public R<GisLayerVo> importAndPublish(
+    @PostMapping(value = "/importExcel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<GisLayerVo> importExcel(
         @NotNull(message = "文件不能为空") @RequestPart("file") MultipartFile file,
-        @NotBlank(message = "图层名称不能为空") @RequestParam("layerName") String layerName,
-        @NotBlank(message = "图层编码不能为空") @RequestParam("layerCode") String layerCode,
-        @RequestParam(value = "dataType", required = false, defaultValue = "pipeline") String dataType,
-        @RequestParam(value = "wellType", required = false)String wellType,
-        @RequestParam(value = "workspace", required = false) String workspace,
-        @RequestParam(value = "srs", required = false) String srs) throws IOException {
-        return R.ok(layerService.importAndPublishGisData(file, layerName, layerCode, dataType, wellType,workspace, srs));
+        @Validated GisExcelImportBo bo) throws IOException {
+        return R.ok(layerService.importExcelGisData(file, bo));
     }
 
     /**
      * SHP ZIP 导入并发布
      *
-     * @param file       SHP ZIP 文件（内含 .shp/.shx/.dbf/.prj）
-     * @param layerName  图层名称（GeoServer 发布名称）
-     * @param layerCode  图层编码
-     * @param workspace  工作区名称（可选，默认 nandaGIS）
-     * @param regionName 区域名称（可选，回填业务表区域字段）
+     * @param file SHP ZIP 文件（内含 .shp/.shx/.dbf/.prj）
+     * @param bo   导入请求参数（图层名称/编码、工作区、区域名称、导入方式）
      * @return 导入统计结果
      */
     @SaCheckPermission("gis:layer:publish")
@@ -224,11 +213,8 @@ public class GisLayerController extends BaseController {
     @PostMapping(value = "/importShp", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<ShpImportResultVo> importShp(
         @NotNull(message = "文件不能为空") @RequestPart("file") MultipartFile file,
-        @NotBlank(message = "图层名称不能为空") @RequestParam("layerName") String layerName,
-        @NotBlank(message = "图层编码不能为空") @RequestParam("layerCode") String layerCode,
-        @RequestParam(value = "workspace", required = false) String workspace,
-        @RequestParam(value = "regionName", required = false) String regionName) throws IOException {
-        return R.ok(layerService.importShpAndPublish(file, layerName, layerCode, workspace, regionName));
+        @Validated GisShpImportBo bo) throws IOException {
+        return R.ok(layerService.importShpAndPublish(file, bo));
     }
 
 

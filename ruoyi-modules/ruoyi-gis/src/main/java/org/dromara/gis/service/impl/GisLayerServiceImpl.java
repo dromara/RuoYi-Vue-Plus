@@ -21,6 +21,7 @@ import org.dromara.gis.domain.*;
 import org.dromara.gis.domain.bo.*;
 import org.dromara.gis.domain.vo.*;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
+import org.dromara.gis.enums.GisImportModeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.*;
@@ -314,6 +315,8 @@ public class GisLayerServiceImpl implements IGisLayerService {
 
     /**
      * 校验并批量删除GIS图层发布配置。
+     * <p>先同步删除 GeoServer 上的 DataStore 与图层（严格模式：删除失败则中止，
+     * 本地记录保留），再删除本地记录与用户偏好。</p>
      *
      * @param ids     图层ID集合
      * @param isValid 是否进行有效性校验
@@ -325,6 +328,12 @@ public class GisLayerServiceImpl implements IGisLayerService {
             throw new ServiceException("图层ID不能为空");
         }
         List<GisLayerVo> layers = layerMapper.selectVoByIds(ids);
+        // 先删 GeoServer 数据（无 workspace 的记录跳过）；失败抛异常，本地不删
+        for (GisLayerVo layer : layers) {
+            if (StringUtils.isNotBlank(layer.getWorkspace()) && StringUtils.isNotBlank(layer.getLayerName())) {
+                geoServerClient.deleteDataStoreIfExists(layer.getWorkspace(), layer.getLayerName());
+            }
+        }
         List<String> layerCodes = layers.stream()
             .map(GisLayerVo::getLayerCode)
             .filter(StringUtils::isNotBlank)
@@ -467,21 +476,17 @@ public class GisLayerServiceImpl implements IGisLayerService {
     /**
      * 从 Excel 文件导入并发布 GIS 数据（通用方法）。
      *
-     * @param file      Excel 文件
-     * @param layerName 图层名称
-     * @param layerCode 图层编码
-     * @param dataType  数据类型：pipeline 或 point
-     * @param wellType  WellType 1-雨水篦（RAIN_GRATE） 2-雨水井（RAIN_WELL）
-     * @param workspace 工作区
-     * @param srs       坐标系
+     * @param file Excel 文件
+     * @param bo   导入请求参数（图层名称/编码、数据类型、井类型、工作区、坐标系）
      * @return 发布后的图层信息
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType,String wellType, String workspace, String srs) throws IOException {
+    public GisLayerVo importExcelGisData(MultipartFile file, GisExcelImportBo bo) throws IOException {
         // 1. 校验文件
         validateImportFile(file);
-        // 2. 根据数据类型解析 Excel 并发布
+        // 2. 根据数据类型解析 Excel 并发布（默认管线）
+        String dataType = StringUtils.isNotBlank(bo.getDataType()) ? bo.getDataType() : "pipeline";
         if ("point".equalsIgnoreCase(dataType)) {
             // 解析管点数据
             ExcelResult<PipelineNodeExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineNodeExcelBo.class)
@@ -492,22 +497,22 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 throw new ServiceException("Excel 文件中没有有效的管点数据");
             }
             List<PipelineNodeExcelBo> points = result.getList();
-            if (StringUtils.isEmpty(wellType)){
+            if (StringUtils.isEmpty(bo.getWellType())){
                 throw new ServiceException("wellType不能为空");
             }
 
-            points = filterPointsByWellType(points, wellType);
+            points = filterPointsByWellType(points, bo.getWellType());
 
             log.info("从 Excel 导入管点数据: fileName={}, count={}", file.getOriginalFilename(), points.size());
 
             // 构建发布请求并发布
-            PointPublishBo bo = new PointPublishBo();
-            bo.setLayerName(layerName);
-            bo.setLayerCode(layerCode);
-            bo.setWorkspace(workspace);
-            bo.setSrs(srs);
-            bo.setPoints(points);
-            return publishPointData(bo);
+            PointPublishBo publishBo = new PointPublishBo();
+            publishBo.setLayerName(bo.getLayerName());
+            publishBo.setLayerCode(bo.getLayerCode());
+            publishBo.setWorkspace(bo.getWorkspace());
+            publishBo.setSrs(bo.getSrs());
+            publishBo.setPoints(points);
+            return publishPointData(publishBo);
         } else {
             // 默认处理管线数据
             ExcelResult<GisPipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineExcelBo.class)
@@ -521,23 +526,22 @@ public class GisLayerServiceImpl implements IGisLayerService {
             log.info("从 Excel 导入管线数据: fileName={}, count={}", file.getOriginalFilename(), pipelines.size());
 
             // 构建发布请求并发布
-            PipelinePublishBo bo = new PipelinePublishBo();
-            bo.setLayerName(layerName);
-            bo.setLayerCode(layerCode);
-            bo.setWorkspace(workspace);
-            bo.setSrs(srs);
-            bo.setPipelines(pipelines);
-            return publishPipelineData(bo);
+            PipelinePublishBo publishBo = new PipelinePublishBo();
+            publishBo.setLayerName(bo.getLayerName());
+            publishBo.setLayerCode(bo.getLayerCode());
+            publishBo.setWorkspace(bo.getWorkspace());
+            publishBo.setSrs(bo.getSrs());
+            publishBo.setPipelines(pipelines);
+            return publishPipelineData(publishBo);
         }
     }
 
     /**
-     * SHP ZIP 导入并发布：解析 → 业务库批量入库 → 原始 ZIP 发布 GeoServer。
-     * <p>发布失败不影响已入库数据（业务库事务与发布解耦）。</p>
+     * SHP ZIP 导入并发布：解析 → 按导入方式分支（仅导入 / 仅发布 / 导入并发布）。
+     * <p>导入并发布模式下，发布失败不影响已入库数据（业务库事务与发布解耦）。</p>
      */
     @Override
-    public ShpImportResultVo importShpAndPublish(MultipartFile file, String layerName, String layerCode,
-                                                 String workspace, String regionName) throws IOException {
+    public ShpImportResultVo importShpAndPublish(MultipartFile file, GisShpImportBo bo) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new ServiceException("文件不能为空");
         }
@@ -545,8 +549,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (filename == null || !filename.toLowerCase().endsWith(".zip")) {
             throw new ServiceException("请上传 SHP ZIP 文件（需包含 .shp/.shx/.dbf/.prj）");
         }
-        String actualWorkspace = StringUtils.isNotBlank(workspace) ? workspace : "nandaGIS";
-        String sanitizedLayerName = sanitizeLayerName(layerName);
+        GisImportModeEnum importMode = GisImportModeEnum.resolveOrDefault(bo.getImportMode());
+        String actualWorkspace = StringUtils.isNotBlank(bo.getWorkspace()) ? bo.getWorkspace() : "nandaGIS";
+        String sanitizedLayerName = sanitizeLayerName(bo.getLayerName());
 
         Path tempDir = Files.createTempDirectory("shp-import-");
         try {
@@ -555,19 +560,23 @@ public class GisLayerServiceImpl implements IGisLayerService {
             file.transferTo(zipFile);
 
             ShpFileParser.ParseResult parsed = ShpFileParser.parse(zipFile);
-            int total;
-            int imported;
-            if (ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType())) {
-                parsed.getNodes().forEach(node -> node.setRegionName(regionName));
-                total = parsed.getNodes().size();
-                imported = pipelineNodeService.importShpNodes(parsed.getNodes());
-            } else {
-                parsed.getPipelines().forEach(pipeline -> pipeline.setRegionName(regionName));
-                total = parsed.getPipelines().size();
-                imported = pipelineService.importShpPipelines(parsed.getPipelines());
-            }
-            if (total == 0) {
-                throw new ServiceException("SHP 文件中没有可导入的数据");
+
+            int total = 0;
+            int imported = 0;
+            if (importMode != GisImportModeEnum.PUBLISH) {
+                // 导入业务库（仅导入 / 导入并发布）
+                if (ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType())) {
+                    parsed.getNodes().forEach(node -> node.setRegionName(bo.getRegionName()));
+                    total = parsed.getNodes().size();
+                    imported = pipelineNodeService.importShpNodes(parsed.getNodes());
+                } else {
+                    parsed.getPipelines().forEach(pipeline -> pipeline.setRegionName(bo.getRegionName()));
+                    total = parsed.getPipelines().size();
+                    imported = pipelineService.importShpPipelines(parsed.getPipelines());
+                }
+                if (total == 0) {
+                    throw new ServiceException("SHP 文件中没有可导入的数据");
+                }
             }
 
             ShpImportResultVo result = new ShpImportResultVo();
@@ -579,31 +588,33 @@ public class GisLayerServiceImpl implements IGisLayerService {
             result.setSkippedNoCode(parsed.getSkippedNoCode());
             result.setWarnings(new ArrayList<>(parsed.getWarnings()));
 
-            // 发布原始 ZIP（保留全部原始属性），失败不影响已入库数据
-            geoServerClient.ensureWorkspaceExists(actualWorkspace);
-            geoServerClient.createShapefileDataStore(actualWorkspace, sanitizedLayerName, zipFile);
-            String previewUrl = geoServerClient.buildPreviewUrl(actualWorkspace, sanitizedLayerName, parsed.getSrs());
+            if (importMode != GisImportModeEnum.IMPORT) {
+                // 发布原始 ZIP（保留全部原始属性）到 GeoServer（仅发布 / 导入并发布），失败不影响已入库数据
+                geoServerClient.ensureWorkspaceExists(actualWorkspace);
+                geoServerClient.createShapefileDataStore(actualWorkspace, sanitizedLayerName, zipFile);
+                String previewUrl = geoServerClient.buildPreviewUrl(actualWorkspace, sanitizedLayerName, parsed.getSrs());
 
-            GisLayer layer = new GisLayer();
-            layer.setLayerCode(layerCode);
-            layer.setLayerName(sanitizedLayerName);
-            layer.setWorkspace(actualWorkspace);
-            layer.setPublishShpPath(zipFile.getAbsolutePath());
-            layer.setGeometryType(ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType()) ? "POINT" : "LINESTRING");
-            layer.setSrs(parsed.getSrs());
-            layer.setStyleName(geoServerProperties.getDefaultStyle());
-            layer.setVisible(true);
-            layer.setOpacity(BigDecimal.ONE);
-            layer.setPublished(true);
-            layer.setVersion(1L);
-            layer.setSortOrder(0);
-            layer.setPreviewUrl(previewUrl);
-            layerMapper.insert(layer);
-            layerCacheService.clearAll();
+                GisLayer layer = new GisLayer();
+                layer.setLayerCode(bo.getLayerCode());
+                layer.setLayerName(sanitizedLayerName);
+                layer.setWorkspace(actualWorkspace);
+                layer.setPublishShpPath(zipFile.getAbsolutePath());
+                layer.setGeometryType(ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType()) ? "POINT" : "LINESTRING");
+                layer.setSrs(parsed.getSrs());
+                layer.setStyleName(geoServerProperties.getDefaultStyle());
+                layer.setVisible(true);
+                layer.setOpacity(BigDecimal.ONE);
+                layer.setPublished(true);
+                layer.setVersion(1L);
+                layer.setSortOrder(0);
+                layer.setPreviewUrl(previewUrl);
+                layerMapper.insert(layer);
+                layerCacheService.clearAll();
 
-            result.setPublishUrl(previewUrl);
-            log.info("SHP 导入发布成功: layerName={}, dataType={}, total={}, imported={}",
-                sanitizedLayerName, parsed.getDataType(), total, imported);
+                result.setPublishUrl(previewUrl);
+            }
+            log.info("SHP 导入完成: layerName={}, importMode={}, dataType={}, total={}, imported={}",
+                sanitizedLayerName, importMode.getCode(), parsed.getDataType(), total, imported);
             return result;
         } finally {
             FileUtil.del(tempDir.toFile());

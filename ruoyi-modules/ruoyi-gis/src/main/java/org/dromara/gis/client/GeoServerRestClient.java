@@ -161,10 +161,11 @@ public class GeoServerRestClient {
                 if (response.getStatusCode().is2xxSuccessful() || response.getStatusCode() == HttpStatus.NOT_FOUND) {
                     log.info("DataStore 删除成功: {}:{}", workspace, datastoreName);
                 } else {
-                    log.warn("DataStore 删除失败: {}, 状态码: {}", datastoreName, response.getStatusCode());
+                    throw new ServiceException("删除 DataStore 失败: " + datastoreName
+                        + ", 状态码: " + response.getStatusCode());
                 }
             } catch (RestClientException e) {
-                log.warn("DataStore 删除异常: {}, {}", datastoreName, e.getMessage());
+                throw new ServiceException("删除 DataStore 异常: " + datastoreName + ", " + e.getMessage(), e);
             }
         }
     }
