@@ -79,6 +79,12 @@ public class GisHydraulicFacilityVo extends LayerBaseVO implements Serializable 
     private GisRiverVo river;
 
     /**
+     * 所属河道精简对象（详情接口收口响应）。
+     */
+    @ExcelIgnore
+    private GisRiverBriefVo riverBrief;
+
+    /**
      * 河道桩号。
      */
     @ExcelProperty(value = "河道桩号")

@@ -21,5 +21,5 @@ public class GisHydraulicFacilityDeviceVo implements Serializable {
     private GisMonitorDeviceBriefVo device;
 
     /** 设备当前最新指标列表。 */
-    private List<GisMonitorDataLatestVo> metrics = List.of();
+    private List<GisMonitorMetricBriefVo> metrics = List.of();
 }

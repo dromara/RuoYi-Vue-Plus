@@ -6,6 +6,7 @@ import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisHydraulicFacilityService;
@@ -55,9 +56,18 @@ class GisHydraulicFacilityDetailServiceTest {
      */
     @Test
     void queryDetailGroupsEnabledDevicesByType() {
+        GisRiverVo river = new GisRiverVo();
+        river.setRiverId(10L);
+        river.setRiverCode("RV-001");
+        river.setRiverName("一号河道");
+        river.setBoundaryJson("{\"type\":\"Polygon\"}");
+        river.setContactPerson("张三");
+        river.setLength(12.5);
         GisHydraulicFacilityVo facility = new GisHydraulicFacilityVo();
         facility.setFacilityId(100L);
         facility.setFacilityName("一号泵站");
+        facility.setRiverId(10L);
+        facility.setRiver(river);
         when(hydraulicFacilityService.queryById(100L)).thenReturn(facility);
 
         when(deviceBindMapper.selectEnabledByTarget("HYDRAULIC_FACILITY", 100L)).thenReturn(List.of(
@@ -76,6 +86,13 @@ class GisHydraulicFacilityDetailServiceTest {
         var result = service.queryDetail(100L);
 
         assertThat(result.getFacility()).isSameAs(facility);
+        assertThat(result.getFacility().getRiver()).isNull();
+        assertThat(result.getFacility().getRiverBrief()).isNotNull()
+            .satisfies(brief -> {
+                assertThat(brief.getRiverId()).isEqualTo(10L);
+                assertThat(brief.getRiverCode()).isEqualTo("RV-001");
+                assertThat(brief.getRiverName()).isEqualTo("一号河道");
+            });
         assertThat(result.getPumps()).extracting(item -> item.getDevice().getDeviceId()).containsExactly(1L, 3L);
         assertThat(result.getElectricCabinets()).extracting(item -> item.getDevice().getDeviceId()).containsExactly(2L);
         assertThat(result.getVideos()).extracting(item -> item.getDevice().getDeviceId()).containsExactly(3L);
@@ -86,7 +103,11 @@ class GisHydraulicFacilityDetailServiceTest {
         assertThat(result.getGates()).allSatisfy(item -> assertThat(item.getMetrics()).hasSize(1));
         assertThat(result.getPumps()).allSatisfy(item -> {
             assertThat(item.getDevice()).isInstanceOf(GisMonitorDeviceBriefVo.class);
-            assertThat(item.getMetrics()).allSatisfy(metric -> assertThat(metric.getDevice()).isNull());
+            assertThat(item.getMetrics()).allSatisfy(metric -> {
+                assertThat(metric).isInstanceOf(org.dromara.gis.domain.vo.GisMonitorMetricBriefVo.class);
+                assertThat(metric.getMetricCode()).isEqualTo("FLOW");
+                assertThat(metric.getMetricValue()).isEqualTo("1.0");
+            });
         });
         verify(latestService, times(1)).queryDeviceLatest(1L, null, "MINUTE");
         verify(latestService, times(1)).queryDeviceLatest(2L, null, "MINUTE");
@@ -163,7 +184,14 @@ class GisHydraulicFacilityDetailServiceTest {
      */
     private GisMonitorDataLatestVo metric(Long deviceId) {
         GisMonitorDataLatestVo metric = new GisMonitorDataLatestVo();
+        metric.setLatestId(1000L);
         metric.setDeviceId(deviceId);
+        metric.setEnterpriseId(900L);
+        metric.setTargetType("HYDRAULIC_FACILITY");
+        metric.setTargetId(100L);
+        metric.setSourceType("MANUAL");
+        metric.setRawDataId(800L);
+        metric.setDataStatus("NORMAL");
         metric.setMetricCode("FLOW");
         metric.setMetricValue("1.0");
         return metric;

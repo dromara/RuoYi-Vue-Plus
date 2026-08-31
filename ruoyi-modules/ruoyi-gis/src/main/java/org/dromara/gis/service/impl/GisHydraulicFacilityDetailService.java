@@ -6,9 +6,10 @@ import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityDeviceVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityDetailVo;
 import org.dromara.gis.domain.vo.GisHydraulicFacilityVo;
-import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisMonitorMetricBriefVo;
+import org.dromara.gis.domain.vo.GisRiverBriefVo;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisDeviceTypeEnum;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
@@ -73,7 +74,7 @@ public class GisHydraulicFacilityDetailService {
             .toList();
 
         GisHydraulicFacilityDetailVo result = new GisHydraulicFacilityDetailVo();
-        result.setFacility(facility);
+        result.setFacility(toFacilityBrief(facility));
         result.setPumps(filterByType(facilityDevices, GisDeviceTypeEnum.PUMP_STATION.getCode()));
         result.setElectricCabinets(filterByType(facilityDevices, GisDeviceTypeEnum.ELECTRIC_CABINET.getCode()));
         result.setVideos(filterByType(facilityDevices, GisDeviceTypeEnum.VIDEO.getCode()));
@@ -95,6 +96,19 @@ public class GisHydraulicFacilityDetailService {
     }
 
     /**
+     * 收口水利设施详情响应中的河道对象。
+     *
+     * @param facility 水利设施响应
+     * @return 河道已精简的水利设施响应
+     */
+    private GisHydraulicFacilityVo toFacilityBrief(GisHydraulicFacilityVo facility) {
+        GisRiverBriefVo riverBrief = GisRiverBriefVo.from(facility.getRiver());
+        facility.setRiver(null);
+        facility.setRiverBrief(riverBrief);
+        return facility;
+    }
+
+    /**
      * 组装关联设备及其当前最新指标。
      *
      * @param device 监测设备
@@ -103,12 +117,13 @@ public class GisHydraulicFacilityDetailService {
     private GisHydraulicFacilityDeviceVo toFacilityDevice(GisMonitorDeviceVo device) {
         GisHydraulicFacilityDeviceVo result = new GisHydraulicFacilityDeviceVo();
         result.setDevice(GisMonitorDeviceBriefVo.from(device));
-        List<GisMonitorDataLatestVo> metrics = latestService.queryDeviceLatest(
-            device.getDeviceId(), null, GisMonitorDataTimeTypeEnum.MINUTE.getCode());
-        if (metrics != null) {
-            metrics.forEach(item -> item.setDevice(null));
-        }
-        result.setMetrics(metrics == null ? List.of() : metrics);
+        List<GisMonitorMetricBriefVo> metrics = latestService.queryDeviceLatest(
+            device.getDeviceId(), null, GisMonitorDataTimeTypeEnum.MINUTE.getCode())
+            .stream()
+            .filter(Objects::nonNull)
+            .map(GisMonitorMetricBriefVo::from)
+            .toList();
+        result.setMetrics(metrics);
         return result;
     }
 
