@@ -112,7 +112,7 @@
 **gis_pipeline_material**：
 - 直接命中：PVC、HDPE、砼、PE、钢
 - 归一：`砖`→砖石、`PE拖拉管`→拖拉管
-- 新增字典（6 项）：铸铁=CAST_IRON、铁=IRON、拖拉管=TRACTION_PIPE、方渠=SQUARE_CHANNEL、渠=CHANNEL、空管=EMPTY_PIPE
+- 新增字典（6 项，dict_value 用中文，与既有 8 项及枚举 code 口径一致——pipeMaterial 有 @ExcelDictFormat 翻译，入库值是中文枚举 code）：铸铁、铁、拖拉管、方渠、渠、空管（枚举名 CAST_IRON/IRON/TRACTION_PIPE/SQUARE_CHANNEL/CHANNEL/EMPTY_PIPE，仅 code 为中文）
 - 脏值置空：`WS`、`YS`、`DN`、`污水`、`雨水`、`PC`
 
 **gis_pipeline_flow_direction**：`顺`→1、`逆`→0、`0` 置空。
@@ -120,7 +120,7 @@
 
 ### 5.2 补字典 SQL
 
-新增 `script/sql/update/2026-08-31-gis-shp-import-dict.sql`：17 条 `sys_dict_data` INSERT（node_type 11 + material 6），dict_value 用英文枚举，ID 段沿用 gis 模块既有雪花段（1762520000000000xxx），dict_type 已存在无需新增 sys_dict_type。
+新增 `script/sql/update/2026-08-31-gis-shp-import-dict.sql`：17 条 `sys_dict_data` INSERT（node_type 11 + material 6）。ID 用 1762520000000000251-0267 段（081-087/221-228 之后的顺延段已被 gis_device_type/gis_attachment_type 占用，实施时已核改）。node_type dict_value 用英文枚举；material dict_value 用中文（同既有口径）。dict_type 已存在无需新增 sys_dict_type。
 
 ### 5.3 映射执行顺序
 
