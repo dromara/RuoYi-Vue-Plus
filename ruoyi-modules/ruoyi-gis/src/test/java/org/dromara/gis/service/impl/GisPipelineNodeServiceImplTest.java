@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
@@ -271,6 +272,41 @@ class GisPipelineNodeServiceImplTest {
         ArgumentCaptor<Collection<GisPipelineNode>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
         verify(pipelineNodeMapper).insertBatch(insertCaptor.capture(), eq(500));
         assertThat(insertCaptor.getValue().iterator().next().getDeptId()).isEqualTo(2001L);
+    }
+
+    @Test
+    void importShpNodesSkipsExistingCodesAndFillsDeptAndStatus() {
+        GisPipelineNode existing = new GisPipelineNode();
+        existing.setNodeId(1L);
+        existing.setNodeCode("WS501556");
+
+        GisPipelineNode fresh = new GisPipelineNode();
+        fresh.setNodeCode("WS501557");
+
+        when(pipelineNodeMapper.selectList(any())).thenReturn(List.of(existing));
+        when(pipelineNodeMapper.insertBatch(anyCollection(), anyInt())).thenReturn(true);
+
+        int imported;
+        try (MockedStatic<LoginHelper> loginHelper = mockStatic(LoginHelper.class)) {
+            loginHelper.when(LoginHelper::getDeptId).thenReturn(2001L);
+            loginHelper.when(LoginHelper::getDeptCategory).thenReturn("region");
+
+            imported = service.importShpNodes(List.of(existing, fresh));
+        }
+
+        assertThat(imported).isEqualTo(1);
+        ArgumentCaptor<Collection<GisPipelineNode>> insertCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(pipelineNodeMapper).insertBatch(insertCaptor.capture(), eq(500));
+        List<GisPipelineNode> inserted = List.copyOf(insertCaptor.getValue());
+        assertThat(inserted).extracting(GisPipelineNode::getNodeCode).containsExactly("WS501557");
+        assertThat(inserted.get(0).getDeptId()).isEqualTo(2001L);
+        assertThat(inserted.get(0).getStatus()).isEqualTo(SystemConstants.NORMAL);
+    }
+
+    @Test
+    void importShpNodesReturnsZeroForEmptyList() {
+        assertThat(service.importShpNodes(List.of())).isZero();
+        verify(pipelineNodeMapper, never()).insertBatch(anyCollection(), anyInt());
     }
 
     private GisPipelineNodeBo buildBo() {

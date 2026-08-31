@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -28,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 管网基础信息Service业务层处理。
@@ -46,6 +48,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final BusinessCodeService businessCodeService;
     private final IGisInspectionRecordService inspectionRecordService;
+    private final GisParkDeptResolver parkDeptResolver;
 
     /**
      * 查询管网基础信息。
@@ -324,6 +327,43 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
             saveImportedPipelinesByCode(pipelines.subList(fromIndex, toIndex));
         }
         return true;
+    }
+
+    /**
+     * SHP 导入管线批量入库：编码已存在跳过，分批插入。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int importShpPipelines(List<GisPipeline> pipelines) {
+        if (CollUtil.isEmpty(pipelines)) {
+            return 0;
+        }
+        Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
+        int inserted = 0;
+        for (int fromIndex = 0; fromIndex < pipelines.size(); fromIndex += IMPORT_BATCH_SIZE) {
+            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, pipelines.size());
+            List<GisPipeline> batch = pipelines.subList(fromIndex, toIndex);
+            batch.forEach(pipeline -> {
+                pipeline.setDeptId(deptId);
+                pipeline.setStatus(SystemConstants.NORMAL);
+            });
+            Set<String> batchCodes = batch.stream()
+                .map(GisPipeline::getPipelineCode)
+                .collect(Collectors.toSet());
+            Set<String> existingCodes = pipelineMapper.selectList(Wrappers.lambdaQuery(GisPipeline.class)
+                    .in(GisPipeline::getPipelineCode, batchCodes))
+                .stream()
+                .map(GisPipeline::getPipelineCode)
+                .collect(Collectors.toSet());
+            List<GisPipeline> toInsert = batch.stream()
+                .filter(pipeline -> !existingCodes.contains(pipeline.getPipelineCode()))
+                .toList();
+            if (!toInsert.isEmpty()) {
+                pipelineMapper.insertBatch(toInsert, IMPORT_BATCH_SIZE);
+                inserted += toInsert.size();
+            }
+        }
+        return inserted;
     }
 
     /**

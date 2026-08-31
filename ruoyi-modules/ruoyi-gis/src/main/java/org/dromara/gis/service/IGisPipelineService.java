@@ -2,6 +2,7 @@ package org.dromara.gis.service;
 
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.bo.GisPipelineBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 
@@ -89,4 +90,13 @@ public interface IGisPipelineService {
      * @return 是否导入成功
      */
     Boolean importExcelRows(List<GisPipelineBo> rows);
+
+    /**
+     * SHP 导入管线批量入库。
+     * <p>编码已存在的记录跳过（不覆盖），自动填充当前园区部门与正常状态。</p>
+     *
+     * @param pipelines 管线实体列表（解析器产出）
+     * @return 实际插入条数
+     */
+    int importShpPipelines(List<GisPipeline> pipelines);
 }

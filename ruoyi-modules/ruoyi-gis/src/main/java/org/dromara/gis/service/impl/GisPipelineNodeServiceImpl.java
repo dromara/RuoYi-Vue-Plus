@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.IdUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -32,6 +33,8 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 排水节点Service业务层处理。
@@ -230,6 +233,43 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
             saveImportedNodesByCode(pipelineNodes.subList(fromIndex, toIndex));
         }
         return true;
+    }
+
+    /**
+     * SHP 导入管点批量入库：编码已存在跳过，分批插入。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int importShpNodes(List<GisPipelineNode> nodes) {
+        if (CollUtil.isEmpty(nodes)) {
+            return 0;
+        }
+        Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
+        int inserted = 0;
+        for (int fromIndex = 0; fromIndex < nodes.size(); fromIndex += IMPORT_BATCH_SIZE) {
+            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, nodes.size());
+            List<GisPipelineNode> batch = nodes.subList(fromIndex, toIndex);
+            batch.forEach(node -> {
+                node.setDeptId(deptId);
+                node.setStatus(SystemConstants.NORMAL);
+            });
+            Set<String> batchCodes = batch.stream()
+                .map(GisPipelineNode::getNodeCode)
+                .collect(Collectors.toSet());
+            Set<String> existingCodes = pipelineNodeMapper.selectList(Wrappers.lambdaQuery(GisPipelineNode.class)
+                    .in(GisPipelineNode::getNodeCode, batchCodes))
+                .stream()
+                .map(GisPipelineNode::getNodeCode)
+                .collect(Collectors.toSet());
+            List<GisPipelineNode> toInsert = batch.stream()
+                .filter(node -> !existingCodes.contains(node.getNodeCode()))
+                .toList();
+            if (!toInsert.isEmpty()) {
+                pipelineNodeMapper.insertBatch(toInsert, IMPORT_BATCH_SIZE);
+                inserted += toInsert.size();
+            }
+        }
+        return inserted;
     }
 
     /**
