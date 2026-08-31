@@ -18,6 +18,7 @@ import org.dromara.gis.domain.bo.GisLayerBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.PipelinePublishBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
+import org.dromara.gis.domain.vo.ShpImportResultVo;
 import org.dromara.gis.service.IGisLayerService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
@@ -205,6 +206,29 @@ public class GisLayerController extends BaseController {
         @RequestParam(value = "workspace", required = false) String workspace,
         @RequestParam(value = "srs", required = false) String srs) throws IOException {
         return R.ok(layerService.importAndPublishGisData(file, layerName, layerCode, dataType, wellType,workspace, srs));
+    }
+
+    /**
+     * SHP ZIP 导入并发布
+     *
+     * @param file       SHP ZIP 文件（内含 .shp/.shx/.dbf/.prj）
+     * @param layerName  图层名称（GeoServer 发布名称）
+     * @param layerCode  图层编码
+     * @param workspace  工作区名称（可选，默认 nandaGIS）
+     * @param regionName 区域名称（可选，回填业务表区域字段）
+     * @return 导入统计结果
+     */
+    @SaCheckPermission("gis:layer:publish")
+    @Log(title = "GIS数据SHP导入发布", businessType = BusinessType.INSERT)
+    @RepeatSubmit
+    @PostMapping(value = "/importShp", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public R<ShpImportResultVo> importShp(
+        @NotNull(message = "文件不能为空") @RequestPart("file") MultipartFile file,
+        @NotBlank(message = "图层名称不能为空") @RequestParam("layerName") String layerName,
+        @NotBlank(message = "图层编码不能为空") @RequestParam("layerCode") String layerCode,
+        @RequestParam(value = "workspace", required = false) String workspace,
+        @RequestParam(value = "regionName", required = false) String regionName) throws IOException {
+        return R.ok(layerService.importShpAndPublish(file, layerName, layerCode, workspace, regionName));
     }
 
 

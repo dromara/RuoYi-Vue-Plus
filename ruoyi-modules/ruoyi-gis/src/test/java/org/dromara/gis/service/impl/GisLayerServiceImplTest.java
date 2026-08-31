@@ -1,13 +1,16 @@
 package org.dromara.gis.service.impl;
 
+import cn.hutool.core.io.FileUtil;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.client.GeoServerRestClient;
 import org.dromara.gis.config.GeoServerProperties;
+import org.dromara.gis.domain.GisLayer;
 import org.dromara.gis.domain.GisUserLayerPreference;
 import org.dromara.gis.domain.bo.PipelineNodeExcelBo;
 import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
 import org.dromara.gis.domain.vo.GisUserLayerPreferenceVo;
+import org.dromara.gis.domain.vo.ShpImportResultVo;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
@@ -17,18 +20,28 @@ import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
+import org.dromara.gis.service.IGisPipelineNodeService;
+import org.dromara.gis.service.IGisPipelineService;
 import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisLayerCacheService;
+import org.dromara.gis.util.ShapefileTestSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.reset;
@@ -57,9 +70,22 @@ class GisLayerServiceImplTest {
     @jakarta.annotation.Resource
     private GisLayerCacheService layerCacheService;
 
+    @jakarta.annotation.Resource
+    private GeoServerRestClient geoServerClient;
+
+    @jakarta.annotation.Resource
+    private GeoServerProperties geoServerProperties;
+
+    @jakarta.annotation.Resource
+    private IGisPipelineService pipelineService;
+
+    @jakarta.annotation.Resource
+    private IGisPipelineNodeService pipelineNodeService;
+
     @BeforeEach
     void setUp() {
-        reset(layerMapper, preferenceMapper, layerCacheService);
+        reset(layerMapper, preferenceMapper, layerCacheService,
+            geoServerClient, geoServerProperties, pipelineService, pipelineNodeService);
     }
 
     @Test
@@ -131,6 +157,50 @@ class GisLayerServiceImplTest {
         verify(layerMapper, org.mockito.Mockito.never()).exists(any());
     }
 
+    @Test
+    void importShpPublishesOriginalZipAndReturnsStatistics() throws Exception {
+        // 构建一个 2 条管点的真实 SHP ZIP（1 条编码已存在）
+        Path workDir = Files.createTempDirectory("shp-import-test");
+        Map<String, Object> row1 = new HashMap<>();
+        row1.put("x", 118.2746);
+        row1.put("y", 32.1587);
+        row1.put("z", 9.96);
+        row1.put("text", "WS501556");
+        row1.put("ground_ele", 1.0);
+        Map<String, Object> row2 = new HashMap<>();
+        row2.put("x", 118.2747);
+        row2.put("y", 32.1588);
+        row2.put("z", 13.16);
+        row2.put("text", "WS501557");
+        row2.put("ground_ele", 2.0);
+        File zip = ShapefileTestSupport.buildPointZip(workDir, "qj_wsj_import", List.of(row1, row2));
+        MockMultipartFile multipartFile = new MockMultipartFile("file", "qj_wsj_import.zip",
+            "application/zip", Files.readAllBytes(zip.toPath()));
+
+        when(pipelineNodeService.importShpNodes(anyList())).thenReturn(1);
+        when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
+        when(geoServerProperties.getDefaultStyle()).thenReturn("point");
+        when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
+            "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
+
+        ShpImportResultVo result = service.importShpAndPublish(multipartFile,
+            "qj_wsj_import", "qj_wsj", null, "全椒县");
+
+        assertThat(result.getDataType()).isEqualTo("point");
+        assertThat(result.getTotal()).isEqualTo(2);
+        assertThat(result.getImported()).isEqualTo(1);
+        assertThat(result.getSkippedDuplicate()).isEqualTo(1);
+        assertThat(result.getSkippedNoGeometry()).isZero();
+        assertThat(result.getSkippedNoCode()).isZero();
+        assertThat(result.getPublishUrl()).isNotBlank();
+        verify(geoServerClient).ensureWorkspaceExists("nandaGIS");
+        verify(geoServerClient).createShapefileDataStore(any(), any(), any(File.class));
+        verify(layerMapper).insert(any(GisLayer.class));
+        verify(layerCacheService).clearAll();
+
+        FileUtil.del(workDir.toFile());
+    }
+
     private static GisLayerVo layer(Long id, String layerCode, String layerName) {
         GisLayerVo layer = new GisLayerVo();
         layer.setId(id);
@@ -193,14 +263,38 @@ class GisLayerServiceImplTest {
         }
 
         @org.springframework.context.annotation.Bean
+        GeoServerRestClient geoServerClient() {
+            return mock(GeoServerRestClient.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        GeoServerProperties geoServerProperties() {
+            return mock(GeoServerProperties.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        IGisPipelineService pipelineService() {
+            return mock(IGisPipelineService.class);
+        }
+
+        @org.springframework.context.annotation.Bean
+        IGisPipelineNodeService pipelineNodeService() {
+            return mock(IGisPipelineNodeService.class);
+        }
+
+        @org.springframework.context.annotation.Bean
         GisLayerServiceImpl service(GisLayerMapper layerMapper,
                                     GisLayerCacheService layerCacheService,
-                                    GisUserLayerPreferenceMapper preferenceMapper) {
+                                    GeoServerRestClient geoServerClient,
+                                    GeoServerProperties geoServerProperties,
+                                    GisUserLayerPreferenceMapper preferenceMapper,
+                                    IGisPipelineService pipelineService,
+                                    IGisPipelineNodeService pipelineNodeService) {
             return new GisLayerServiceImpl(
                 layerMapper,
                 layerCacheService,
-                mock(GeoServerRestClient.class),
-                mock(GeoServerProperties.class),
+                geoServerClient,
+                geoServerProperties,
                 mock(GisPipelineMapper.class),
                 mock(GisPipelineNodeMapper.class),
                 mock(GisEnterpriseMapper.class),
@@ -208,7 +302,9 @@ class GisLayerServiceImplTest {
                 mock(GisEmergencyPoolMapper.class),
                 mock(GisHydraulicFacilityMapper.class),
                 mock(GisMarkerMapper.class),
-                preferenceMapper
+                preferenceMapper,
+                pipelineService,
+                pipelineNodeService
             );
         }
 

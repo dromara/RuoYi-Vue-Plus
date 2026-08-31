@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import cn.hutool.core.io.FileUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
@@ -24,8 +25,11 @@ import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.*;
 import org.dromara.gis.service.IGisLayerService;
+import org.dromara.gis.service.IGisPipelineNodeService;
+import org.dromara.gis.service.IGisPipelineService;
 import org.dromara.gis.service.cache.GisLayerCacheService;
 import org.dromara.gis.util.MercatorToLonLatUtil;
+import org.dromara.gis.util.ShpFileParser;
 import org.dromara.gis.util.ShapefileGeneratorUtil;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
@@ -35,7 +39,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +70,8 @@ public class GisLayerServiceImpl implements IGisLayerService {
     private final GisHydraulicFacilityMapper gisHydraulicFacilityMapper;
     private final GisMarkerMapper markerMapper;
     private final GisUserLayerPreferenceMapper preferenceMapper;
+    private final IGisPipelineService pipelineService;
+    private final IGisPipelineNodeService pipelineNodeService;
 
     /**
      * 查询GIS图层发布配置。
@@ -519,6 +528,84 @@ public class GisLayerServiceImpl implements IGisLayerService {
             bo.setSrs(srs);
             bo.setPipelines(pipelines);
             return publishPipelineData(bo);
+        }
+    }
+
+    /**
+     * SHP ZIP 导入并发布：解析 → 业务库批量入库 → 原始 ZIP 发布 GeoServer。
+     * <p>发布失败不影响已入库数据（业务库事务与发布解耦）。</p>
+     */
+    @Override
+    public ShpImportResultVo importShpAndPublish(MultipartFile file, String layerName, String layerCode,
+                                                 String workspace, String regionName) throws IOException {
+        if (file == null || file.isEmpty()) {
+            throw new ServiceException("文件不能为空");
+        }
+        String filename = file.getOriginalFilename();
+        if (filename == null || !filename.toLowerCase().endsWith(".zip")) {
+            throw new ServiceException("请上传 SHP ZIP 文件（需包含 .shp/.shx/.dbf/.prj）");
+        }
+        String actualWorkspace = StringUtils.isNotBlank(workspace) ? workspace : "nandaGIS";
+        String sanitizedLayerName = sanitizeLayerName(layerName);
+
+        Path tempDir = Files.createTempDirectory("shp-import-");
+        try {
+            File zipFile = tempDir.resolve(filename).toFile();
+            file.transferTo(zipFile);
+
+            ShpFileParser.ParseResult parsed = ShpFileParser.parse(zipFile);
+            int total;
+            int imported;
+            if (ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType())) {
+                parsed.getNodes().forEach(node -> node.setRegionName(regionName));
+                total = parsed.getNodes().size();
+                imported = pipelineNodeService.importShpNodes(parsed.getNodes());
+            } else {
+                parsed.getPipelines().forEach(pipeline -> pipeline.setRegionName(regionName));
+                total = parsed.getPipelines().size();
+                imported = pipelineService.importShpPipelines(parsed.getPipelines());
+            }
+            if (total == 0) {
+                throw new ServiceException("SHP 文件中没有可导入的数据");
+            }
+
+            ShpImportResultVo result = new ShpImportResultVo();
+            result.setDataType(parsed.getDataType());
+            result.setTotal(total);
+            result.setImported(imported);
+            result.setSkippedDuplicate(total - imported);
+            result.setSkippedNoGeometry(parsed.getSkippedNoGeometry());
+            result.setSkippedNoCode(parsed.getSkippedNoCode());
+            result.setWarnings(new ArrayList<>(parsed.getWarnings()));
+
+            // 发布原始 ZIP（保留全部原始属性），失败不影响已入库数据
+            geoServerClient.ensureWorkspaceExists(actualWorkspace);
+            geoServerClient.createShapefileDataStore(actualWorkspace, sanitizedLayerName, zipFile);
+            String previewUrl = geoServerClient.buildPreviewUrl(actualWorkspace, sanitizedLayerName, parsed.getSrs());
+
+            GisLayer layer = new GisLayer();
+            layer.setLayerCode(layerCode);
+            layer.setLayerName(sanitizedLayerName);
+            layer.setWorkspace(actualWorkspace);
+            layer.setPublishShpPath(zipFile.getAbsolutePath());
+            layer.setGeometryType(ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType()) ? "POINT" : "LINESTRING");
+            layer.setSrs(parsed.getSrs());
+            layer.setStyleName(geoServerProperties.getDefaultStyle());
+            layer.setVisible(true);
+            layer.setOpacity(BigDecimal.ONE);
+            layer.setPublished(true);
+            layer.setVersion(1L);
+            layer.setSortOrder(0);
+            layer.setPreviewUrl(previewUrl);
+            layerMapper.insert(layer);
+            layerCacheService.clearAll();
+
+            result.setPublishUrl(previewUrl);
+            log.info("SHP 导入发布成功: layerName={}, dataType={}, total={}, imported={}",
+                sanitizedLayerName, parsed.getDataType(), total, imported);
+            return result;
+        } finally {
+            FileUtil.del(tempDir.toFile());
         }
     }
 

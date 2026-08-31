@@ -7,6 +7,7 @@ import org.dromara.gis.domain.bo.GisMapLayerPreferenceBo;
 import org.dromara.gis.domain.bo.PipelinePublishBo;
 import org.dromara.gis.domain.bo.PointPublishBo;
 import org.dromara.gis.domain.vo.GisLayerVo;
+import org.dromara.gis.domain.vo.ShpImportResultVo;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -156,6 +157,22 @@ public interface IGisLayerService {
      * @return 发布后的图层信息
      */
     GisLayerVo importAndPublishGisData(MultipartFile file, String layerName, String layerCode, String dataType,String wellType, String workspace, String srs) throws IOException;
+
+    /**
+     * SHP ZIP 导入并发布。
+     * <p>解析 SHP 后批量写入管点/管线业务库（编码已存在跳过），
+     * 并用原始 ZIP 直接发布 GeoServer 图层。</p>
+     *
+     * @param file       SHP ZIP 文件（内含 .shp/.shx/.dbf/.prj）
+     * @param layerName  图层名称（GeoServer 发布名称）
+     * @param layerCode  图层编码
+     * @param workspace  工作区名称（可选，默认 nandaGIS）
+     * @param regionName 区域名称（可选，回填业务表 region_name）
+     * @return 导入统计结果
+     * @throws IOException 文件读取异常
+     */
+    ShpImportResultVo importShpAndPublish(MultipartFile file, String layerName, String layerCode,
+                                          String workspace, String regionName) throws IOException;
 
     Object layerInfo(String id, String type);
 
