@@ -163,11 +163,11 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
         }
         LocalDateTime unbindTime = GisDeviceBindStatusEnum.UNBOUND.getCode().equals(bindStatus)
             ? LocalDateTime.now() : null;
-        GisDeviceBind update = new GisDeviceBind();
-        update.setBindId(bindId);
-        update.setBindStatus(bindStatus);
-        update.setUnbindTime(unbindTime);
-        return deviceBindMapper.updateById(update) > 0;
+        // updateById 会忽略 null 字段，启用时必须显式 set null 才能清空解绑时间。
+        return deviceBindMapper.update(null, Wrappers.lambdaUpdate(GisDeviceBind.class)
+            .eq(GisDeviceBind::getBindId, bindId)
+            .set(GisDeviceBind::getBindStatus, bindStatus)
+            .set(GisDeviceBind::getUnbindTime, unbindTime)) > 0;
     }
 
     /**

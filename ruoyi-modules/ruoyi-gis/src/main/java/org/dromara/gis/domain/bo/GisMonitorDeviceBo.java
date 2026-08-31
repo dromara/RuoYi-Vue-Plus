@@ -94,16 +94,6 @@ public class GisMonitorDeviceBo implements Serializable {
     private String reportLogEnabled;
 
     /**
-     * 绑定对象类型。
-     */
-    private String bindTargetType;
-
-    /**
-     * 绑定对象ID。
-     */
-    private Long bindTargetId;
-
-    /**
      * 经度。
      */
     @ExcelProperty(value = "经度")

@@ -14,10 +14,10 @@ import org.dromara.gis.domain.GisDeviceStatusLog;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
+import org.dromara.gis.domain.vo.GisDeviceBindTargetVo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
-import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
 import org.dromara.gis.enums.GisDeviceProtocolTypeEnum;
 import org.dromara.gis.enums.GisDeviceTypeEnum;
@@ -33,11 +33,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -130,7 +130,6 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean insertByBo(GisMonitorDeviceBo bo) {
-        validOptionalBind(bo);
         GisMonitorDevice add = MapstructUtils.convert(bo, GisMonitorDevice.class);
         if (add != null) {
             add.setDeviceCode(GisBusinessCodeSupport.generateWhenBlank(add.getDeviceCode(), businessCodeService,
@@ -143,7 +142,6 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         boolean flag = monitorDeviceMapper.insert(add) > 0;
         if (flag) {
             bo.setDeviceId(add.getDeviceId());
-            syncOptionalDeviceBind(add.getDeviceId(), bo);
         }
         return flag;
     }
@@ -157,7 +155,6 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Boolean updateByBo(GisMonitorDeviceBo bo) {
-        validOptionalBind(bo);
         GisMonitorDevice update = MapstructUtils.convert(bo, GisMonitorDevice.class);
         if (bo.getDeviceCode() != null) {
             GisMonitorDevice existing = monitorDeviceMapper.selectById(bo.getDeviceId());
@@ -170,15 +167,11 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             }
         }
         validEntityBeforeSave(update);
-        boolean flag = monitorDeviceMapper.updateById(update) > 0;
-        if (flag) {
-            syncOptionalDeviceBind(update.getDeviceId(), bo);
-        }
-        return flag;
+        return monitorDeviceMapper.updateById(update) > 0;
     }
 
     /**
-     * 补全监测设备当前启用绑定信息。
+     * 补全监测设备全部启用绑定对象列表。
      *
      * @param records 监测设备响应列表
      */
@@ -186,6 +179,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         if (records == null || records.isEmpty()) {
             return;
         }
+        records.forEach(item -> item.setBindTargets(new ArrayList<>()));
         List<Long> deviceIds = records.stream()
             .map(GisMonitorDeviceVo::getDeviceId)
             .filter(Objects::nonNull)
@@ -198,11 +192,30 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             .eq(GisDeviceBind::getBindStatus, GisDeviceBindStatusEnum.ENABLED.getCode())
             .orderByDesc(GisDeviceBind::getBindTime)
             .orderByDesc(GisDeviceBind::getBindId));
+        if (binds.isEmpty()) {
+            return;
+        }
         relationResponseAssembler.enrichDeviceBinds(binds);
-        Map<Long, GisDeviceBindVo> bindMap = binds.stream()
+        Map<Long, List<GisDeviceBindTargetVo>> bindMap = binds.stream()
             .filter(item -> item.getDeviceId() != null)
-            .collect(Collectors.toMap(GisDeviceBindVo::getDeviceId, Function.identity(), (first, ignored) -> first));
-        records.forEach(item -> fillCurrentBind(item, bindMap.get(item.getDeviceId())));
+            .collect(Collectors.groupingBy(GisDeviceBindVo::getDeviceId,
+                Collectors.mapping(GisMonitorDeviceServiceImpl::toBindTarget, Collectors.toList())));
+        records.forEach(item -> item.setBindTargets(
+            bindMap.getOrDefault(item.getDeviceId(), new ArrayList<>())));
+    }
+
+    /**
+     * 转换设备绑定关系为绑定对象摘要。
+     *
+     * @param bind 设备点位绑定关系
+     * @return 绑定对象摘要
+     */
+    private static GisDeviceBindTargetVo toBindTarget(GisDeviceBindVo bind) {
+        GisDeviceBindTargetVo target = new GisDeviceBindTargetVo();
+        target.setTargetType(bind.getTargetType());
+        target.setTargetId(bind.getTargetId());
+        target.setTargetName(bind.getTargetName());
+        return target;
     }
 
     /**
@@ -240,80 +253,6 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             .collect(Collectors.toMap(GisDeviceAccessConfigVo::getConfigId, GisDeviceAccessConfigVo::getConfigName,
                 (left, right) -> left));
         records.forEach(item -> item.setAccessConfigName(accessConfigNameMap.get(item.getAccessConfigId())));
-    }
-
-    /**
-     * 填充单个监测设备当前启用绑定信息。
-     *
-     * @param device 监测设备响应
-     * @param bind   当前启用绑定
-     */
-    private void fillCurrentBind(GisMonitorDeviceVo device, GisDeviceBindVo bind) {
-        if (device == null || bind == null) {
-            return;
-        }
-        device.setCurrentBindId(bind.getBindId());
-        device.setBindTargetType(bind.getTargetType());
-        device.setBindTargetId(bind.getTargetId());
-        device.setBindTargetName(bind.getTargetName());
-    }
-
-    /**
-     * 校验可选绑定字段。
-     *
-     * @param bo 监测设备业务对象
-     */
-    private void validOptionalBind(GisMonitorDeviceBo bo) {
-        if (bo == null) {
-            return;
-        }
-        boolean hasTargetType = StringUtils.isNotBlank(bo.getBindTargetType());
-        boolean hasTargetId = bo.getBindTargetId() != null;
-        if (!hasTargetType && !hasTargetId) {
-            return;
-        }
-        if (!hasTargetType || !hasTargetId) {
-            throw new ServiceException("绑定对象类型和绑定对象ID必须同时填写");
-        }
-        if (!GisDeviceBindTargetTypeEnum.isValid(bo.getBindTargetType())) {
-            throw new ServiceException("绑定对象类型不合法");
-        }
-    }
-
-    /**
-     * 根据设备新增/修改请求同步当前启用绑定。
-     *
-     * @param deviceId 设备编号
-     * @param bo       监测设备业务对象
-     */
-    private void syncOptionalDeviceBind(Long deviceId, GisMonitorDeviceBo bo) {
-        if (StringUtils.isBlank(bo.getBindTargetType()) && bo.getBindTargetId() == null) {
-            return;
-        }
-        List<GisDeviceBindVo> enabledBinds = deviceBindMapper.selectEnabledByDeviceId(deviceId);
-        LocalDateTime now = LocalDateTime.now();
-        if (enabledBinds.isEmpty()) {
-            GisDeviceBind bind = new GisDeviceBind();
-            bind.setDeviceId(deviceId);
-            bind.setTargetType(bo.getBindTargetType());
-            bind.setTargetId(bo.getBindTargetId());
-            bind.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
-            bind.setBindTime(now);
-            deviceBindMapper.insert(bind);
-            return;
-        }
-        GisDeviceBindVo current = enabledBinds.getFirst();
-        if (bo.getBindTargetType().equals(current.getTargetType())
-            && bo.getBindTargetId().equals(current.getTargetId())) {
-            return;
-        }
-        GisDeviceBind update = new GisDeviceBind();
-        update.setBindId(current.getBindId());
-        update.setTargetType(bo.getBindTargetType());
-        update.setTargetId(bo.getBindTargetId());
-        update.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
-        update.setBindTime(now);
-        deviceBindMapper.updateById(update);
     }
 
     /**

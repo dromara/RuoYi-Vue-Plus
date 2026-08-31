@@ -1,6 +1,7 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
@@ -126,16 +127,40 @@ class GisDeviceBindServiceImplTest {
     void updateStatusSetsUnbindTimeWhenStatusChangesToUnbound() {
         GisDeviceBind bind = buildEntity();
         when(deviceBindMapper.selectById(31L)).thenReturn(bind);
-        when(deviceBindMapper.updateById(any(GisDeviceBind.class))).thenReturn(1);
+        when(deviceBindMapper.update(any(), any())).thenReturn(1);
 
         Boolean result = service.updateStatus(31L, "1");
 
         assertThat(result).isTrue();
-        ArgumentCaptor<GisDeviceBind> captor = ArgumentCaptor.forClass(GisDeviceBind.class);
-        verify(deviceBindMapper).updateById(captor.capture());
-        assertThat(captor.getValue().getBindId()).isEqualTo(31L);
-        assertThat(captor.getValue().getBindStatus()).isEqualTo("1");
-        assertThat(captor.getValue().getUnbindTime()).isNotNull();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaUpdateWrapper<GisDeviceBind>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
+        verify(deviceBindMapper).update(any(), captor.capture());
+        LambdaUpdateWrapper<GisDeviceBind> wrapper = captor.getValue();
+        assertThat(wrapper.getSqlSet()).contains("bind_status").contains("unbind_time");
+        assertThat(wrapper.getSqlSegment()).contains("bind_id");
+        assertThat(wrapper.getParamNameValuePairs().values())
+            .anySatisfy(value -> assertThat(value).isInstanceOf(LocalDateTime.class));
+    }
+
+    @Test
+    void updateStatusClearsUnbindTimeWhenStatusChangesToEnabled() {
+        GisDeviceBind bind = buildEntity();
+        bind.setBindStatus("1");
+        bind.setUnbindTime(LocalDateTime.of(2026, 6, 17, 10, 0));
+        when(deviceBindMapper.selectById(31L)).thenReturn(bind);
+        when(deviceBindMapper.existsEnabledBind(21L, "OUTFALL", 11L, 31L)).thenReturn(false);
+        when(deviceBindMapper.update(any(), any())).thenReturn(1);
+
+        Boolean result = service.updateStatus(31L, "0");
+
+        assertThat(result).isTrue();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<LambdaUpdateWrapper<GisDeviceBind>> captor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
+        verify(deviceBindMapper).update(any(), captor.capture());
+        LambdaUpdateWrapper<GisDeviceBind> wrapper = captor.getValue();
+        assertThat(wrapper.getSqlSet()).contains("bind_status").contains("unbind_time");
+        assertThat(wrapper.getSqlSegment()).contains("bind_id");
+        assertThat(wrapper.getParamNameValuePairs()).containsValue(null);
     }
 
     @Test
@@ -151,6 +176,7 @@ class GisDeviceBindServiceImplTest {
             .hasMessage("设备与业务点位已存在有效绑定");
 
         verify(deviceBindMapper, never()).updateById(any(GisDeviceBind.class));
+        verify(deviceBindMapper, never()).update(any(), any());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestConverterFactory;
@@ -40,6 +41,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 /**
@@ -201,74 +203,72 @@ class GisMonitorDeviceServiceImplTest {
     }
 
     @Test
-    void queryByIdReturnsCurrentEnabledBindFields() {
+    void queryByIdReturnsAllEnabledBindsAsBindTargets() {
         GisMonitorDeviceVo device = new GisMonitorDeviceVo();
         device.setDeviceId(21L);
         device.setAccessConfigId(300L);
-        GisDeviceBindVo bind = new GisDeviceBindVo();
-        bind.setBindId(9L);
-        bind.setDeviceId(21L);
-        bind.setTargetType("OUTFALL");
-        bind.setTargetId(32L);
-        bind.setTargetName("一号排口");
+        GisDeviceBindVo outfall = buildBindVo(21L, "OUTFALL", 31L, "一号排口");
+        GisDeviceBindVo river = buildBindVo(21L, "RIVER", 32L, "测试河道");
         GisDeviceAccessConfigVo accessConfig = new GisDeviceAccessConfigVo();
         accessConfig.setConfigId(300L);
         accessConfig.setConfigName("默认MQTT接入");
         when(monitorDeviceMapper.selectVoById(21L)).thenReturn(device);
-        when(deviceBindMapper.selectVoList(any())).thenReturn(List.of(bind));
+        when(deviceBindMapper.selectVoList(any())).thenReturn(List.of(outfall, river));
         when(accessConfigMapper.selectVoByIds(List.of(300L))).thenReturn(List.of(accessConfig));
 
         GisMonitorDeviceVo result = service.queryById(21L);
 
-        assertThat(result.getCurrentBindId()).isEqualTo(9L);
-        assertThat(result.getBindTargetType()).isEqualTo("OUTFALL");
-        assertThat(result.getBindTargetId()).isEqualTo(32L);
-        assertThat(result.getBindTargetName()).isEqualTo("一号排口");
+        assertThat(result.getBindTargets())
+            .extracting("targetType", "targetId", "targetName")
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("OUTFALL", 31L, "一号排口"),
+                org.assertj.core.groups.Tuple.tuple("RIVER", 32L, "测试河道"));
         assertThat(result.getAccessConfigName()).isEqualTo("默认MQTT接入");
+        @SuppressWarnings("unchecked")
+        var wrapperCaptor = forClass(LambdaQueryWrapper.class);
+        verify(deviceBindMapper).selectVoList(wrapperCaptor.capture());
+        assertThat(wrapperCaptor.getValue().getSqlSegment()).contains("bind_status");
     }
 
     @Test
-    void insertByBoCreatesEnabledBindWhenOptionalBindProvided() {
+    void queryByIdReturnsEmptyBindTargetsWithoutEnabledBind() {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(21L);
+        when(monitorDeviceMapper.selectVoById(21L)).thenReturn(device);
+        when(deviceBindMapper.selectVoList(any())).thenReturn(List.of());
+
+        GisMonitorDeviceVo result = service.queryById(21L);
+
+        assertThat(result.getBindTargets()).isNotNull().isEmpty();
+    }
+
+    @Test
+    void queryByIdDoesNotLeakOtherDeviceBinds() {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(21L);
+        GisDeviceBindVo other = buildBindVo(22L, "OUTFALL", 31L, "一号排口");
+        when(monitorDeviceMapper.selectVoById(21L)).thenReturn(device);
+        when(deviceBindMapper.selectVoList(any())).thenReturn(List.of(other));
+
+        GisMonitorDeviceVo result = service.queryById(21L);
+
+        assertThat(result.getBindTargets()).isEmpty();
+    }
+
+    @Test
+    void insertByBoDoesNotTouchDeviceBind() {
         GisMonitorDeviceBo bo = buildBo();
-        bo.setBindTargetType("OUTFALL");
-        bo.setBindTargetId(32L);
         when(monitorDeviceMapper.existsByDeviceCode("DEV-001", null)).thenReturn(false);
-        when(monitorDeviceMapper.insert(any(GisMonitorDevice.class))).thenAnswer(invocation -> {
-            GisMonitorDevice device = invocation.getArgument(0);
-            device.setDeviceId(21L);
-            return 1;
-        });
-        when(deviceBindMapper.selectEnabledByDeviceId(21L)).thenReturn(List.of());
-        when(deviceBindMapper.insert(any(GisDeviceBind.class))).thenReturn(1);
+        when(monitorDeviceMapper.insert(any(GisMonitorDevice.class))).thenReturn(1);
 
         Boolean result = service.insertByBo(bo);
 
         assertThat(result).isTrue();
-        var bindCaptor = forClass(GisDeviceBind.class);
-        verify(deviceBindMapper).insert(bindCaptor.capture());
-        GisDeviceBind bind = bindCaptor.getValue();
-        assertThat(bind.getDeviceId()).isEqualTo(21L);
-        assertThat(bind.getTargetType()).isEqualTo("OUTFALL");
-        assertThat(bind.getTargetId()).isEqualTo(32L);
-        assertThat(bind.getBindStatus()).isEqualTo("0");
-        assertThat(bind.getBindTime()).isNotNull();
+        verifyNoInteractions(deviceBindMapper);
     }
 
     @Test
-    void insertByBoRejectsIncompleteOptionalBind() {
-        GisMonitorDeviceBo bo = buildBo();
-        bo.setBindTargetType("OUTFALL");
-
-        assertThatThrownBy(() -> service.insertByBo(bo))
-            .isInstanceOf(ServiceException.class)
-            .hasMessage("绑定对象类型和绑定对象ID必须同时填写");
-
-        verify(monitorDeviceMapper, never()).insert(any(GisMonitorDevice.class));
-        verify(deviceBindMapper, never()).insert(any(GisDeviceBind.class));
-    }
-
-    @Test
-    void updateByBoDoesNotChangeBindWhenOptionalBindMissing() {
+    void updateByBoDoesNotTouchDeviceBind() {
         GisMonitorDeviceBo bo = buildBo();
         bo.setDeviceId(21L);
         when(monitorDeviceMapper.existsByDeviceCode("DEV-001", 21L)).thenReturn(false);
@@ -277,9 +277,7 @@ class GisMonitorDeviceServiceImplTest {
         Boolean result = service.updateByBo(bo);
 
         assertThat(result).isTrue();
-        verify(deviceBindMapper, never()).selectEnabledByDeviceId(21L);
-        verify(deviceBindMapper, never()).insert(any(GisDeviceBind.class));
-        verify(deviceBindMapper, never()).updateById(any(GisDeviceBind.class));
+        verifyNoInteractions(deviceBindMapper);
     }
 
     @Test
@@ -319,87 +317,6 @@ class GisMonitorDeviceServiceImplTest {
     }
 
     @Test
-    void updateByBoUpdatesExistingBindInsteadOfReplacingIt() {
-        GisMonitorDeviceBo bo = buildBo();
-        bo.setDeviceId(21L);
-        bo.setBindTargetType("RIVER");
-        bo.setBindTargetId(32L);
-        GisDeviceBindVo current = new GisDeviceBindVo();
-        current.setBindId(9L);
-        current.setDeviceId(21L);
-        current.setTargetType("OUTFALL");
-        current.setTargetId(31L);
-        current.setBindStatus("0");
-        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", 21L)).thenReturn(false);
-        when(monitorDeviceMapper.updateById(any(GisMonitorDevice.class))).thenReturn(1);
-        when(deviceBindMapper.selectEnabledByDeviceId(21L)).thenReturn(List.of(current));
-        when(deviceBindMapper.updateById(any(GisDeviceBind.class))).thenReturn(1);
-        when(deviceBindMapper.insert(any(GisDeviceBind.class))).thenReturn(1);
-
-        Boolean result = service.updateByBo(bo);
-
-        assertThat(result).isTrue();
-        var bindCaptor = forClass(GisDeviceBind.class);
-        verify(deviceBindMapper).updateById(bindCaptor.capture());
-        GisDeviceBind updated = bindCaptor.getValue();
-        assertThat(updated.getBindId()).isEqualTo(9L);
-        assertThat(updated.getTargetType()).isEqualTo("RIVER");
-        assertThat(updated.getTargetId()).isEqualTo(32L);
-        assertThat(updated.getBindStatus()).isEqualTo("0");
-        assertThat(updated.getBindTime()).isNotNull();
-        assertThat(updated.getUnbindTime()).isNull();
-        verify(deviceBindMapper, never()).insert(any(GisDeviceBind.class));
-    }
-
-    @Test
-    void updateByBoCreatesEnabledBindWhenCurrentBindMissing() {
-        GisMonitorDeviceBo bo = buildBo();
-        bo.setDeviceId(21L);
-        bo.setBindTargetType("RIVER");
-        bo.setBindTargetId(32L);
-        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", 21L)).thenReturn(false);
-        when(monitorDeviceMapper.updateById(any(GisMonitorDevice.class))).thenReturn(1);
-        when(deviceBindMapper.selectEnabledByDeviceId(21L)).thenReturn(List.of());
-        when(deviceBindMapper.insert(any(GisDeviceBind.class))).thenReturn(1);
-
-        Boolean result = service.updateByBo(bo);
-
-        assertThat(result).isTrue();
-        var bindCaptor = forClass(GisDeviceBind.class);
-        verify(deviceBindMapper).insert(bindCaptor.capture());
-        GisDeviceBind inserted = bindCaptor.getValue();
-        assertThat(inserted.getDeviceId()).isEqualTo(21L);
-        assertThat(inserted.getTargetType()).isEqualTo("RIVER");
-        assertThat(inserted.getTargetId()).isEqualTo(32L);
-        assertThat(inserted.getBindStatus()).isEqualTo("0");
-        assertThat(inserted.getBindTime()).isNotNull();
-        verify(deviceBindMapper, never()).updateById(any(GisDeviceBind.class));
-    }
-
-    @Test
-    void updateByBoKeepsExistingBindWhenTargetUnchanged() {
-        GisMonitorDeviceBo bo = buildBo();
-        bo.setDeviceId(21L);
-        bo.setBindTargetType("OUTFALL");
-        bo.setBindTargetId(31L);
-        GisDeviceBindVo current = new GisDeviceBindVo();
-        current.setBindId(9L);
-        current.setDeviceId(21L);
-        current.setTargetType("OUTFALL");
-        current.setTargetId(31L);
-        current.setBindStatus("0");
-        when(monitorDeviceMapper.existsByDeviceCode("DEV-001", 21L)).thenReturn(false);
-        when(monitorDeviceMapper.updateById(any(GisMonitorDevice.class))).thenReturn(1);
-        when(deviceBindMapper.selectEnabledByDeviceId(21L)).thenReturn(List.of(current));
-
-        Boolean result = service.updateByBo(bo);
-
-        assertThat(result).isTrue();
-        verify(deviceBindMapper, never()).updateById(any(GisDeviceBind.class));
-        verify(deviceBindMapper, never()).insert(any(GisDeviceBind.class));
-    }
-
-    @Test
     void deleteWithValidByIdsRejectsDeviceWithEnabledBind() {
         GisMonitorDevice device = new GisMonitorDevice();
         device.setDeviceId(21L);
@@ -435,8 +352,16 @@ class GisMonitorDeviceServiceImplTest {
         verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(22L, "OFFLINE");
     }
 
-    private GisMonitorDeviceBo buildBo() {
-        GisMonitorDeviceBo bo = new GisMonitorDeviceBo();
+    private GisDeviceBindVo buildBindVo(Long deviceId, String targetType, Long targetId, String targetName) {
+        GisDeviceBindVo bind = new GisDeviceBindVo();
+        bind.setDeviceId(deviceId);
+        bind.setTargetType(targetType);
+        bind.setTargetId(targetId);
+        bind.setTargetName(targetName);
+        return bind;
+    }
+
+    private GisMonitorDeviceBo buildBo() {        GisMonitorDeviceBo bo = new GisMonitorDeviceBo();
         bo.setDeptId(10L);
         bo.setDeviceCode("DEV-001");
         bo.setDeviceName("测试流量仪");

@@ -12,6 +12,7 @@ import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 监测设备视图对象 gis_monitor_device。
@@ -98,28 +99,10 @@ public class GisMonitorDeviceVo implements Serializable {
     private String accessConfigName;
 
     /**
-     * 当前启用绑定ID。
+     * 当前启用绑定对象列表，每项含绑定对象类型、绑定对象ID和绑定对象名称。
      */
     @ExcelIgnore
-    private Long currentBindId;
-
-    /**
-     * 当前绑定对象类型。
-     */
-    @ExcelIgnore
-    private String bindTargetType;
-
-    /**
-     * 当前绑定对象ID。
-     */
-    @ExcelIgnore
-    private Long bindTargetId;
-
-    /**
-     * 当前绑定对象名称。
-     */
-    @ExcelProperty(value = "当前绑定对象")
-    private String bindTargetName;
+    private List<GisDeviceBindTargetVo> bindTargets;
 
     /**
      * 经度。
