@@ -22,6 +22,7 @@ import org.dromara.gis.domain.bo.*;
 import org.dromara.gis.domain.vo.*;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisImportModeEnum;
+import org.dromara.gis.enums.GisLayerGeometryTypeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.*;
@@ -299,7 +300,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (StringUtils.isBlank(geometryType)) {
             return;
         }
-        if (!"POINT".equals(geometryType) && !"LINESTRING".equals(geometryType) && !"POLYGON".equals(geometryType)) {
+        if (!GisLayerGeometryTypeEnum.isValid(geometryType)) {
             throw new ServiceException("几何类型不正确，必须为 POINT/LINESTRING/POLYGON");
         }
     }
@@ -406,7 +407,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setLayerName(layerName.replace(",", ""));
             layer.setWorkspace(workspace);
             layer.setPublishShpPath(zipFile.getAbsolutePath());
-            layer.setGeometryType("LINESTRING");
+            layer.setGeometryType(GisLayerGeometryTypeEnum.LINESTRING.getCode());
             layer.setDataType(ShpFileParser.DATA_TYPE_PIPELINE);
             layer.setSrs(srs);
             layer.setStyleName(styleName);
@@ -787,7 +788,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setLayerName(layerName);
             layer.setWorkspace(workspace);
             layer.setPublishShpPath(zipFile.getAbsolutePath());
-            layer.setGeometryType("POINT");
+            layer.setGeometryType(GisLayerGeometryTypeEnum.POINT.getCode());
             layer.setDataType(ShpFileParser.DATA_TYPE_POINT);
             layer.setSrs(srs);
             layer.setStyleName(styleName);
@@ -957,9 +958,11 @@ public class GisLayerServiceImpl implements IGisLayerService {
      */
     private String resolveGeometryType(String dataType) {
         if (ShpFileParser.DATA_TYPE_POINT.equals(dataType)) {
-            return "POINT";
+            return GisLayerGeometryTypeEnum.POINT.getCode();
         }
-        return ShpFileParser.DATA_TYPE_RIVER.equals(dataType) ? "POLYGON" : "LINESTRING";
+        return ShpFileParser.DATA_TYPE_RIVER.equals(dataType)
+            ? GisLayerGeometryTypeEnum.POLYGON.getCode()
+            : GisLayerGeometryTypeEnum.LINESTRING.getCode();
     }
 
     /**
