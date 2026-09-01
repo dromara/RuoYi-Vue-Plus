@@ -1,5 +1,6 @@
 package org.dromara.gis.service.impl;
 
+import org.dromara.gis.domain.vo.GisEmergencyPoolItemVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolOwnerTypeStatisticsVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolStatisticsVo;
 import org.dromara.gis.enums.GisEmergencyPoolOwnerTypeEnum;
@@ -104,6 +105,41 @@ class GisEmergencyPoolStatisticsServiceImplTest {
     }
 
     /**
+     * 返回每个应急池的名称、归属类型与容量明细，用于折线图渲染。
+     */
+    @Test
+    void emergencyPoolStatisticsReturnsPoolNameAndCapacityList() {
+        when(emergencyPoolMapper.selectPoolCapacityList()).thenReturn(List.of(
+            poolItem("南湖公共池", GisEmergencyPoolOwnerTypeEnum.PUBLIC.getCode(), 500D, 300D),
+            poolItem("某企业应急池", GisEmergencyPoolOwnerTypeEnum.ENTERPRISE.getCode(), 200D, 150D)));
+
+        GisEmergencyPoolStatisticsVo vo = service.emergencyPoolStatistics();
+
+        assertThat(vo.getPools()).hasSize(2);
+        assertThat(vo.getPools().get(0).getPoolName()).isEqualTo("南湖公共池");
+        assertThat(vo.getPools().get(0).getOwnerType()).isEqualTo(GisEmergencyPoolOwnerTypeEnum.PUBLIC.getCode());
+        assertThat(vo.getPools().get(0).getTotalCapacity()).isEqualTo(500D);
+        assertThat(vo.getPools().get(0).getAvailableCapacity()).isEqualTo(300D);
+        assertThat(vo.getPools().get(1).getPoolName()).isEqualTo("某企业应急池");
+        assertThat(vo.getPools().get(1).getOwnerType()).isEqualTo(GisEmergencyPoolOwnerTypeEnum.ENTERPRISE.getCode());
+        assertThat(vo.getPools().get(1).getTotalCapacity()).isEqualTo(200D);
+        assertThat(vo.getPools().get(1).getAvailableCapacity()).isEqualTo(150D);
+        verify(emergencyPoolMapper).selectPoolCapacityList();
+    }
+
+    /**
+     * 无应急池数据时明细列表为空。
+     */
+    @Test
+    void emergencyPoolStatisticsReturnsEmptyPoolListWhenNoData() {
+        when(emergencyPoolMapper.selectPoolCapacityList()).thenReturn(List.of());
+
+        GisEmergencyPoolStatisticsVo vo = service.emergencyPoolStatistics();
+
+        assertThat(vo.getPools()).isEmpty();
+    }
+
+    /**
      * 构造归属类型统计行。
      *
      * @param ownerType         归属类型编码
@@ -120,6 +156,25 @@ class GisEmergencyPoolStatisticsServiceImplTest {
         row.setTotalCapacity(totalCapacity);
         row.setAvailableCapacity(availableCapacity);
         return row;
+    }
+
+    /**
+     * 构造应急池明细行。
+     *
+     * @param poolName          应急池名称
+     * @param ownerType         归属类型编码
+     * @param totalCapacity     总容量
+     * @param availableCapacity 可用容量
+     * @return 应急池明细行
+     */
+    private static GisEmergencyPoolItemVo poolItem(String poolName, String ownerType, Double totalCapacity,
+                                                   Double availableCapacity) {
+        GisEmergencyPoolItemVo item = new GisEmergencyPoolItemVo();
+        item.setPoolName(poolName);
+        item.setOwnerType(ownerType);
+        item.setTotalCapacity(totalCapacity);
+        item.setAvailableCapacity(availableCapacity);
+        return item;
     }
 
     /**

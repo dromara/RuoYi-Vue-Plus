@@ -9,6 +9,7 @@ import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.bo.GisDashboardQueryBo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolItemVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolOwnerTypeStatisticsVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 
@@ -103,6 +104,25 @@ public interface GisEmergencyPoolMapper extends GisDeptDataPermissionMapper<GisE
         group by pool_owner_type
         """)
     List<GisEmergencyPoolOwnerTypeStatisticsVo> selectOwnerTypeStatistics();
+
+    /**
+     * 查询各应急池的名称、归属类型与容量明细（不含已删除数据）。
+     *
+     * @return 应急池明细列表
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select pool_name as poolName,
+               pool_owner_type as ownerType,
+               total_capacity as totalCapacity,
+               available_capacity as availableCapacity
+        from gis_emergency_pool
+        where del_flag = '0'
+        order by pool_owner_type, pool_id
+        """)
+    List<GisEmergencyPoolItemVo> selectPoolCapacityList();
 
     /**
      * 汇总应急池可用容量。

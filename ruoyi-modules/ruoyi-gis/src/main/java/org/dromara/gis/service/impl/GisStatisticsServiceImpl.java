@@ -189,6 +189,7 @@ public class GisStatisticsServiceImpl implements IGisStatisticsService {
     @Override
     public GisEmergencyPoolStatisticsVo emergencyPoolStatistics() {
         GisEmergencyPoolStatisticsVo vo = new GisEmergencyPoolStatisticsVo();
+        vo.setPools(emergencyPoolMapper.selectPoolCapacityList());
         for (GisEmergencyPoolOwnerTypeStatisticsVo row : emergencyPoolMapper.selectOwnerTypeStatistics()) {
             if (GisEmergencyPoolOwnerTypeEnum.PUBLIC.getCode().equals(row.getOwnerType())) {
                 vo.setPublicPoolTotal(defaultLong(row.getPoolTotal()));
