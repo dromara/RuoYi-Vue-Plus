@@ -141,7 +141,7 @@ public final class GisMapFeatureAssembler {
             "deptName", displayDept(river.getDeptName(), river.getDeptId()),
             "length", river.getLength()
         );
-        return line(
+        return polygon(
             GisMapBizTypeEnum.RIVER,
             river.getRiverId(),
             layerCode,
@@ -334,6 +334,25 @@ public final class GisMapFeatureAssembler {
     ) {
         GisMapFeatureVo feature = base(bizType, bizId, layerCode, name, code, status, summary);
         feature.setGeometryType(GisMapGeometryTypeEnum.LINE.getCode());
+        feature.setGeometry(geometry);
+        return feature;
+    }
+
+    /**
+     * 构造面要素。
+     */
+    private static GisMapFeatureVo polygon(
+        GisMapBizTypeEnum bizType,
+        Long bizId,
+        String layerCode,
+        String name,
+        String code,
+        String status,
+        String geometry,
+        Map<String, Object> summary
+    ) {
+        GisMapFeatureVo feature = base(bizType, bizId, layerCode, name, code, status, summary);
+        feature.setGeometryType(GisMapGeometryTypeEnum.POLYGON.getCode());
         feature.setGeometry(geometry);
         return feature;
     }

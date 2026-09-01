@@ -108,6 +108,24 @@ class GisMapFeatureAssemblerTest {
     }
 
     @Test
+    void riverWithBoundaryJsonBecomesPolygonFeature() {
+        GisRiverVo river = new GisRiverVo();
+        river.setRiverId(5L);
+        river.setRiverCode("RIVER-002");
+        river.setRiverName("测试河道");
+        river.setBoundaryJson("{\"type\":\"Polygon\",\"coordinates\":[[118.8,32.06],[118.81,32.06],[118.81,32.07],[118.8,32.06]]}");
+        river.setDeptId(1761000000000000101L);
+
+        GisMapFeatureVo feature = GisMapFeatureAssembler.fromRiverOrNull(river, "river");
+
+        assertThat(feature).isNotNull();
+        assertThat(feature.getFeatureId()).isEqualTo("RIVER:5");
+        // 边界为面要素（中心线时代遗留的 LINE 已修正）
+        assertThat(feature.getGeometryType()).isEqualTo("POLYGON");
+        assertThat(feature.getGeometry()).contains("Polygon");
+    }
+
+    @Test
     void pipelineWithLineJsonBecomesLineFeature() {
         GisPipelineVo pipeline = new GisPipelineVo();
         pipeline.setPipelineId(3L);

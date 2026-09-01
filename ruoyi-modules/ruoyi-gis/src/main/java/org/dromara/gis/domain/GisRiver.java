@@ -1,7 +1,8 @@
 package org.dromara.gis.domain;
 
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableLogic;
+// 河道为物理删除，逻辑删除注解已注释
+// import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -100,7 +101,9 @@ public class GisRiver extends BaseEntity {
 
     /**
      * 删除标志。
+     * <p>
+     * 河道为物理删除，逻辑删除注解已注释（del_flag 列保留，默认 '0'）。
      */
-    @TableLogic
+    // @TableLogic
     private String delFlag;
 }
