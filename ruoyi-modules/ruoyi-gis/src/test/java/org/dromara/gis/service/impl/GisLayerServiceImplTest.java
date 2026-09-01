@@ -358,7 +358,7 @@ class GisLayerServiceImplTest {
         MockMultipartFile multipartFile = new MockMultipartFile("file", "qj_river_import.zip",
             "application/zip", Files.readAllBytes(zip.toPath()));
 
-        when(riverService.importShpRivers(anyList())).thenReturn(1);
+        when(riverService.importShpRivers(anyList())).thenReturn(2);
         when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
         when(geoServerProperties.getDefaultStyle()).thenReturn("polygon");
         when(geoServerClient.fetchLatLonBoundingBox(any(), any())).thenReturn(new double[]{118.0, 32.0, 119.0, 33.0});
@@ -369,15 +369,21 @@ class GisLayerServiceImplTest {
             shpBo("qj_river_import", "qj_river", null, null, null, "river"));
 
         assertThat(result.getDataType()).isEqualTo("river");
-        assertThat(result.getTotal()).isEqualTo(1);
-        assertThat(result.getImported()).isEqualTo(1);
+        // 两个同名图斑各自入库（不合并），重名加序号区分
+        assertThat(result.getTotal()).isEqualTo(2);
+        assertThat(result.getImported()).isEqualTo(2);
         assertThat(result.getPublishUrl()).isNotBlank();
+        org.mockito.ArgumentCaptor<List<org.dromara.gis.domain.GisRiver>> riverCaptor =
+            org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(riverService).importShpRivers(riverCaptor.capture());
+        assertThat(riverCaptor.getValue())
+            .extracting(org.dromara.gis.domain.GisRiver::getRiverName)
+            .containsExactlyInAnyOrder("土桥河-1", "土桥河-2");
         // 图层几何类型为 POLYGON
         org.mockito.ArgumentCaptor<GisLayer> layerCaptor = org.mockito.ArgumentCaptor.forClass(GisLayer.class);
         verify(layerMapper).insert(layerCaptor.capture());
         assertThat(layerCaptor.getValue().getGeometryType()).isEqualTo("POLYGON");
         assertThat(layerCaptor.getValue().getDataType()).isEqualTo("river");
-        verify(riverService).importShpRivers(anyList());
         verify(pipelineNodeService, org.mockito.Mockito.never()).importShpNodes(anyList());
 
         FileUtil.del(workDir.toFile());

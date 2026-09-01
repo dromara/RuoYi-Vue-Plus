@@ -260,7 +260,7 @@ class ShpFileParserTest {
     }
 
     @Test
-    void parsesRiverZipMergingNamedPolygonsAndAutoNamingUnnamed() throws Exception {
+    void parsesRiverZipKeepingEachPolygonWithDuplicateNameSequence() throws Exception {
         Map<String, Object> tuqiao1 = new HashMap<>();
         tuqiao1.put("name", "土桥河");
         tuqiao1.put("remark", "水系");
@@ -293,24 +293,23 @@ class ShpFileParserTest {
         ShpFileParser.ParseResult result = ShpFileParser.parse(zip, "river");
 
         assertThat(result.getDataType()).isEqualTo("river");
-        assertThat(result.getRivers()).hasSize(4);
-        // 同名图斑合并为一条，边界为 MultiPolygon
-        GisRiver merged = result.getRivers().stream()
-            .filter(r -> "土桥河".equals(r.getRiverName()))
-            .findFirst().orElseThrow();
-        assertThat(merged.getBoundaryJson()).startsWith("{\"type\":\"MultiPolygon\"");
-        assertThat(merged.getBasinArea()).isGreaterThan(0D);
-        assertThat(merged.getRemark()).isEqualTo("水系");
-        // 无名图斑各自独立并自动命名
+        // 每个图斑独立一条河道，不按名称合并
+        assertThat(result.getRivers()).hasSize(5);
+        // 重名图斑全部加序号区分，唯一名称保持原名
         assertThat(result.getRivers())
             .extracting(GisRiver::getRiverName)
-            .containsExactlyInAnyOrder("土桥河", "撇洪河", "未命名水系-1", "未命名水系-2");
-        // 单图斑河道边界为 Polygon
-        GisRiver single = result.getRivers().stream()
-            .filter(r -> "撇洪河".equals(r.getRiverName()))
-            .findFirst().orElseThrow();
-        assertThat(single.getBoundaryJson()).startsWith("{\"type\":\"Polygon\"");
-        assertThat(single.getBasinArea()).isGreaterThan(0D);
+            .containsExactlyInAnyOrder("土桥河-1", "土桥河-2", "撇洪河", "未命名水系-1", "未命名水系-2");
+        // 每条河道边界均为自身图斑几何（测试数据为单面 MultiPolygon）
+        assertThat(result.getRivers())
+            .allSatisfy(river -> {
+                assertThat(river.getBoundaryJson()).startsWith("{\"type\":\"MultiPolygon\"");
+                assertThat(river.getBasinArea()).isGreaterThan(0D);
+                assertThat(river.getRemark()).isEqualTo("水系");
+            });
+        // 河道 ID 互不相同
+        assertThat(result.getRivers())
+            .extracting(GisRiver::getRiverId)
+            .doesNotHaveDuplicates();
     }
 
     @Test

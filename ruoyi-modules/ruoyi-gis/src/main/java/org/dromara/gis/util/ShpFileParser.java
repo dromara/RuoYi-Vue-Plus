@@ -33,7 +33,6 @@ import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.MultiPolygon;
 import org.locationtech.jts.geom.Point;
 import org.locationtech.jts.geom.Polygon;
-import org.locationtech.jts.operation.union.CascadedPolygonUnion;
 
 import java.io.File;
 import java.io.IOException;
@@ -43,7 +42,6 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -57,7 +55,8 @@ import java.util.stream.Stream;
  * SHP ZIP 文件解析工具类。
  * <p>
  * 解压 ZIP、读取 Shapefile（含 DBF 属性与几何）、按字段别名映射为
- * 管点（{@link GisPipelineNode}）或管线（{@link GisPipeline}）实体，
+ * 管点（{@link GisPipelineNode}）、管线（{@link GisPipeline}）或
+ * 河道（{@link GisRiver}，每图斑一条）实体，
  * 非 EPSG:4326 坐标自动重投影为 WGS84 经纬度。
  * </p>
  *
@@ -332,7 +331,7 @@ public final class ShpFileParser {
                         }
                     }
                 }
-                // 河道图斑按名称聚合（同名合并为 MultiPolygon，无名每斑一条自动命名）
+                // 河道图斑逐斑入库（重名加序号区分，无名自动命名）
                 if (isPolygon) {
                     aggregateRiverFeatures(result);
                 }
@@ -517,7 +516,7 @@ public final class ShpFileParser {
     }
 
     /**
-     * 解析河道要素：先收集图斑（名称/备注/几何），迭代结束后统一聚合。
+     * 解析河道要素：先收集图斑（名称/备注/几何），迭代结束后统一逐斑编号入库。
      *
      * @param feature  要素
      * @param geometry 面几何
@@ -530,25 +529,32 @@ public final class ShpFileParser {
     }
 
     /**
-     * 聚合河道图斑：同名合并为一条（边界 MultiPolygon），无名图斑各自一条并自动命名。
+     * 聚合河道图斑：每个图斑独立一条河道（边界保持要素自身几何），重名图斑加序号区分，无名图斑自动命名。
      *
      * @param result 解析结果
      */
     private static void aggregateRiverFeatures(ParseResult result) {
-        Map<String, List<RiverPart>> namedGroups = new LinkedHashMap<>();
-        List<RiverPart> unnamedParts = new ArrayList<>();
+        Map<String, Integer> nameCounts = new HashMap<>();
         for (RiverPart part : result.riverParts) {
-            if (part.name() == null) {
-                unnamedParts.add(part);
-            } else {
-                namedGroups.computeIfAbsent(part.name(), key -> new ArrayList<>()).add(part);
+            if (part.name() != null) {
+                nameCounts.merge(part.name(), 1, Integer::sum);
             }
         }
+        Map<String, Integer> nameSequences = new HashMap<>();
         GeometryJSON geometryJson = new GeometryJSON(6);
-        namedGroups.forEach((name, parts) -> result.rivers.add(buildRiver(name, parts, geometryJson)));
-        for (int i = 0; i < unnamedParts.size(); i++) {
-            result.rivers.add(buildRiver(UNNAMED_RIVER_PREFIX + (i + 1),
-                List.of(unnamedParts.get(i)), geometryJson));
+        int unnamedIndex = 0;
+        for (RiverPart part : result.riverParts) {
+            String name;
+            if (part.name() == null) {
+                unnamedIndex++;
+                name = UNNAMED_RIVER_PREFIX + unnamedIndex;
+            } else if (nameCounts.get(part.name()) > 1) {
+                int sequence = nameSequences.merge(part.name(), 1, Integer::sum);
+                name = part.name() + "-" + sequence;
+            } else {
+                name = part.name();
+            }
+            result.rivers.add(buildRiver(name, part, geometryJson));
         }
         result.riverParts.clear();
     }
@@ -556,25 +562,18 @@ public final class ShpFileParser {
     /**
      * 构建河道实体：边界 GeoJSON（WGS84）+ 测地面积。
      *
-     * @param name        河道名称
-     * @param parts       同名图斑列表
+     * @param name         河道名称
+     * @param part         图斑（单要素）
      * @param geometryJson GeoJSON 序列化器
      * @return 河道实体（未设置 deptId/status）
      */
-    private static GisRiver buildRiver(String name, List<RiverPart> parts, GeometryJSON geometryJson) {
+    private static GisRiver buildRiver(String name, RiverPart part, GeometryJSON geometryJson) {
         GisRiver river = new GisRiver();
         river.setRiverId(IdUtil.getSnowflakeNextId());
         river.setRiverName(name);
-        List<Polygon> polygons = new ArrayList<>();
-        for (RiverPart part : parts) {
-            collectPolygons(part.geometry(), polygons);
-        }
-        Geometry boundary = polygons.size() == 1
-            ? polygons.get(0)
-            : CascadedPolygonUnion.union(polygons);
-        river.setBoundaryJson(geometryJson.toString(boundary));
-        river.setBasinArea(round1(geodesicAreaMeters(boundary)));
-        river.setRemark(parts.get(0).remark());
+        river.setBoundaryJson(geometryJson.toString(part.geometry()));
+        river.setBasinArea(round1(geodesicAreaMeters(part.geometry())));
+        river.setRemark(part.remark());
         return river;
     }
 
@@ -855,7 +854,7 @@ public final class ShpFileParser {
         private final List<GisPipeline> pipelines = new ArrayList<>();
 
         /**
-         * 河道实体列表（同名图斑已聚合，未设置 deptId/status）。
+         * 河道实体列表（每图斑一条，未设置 deptId/status）。
          */
         private final List<GisRiver> rivers = new ArrayList<>();
 
