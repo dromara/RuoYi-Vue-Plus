@@ -2,6 +2,7 @@ package org.dromara.gis.service;
 
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.domain.bo.GisRiverBo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 
@@ -73,4 +74,14 @@ public interface IGisRiverService {
      * @return 是否删除成功
      */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
+
+    /**
+     * SHP 导入河道批量入库。
+     * <p>名称已存在的记录跳过（不覆盖），自动填充当前园区部门与正常状态，
+     * 编码为空时自动生成。</p>
+     *
+     * @param rivers 河道实体列表（解析器产出）
+     * @return 实际插入条数
+     */
+    int importShpRivers(List<GisRiver> rivers);
 }

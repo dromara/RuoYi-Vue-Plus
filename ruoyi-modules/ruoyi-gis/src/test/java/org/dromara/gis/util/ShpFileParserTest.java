@@ -2,6 +2,7 @@ package org.dromara.gis.util;
 
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.GisRiver;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.api.referencing.operation.MathTransform;
 import org.geotools.geometry.jts.JTS;
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -183,6 +185,60 @@ class ShpFileParserTest {
         assertThatThrownBy(() -> ShpFileParser.parse(zip))
             .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
             .hasMessageContaining("未找到 .shp 文件");
+    }
+
+    @Test
+    void parsesRiverZipMergingNamedPolygonsAndAutoNamingUnnamed() throws Exception {
+        Map<String, Object> tuqiao1 = new HashMap<>();
+        tuqiao1.put("name", "土桥河");
+        tuqiao1.put("remark", "水系");
+        tuqiao1.put("x", 118.2500);
+        tuqiao1.put("y", 32.1200);
+        Map<String, Object> tuqiao2 = new HashMap<>();
+        tuqiao2.put("name", "土桥河");
+        tuqiao2.put("remark", "水系");
+        tuqiao2.put("x", 118.2600);
+        tuqiao2.put("y", 32.1300);
+        Map<String, Object> pieHong = new HashMap<>();
+        pieHong.put("name", "撇洪河");
+        pieHong.put("remark", "水系");
+        pieHong.put("x", 118.2700);
+        pieHong.put("y", 32.1400);
+        Map<String, Object> unnamed1 = new HashMap<>();
+        unnamed1.put("name", "");
+        unnamed1.put("remark", "水系");
+        unnamed1.put("x", 118.2800);
+        unnamed1.put("y", 32.1500);
+        Map<String, Object> unnamed2 = new HashMap<>();
+        unnamed2.put("name", "");
+        unnamed2.put("remark", "水系");
+        unnamed2.put("x", 118.2900);
+        unnamed2.put("y", 32.1600);
+
+        File zip = ShapefileTestSupport.buildRiverZip(workDir, "qj_river_test",
+            List.of(tuqiao1, tuqiao2, pieHong, unnamed1, unnamed2));
+
+        ShpFileParser.ParseResult result = ShpFileParser.parse(zip);
+
+        assertThat(result.getDataType()).isEqualTo("river");
+        assertThat(result.getRivers()).hasSize(4);
+        // 同名图斑合并为一条，边界为 MultiPolygon
+        GisRiver merged = result.getRivers().stream()
+            .filter(r -> "土桥河".equals(r.getRiverName()))
+            .findFirst().orElseThrow();
+        assertThat(merged.getBoundaryJson()).startsWith("{\"type\":\"MultiPolygon\"");
+        assertThat(merged.getBasinArea()).isGreaterThan(0D);
+        assertThat(merged.getRemark()).isEqualTo("水系");
+        // 无名图斑各自独立并自动命名
+        assertThat(result.getRivers())
+            .extracting(GisRiver::getRiverName)
+            .containsExactlyInAnyOrder("土桥河", "撇洪河", "未命名水系-1", "未命名水系-2");
+        // 单图斑河道边界为 Polygon
+        GisRiver single = result.getRivers().stream()
+            .filter(r -> "撇洪河".equals(r.getRiverName()))
+            .findFirst().orElseThrow();
+        assertThat(single.getBoundaryJson()).startsWith("{\"type\":\"Polygon\"");
+        assertThat(single.getBasinArea()).isGreaterThan(0D);
     }
 
     @Test

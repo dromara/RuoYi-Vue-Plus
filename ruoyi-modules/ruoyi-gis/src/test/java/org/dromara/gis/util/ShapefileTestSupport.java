@@ -15,6 +15,7 @@ import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.Polygon;
 
 import java.io.File;
 import java.nio.charset.StandardCharsets;
@@ -110,16 +111,37 @@ public final class ShapefileTestSupport {
     }
 
     /**
-     * 写出 Shapefile 并打包为 ZIP。
-     *
-     * @param workDir 临时工作目录
-     * @param name    图层名
-     * @param schema  要素结构
-     * @param rows    属性数据行
-     * @param geomFn  几何生成函数
-     * @return 生成的 SHP ZIP 文件
-     * @throws Exception 写出异常
+     * 构建河道面状（Polygon）SHP ZIP：行字段 name/remark/x/y，几何为 (x,y) 附近约 0.001° 的方形面。
      */
+    public static File buildRiverZip(Path workDir, String name, List<Map<String, Object>> rows) throws Exception {
+        SimpleFeatureTypeBuilder builder = new SimpleFeatureTypeBuilder();
+        builder.setName(name);
+        builder.setCRS(CRS.decode("EPSG:4326", true));
+        builder.add("the_geom", Polygon.class);
+        builder.add("名称_nam", String.class);
+        builder.add("备注_des", String.class);
+        // 行 key name/remark 映射到 DBF 字段名（DBF 字段名限长导致源数据列为 名称_nam/备注_des）；
+        // x/y 保留在行内作为几何源字段（writeShpAndZip 会跳过 x/y/z 开头的 key 不写属性）
+        List<Map<String, Object>> dbfRows = rows.stream().map(row -> {
+            Map<String, Object> mapped = new HashMap<>();
+            mapped.put("名称_nam", row.get("name"));
+            mapped.put("备注_des", row.get("remark"));
+            mapped.put("x", row.get("x"));
+            mapped.put("y", row.get("y"));
+            return mapped;
+        }).toList();
+        Function<Map<String, Object>, Geometry> geomFn = row -> {
+            double x = (Double) row.get("x");
+            double y = (Double) row.get("y");
+            double d = 0.001;
+            return GEOMETRY_FACTORY.createPolygon(new Coordinate[]{
+                new Coordinate(x - d, y - d), new Coordinate(x + d, y - d),
+                new Coordinate(x + d, y + d), new Coordinate(x - d, y + d),
+                new Coordinate(x - d, y - d)});
+        };
+        return writeShpAndZip(workDir, name, builder.buildFeatureType(), dbfRows, geomFn);
+    }
+
     private static File writeShpAndZip(Path workDir, String name, SimpleFeatureType schema,
                                        List<Map<String, Object>> rows,
                                        Function<Map<String, Object>, Geometry> geomFn) throws Exception {

@@ -9,6 +9,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
+import org.dromara.gis.domain.GisRiver;
 import org.dromara.gis.enums.GisPipelineConstructionMethodEnum;
 import org.dromara.gis.enums.GisPipelineFlowDirectionEnum;
 import org.dromara.gis.enums.GisPipelineMaterialEnum;
@@ -22,13 +23,17 @@ import org.geotools.api.referencing.operation.MathTransform;
 import org.geotools.data.shapefile.ShapefileDataStore;
 import org.geotools.data.shapefile.ShapefileDataStoreFactory;
 import org.geotools.data.simple.SimpleFeatureIterator;
+import org.geotools.geojson.geom.GeometryJSON;
 import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.MultiLineString;
+import org.locationtech.jts.geom.MultiPolygon;
 import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.Polygon;
+import org.locationtech.jts.operation.union.CascadedPolygonUnion;
 
 import java.io.File;
 import java.io.IOException;
@@ -38,6 +43,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -69,6 +75,31 @@ public final class ShpFileParser {
      * 数据类型：管线。
      */
     public static final String DATA_TYPE_PIPELINE = "pipeline";
+
+    /**
+     * 数据类型：河道。
+     */
+    public static final String DATA_TYPE_RIVER = "river";
+
+    /**
+     * 河道名称字段别名。
+     */
+    private static final List<String> RIVER_NAME_ALIASES = List.of("名称_nam", "名称", "name");
+
+    /**
+     * 河道备注字段别名。
+     */
+    private static final List<String> RIVER_REMARK_ALIASES = List.of("备注_des", "备注");
+
+    /**
+     * 无名称图斑的自动命名前缀。
+     */
+    private static final String UNNAMED_RIVER_PREFIX = "未命名水系-";
+
+    /**
+     * 测地面积计算用的地球半径（米）。
+     */
+    private static final double EARTH_RADIUS_METERS = 6371008.8D;
 
     /**
      * 解析进度日志输出间隔（条）。
@@ -192,8 +223,10 @@ public final class ShpFileParser {
                 boolean isPoint = Point.class.isAssignableFrom(geomClass);
                 boolean isLine = LineString.class.isAssignableFrom(geomClass)
                     || MultiLineString.class.isAssignableFrom(geomClass);
-                if (!isPoint && !isLine) {
-                    throw new ServiceException("不支持的几何类型，仅支持管点(Point)或管线(LineString)");
+                boolean isPolygon = Polygon.class.isAssignableFrom(geomClass)
+                    || MultiPolygon.class.isAssignableFrom(geomClass);
+                if (!isPoint && !isLine && !isPolygon) {
+                    throw new ServiceException("不支持的几何类型，仅支持管点(Point)、管线(LineString)或河道(Polygon)");
                 }
 
                 CoordinateReferenceSystem sourceCrs = schema.getCoordinateReferenceSystem();
@@ -204,7 +237,7 @@ public final class ShpFileParser {
                     : CRS.findMathTransform(sourceCrs, targetCrs, true);
 
                 ParseResult result = new ParseResult();
-                result.setDataType(isPoint ? DATA_TYPE_POINT : DATA_TYPE_PIPELINE);
+                result.setDataType(isPoint ? DATA_TYPE_POINT : (isLine ? DATA_TYPE_PIPELINE : DATA_TYPE_RIVER));
                 String identifier = sourceCrs == null ? null : CRS.lookupIdentifier(sourceCrs, true);
                 result.setSrs(identifier == null ? "EPSG:4326" : identifier);
 
@@ -223,8 +256,10 @@ public final class ShpFileParser {
                         }
                         if (isPoint) {
                             parsePointFeature(feature, (Point) geometry, result);
-                        } else {
+                        } else if (isLine) {
                             parseLineFeature(feature, geometry, result);
+                        } else {
+                            parseRiverFeature(feature, geometry, result);
                         }
                         parsedCount++;
                         if (parsedCount % PARSE_PROGRESS_INTERVAL == 0) {
@@ -232,8 +267,12 @@ public final class ShpFileParser {
                         }
                     }
                 }
+                // 河道图斑按名称聚合（同名合并为 MultiPolygon，无名每斑一条自动命名）
+                if (isPolygon) {
+                    aggregateRiverFeatures(result);
+                }
                 log.info("【ShpFileParser.parse】SHP 解析完成: 共 {} 条{}, 耗时 {}ms (跳过空几何 {}, 缺编码 {})",
-                    parsedCount, isPoint ? "管点" : "管线",
+                    parsedCount, isPoint ? "管点" : (isLine ? "管线" : "河道图斑"),
                     System.currentTimeMillis() - parseStart,
                     result.skippedNoGeometry, result.skippedNoCode);
                 return result;
@@ -374,6 +413,137 @@ public final class ShpFileParser {
         pipeline.setConstructionMethod(normalizeConstructionMethod(firstText(feature, BURIAL_TYPE_ALIASES)));
         pipeline.setTotalLength(geodesicLengthMeters(geometry));
         result.pipelines.add(pipeline);
+    }
+
+    /**
+     * 解析河道要素：先收集图斑（名称/备注/几何），迭代结束后统一聚合。
+     *
+     * @param feature  要素
+     * @param geometry 面几何
+     * @param result   解析结果
+     */
+    private static void parseRiverFeature(SimpleFeature feature, Geometry geometry, ParseResult result) {
+        String riverName = firstText(feature, RIVER_NAME_ALIASES);
+        String remark = firstText(feature, RIVER_REMARK_ALIASES);
+        result.riverParts.add(new RiverPart(riverName, remark, geometry));
+    }
+
+    /**
+     * 聚合河道图斑：同名合并为一条（边界 MultiPolygon），无名图斑各自一条并自动命名。
+     *
+     * @param result 解析结果
+     */
+    private static void aggregateRiverFeatures(ParseResult result) {
+        Map<String, List<RiverPart>> namedGroups = new LinkedHashMap<>();
+        List<RiverPart> unnamedParts = new ArrayList<>();
+        for (RiverPart part : result.riverParts) {
+            if (part.name() == null) {
+                unnamedParts.add(part);
+            } else {
+                namedGroups.computeIfAbsent(part.name(), key -> new ArrayList<>()).add(part);
+            }
+        }
+        GeometryJSON geometryJson = new GeometryJSON(6);
+        namedGroups.forEach((name, parts) -> result.rivers.add(buildRiver(name, parts, geometryJson)));
+        for (int i = 0; i < unnamedParts.size(); i++) {
+            result.rivers.add(buildRiver(UNNAMED_RIVER_PREFIX + (i + 1),
+                List.of(unnamedParts.get(i)), geometryJson));
+        }
+        result.riverParts.clear();
+    }
+
+    /**
+     * 构建河道实体：边界 GeoJSON（WGS84）+ 测地面积。
+     *
+     * @param name        河道名称
+     * @param parts       同名图斑列表
+     * @param geometryJson GeoJSON 序列化器
+     * @return 河道实体（未设置 deptId/status）
+     */
+    private static GisRiver buildRiver(String name, List<RiverPart> parts, GeometryJSON geometryJson) {
+        GisRiver river = new GisRiver();
+        river.setRiverId(IdUtil.getSnowflakeNextId());
+        river.setRiverName(name);
+        List<Polygon> polygons = new ArrayList<>();
+        for (RiverPart part : parts) {
+            collectPolygons(part.geometry(), polygons);
+        }
+        Geometry boundary = polygons.size() == 1
+            ? polygons.get(0)
+            : CascadedPolygonUnion.union(polygons);
+        river.setBoundaryJson(geometryJson.toString(boundary));
+        river.setBasinArea(round1(geodesicAreaMeters(boundary)));
+        river.setRemark(parts.get(0).remark());
+        return river;
+    }
+
+    /**
+     * 收集几何中的全部 Polygon（含 MultiPolygon 展开）。
+     *
+     * @param geometry 几何
+     * @param polygons 收集结果
+     */
+    private static void collectPolygons(Geometry geometry, List<Polygon> polygons) {
+        if (geometry instanceof Polygon polygon) {
+            polygons.add(polygon);
+        } else if (geometry instanceof MultiPolygon multi) {
+            for (int i = 0; i < multi.getNumGeometries(); i++) {
+                polygons.add((Polygon) multi.getGeometryN(i));
+            }
+        }
+    }
+
+    /**
+     * 计算面几何的测地面积（平方米，球面盈余法，外环减内环）。
+     *
+     * @param geometry 面几何
+     * @return 面积（平方米）
+     */
+    private static double geodesicAreaMeters(Geometry geometry) {
+        List<Polygon> polygons = new ArrayList<>();
+        collectPolygons(geometry, polygons);
+        double total = 0D;
+        for (Polygon polygon : polygons) {
+            total += ringAreaMeters(polygon.getExteriorRing().getCoordinates());
+            for (int i = 0; i < polygon.getNumInteriorRing(); i++) {
+                total -= ringAreaMeters(polygon.getInteriorRingN(i).getCoordinates());
+            }
+        }
+        return Math.abs(total);
+    }
+
+    /**
+     * 计算球面环面积（平方米）。
+     *
+     * @param ring 闭合环坐标
+     * @return 面积（平方米）
+     */
+    private static double ringAreaMeters(Coordinate[] ring) {
+        if (ring == null || ring.length < 4) {
+            return 0D;
+        }
+        double total = 0D;
+        for (int i = 0; i < ring.length - 1; i++) {
+            double lon1 = Math.toRadians(ring[i].x);
+            double lat1 = Math.toRadians(ring[i].y);
+            double lon2 = Math.toRadians(ring[i + 1].x);
+            double lat2 = Math.toRadians(ring[i + 1].y);
+            total += (lon2 - lon1) * (2 + Math.sin(lat1) + Math.sin(lat2));
+        }
+        return Math.abs(total) * EARTH_RADIUS_METERS * EARTH_RADIUS_METERS / 2D;
+    }
+
+    /**
+     * 保留 1 位小数。
+     */
+    private static Double round1(double value) {
+        return Math.round(value * 10D) / 10D;
+    }
+
+    /**
+     * 河道图斑临时收集项。
+     */
+    private record RiverPart(String name, String remark, Geometry geometry) {
     }
 
     /**
@@ -582,6 +752,16 @@ public final class ShpFileParser {
          * 管线实体列表（未设置 deptId/status/regionName）。
          */
         private final List<GisPipeline> pipelines = new ArrayList<>();
+
+        /**
+         * 河道实体列表（同名图斑已聚合，未设置 deptId/status）。
+         */
+        private final List<GisRiver> rivers = new ArrayList<>();
+
+        /**
+         * 河道图斑临时收集项（聚合前）。
+         */
+        private final List<RiverPart> riverParts = new ArrayList<>();
 
         /**
          * 告警信息（去重，如未映射的枚举值）。

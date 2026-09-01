@@ -18,7 +18,7 @@ public class ShpImportResultVo implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 数据类型：point（管点）/ pipeline（管线）。
+     * 数据类型：point（管点）/ pipeline（管线）/ river（河道）。
      */
     private String dataType;
 

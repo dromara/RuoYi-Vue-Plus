@@ -23,6 +23,7 @@ import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisUserLayerPreferenceMapper;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.gis.service.IGisRiverService;
 import org.dromara.gis.service.cache.GisCacheListValue;
 import org.dromara.gis.service.cache.GisLayerCacheService;
 import org.dromara.gis.util.ShapefileTestSupport;
@@ -82,6 +83,9 @@ class GisLayerServiceImplTest {
 
     @jakarta.annotation.Resource
     private IGisPipelineNodeService pipelineNodeService;
+
+    @jakarta.annotation.Resource
+    private IGisRiverService riverService;
 
     @BeforeEach
     void setUp() {
@@ -260,6 +264,46 @@ class GisLayerServiceImplTest {
         FileUtil.del(workDir.toFile());
     }
 
+    @Test
+    void importShpRiverPublishesPolygonLayerAndImportsRivers() throws Exception {
+        Path workDir = Files.createTempDirectory("shp-river-test");
+        Map<String, Object> river1 = new HashMap<>();
+        river1.put("name", "土桥河");
+        river1.put("remark", "水系");
+        river1.put("x", 118.2500);
+        river1.put("y", 32.1200);
+        Map<String, Object> river2 = new HashMap<>();
+        river2.put("name", "土桥河");
+        river2.put("remark", "水系");
+        river2.put("x", 118.2600);
+        river2.put("y", 32.1300);
+        File zip = ShapefileTestSupport.buildRiverZip(workDir, "qj_river_import", List.of(river1, river2));
+        MockMultipartFile multipartFile = new MockMultipartFile("file", "qj_river_import.zip",
+            "application/zip", Files.readAllBytes(zip.toPath()));
+
+        when(riverService.importShpRivers(anyList())).thenReturn(1);
+        when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
+        when(geoServerProperties.getDefaultStyle()).thenReturn("polygon");
+        when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
+            "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
+
+        ShpImportResultVo result = service.importShpAndPublish(multipartFile,
+            shpBo("qj_river_import", "qj_river", null, null, null));
+
+        assertThat(result.getDataType()).isEqualTo("river");
+        assertThat(result.getTotal()).isEqualTo(1);
+        assertThat(result.getImported()).isEqualTo(1);
+        assertThat(result.getPublishUrl()).isNotBlank();
+        // 图层几何类型为 POLYGON
+        org.mockito.ArgumentCaptor<GisLayer> layerCaptor = org.mockito.ArgumentCaptor.forClass(GisLayer.class);
+        verify(layerMapper).insert(layerCaptor.capture());
+        assertThat(layerCaptor.getValue().getGeometryType()).isEqualTo("POLYGON");
+        verify(riverService).importShpRivers(anyList());
+        verify(pipelineNodeService, org.mockito.Mockito.never()).importShpNodes(anyList());
+
+        FileUtil.del(workDir.toFile());
+    }
+
     /**
      * 构建 SHP 导入 BO。
      */
@@ -386,13 +430,19 @@ class GisLayerServiceImplTest {
         }
 
         @org.springframework.context.annotation.Bean
+        IGisRiverService riverService() {
+            return mock(IGisRiverService.class);
+        }
+
+        @org.springframework.context.annotation.Bean
         GisLayerServiceImpl service(GisLayerMapper layerMapper,
                                     GisLayerCacheService layerCacheService,
                                     GeoServerRestClient geoServerClient,
                                     GeoServerProperties geoServerProperties,
                                     GisUserLayerPreferenceMapper preferenceMapper,
                                     IGisPipelineService pipelineService,
-                                    IGisPipelineNodeService pipelineNodeService) {
+                                    IGisPipelineNodeService pipelineNodeService,
+                                    IGisRiverService riverService) {
             return new GisLayerServiceImpl(
                 layerMapper,
                 layerCacheService,
@@ -407,7 +457,8 @@ class GisLayerServiceImplTest {
                 mock(GisMarkerMapper.class),
                 preferenceMapper,
                 pipelineService,
-                pipelineNodeService
+                pipelineNodeService,
+                riverService
             );
         }
 

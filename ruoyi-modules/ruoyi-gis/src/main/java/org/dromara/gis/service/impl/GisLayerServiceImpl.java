@@ -28,6 +28,7 @@ import org.dromara.gis.mapper.*;
 import org.dromara.gis.service.IGisLayerService;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.gis.service.IGisPipelineService;
+import org.dromara.gis.service.IGisRiverService;
 import org.dromara.gis.service.cache.GisLayerCacheService;
 import org.dromara.gis.util.MercatorToLonLatUtil;
 import org.dromara.gis.util.ShpFileParser;
@@ -73,6 +74,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
     private final GisUserLayerPreferenceMapper preferenceMapper;
     private final IGisPipelineService pipelineService;
     private final IGisPipelineNodeService pipelineNodeService;
+    private final IGisRiverService riverService;
 
     /**
      * 查询GIS图层发布配置。
@@ -582,6 +584,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
                     parsed.getNodes().forEach(node -> node.setRegionName(bo.getRegionName()));
                     total = parsed.getNodes().size();
                     imported = pipelineNodeService.importShpNodes(parsed.getNodes());
+                } else if (ShpFileParser.DATA_TYPE_RIVER.equals(parsed.getDataType())) {
+                    total = parsed.getRivers().size();
+                    imported = riverService.importShpRivers(parsed.getRivers());
                 } else {
                     parsed.getPipelines().forEach(pipeline -> pipeline.setRegionName(bo.getRegionName()));
                     total = parsed.getPipelines().size();
@@ -614,7 +619,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 layer.setLayerName(sanitizedLayerName);
                 layer.setWorkspace(actualWorkspace);
                 layer.setPublishShpPath(zipFile.getAbsolutePath());
-                layer.setGeometryType(ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType()) ? "POINT" : "LINESTRING");
+                layer.setGeometryType(resolveGeometryType(parsed.getDataType()));
                 layer.setSrs(parsed.getSrs());
                 layer.setStyleName(geoServerProperties.getDefaultStyle());
                 layer.setVisible(true);
@@ -939,6 +944,19 @@ public class GisLayerServiceImpl implements IGisLayerService {
             throw new ServiceException("未获取到当前用户");
         }
         return userId;
+    }
+
+    /**
+     * 按解析数据类型映射 gis_layer 几何类型。
+     *
+     * @param dataType 解析数据类型（point/pipeline/river）
+     * @return 几何类型（POINT/LINESTRING/POLYGON）
+     */
+    private String resolveGeometryType(String dataType) {
+        if (ShpFileParser.DATA_TYPE_POINT.equals(dataType)) {
+            return "POINT";
+        }
+        return ShpFileParser.DATA_TYPE_RIVER.equals(dataType) ? "POLYGON" : "LINESTRING";
     }
 
     /**

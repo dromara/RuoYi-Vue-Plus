@@ -3,7 +3,10 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import cn.hutool.core.collection.CollUtil;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
@@ -21,23 +24,33 @@ import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisRiverService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 河道基础信息Service业务层处理。
  *
  * @author Liu Hao
  */
+@Slf4j
 @RequiredArgsConstructor
 @Service
 public class GisRiverServiceImpl implements IGisRiverService {
+
+    /**
+     * SHP 导入批量插入大小。
+     */
+    private static final int IMPORT_BATCH_SIZE = 500;
 
     private final GisRiverMapper riverMapper;
     private final GisOutfallMapper outfallMapper;
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
     private final BusinessCodeService businessCodeService;
+    private final GisParkDeptResolver parkDeptResolver;
 
     /**
      * 查询河道基础信息。
@@ -187,6 +200,54 @@ public class GisRiverServiceImpl implements IGisRiverService {
                 GisMapBizTypeEnum.RIVER);
         }
         return result;
+    }
+
+    /**
+     * SHP 导入河道批量入库：名称已存在跳过，编码为空自动生成，分批插入。
+     *
+     * @param rivers 河道实体列表（解析器产出）
+     * @return 实际插入条数
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int importShpRivers(List<GisRiver> rivers) {
+        if (CollUtil.isEmpty(rivers)) {
+            return 0;
+        }
+        Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
+        long importStart = System.currentTimeMillis();
+        int total = rivers.size();
+        log.info("河道入库开始: 共 {} 条", total);
+        int inserted = 0;
+        for (int fromIndex = 0; fromIndex < total; fromIndex += IMPORT_BATCH_SIZE) {
+            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, total);
+            List<GisRiver> batch = rivers.subList(fromIndex, toIndex);
+            batch.forEach(river -> {
+                river.setDeptId(deptId);
+                river.setStatus(SystemConstants.NORMAL);
+                river.setRiverCode(GisBusinessCodeSupport.generateWhenBlank(river.getRiverCode(), businessCodeService,
+                    GisMapBizTypeEnum.RIVER, code -> riverMapper.existsByRiverCode(code, null)));
+            });
+            Set<String> batchNames = batch.stream()
+                .map(GisRiver::getRiverName)
+                .collect(Collectors.toSet());
+            Set<String> existingNames = riverMapper.selectList(Wrappers.lambdaQuery(GisRiver.class)
+                    .in(GisRiver::getRiverName, batchNames))
+                .stream()
+                .map(GisRiver::getRiverName)
+                .collect(Collectors.toSet());
+            List<GisRiver> toInsert = batch.stream()
+                .filter(river -> !existingNames.contains(river.getRiverName()))
+                .toList();
+            if (!toInsert.isEmpty()) {
+                riverMapper.insertBatch(toInsert, IMPORT_BATCH_SIZE);
+                inserted += toInsert.size();
+            }
+            log.info("河道入库进度: {}/{} (已插入 {})", toIndex, total, inserted);
+        }
+        log.info("河道入库完成: 插入 {}, 跳过同名 {}, 耗时 {}ms",
+            inserted, total - inserted, System.currentTimeMillis() - importStart);
+        return inserted;
     }
 
     /**
