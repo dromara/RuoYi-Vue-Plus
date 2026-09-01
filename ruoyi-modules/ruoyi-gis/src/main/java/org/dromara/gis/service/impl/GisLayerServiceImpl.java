@@ -562,7 +562,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
         String actualWorkspace = StringUtils.isNotBlank(bo.getWorkspace()) ? bo.getWorkspace() : "nandaGIS";
         String sanitizedLayerName = sanitizeLayerName(bo.getLayerName());
         long importStart = System.currentTimeMillis();
-        log.info("SHP 导入开始: layerName={}, 文件大小={}KB, importMode={}",
+        log.info("【importShpAndPublish】SHP 导入开始: layerName={}, 文件大小={}KB, importMode={}",
             bo.getLayerName(), file.getSize() / 1024, importMode.getCode());
 
         Path tempDir = Files.createTempDirectory("shp-import-");
@@ -590,7 +590,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 if (total == 0) {
                     throw new ServiceException("SHP 文件中没有可导入的数据");
                 }
-                log.info("SHP 业务库入库耗时: {}ms", System.currentTimeMillis() - importDbStart);
+                log.info("【importShpAndPublish】SHP 业务库入库耗时: {}ms", System.currentTimeMillis() - importDbStart);
             }
 
             ShpImportResultVo result = new ShpImportResultVo();
@@ -627,10 +627,10 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 layerCacheService.clearAll();
 
                 result.setPublishUrl(previewUrl);
-                log.info("GeoServer 发布完成: {}, 耗时 {}ms", sanitizedLayerName,
+                log.info("【importShpAndPublish】GeoServer 发布完成: {}, 耗时 {}ms", sanitizedLayerName,
                     System.currentTimeMillis() - publishStart);
             }
-            log.info("SHP 导入完成: layerName={}, importMode={}, dataType={}, total={}, imported={}, 总耗时 {}ms",
+            log.info("【importShpAndPublish】SHP 导入完成: layerName={}, importMode={}, dataType={}, total={}, imported={}, 总耗时 {}ms",
                 sanitizedLayerName, importMode.getCode(), parsed.getDataType(), total, imported,
                 System.currentTimeMillis() - importStart);
             return result;
