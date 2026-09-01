@@ -142,9 +142,27 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
     Long countByEnterpriseType(@Param("enterpriseType") String enterpriseType);
 
     /**
-     * 按排水户等级统计数量（不含已删除数据）。
+     * 统计指定排水户类型以外的排水户数量（不含已删除数据）。
+     *
+     * @param enterpriseType 排除的排水户类型
+     * @return 数量
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select count(*)
+        from gis_enterprise
+        where enterprise_type != #{enterpriseType}
+          and del_flag = '0'
+        """)
+    Long countExcludingEnterpriseType(@Param("enterpriseType") String enterpriseType);
+
+    /**
+     * 按排水户等级统计指定排水户类型以外的数量（不含已删除数据）。
      *
      * @param drainageUserLevel 排水户等级
+     * @param excludeType       排除的排水户类型
      * @return 数量
      */
     @DataPermission({
@@ -154,14 +172,16 @@ public interface GisEnterpriseMapper extends GisDeptDataPermissionMapper<GisEnte
         select count(*)
         from gis_enterprise
         where drainage_user_level = #{drainageUserLevel}
+          and enterprise_type != #{excludeType}
           and del_flag = '0'
         """)
-    Long countByDrainageUserLevel(@Param("drainageUserLevel") String drainageUserLevel);
+    Long countByDrainageUserLevelExcludingType(@Param("drainageUserLevel") String drainageUserLevel,
+                                               @Param("excludeType") String excludeType);
 
     /**
-     * 按排水户类型统计各园区企业总数（不含已删除数据）。
+     * 按园区（部门）统计指定排水户类型的企业总数（不含已删除数据）。
      *
-     * @param enterpriseType 排水户类型
+     * @param enterpriseType 排水户类型，空时统计全部类型
      * @return 各园区企业总数列表
      */
     @DataPermission({

@@ -12,6 +12,7 @@ import org.dromara.gis.domain.vo.GisRiverOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverOutfallTypeStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
 import org.dromara.gis.enums.GisDrainageUserLevelEnum;
+import org.dromara.gis.enums.GisEnterpriseTypeEnum;
 import org.dromara.gis.enums.GisHydraulicFacilityTypeEnum;
 import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
@@ -57,17 +58,21 @@ public class GisStatisticsServiceImpl implements IGisStatisticsService {
     @Override
     public GisEnterpriseStatisticsVo enterpriseStatistics() {
         GisEnterpriseStatisticsVo vo = new GisEnterpriseStatisticsVo();
-        // 当前 gis_enterprise 即排水户档案表，企业总数与排水户总数口径一致
-        long total = defaultLong(enterpriseMapper.countTotal());
-        vo.setEnterpriseTotal(total);
-        vo.setDrainageUserTotal(total);
-        // 一般/重点排水户按排水户档案中的排水户等级字段统计
+        // 企业总数仅统计公司类型排水户，排水户总数统计公司以外的全部排水户
+        vo.setEnterpriseTotal(defaultLong(enterpriseMapper
+            .countByEnterpriseType(GisEnterpriseTypeEnum.COMPANY.getCode())));
+        vo.setDrainageUserTotal(defaultLong(enterpriseMapper
+            .countExcludingEnterpriseType(GisEnterpriseTypeEnum.COMPANY.getCode())));
+        // 一般/重点排水户按排水户档案中的排水户等级字段统计，同样排除公司类型
         vo.setNormalDrainageUserTotal(defaultLong(enterpriseMapper
-            .countByDrainageUserLevel(GisDrainageUserLevelEnum.NORMAL.getCode())));
+            .countByDrainageUserLevelExcludingType(
+                GisDrainageUserLevelEnum.NORMAL.getCode(), GisEnterpriseTypeEnum.COMPANY.getCode())));
         vo.setKeyDrainageUserTotal(defaultLong(enterpriseMapper
-            .countByDrainageUserLevel(GisDrainageUserLevelEnum.KEY.getCode())));
-        // 各园区企业总数（园区按部门维度统计全部排水户类型）
-        List<GisParkEnterpriseStatisticsVo> parkList = enterpriseMapper.selectParkEnterpriseTotals(null);
+            .countByDrainageUserLevelExcludingType(
+                GisDrainageUserLevelEnum.KEY.getCode(), GisEnterpriseTypeEnum.COMPANY.getCode())));
+        // 各园区企业总数（与企业总数口径一致，仅统计公司类型）
+        List<GisParkEnterpriseStatisticsVo> parkList = enterpriseMapper
+            .selectParkEnterpriseTotals(GisEnterpriseTypeEnum.COMPANY.getCode());
         fillParkDeptName(parkList);
         vo.setParkEnterpriseList(parkList);
         return vo;

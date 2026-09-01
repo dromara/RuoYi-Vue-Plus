@@ -33,10 +33,12 @@ class GisDrainageUserLevelContractTest {
             .contains("private String drainageUserLevel;");
         assertThat(vo).contains("@ExcelDictFormat(dictType = \"gis_drainage_user_level\")")
             .contains("private String drainageUserLevel;");
-        assertThat(mapper).contains("countByDrainageUserLevel")
-            .contains("drainage_user_level = #{drainageUserLevel}");
-        assertThat(statistics).contains("countByDrainageUserLevel(GisDrainageUserLevelEnum.NORMAL.getCode())")
-            .contains("countByDrainageUserLevel(GisDrainageUserLevelEnum.KEY.getCode())");
+        assertThat(mapper).contains("countByDrainageUserLevelExcludingType")
+            .contains("drainage_user_level = #{drainageUserLevel}")
+            .contains("enterprise_type != #{excludeType}");
+        assertThat(statistics).contains("countByDrainageUserLevelExcludingType(")
+            .contains("GisDrainageUserLevelEnum.NORMAL.getCode()")
+            .contains("GisDrainageUserLevelEnum.KEY.getCode()");
         assertThat(gisSql).contains("drainage_user_level")
             .contains("'gis_drainage_user_level'");
     }
