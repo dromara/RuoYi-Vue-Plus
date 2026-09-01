@@ -207,7 +207,72 @@ public final class ShpFileParser {
      * @return 解析结果（管点、管线或河道实体列表 + 统计信息）
      * @throws IOException 文件读取异常
      */
+    /**
+     * 将 SHP ZIP 重打包为 GeoServer 发布所需的平铺结构。
+     * <p>
+     * GeoServer 的 {@code file.shp?configure=all} 上传存在两个约束：
+     * .shp 位于子目录时只建 DataStore 不发布图层（返回 202 静默失败）；
+     * 发布出的图层名取 ZIP 内 .shp 文件名而非 DataStore 名。
+     * 因此发布前必须将 .shp 及同名附属文件平铺并统一改名为图层名，
+     * 同时保证 .cst 字符集声明存在（UTF-8，DBF 中文属性依赖）。
+     *
+     * @param sourceZip 原始 ZIP
+     * @param layerName 目标图层名（重打包后 .shp 基名）
+     * @param targetDir 输出目录
+     * @return 重打包后的 ZIP 文件（layerName.zip）
+     */
+    public static File repackShapefileZip(File sourceZip, String layerName, Path targetDir) {
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(sourceZip)) {
+            // 取第一个 .shp 条目所在目录与基名（多组 shp 时仅取第一组）
+            String shpEntryName = zip.stream()
+                .filter(entry -> !entry.isDirectory())
+                .map(java.util.zip.ZipEntry::getName)
+                .filter(name -> name.toLowerCase(Locale.ROOT).endsWith(".shp"))
+                .findFirst()
+                .orElseThrow(() -> new ServiceException("ZIP 中未找到 .shp 文件"));
+            String shpDir = shpEntryName.contains("/")
+                ? shpEntryName.substring(0, shpEntryName.lastIndexOf('/') + 1)
+                : "";
+            String shpBase = shpEntryName.substring(shpDir.length(),
+                shpEntryName.length() - ".shp".length());
+
+            File outZip = targetDir.resolve(layerName + ".zip").toFile();
+            boolean hasCst = false;
+            try (java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(
+                    Files.newOutputStream(outZip.toPath()), StandardCharsets.UTF_8)) {
+                for (java.util.zip.ZipEntry entry : zip.stream().filter(e -> !e.isDirectory()).toList()) {
+                    String name = entry.getName();
+                    String parent = name.contains("/")
+                        ? name.substring(0, name.lastIndexOf('/') + 1)
+                        : "";
+                    String fileName = name.substring(name.lastIndexOf('/') + 1);
+                    // 仅复制与目标 .shp 同目录、同基名的附属文件，平铺改名为图层名
+                    if (!parent.equals(shpDir) || !fileName.startsWith(shpBase + ".")) {
+                        continue;
+                    }
+                    String extension = fileName.substring(shpBase.length());
+                    zos.putNextEntry(new java.util.zip.ZipEntry(layerName + extension));
+                    zip.getInputStream(entry).transferTo(zos);
+                    zos.closeEntry();
+                    if (extension.equalsIgnoreCase(".cst")) {
+                        hasCst = true;
+                    }
+                }
+                if (!hasCst) {
+                    // 补写字符集声明（GeoServer shape-zip 约定，内容为编码名）
+                    zos.putNextEntry(new java.util.zip.ZipEntry(layerName + ".cst"));
+                    zos.write("UTF-8".getBytes(StandardCharsets.UTF_8));
+                    zos.closeEntry();
+                }
+            }
+            return outZip;
+        } catch (IOException e) {
+            throw new ServiceException("SHP ZIP 重打包失败：" + e.getMessage(), e);
+        }
+    }
+
     public static ParseResult parse(File shpZipFile, String dataType) throws IOException {
+
         Path tempDir = Files.createTempDirectory("shp-parse-");
         try {
             ZipUtil.unzip(shpZipFile, tempDir.toFile(), StandardCharsets.UTF_8);

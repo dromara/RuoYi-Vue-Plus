@@ -44,6 +44,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.reset;
@@ -163,7 +164,7 @@ class GisLayerServiceImplTest {
     }
 
     @Test
-    void importShpPublishesOriginalZipAndReturnsStatistics() throws Exception {
+    void importShpPublishesFlatRenamedZipAndReturnsStatistics() throws Exception {
         // 构建一个 2 条管点的真实 SHP ZIP（1 条编码已存在）
         Path workDir = Files.createTempDirectory("shp-import-test");
         Map<String, Object> row1 = new HashMap<>();
@@ -185,8 +186,17 @@ class GisLayerServiceImplTest {
         when(pipelineNodeService.importShpNodes(anyList())).thenReturn(1);
         when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
         when(geoServerProperties.getDefaultStyle()).thenReturn("point");
+        when(geoServerClient.fetchLatLonBoundingBox(any(), any())).thenReturn(new double[]{118.0, 32.0, 119.0, 33.0});
         when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
             "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
+        // 导入结束后临时目录即被清理，需在调用时把上传的 ZIP 拷贝出来再断言
+        Path[] capturedZip = new Path[1];
+        org.mockito.Mockito.doAnswer(invocation -> {
+            File uploaded = invocation.getArgument(2);
+            capturedZip[0] = workDir.resolve("captured-publish.zip");
+            Files.copy(uploaded.toPath(), capturedZip[0]);
+            return null;
+        }).when(geoServerClient).createShapefileDataStore(eq("nandaGIS"), eq("qj_wsj_import"), any(File.class));
 
         GisShpImportBo bo = shpBo("qj_wsj_import", "qj_wsj", null, "全椒县", null, "point");
         ShpImportResultVo result = service.importShpAndPublish(multipartFile, bo);
@@ -199,9 +209,75 @@ class GisLayerServiceImplTest {
         assertThat(result.getSkippedNoCode()).isZero();
         assertThat(result.getPublishUrl()).isNotBlank();
         verify(geoServerClient).ensureWorkspaceExists("nandaGIS");
-        verify(geoServerClient).createShapefileDataStore(any(), any(), any(File.class));
+        // 发布上传的是重打包后的平铺 ZIP：条目以图层名命名（GeoServer 发布图层名与 layerName 一致）
+        assertThat(capturedZip[0]).isNotNull();
+        try (java.util.zip.ZipFile publishZipFile = new java.util.zip.ZipFile(capturedZip[0].toFile())) {
+            assertThat(publishZipFile.stream().map(java.util.zip.ZipEntry::getName))
+                .isNotEmpty()
+                .allMatch(name -> name.startsWith("qj_wsj_import."));
+        }
         verify(layerMapper).insert(any(GisLayer.class));
         verify(layerCacheService).clearAll();
+
+        FileUtil.del(workDir.toFile());
+    }
+
+    @Test
+    void importShpPublishFailureRecordsLayerUnpublishedAndWarns() throws Exception {
+        Path workDir = Files.createTempDirectory("shp-import-pubfail");
+        Map<String, Object> row = new HashMap<>();
+        row.put("x", 118.2746);
+        row.put("y", 32.1587);
+        row.put("z", 9.96);
+        row.put("text", "WS501556");
+        row.put("ground_ele", 1.0);
+        File zip = ShapefileTestSupport.buildPointZip(workDir, "qj_wsj_fail", List.of(row));
+        MockMultipartFile multipartFile = new MockMultipartFile("file", "qj_wsj_fail.zip",
+            "application/zip", Files.readAllBytes(zip.toPath()));
+
+        when(pipelineNodeService.importShpNodes(anyList())).thenReturn(1);
+        when(geoServerProperties.getDefaultStyle()).thenReturn("point");
+        org.mockito.Mockito.doThrow(new org.dromara.common.core.exception.ServiceException("GeoServer 图层发布校验失败"))
+            .when(geoServerClient).createShapefileDataStore(any(), any(), any(File.class));
+
+        ShpImportResultVo result = service.importShpAndPublish(multipartFile,
+            shpBo("qj_wsj_fail", "qj_wsj_fail", null, "全椒县", "IMPORT_PUBLISH", "point"));
+
+        // 发布失败不影响已入库数据：结果给出警告、不返回预览地址
+        assertThat(result.getImported()).isEqualTo(1);
+        assertThat(result.getPublishUrl()).isNull();
+        assertThat(result.getWarnings()).anyMatch(w -> w.contains("发布失败"));
+        // 图层记录仍落库，标记为未发布
+        org.mockito.ArgumentCaptor<GisLayer> layerCaptor = org.mockito.ArgumentCaptor.forClass(GisLayer.class);
+        verify(layerMapper).insert(layerCaptor.capture());
+        assertThat(layerCaptor.getValue().getPublished()).isFalse();
+
+        FileUtil.del(workDir.toFile());
+    }
+
+    @Test
+    void importShpPublishOnlyFailsWhenPublishFails() throws Exception {
+        Path workDir = Files.createTempDirectory("shp-import-onlyfail");
+        Map<String, Object> row = new HashMap<>();
+        row.put("x", 118.2746);
+        row.put("y", 32.1587);
+        row.put("z", 9.96);
+        row.put("text", "WS501556");
+        row.put("ground_ele", 1.0);
+        File zip = ShapefileTestSupport.buildPointZip(workDir, "qj_wsj_onlyfail", List.of(row));
+        MockMultipartFile multipartFile = new MockMultipartFile("file", "qj_wsj_onlyfail.zip",
+            "application/zip", Files.readAllBytes(zip.toPath()));
+
+        when(geoServerProperties.getDefaultStyle()).thenReturn("point");
+        org.mockito.Mockito.doThrow(new org.dromara.common.core.exception.ServiceException("GeoServer 图层发布校验失败"))
+            .when(geoServerClient).createShapefileDataStore(any(), any(), any(File.class));
+
+        // 仅发布模式：发布失败直接报错
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.importShpAndPublish(multipartFile,
+                shpBo("qj_wsj_onlyfail", "qj_wsj_onlyfail", null, null, "PUBLISH", "point")))
+            .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
+            .hasMessageContaining("发布校验失败");
+        verify(layerMapper, org.mockito.Mockito.never()).insert(any(GisLayer.class));
 
         FileUtil.del(workDir.toFile());
     }
@@ -248,6 +324,7 @@ class GisLayerServiceImplTest {
 
         when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
         when(geoServerProperties.getDefaultStyle()).thenReturn("point");
+        when(geoServerClient.fetchLatLonBoundingBox(any(), any())).thenReturn(new double[]{118.0, 32.0, 119.0, 33.0});
         when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
             "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
 
@@ -284,6 +361,7 @@ class GisLayerServiceImplTest {
         when(riverService.importShpRivers(anyList())).thenReturn(1);
         when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
         when(geoServerProperties.getDefaultStyle()).thenReturn("polygon");
+        when(geoServerClient.fetchLatLonBoundingBox(any(), any())).thenReturn(new double[]{118.0, 32.0, 119.0, 33.0});
         when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
             "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
 

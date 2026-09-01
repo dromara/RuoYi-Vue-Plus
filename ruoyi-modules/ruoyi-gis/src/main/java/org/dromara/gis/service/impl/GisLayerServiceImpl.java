@@ -398,8 +398,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
             // 8. 在 GeoServer 创建 DataStore
             geoServerClient.createShapefileDataStore(workspace, layerName, zipFile);
 
-            // 9. 生成预览 URL
-            String previewUrl = geoServerClient.buildPreviewUrl(workspace, layerName, srs);
+            // 9. 生成预览 URL（图层真实 WGS84 范围）
+            double[] bbox = geoServerClient.fetchLatLonBoundingBox(workspace, layerName);
+            String previewUrl = geoServerClient.buildPreviewUrl(workspace, layerName, bbox);
 
             // 10. 保存图层配置到数据库
             GisLayer layer = new GisLayer();
@@ -610,12 +611,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
             result.setWarnings(new ArrayList<>(parsed.getWarnings()));
 
             if (importMode != GisImportModeEnum.IMPORT) {
-                // 发布原始 ZIP（保留全部原始属性）到 GeoServer（仅发布 / 导入并发布），失败不影响已入库数据
+                // 发布到 GeoServer（仅发布 / 导入并发布）。上传前重打包为平铺同名 ZIP：
+                // GeoServer 在 .shp 位于子目录时只建 DataStore 不发布图层，且发布图层名取 .shp 文件名
                 long publishStart = System.currentTimeMillis();
-                geoServerClient.ensureWorkspaceExists(actualWorkspace);
-                geoServerClient.createShapefileDataStore(actualWorkspace, sanitizedLayerName, zipFile);
-                String previewUrl = geoServerClient.buildPreviewUrl(actualWorkspace, sanitizedLayerName, parsed.getSrs());
-
                 GisLayer layer = new GisLayer();
                 layer.setLayerCode(bo.getLayerCode());
                 layer.setLayerName(sanitizedLayerName);
@@ -627,16 +625,33 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 layer.setStyleName(geoServerProperties.getDefaultStyle());
                 layer.setVisible(true);
                 layer.setOpacity(BigDecimal.ONE);
-                layer.setPublished(true);
                 layer.setVersion(1L);
                 layer.setSortOrder(0);
-                layer.setPreviewUrl(previewUrl);
+                try {
+                    geoServerClient.ensureWorkspaceExists(actualWorkspace);
+                    File publishZip = ShpFileParser.repackShapefileZip(zipFile, sanitizedLayerName, tempDir);
+                    layer.setPublishShpPath(publishZip.getAbsolutePath());
+                    geoServerClient.createShapefileDataStore(actualWorkspace, sanitizedLayerName, publishZip);
+                    double[] bbox = geoServerClient.fetchLatLonBoundingBox(actualWorkspace, sanitizedLayerName);
+                    String previewUrl = geoServerClient.buildPreviewUrl(actualWorkspace, sanitizedLayerName, bbox);
+                    layer.setPreviewUrl(previewUrl);
+                    layer.setPublished(true);
+                    result.setPublishUrl(previewUrl);
+                    log.info("【importShpAndPublish】GeoServer 发布完成: {}, 耗时 {}ms", sanitizedLayerName,
+                        System.currentTimeMillis() - publishStart);
+                } catch (ServiceException e) {
+                    if (importMode == GisImportModeEnum.PUBLISH) {
+                        // 仅发布模式：发布失败整体失败
+                        throw e;
+                    }
+                    // 导入并发布模式：发布失败不影响已入库数据，图层落库为未发布并给出警告
+                    layer.setPublished(false);
+                    result.getWarnings().add("GeoServer 发布失败：" + e.getMessage());
+                    log.warn("【importShpAndPublish】GeoServer 发布失败: layerName={}, 原因={}",
+                        sanitizedLayerName, e.getMessage());
+                }
                 layerMapper.insert(layer);
                 layerCacheService.clearAll();
-
-                result.setPublishUrl(previewUrl);
-                log.info("【importShpAndPublish】GeoServer 发布完成: {}, 耗时 {}ms", sanitizedLayerName,
-                    System.currentTimeMillis() - publishStart);
             }
             log.info("【importShpAndPublish】SHP 导入完成: layerName={}, importMode={}, dataType={}, total={}, imported={}, 总耗时 {}ms",
                 sanitizedLayerName, importMode.getCode(), parsed.getDataType(), total, imported,
@@ -779,8 +794,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
             // 7. 在 GeoServer 创建 DataStore
             geoServerClient.createShapefileDataStore(workspace, layerName, zipFile);
 
-            // 8. 生成预览 URL
-            String previewUrl = geoServerClient.buildPreviewUrl(workspace, layerName, srs);
+            // 8. 生成预览 URL（图层真实 WGS84 范围）
+            double[] bbox = geoServerClient.fetchLatLonBoundingBox(workspace, layerName);
+            String previewUrl = geoServerClient.buildPreviewUrl(workspace, layerName, bbox);
 
             // 9. 保存图层配置到数据库
             GisLayer layer = new GisLayer();

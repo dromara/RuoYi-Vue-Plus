@@ -177,6 +177,78 @@ class ShpFileParserTest {
     }
 
     @Test
+    void repackShapefileZipFlattensRenamesAndPreservesUtf8Cst() throws Exception {
+        Map<String, Object> row = new HashMap<>();
+        row.put("name", "土桥河");
+        row.put("remark", "水系");
+        row.put("x", 118.2500);
+        row.put("y", 32.1200);
+        File flatZip = ShapefileTestSupport.buildRiverZip(workDir, "全椒河道", List.of(row));
+        // 构造带子目录的 ZIP（模拟 GeoServer shape-zip 导出结构）
+        File nestedZip = workDir.resolve("nested.zip").toFile();
+        try (java.util.zip.ZipFile src = new java.util.zip.ZipFile(flatZip);
+             java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(
+                 Files.newOutputStream(nestedZip.toPath()))) {
+            src.stream().forEach(entry -> {
+                try {
+                    zos.putNextEntry(new java.util.zip.ZipEntry("河道/" + entry.getName()));
+                    src.getInputStream(entry).transferTo(zos);
+                    zos.closeEntry();
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            });
+        }
+
+        File repacked = ShpFileParser.repackShapefileZip(nestedZip, "test_layer", workDir);
+
+        // 输出平铺且以图层名命名（GeoServer 发布出的图层名 = layerName）
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(repacked)) {
+            assertThat(zip.stream().map(java.util.zip.ZipEntry::getName).sorted().toList())
+                .containsExactly("test_layer.cst", "test_layer.dbf", "test_layer.fix",
+                    "test_layer.prj", "test_layer.shp", "test_layer.shx");
+            assertThat(new String(zip.getInputStream(new java.util.zip.ZipEntry("test_layer.cst")).readAllBytes()))
+                .isEqualTo("UTF-8");
+        }
+        // 重打包后仍可正常解析
+        ShpFileParser.ParseResult result = ShpFileParser.parse(repacked, "river");
+        assertThat(result.getRivers()).hasSize(1);
+    }
+
+    @Test
+    void repackShapefileZipAddsMissingUtf8CstDeclaration() throws Exception {
+        Map<String, Object> row = new HashMap<>();
+        row.put("name", "土桥河");
+        row.put("remark", "水系");
+        row.put("x", 118.2500);
+        row.put("y", 32.1200);
+        File flatZip = ShapefileTestSupport.buildRiverZip(workDir, "全椒河道_nocst", List.of(row));
+        // 去掉 .cst 的 ZIP
+        File noCstZip = workDir.resolve("nocst.zip").toFile();
+        try (java.util.zip.ZipFile src = new java.util.zip.ZipFile(flatZip);
+             java.util.zip.ZipOutputStream zos = new java.util.zip.ZipOutputStream(
+                 Files.newOutputStream(noCstZip.toPath()))) {
+            src.stream().filter(entry -> !entry.getName().endsWith(".cst")).forEach(entry -> {
+                try {
+                    zos.putNextEntry(new java.util.zip.ZipEntry(entry.getName()));
+                    src.getInputStream(entry).transferTo(zos);
+                    zos.closeEntry();
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            });
+        }
+
+        File repacked = ShpFileParser.repackShapefileZip(noCstZip, "test_nocst", workDir);
+
+        // 缺失 .cst 时补写 UTF-8 声明（DBF 中文属性依赖）
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(repacked)) {
+            assertThat(new String(zip.getInputStream(new java.util.zip.ZipEntry("test_nocst.cst")).readAllBytes()))
+                .isEqualTo("UTF-8");
+        }
+    }
+
+    @Test
     void rejectsZipWithoutShpFile() throws Exception {
         Path emptyDir = Files.createDirectories(workDir.resolve("empty"));
         java.io.File zip = workDir.resolve("empty.zip").toFile();
