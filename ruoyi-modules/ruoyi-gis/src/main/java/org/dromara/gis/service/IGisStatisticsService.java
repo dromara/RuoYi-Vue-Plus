@@ -1,5 +1,6 @@
 package org.dromara.gis.service;
 
+import org.dromara.gis.domain.vo.GisEmergencyPoolStatisticsVo;
 import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
 import org.dromara.gis.domain.vo.GisFacilityStatisticsVo;
 import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
@@ -48,4 +49,11 @@ public interface IGisStatisticsService {
      * @return 设施统计
      */
     GisFacilityStatisticsVo facilityStatistics();
+
+    /**
+     * 统计应急池数据（公共/排水户应急池数量、总容量与可用容量合计）。
+     *
+     * @return 应急池统计
+     */
+    GisEmergencyPoolStatisticsVo emergencyPoolStatistics();
 }

@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.web.core.BaseController;
+import org.dromara.gis.domain.vo.GisEmergencyPoolStatisticsVo;
 import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
 import org.dromara.gis.domain.vo.GisFacilityStatisticsVo;
 import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
@@ -84,5 +85,16 @@ public class GisStatisticsController extends BaseController {
     @GetMapping("/facility")
     public R<GisFacilityStatisticsVo> facility() {
         return R.ok(statisticsService.facilityStatistics());
+    }
+
+    /**
+     * 统计应急池数据（公共/排水户应急池数量、总容量与可用容量合计）。
+     *
+     * @return 应急池统计
+     */
+    @SaCheckPermission("gis:statistics:query")
+    @GetMapping("/emergency-pool")
+    public R<GisEmergencyPoolStatisticsVo> emergencyPool() {
+        return R.ok(statisticsService.emergencyPoolStatistics());
     }
 }

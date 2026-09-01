@@ -2,6 +2,8 @@ package org.dromara.gis.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.gis.domain.vo.GisEmergencyPoolOwnerTypeStatisticsVo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolStatisticsVo;
 import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
 import org.dromara.gis.domain.vo.GisFacilityStatisticsVo;
 import org.dromara.gis.domain.vo.GisOutfallStatisticsVo;
@@ -12,12 +14,14 @@ import org.dromara.gis.domain.vo.GisRiverOutfallStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverOutfallTypeStatisticsVo;
 import org.dromara.gis.domain.vo.GisRiverStatisticsVo;
 import org.dromara.gis.enums.GisDrainageUserLevelEnum;
+import org.dromara.gis.enums.GisEmergencyPoolOwnerTypeEnum;
 import org.dromara.gis.enums.GisEnterpriseTypeEnum;
 import org.dromara.gis.enums.GisHydraulicFacilityTypeEnum;
 import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.enums.GisOutfallTypeEnum;
 import org.dromara.gis.enums.GisPipelineMaterialEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
+import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
@@ -48,6 +52,7 @@ public class GisStatisticsServiceImpl implements IGisStatisticsService {
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisHydraulicFacilityMapper hydraulicFacilityMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final DeptService deptService;
 
     /**
@@ -172,6 +177,29 @@ public class GisStatisticsServiceImpl implements IGisStatisticsService {
         vo.setCheckGateTotal(defaultLong(hydraulicFacilityMapper
             .countByFacilityType(GisHydraulicFacilityTypeEnum.GATE.getCode())));
         vo.setMonitorDeviceTotal(defaultLong(monitorDeviceMapper.countAll()));
+        return vo;
+    }
+
+    /**
+     * 统计应急池数据。
+     * 公共应急池与排水户应急池分别统计数量、总容量与可用容量合计。
+     *
+     * @return 应急池统计
+     */
+    @Override
+    public GisEmergencyPoolStatisticsVo emergencyPoolStatistics() {
+        GisEmergencyPoolStatisticsVo vo = new GisEmergencyPoolStatisticsVo();
+        for (GisEmergencyPoolOwnerTypeStatisticsVo row : emergencyPoolMapper.selectOwnerTypeStatistics()) {
+            if (GisEmergencyPoolOwnerTypeEnum.PUBLIC.getCode().equals(row.getOwnerType())) {
+                vo.setPublicPoolTotal(defaultLong(row.getPoolTotal()));
+                vo.setPublicTotalCapacity(defaultDouble(row.getTotalCapacity()));
+                vo.setPublicAvailableCapacity(defaultDouble(row.getAvailableCapacity()));
+            } else if (GisEmergencyPoolOwnerTypeEnum.ENTERPRISE.getCode().equals(row.getOwnerType())) {
+                vo.setEnterprisePoolTotal(defaultLong(row.getPoolTotal()));
+                vo.setEnterpriseTotalCapacity(defaultDouble(row.getTotalCapacity()));
+                vo.setEnterpriseAvailableCapacity(defaultDouble(row.getAvailableCapacity()));
+            }
+        }
         return vo;
     }
 

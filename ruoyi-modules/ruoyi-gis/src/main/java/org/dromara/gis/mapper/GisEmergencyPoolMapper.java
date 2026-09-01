@@ -4,10 +4,12 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisEmergencyPool;
 import org.dromara.gis.domain.bo.GisDashboardQueryBo;
+import org.dromara.gis.domain.vo.GisEmergencyPoolOwnerTypeStatisticsVo;
 import org.dromara.gis.domain.vo.GisEmergencyPoolVo;
 
 import java.util.List;
@@ -82,6 +84,25 @@ public interface GisEmergencyPoolMapper extends GisDeptDataPermissionMapper<GisE
         return selectVoList(Wrappers.lambdaQuery(GisEmergencyPool.class)
             .eq(GisEmergencyPool::getEnterpriseId, enterpriseId));
     }
+
+    /**
+     * 按归属类型统计应急池数量与容量（不含已删除数据）。
+     *
+     * @return 各归属类型统计列表
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select pool_owner_type as ownerType,
+               count(*) as poolTotal,
+               coalesce(sum(total_capacity), 0) as totalCapacity,
+               coalesce(sum(available_capacity), 0) as availableCapacity
+        from gis_emergency_pool
+        where del_flag = '0'
+        group by pool_owner_type
+        """)
+    List<GisEmergencyPoolOwnerTypeStatisticsVo> selectOwnerTypeStatistics();
 
     /**
      * 汇总应急池可用容量。

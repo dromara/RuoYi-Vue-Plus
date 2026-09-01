@@ -4,6 +4,7 @@ import org.dromara.gis.domain.vo.GisEnterpriseStatisticsVo;
 import org.dromara.gis.domain.vo.GisParkEnterpriseStatisticsVo;
 import org.dromara.gis.enums.GisDrainageUserLevelEnum;
 import org.dromara.gis.enums.GisEnterpriseTypeEnum;
+import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisHydraulicFacilityMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
@@ -123,6 +124,11 @@ class GisEnterpriseStatisticsServiceImplTest {
         }
 
         @Bean
+        public GisEmergencyPoolMapper emergencyPoolMapper() {
+            return mock(GisEmergencyPoolMapper.class);
+        }
+
+        @Bean
         public DeptService deptService() {
             return mock(DeptService.class);
         }
@@ -130,7 +136,8 @@ class GisEnterpriseStatisticsServiceImplTest {
         @Bean
         public GisStatisticsServiceImpl statisticsService() {
             return new GisStatisticsServiceImpl(enterpriseMapper(), pipelineMapper(), outfallMapper(),
-                riverMapper(), pipelineNodeMapper(), hydraulicFacilityMapper(), monitorDeviceMapper(), deptService());
+                riverMapper(), pipelineNodeMapper(), hydraulicFacilityMapper(), monitorDeviceMapper(),
+                emergencyPoolMapper(), deptService());
         }
     }
 }
