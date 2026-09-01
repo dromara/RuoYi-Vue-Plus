@@ -4,6 +4,7 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.ZipUtil;
 import lombok.Getter;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisPipeline;
@@ -56,6 +57,7 @@ import java.util.stream.Stream;
  *
  * @author Liu Hao
  */
+@Slf4j
 public final class ShpFileParser {
 
     /**
@@ -67,6 +69,11 @@ public final class ShpFileParser {
      * 数据类型：管线。
      */
     public static final String DATA_TYPE_PIPELINE = "pipeline";
+
+    /**
+     * 解析进度日志输出间隔（条）。
+     */
+    private static final long PARSE_PROGRESS_INTERVAL = 10_000L;
 
     /**
      * 管点编码字段别名。
@@ -201,6 +208,8 @@ public final class ShpFileParser {
                 String identifier = sourceCrs == null ? null : CRS.lookupIdentifier(sourceCrs, true);
                 result.setSrs(identifier == null ? "EPSG:4326" : identifier);
 
+                long parseStart = System.currentTimeMillis();
+                long parsedCount = 0;
                 try (SimpleFeatureIterator iterator = featureSource.getFeatures().features()) {
                     while (iterator.hasNext()) {
                         SimpleFeature feature = iterator.next();
@@ -217,8 +226,16 @@ public final class ShpFileParser {
                         } else {
                             parseLineFeature(feature, geometry, result);
                         }
+                        parsedCount++;
+                        if (parsedCount % PARSE_PROGRESS_INTERVAL == 0) {
+                            log.info("SHP 解析进度: 已解析 {} 条", parsedCount);
+                        }
                     }
                 }
+                log.info("SHP 解析完成: 共 {} 条{}, 耗时 {}ms (跳过空几何 {}, 缺编码 {})",
+                    parsedCount, isPoint ? "管点" : "管线",
+                    System.currentTimeMillis() - parseStart,
+                    result.skippedNoGeometry, result.skippedNoCode);
                 return result;
             } finally {
                 store.dispose();

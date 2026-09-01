@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
@@ -42,10 +43,16 @@ import java.util.stream.Collectors;
  * @author Liu Hao
  */
 @RequiredArgsConstructor
+@Slf4j
 @Service
 public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
 
     private static final int IMPORT_BATCH_SIZE = 500;
+
+    /**
+     * 入库进度日志输出间隔（条）。
+     */
+    private static final int IMPORT_PROGRESS_INTERVAL = 5_000;
 
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisPipelineMapper pipelineMapper;
@@ -248,9 +255,14 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         nodes.forEach(node -> uniqueNodes.putIfAbsent(node.getNodeCode(), node));
         List<GisPipelineNode> uniqueList = new ArrayList<>(uniqueNodes.values());
         Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
+        long importStart = System.currentTimeMillis();
         int inserted = 0;
-        for (int fromIndex = 0; fromIndex < uniqueList.size(); fromIndex += IMPORT_BATCH_SIZE) {
-            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, uniqueList.size());
+        int processed = 0;
+        int lastLogged = 0;
+        int total = uniqueList.size();
+        log.info("管点入库开始: 共 {} 条（批内去重后）", total);
+        for (int fromIndex = 0; fromIndex < total; fromIndex += IMPORT_BATCH_SIZE) {
+            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, total);
             List<GisPipelineNode> batch = uniqueList.subList(fromIndex, toIndex);
             batch.forEach(node -> {
                 node.setDeptId(deptId);
@@ -271,7 +283,14 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
                 pipelineNodeMapper.insertBatch(toInsert, IMPORT_BATCH_SIZE);
                 inserted += toInsert.size();
             }
+            processed = toIndex;
+            if (processed - lastLogged >= IMPORT_PROGRESS_INTERVAL || processed >= total) {
+                log.info("管点入库进度: {}/{} (已插入 {})", processed, total, inserted);
+                lastLogged = processed;
+            }
         }
+        log.info("管点入库完成: 插入 {}, 跳过重复 {}, 耗时 {}ms",
+            inserted, total - inserted, System.currentTimeMillis() - importStart);
         return inserted;
     }
 

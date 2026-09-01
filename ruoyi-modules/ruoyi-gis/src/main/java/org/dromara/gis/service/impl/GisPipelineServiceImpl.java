@@ -42,6 +42,11 @@ import java.util.stream.Collectors;
 public class GisPipelineServiceImpl implements IGisPipelineService {
 
     private static final int IMPORT_BATCH_SIZE = 500;
+
+    /**
+     * 入库进度日志输出间隔（条）。
+     */
+    private static final int IMPORT_PROGRESS_INTERVAL = 5_000;
     private static final double EARTH_RADIUS_METERS = 6371008.8D;
 
     private final GisPipelineMapper pipelineMapper;
@@ -342,9 +347,13 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         pipelines.forEach(pipeline -> uniquePipelines.putIfAbsent(pipeline.getPipelineCode(), pipeline));
         List<GisPipeline> uniqueList = new ArrayList<>(uniquePipelines.values());
         Long deptId = parkDeptResolver.resolveCurrentParkDeptId();
+        long importStart = System.currentTimeMillis();
         int inserted = 0;
-        for (int fromIndex = 0; fromIndex < uniqueList.size(); fromIndex += IMPORT_BATCH_SIZE) {
-            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, uniqueList.size());
+        int lastLogged = 0;
+        int total = uniqueList.size();
+        log.info("管线入库开始: 共 {} 条（批内去重后）", total);
+        for (int fromIndex = 0; fromIndex < total; fromIndex += IMPORT_BATCH_SIZE) {
+            int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, total);
             List<GisPipeline> batch = uniqueList.subList(fromIndex, toIndex);
             batch.forEach(pipeline -> {
                 pipeline.setDeptId(deptId);
@@ -365,7 +374,13 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
                 pipelineMapper.insertBatch(toInsert, IMPORT_BATCH_SIZE);
                 inserted += toInsert.size();
             }
+            if (toIndex - lastLogged >= IMPORT_PROGRESS_INTERVAL || toIndex >= total) {
+                log.info("管线入库进度: {}/{} (已插入 {})", toIndex, total, inserted);
+                lastLogged = toIndex;
+            }
         }
+        log.info("管线入库完成: 插入 {}, 跳过重复 {}, 耗时 {}ms",
+            inserted, total - inserted, System.currentTimeMillis() - importStart);
         return inserted;
     }
 

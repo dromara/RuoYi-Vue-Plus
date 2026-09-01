@@ -487,6 +487,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
         validateImportFile(file);
         // 2. 根据数据类型解析 Excel 并发布（默认管线）
         String dataType = StringUtils.isNotBlank(bo.getDataType()) ? bo.getDataType() : "pipeline";
+        long importStart = System.currentTimeMillis();
+        log.info("Excel 导入开始: fileName={}, 大小={}KB, dataType={}",
+            file.getOriginalFilename(), file.getSize() / 1024, dataType);
         if ("point".equalsIgnoreCase(dataType)) {
             // 解析管点数据
             ExcelResult<PipelineNodeExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineNodeExcelBo.class)
@@ -512,7 +515,10 @@ public class GisLayerServiceImpl implements IGisLayerService {
             publishBo.setWorkspace(bo.getWorkspace());
             publishBo.setSrs(bo.getSrs());
             publishBo.setPoints(points);
-            return publishPointData(publishBo);
+            GisLayerVo published = publishPointData(publishBo);
+            log.info("Excel 导入完成: layerName={}, 管点 {} 条, 总耗时 {}ms",
+                bo.getLayerName(), points.size(), System.currentTimeMillis() - importStart);
+            return published;
         } else {
             // 默认处理管线数据
             ExcelResult<GisPipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineExcelBo.class)
@@ -532,7 +538,10 @@ public class GisLayerServiceImpl implements IGisLayerService {
             publishBo.setWorkspace(bo.getWorkspace());
             publishBo.setSrs(bo.getSrs());
             publishBo.setPipelines(pipelines);
-            return publishPipelineData(publishBo);
+            GisLayerVo published = publishPipelineData(publishBo);
+            log.info("Excel 导入完成: layerName={}, 管线 {} 条, 总耗时 {}ms",
+                bo.getLayerName(), pipelines.size(), System.currentTimeMillis() - importStart);
+            return published;
         }
     }
 
@@ -552,6 +561,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
         GisImportModeEnum importMode = GisImportModeEnum.resolveOrDefault(bo.getImportMode());
         String actualWorkspace = StringUtils.isNotBlank(bo.getWorkspace()) ? bo.getWorkspace() : "nandaGIS";
         String sanitizedLayerName = sanitizeLayerName(bo.getLayerName());
+        long importStart = System.currentTimeMillis();
+        log.info("SHP 导入开始: layerName={}, 文件大小={}KB, importMode={}",
+            bo.getLayerName(), file.getSize() / 1024, importMode.getCode());
 
         Path tempDir = Files.createTempDirectory("shp-import-");
         try {
@@ -565,6 +577,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             int imported = 0;
             if (importMode != GisImportModeEnum.PUBLISH) {
                 // 导入业务库（仅导入 / 导入并发布）
+                long importDbStart = System.currentTimeMillis();
                 if (ShpFileParser.DATA_TYPE_POINT.equals(parsed.getDataType())) {
                     parsed.getNodes().forEach(node -> node.setRegionName(bo.getRegionName()));
                     total = parsed.getNodes().size();
@@ -577,6 +590,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 if (total == 0) {
                     throw new ServiceException("SHP 文件中没有可导入的数据");
                 }
+                log.info("SHP 业务库入库耗时: {}ms", System.currentTimeMillis() - importDbStart);
             }
 
             ShpImportResultVo result = new ShpImportResultVo();
@@ -590,6 +604,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
 
             if (importMode != GisImportModeEnum.IMPORT) {
                 // 发布原始 ZIP（保留全部原始属性）到 GeoServer（仅发布 / 导入并发布），失败不影响已入库数据
+                long publishStart = System.currentTimeMillis();
                 geoServerClient.ensureWorkspaceExists(actualWorkspace);
                 geoServerClient.createShapefileDataStore(actualWorkspace, sanitizedLayerName, zipFile);
                 String previewUrl = geoServerClient.buildPreviewUrl(actualWorkspace, sanitizedLayerName, parsed.getSrs());
@@ -612,9 +627,12 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 layerCacheService.clearAll();
 
                 result.setPublishUrl(previewUrl);
+                log.info("GeoServer 发布完成: {}, 耗时 {}ms", sanitizedLayerName,
+                    System.currentTimeMillis() - publishStart);
             }
-            log.info("SHP 导入完成: layerName={}, importMode={}, dataType={}, total={}, imported={}",
-                sanitizedLayerName, importMode.getCode(), parsed.getDataType(), total, imported);
+            log.info("SHP 导入完成: layerName={}, importMode={}, dataType={}, total={}, imported={}, 总耗时 {}ms",
+                sanitizedLayerName, importMode.getCode(), parsed.getDataType(), total, imported,
+                System.currentTimeMillis() - importStart);
             return result;
         } finally {
             FileUtil.del(tempDir.toFile());
