@@ -407,6 +407,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setWorkspace(workspace);
             layer.setPublishShpPath(zipFile.getAbsolutePath());
             layer.setGeometryType("LINESTRING");
+            layer.setDataType(ShpFileParser.DATA_TYPE_PIPELINE);
             layer.setSrs(srs);
             layer.setStyleName(styleName);
             layer.setVisible(true);
@@ -573,7 +574,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             File zipFile = tempDir.resolve("import-" + System.currentTimeMillis() + ".zip").toFile();
             file.transferTo(zipFile);
 
-            ShpFileParser.ParseResult parsed = ShpFileParser.parse(zipFile);
+            ShpFileParser.ParseResult parsed = ShpFileParser.parse(zipFile, bo.getDataType());
 
             int total = 0;
             int imported = 0;
@@ -620,6 +621,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 layer.setWorkspace(actualWorkspace);
                 layer.setPublishShpPath(zipFile.getAbsolutePath());
                 layer.setGeometryType(resolveGeometryType(parsed.getDataType()));
+                layer.setDataType(parsed.getDataType());
                 layer.setSrs(parsed.getSrs());
                 layer.setStyleName(geoServerProperties.getDefaultStyle());
                 layer.setVisible(true);
@@ -786,6 +788,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
             layer.setWorkspace(workspace);
             layer.setPublishShpPath(zipFile.getAbsolutePath());
             layer.setGeometryType("POINT");
+            layer.setDataType(ShpFileParser.DATA_TYPE_POINT);
             layer.setSrs(srs);
             layer.setStyleName(styleName);
             layer.setVisible(true);

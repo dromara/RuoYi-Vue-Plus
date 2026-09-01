@@ -61,7 +61,7 @@ class ShpFileParserTest {
 
         java.io.File zip = ShapefileTestSupport.buildPointZip(workDir, "qj_wsj_test", List.of(row1, row2));
 
-        ShpFileParser.ParseResult result = ShpFileParser.parse(zip);
+        ShpFileParser.ParseResult result = ShpFileParser.parse(zip, "point");
 
         assertThat(result.getDataType()).isEqualTo("point");
         assertThat(result.getSrs()).isEqualTo("EPSG:4326");
@@ -106,7 +106,7 @@ class ShpFileParserTest {
 
         java.io.File zip = ShapefileTestSupport.buildPipelineZip(workDir, "qj_wsx_test", List.of(row));
 
-        ShpFileParser.ParseResult result = ShpFileParser.parse(zip);
+        ShpFileParser.ParseResult result = ShpFileParser.parse(zip, "pipeline");
 
         assertThat(result.getDataType()).isEqualTo("pipeline");
         assertThat(result.getPipelines()).hasSize(1);
@@ -143,7 +143,7 @@ class ShpFileParserTest {
 
         java.io.File zip = ShapefileTestSupport.buildPipelineZip(workDir, "qj_wsx_4548", List.of(row), sourceCrs, List.of(projected));
 
-        ShpFileParser.ParseResult result = ShpFileParser.parse(zip);
+        ShpFileParser.ParseResult result = ShpFileParser.parse(zip, "pipeline");
 
         assertThat(result.getPipelines()).hasSize(1);
         assertThat(result.getSrs()).isEqualTo("EPSG:4548");
@@ -168,7 +168,7 @@ class ShpFileParserTest {
 
         java.io.File zip = ShapefileTestSupport.buildPointZip(workDir, "qj_wsj_skip", List.of(noCode, unmappedType));
 
-        ShpFileParser.ParseResult result = ShpFileParser.parse(zip);
+        ShpFileParser.ParseResult result = ShpFileParser.parse(zip, "point");
 
         assertThat(result.getSkippedNoCode()).isEqualTo(1);
         assertThat(result.getNodes()).hasSize(1);
@@ -182,7 +182,7 @@ class ShpFileParserTest {
         java.io.File zip = workDir.resolve("empty.zip").toFile();
         cn.hutool.core.util.ZipUtil.zip(zip, true, emptyDir.toFile());
 
-        assertThatThrownBy(() -> ShpFileParser.parse(zip))
+        assertThatThrownBy(() -> ShpFileParser.parse(zip, "point"))
             .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
             .hasMessageContaining("未找到 .shp 文件");
     }
@@ -218,7 +218,7 @@ class ShpFileParserTest {
         File zip = ShapefileTestSupport.buildRiverZip(workDir, "qj_river_test",
             List.of(tuqiao1, tuqiao2, pieHong, unnamed1, unnamed2));
 
-        ShpFileParser.ParseResult result = ShpFileParser.parse(zip);
+        ShpFileParser.ParseResult result = ShpFileParser.parse(zip, "river");
 
         assertThat(result.getDataType()).isEqualTo("river");
         assertThat(result.getRivers()).hasSize(4);
@@ -242,6 +242,27 @@ class ShpFileParserTest {
     }
 
     @Test
+    void rejectsDataTypeMismatchingFileGeometry() throws Exception {
+        Map<String, Object> row = new HashMap<>();
+        row.put("name", "土桥河");
+        row.put("remark", "水系");
+        row.put("x", 118.2500);
+        row.put("y", 32.1200);
+        File zip = ShapefileTestSupport.buildRiverZip(workDir, "qj_river_mismatch", List.of(row));
+
+        // 面数据选了管点类型 → 报错
+        assertThatThrownBy(() -> ShpFileParser.parse(zip, "point"))
+            .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
+            .hasMessageContaining("数据类型与文件几何类型不匹配");
+        // 非法类型值 → 报错
+        assertThatThrownBy(() -> ShpFileParser.parse(zip, "lake"))
+            .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
+            .hasMessageContaining("数据类型不合法");
+        // 大小写不敏感归一
+        assertThat(ShpFileParser.parse(zip, "RIVER").getDataType()).isEqualTo("river");
+    }
+
+    @Test
     void rejectsZipContainingMultipleShpFiles() throws Exception {
         Map<String, Object> row = new HashMap<>();
         row.put("x1", 118.27471);
@@ -260,7 +281,7 @@ class ShpFileParserTest {
         java.io.File zip = workDir.resolve("multi.zip").toFile();
         cn.hutool.core.util.ZipUtil.zip(zip, true, multiDir.toFile());
 
-        assertThatThrownBy(() -> ShpFileParser.parse(zip))
+        assertThatThrownBy(() -> ShpFileParser.parse(zip, "pipeline"))
             .isInstanceOf(org.dromara.common.core.exception.ServiceException.class)
             .hasMessageContaining("2 个 .shp");
     }

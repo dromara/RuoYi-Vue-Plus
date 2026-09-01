@@ -188,7 +188,7 @@ class GisLayerServiceImplTest {
         when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
             "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
 
-        GisShpImportBo bo = shpBo("qj_wsj_import", "qj_wsj", null, "全椒县", null);
+        GisShpImportBo bo = shpBo("qj_wsj_import", "qj_wsj", null, "全椒县", null, "point");
         ShpImportResultVo result = service.importShpAndPublish(multipartFile, bo);
 
         assertThat(result.getDataType()).isEqualTo("point");
@@ -222,7 +222,7 @@ class GisLayerServiceImplTest {
         when(pipelineNodeService.importShpNodes(anyList())).thenReturn(1);
 
         ShpImportResultVo result = service.importShpAndPublish(multipartFile,
-            shpBo("qj_wsj_only", "qj_wsj_only", null, null, "IMPORT"));
+            shpBo("qj_wsj_only", "qj_wsj_only", null, null, "IMPORT", "point"));
 
         assertThat(result.getImported()).isEqualTo(1);
         assertThat(result.getPublishUrl()).isNull();
@@ -252,7 +252,7 @@ class GisLayerServiceImplTest {
             "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
 
         ShpImportResultVo result = service.importShpAndPublish(multipartFile,
-            shpBo("qj_wsj_pub", "qj_wsj_pub", null, null, "PUBLISH"));
+            shpBo("qj_wsj_pub", "qj_wsj_pub", null, null, "PUBLISH", "point"));
 
         assertThat(result.getPublishUrl()).isNotBlank();
         assertThat(result.getTotal()).isZero();
@@ -288,7 +288,7 @@ class GisLayerServiceImplTest {
             "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
 
         ShpImportResultVo result = service.importShpAndPublish(multipartFile,
-            shpBo("qj_river_import", "qj_river", null, null, null));
+            shpBo("qj_river_import", "qj_river", null, null, null, "river"));
 
         assertThat(result.getDataType()).isEqualTo("river");
         assertThat(result.getTotal()).isEqualTo(1);
@@ -298,6 +298,7 @@ class GisLayerServiceImplTest {
         org.mockito.ArgumentCaptor<GisLayer> layerCaptor = org.mockito.ArgumentCaptor.forClass(GisLayer.class);
         verify(layerMapper).insert(layerCaptor.capture());
         assertThat(layerCaptor.getValue().getGeometryType()).isEqualTo("POLYGON");
+        assertThat(layerCaptor.getValue().getDataType()).isEqualTo("river");
         verify(riverService).importShpRivers(anyList());
         verify(pipelineNodeService, org.mockito.Mockito.never()).importShpNodes(anyList());
 
@@ -308,13 +309,14 @@ class GisLayerServiceImplTest {
      * 构建 SHP 导入 BO。
      */
     private GisShpImportBo shpBo(String layerName, String layerCode, String workspace,
-                                 String regionName, String importMode) {
+                                 String regionName, String importMode, String dataType) {
         GisShpImportBo bo = new GisShpImportBo();
         bo.setLayerName(layerName);
         bo.setLayerCode(layerCode);
         bo.setWorkspace(workspace);
         bo.setRegionName(regionName);
         bo.setImportMode(importMode);
+        bo.setDataType(dataType);
         return bo;
     }
 

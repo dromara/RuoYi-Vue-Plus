@@ -200,13 +200,14 @@ public final class ShpFileParser {
     }
 
     /**
-     * 解析 SHP ZIP 文件。
+     * 解析 SHP ZIP 文件（按显式数据类型解析，并校验与文件几何类型一致）。
      *
      * @param shpZipFile SHP ZIP 文件（内含 .shp/.shx/.dbf/.prj）
-     * @return 解析结果（管点或管线实体列表 + 统计信息）
+     * @param dataType   数据类型：point/pipeline/river
+     * @return 解析结果（管点、管线或河道实体列表 + 统计信息）
      * @throws IOException 文件读取异常
      */
-    public static ParseResult parse(File shpZipFile) throws IOException {
+    public static ParseResult parse(File shpZipFile, String dataType) throws IOException {
         Path tempDir = Files.createTempDirectory("shp-parse-");
         try {
             ZipUtil.unzip(shpZipFile, tempDir.toFile(), StandardCharsets.UTF_8);
@@ -225,9 +226,8 @@ public final class ShpFileParser {
                     || MultiLineString.class.isAssignableFrom(geomClass);
                 boolean isPolygon = Polygon.class.isAssignableFrom(geomClass)
                     || MultiPolygon.class.isAssignableFrom(geomClass);
-                if (!isPoint && !isLine && !isPolygon) {
-                    throw new ServiceException("不支持的几何类型，仅支持管点(Point)、管线(LineString)或河道(Polygon)");
-                }
+                String normalizedDataType = normalizeDataType(dataType);
+                validateDataTypeMatchesGeometry(normalizedDataType, isPoint, isLine, isPolygon);
 
                 CoordinateReferenceSystem sourceCrs = schema.getCoordinateReferenceSystem();
                 CoordinateReferenceSystem targetCrs = CRS.decode("EPSG:4326", true);
@@ -237,7 +237,7 @@ public final class ShpFileParser {
                     : CRS.findMathTransform(sourceCrs, targetCrs, true);
 
                 ParseResult result = new ParseResult();
-                result.setDataType(isPoint ? DATA_TYPE_POINT : (isLine ? DATA_TYPE_PIPELINE : DATA_TYPE_RIVER));
+                result.setDataType(normalizedDataType);
                 String identifier = sourceCrs == null ? null : CRS.lookupIdentifier(sourceCrs, true);
                 result.setSrs(identifier == null ? "EPSG:4326" : identifier);
 
@@ -285,6 +285,42 @@ public final class ShpFileParser {
             throw new ServiceException("SHP 文件解析失败: " + e.getClass().getSimpleName() + ": " + e.getMessage());
         } finally {
             FileUtil.del(tempDir.toFile());
+        }
+    }
+
+    /**
+     * 归一化数据类型（大小写不敏感），非法值直接报错。
+     *
+     * @param dataType 数据类型入参
+     * @return 归一化后的数据类型
+     */
+    private static String normalizeDataType(String dataType) {
+        String normalized = dataType == null ? "" : dataType.trim().toLowerCase(Locale.ROOT);
+        if (!DATA_TYPE_POINT.equals(normalized) && !DATA_TYPE_PIPELINE.equals(normalized)
+            && !DATA_TYPE_RIVER.equals(normalized)) {
+            throw new ServiceException("数据类型不合法，必须为 point(管点)、pipeline(管网)或 river(河道)");
+        }
+        return normalized;
+    }
+
+    /**
+     * 校验数据类型与文件几何类型一致，不一致直接报错。
+     *
+     * @param dataType  归一化后的数据类型
+     * @param isPoint   文件几何是否为点
+     * @param isLine    文件几何是否为线
+     * @param isPolygon 文件几何是否为面
+     */
+    private static void validateDataTypeMatchesGeometry(String dataType, boolean isPoint, boolean isLine,
+                                                         boolean isPolygon) {
+        boolean mismatch = (DATA_TYPE_POINT.equals(dataType) && !isPoint)
+            || (DATA_TYPE_PIPELINE.equals(dataType) && !isLine)
+            || (DATA_TYPE_RIVER.equals(dataType) && !isPolygon);
+        if (mismatch) {
+            String actual = isPoint ? "点(Point)" : (isLine ? "线(LineString)" : "面(Polygon)");
+            String expected = DATA_TYPE_POINT.equals(dataType) ? "管点(point)"
+                : (DATA_TYPE_PIPELINE.equals(dataType) ? "管网(pipeline)" : "河道(river)");
+            throw new ServiceException("数据类型与文件几何类型不匹配：数据类型选择了 " + expected + "，但文件几何为 " + actual);
         }
     }
 

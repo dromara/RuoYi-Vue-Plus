@@ -60,6 +60,11 @@ public class GisLayerBo implements Serializable {
     private String geometryType;
 
     /**
+     * 数据类型：point=管点，pipeline=管网，river=河道。
+     */
+    private String dataType;
+
+    /**
      * 坐标系。
      */
     private String srs;

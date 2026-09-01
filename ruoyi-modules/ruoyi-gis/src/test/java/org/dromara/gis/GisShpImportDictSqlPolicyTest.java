@@ -36,6 +36,25 @@ class GisShpImportDictSqlPolicyTest {
         }
     }
 
+    @Test
+    void layerDataTypeDictIsInitializedInFullAndUpdateSql() throws IOException {
+        var fullSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        var updateSql = Files.readString(repositoryRoot()
+            .resolve("script/sql/update/2026-09-01-gis-layer-data-type.sql"));
+
+        // 全量脚本与增量脚本都初始化 gis_layer_data_type 字典（point/pipeline/river）
+        for (String sql : List.of(fullSql, updateSql)) {
+            assertThat(sql).contains("'GIS图层数据类型', 'gis_layer_data_type'");
+            assertThat(sql).contains("'管点', 'point', 'gis_layer_data_type'");
+            assertThat(sql).contains("'管网', 'pipeline', 'gis_layer_data_type'");
+            assertThat(sql).contains("'河道', 'river', 'gis_layer_data_type'");
+        }
+        // 全量 DDL 含 data_type 列，增量脚本含 ALTER 语句与存量回填
+        assertThat(fullSql).contains("`data_type` varchar(16)");
+        assertThat(updateSql).contains("alter table gis_layer add column data_type");
+        assertThat(updateSql).contains("update gis_layer set data_type = 'pipeline'");
+    }
+
     private static Path repositoryRoot() {
         Path current = Path.of("").toAbsolutePath();
         while (current != null) {

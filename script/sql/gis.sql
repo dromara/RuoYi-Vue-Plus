@@ -1160,6 +1160,7 @@ CREATE TABLE `gis_layer`  (
                               `workspace` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'GeoServer 工作区',
                               `publish_shp_path` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '发布用 shp 文件路径',
                               `geometry_type` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'POINT/LINESTRING/POLYGON',
+                              `data_type` varchar(16) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '数据类型：point=管点，pipeline=管网，river=河道',
                               `srs` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT 'EPSG:4326' COMMENT '坐标系',
                               `style_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT 'GeoServer 样式名称',
                               `visible` tinyint(1) NULL DEFAULT 1 COMMENT '是否可见',
@@ -1400,6 +1401,7 @@ insert into sys_menu values(1762500000000000431, '变更日志查询', 176250000
 -- ----------------------------
 delete from sys_dict_data where dict_type in (
     'gis_common_status',
+    'gis_layer_data_type',
     'gis_enterprise_type',
     'gis_drainage_user_level',
     'gis_river_level',
@@ -1456,6 +1458,7 @@ delete from sys_dict_data where dict_type in (
 );
 delete from sys_dict_type where dict_type in (
     'gis_common_status',
+    'gis_layer_data_type',
     'gis_enterprise_type',
     'gis_drainage_user_level',
     'gis_river_level',
@@ -1512,6 +1515,7 @@ delete from sys_dict_type where dict_type in (
 );
 
 insert into sys_dict_type values(1762510000000000001, 'GIS通用状态', 'gis_common_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通用业务状态');
+insert into sys_dict_type values(1762510000000000301, 'GIS图层数据类型', 'gis_layer_data_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS图层导入数据类型');
 insert into sys_dict_type values(1762510000000000053, 'GIS排水户类型', 'gis_enterprise_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水户类型');
 insert into sys_dict_type values(1762510000000000300, 'GIS排水户等级', 'gis_drainage_user_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排水户等级');
 insert into sys_dict_type values(1762510000000000002, 'GIS河道等级', 'gis_river_level', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS河道等级');
@@ -1568,6 +1572,9 @@ insert into sys_dict_type values(1762510000000000047, 'GIS视频平台类型', '
 insert into sys_dict_type values(1762510000000000049, 'GIS远程控制认证状态', 'gis_control_auth_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制认证状态');
 insert into sys_dict_type values(1762510000000000050, 'GIS远程控制执行状态', 'gis_control_execute_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制执行状态');
 
+insert into sys_dict_data values(1762520000000000268, 1, '管点', 'point', 'gis_layer_data_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管点数据');
+insert into sys_dict_data values(1762520000000000269, 2, '管网', 'pipeline', 'gis_layer_data_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网数据');
+insert into sys_dict_data values(1762520000000000270, 3, '河道', 'river', 'gis_layer_data_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道数据');
 insert into sys_dict_data values(1762520000000000001, 1, '启用', '0', 'gis_common_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '启用');
 insert into sys_dict_data values(1762520000000000053, 1, '公司', 'COMPANY', 'gis_enterprise_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '公司排水户');
 insert into sys_dict_data values(1762520000000000054, 2, '小区', 'RESIDENTIAL', 'gis_enterprise_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '小区排水户');

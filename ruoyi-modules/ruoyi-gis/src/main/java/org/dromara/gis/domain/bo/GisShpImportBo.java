@@ -30,6 +30,12 @@ public class GisShpImportBo implements Serializable {
     private String layerCode;
 
     /**
+     * 数据类型：point=管点，pipeline=管网，river=河道（必填，需与文件几何类型匹配）。
+     */
+    @NotBlank(message = "数据类型不能为空")
+    private String dataType;
+
+    /**
      * 工作区名称（可选，默认 nandaGIS）。
      */
     private String workspace;
