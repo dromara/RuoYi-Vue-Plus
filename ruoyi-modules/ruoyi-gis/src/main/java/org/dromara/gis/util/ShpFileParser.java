@@ -228,11 +228,11 @@ public final class ShpFileParser {
                         }
                         parsedCount++;
                         if (parsedCount % PARSE_PROGRESS_INTERVAL == 0) {
-                            log.info("SHP 解析进度: 已解析 {} 条", parsedCount);
+                            log.info("【ShpFileParser.parse】SHP 解析进度: 已解析 {} 条", parsedCount);
                         }
                     }
                 }
-                log.info("SHP 解析完成: 共 {} 条{}, 耗时 {}ms (跳过空几何 {}, 缺编码 {})",
+                log.info("【ShpFileParser.parse】SHP 解析完成: 共 {} 条{}, 耗时 {}ms (跳过空几何 {}, 缺编码 {})",
                     parsedCount, isPoint ? "管点" : "管线",
                     System.currentTimeMillis() - parseStart,
                     result.skippedNoGeometry, result.skippedNoCode);

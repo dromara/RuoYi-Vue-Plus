@@ -351,7 +351,7 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
         int inserted = 0;
         int lastLogged = 0;
         int total = uniqueList.size();
-        log.info("管线入库开始: 共 {} 条（批内去重后）", total);
+        log.info("【importShpPipelines】管线入库开始: 共 {} 条（批内去重后）", total);
         for (int fromIndex = 0; fromIndex < total; fromIndex += IMPORT_BATCH_SIZE) {
             int toIndex = Math.min(fromIndex + IMPORT_BATCH_SIZE, total);
             List<GisPipeline> batch = uniqueList.subList(fromIndex, toIndex);
@@ -375,11 +375,11 @@ public class GisPipelineServiceImpl implements IGisPipelineService {
                 inserted += toInsert.size();
             }
             if (toIndex - lastLogged >= IMPORT_PROGRESS_INTERVAL || toIndex >= total) {
-                log.info("管线入库进度: {}/{} (已插入 {})", toIndex, total, inserted);
+                log.info("【importShpPipelines】管线入库进度: {}/{} (已插入 {})", toIndex, total, inserted);
                 lastLogged = toIndex;
             }
         }
-        log.info("管线入库完成: 插入 {}, 跳过重复 {}, 耗时 {}ms",
+        log.info("【importShpPipelines】管线入库完成: 插入 {}, 跳过重复 {}, 耗时 {}ms",
             inserted, total - inserted, System.currentTimeMillis() - importStart);
         return inserted;
     }
