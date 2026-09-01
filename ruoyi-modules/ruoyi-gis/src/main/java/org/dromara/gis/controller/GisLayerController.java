@@ -223,14 +223,14 @@ public class GisLayerController extends BaseController {
      * @param id 管线ID 就是起点加下划线加上终点，如果是管点，ID就是点位
      */
     @GetMapping("/layerInfo")
-    public R layerInfo(@RequestParam("id")String id, @RequestParam("type") String type){
+    public R<Object> layerInfo(@RequestParam("id")String id, @RequestParam("type") String type){
         return R.ok(layerService.layerInfo(id,type));
     }
     /**
      *  数据列表
      */
     @GetMapping("/dataList")
-    public R dataList(@RequestParam("bizType")String bizType){
+    public R<Object> dataList(@RequestParam("bizType")String bizType){
         return R.ok(layerService.dataList(bizType));
     }
 
@@ -238,7 +238,7 @@ public class GisLayerController extends BaseController {
      * 数据详情
      */
     @GetMapping("/dataInfo")
-    public R dataInfo(@RequestParam("id") Long id,@RequestParam("bizType") String bizType){
+    public R<Object> dataInfo(@RequestParam("id") Long id,@RequestParam("bizType") String bizType){
         return R.ok(layerService.dataInfo(id,bizType));
     }
 
