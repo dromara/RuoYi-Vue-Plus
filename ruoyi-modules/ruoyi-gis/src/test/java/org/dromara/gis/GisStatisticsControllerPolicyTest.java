@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,6 +47,41 @@ class GisStatisticsControllerPolicyTest {
         assertEndpoint("outfall", "/outfall", GisOutfallStatisticsVo.class, 0);
         assertEndpoint("river", "/river", GisRiverStatisticsVo.class, 0);
         assertEndpoint("facility", "/facility", GisFacilityStatisticsVo.class, 0);
+    }
+
+    /**
+     * 全量与增量SQL均初始化 gis:statistics:query 按钮权限，保证角色管理可分配统计接口权限。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void statisticsQueryButtonPermissionIsInitialized() throws Exception {
+        String sql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        assertThat(sql).contains("GIS数据统计查询");
+        assertThat(sql).contains("gis:statistics:query");
+
+        Path updateSql = repositoryRoot().resolve("script/sql/update/2026-09-01-gis-statistics-permission.sql");
+        assertThat(updateSql).as("数据统计按钮权限增量SQL必须存在").isRegularFile();
+        String update = Files.readString(updateSql);
+        assertThat(update).contains("GIS数据统计查询");
+        assertThat(update).contains("gis:statistics:query");
+        assertThat(update).contains("insert ignore");
+    }
+
+    /**
+     * 定位仓库根目录。
+     *
+     * @return 仓库根目录
+     */
+    private Path repositoryRoot() {
+        Path current = Path.of("").toAbsolutePath();
+        while (current != null) {
+            if (Files.isRegularFile(current.resolve("script/sql/gis.sql"))) {
+                return current;
+            }
+            current = current.getParent();
+        }
+        throw new IllegalStateException("未找到仓库根目录 script/sql/gis.sql");
     }
 
     /**
