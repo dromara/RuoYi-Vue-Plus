@@ -66,6 +66,14 @@ public interface IGisDeviceBindService {
     Boolean insertByBo(GisDeviceBindBo bo);
 
     /**
+     * 修改设备点位绑定关系。
+     *
+     * @param bo 设备点位绑定关系
+     * @return 是否修改成功
+     */
+    Boolean updateByBo(GisDeviceBindBo bo);
+
+    /**
      * 修改设备点位绑定状态。
      *
      * @param bindId     绑定ID

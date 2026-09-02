@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.AddGroup;
+import org.dromara.common.core.validate.EditGroup;
 import org.dromara.common.excel.core.ExcelResult;
 import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.log.annotation.Log;
@@ -23,6 +24,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisDeviceBindService;
+import org.dromara.system.api.FormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -45,6 +47,7 @@ public class GisDeviceBindController extends BaseController {
     private final IGisDeviceBindService deviceBindService;
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
+    private final FormLockService formLockService;
 
     /**
      * 查询设备点位绑定关系列表。
@@ -142,6 +145,24 @@ public class GisDeviceBindController extends BaseController {
                         before, null, "删除设备点位绑定关系");
                 }
             }
+        }
+        return toAjax(result);
+    }
+
+    /**
+     * 修改设备点位绑定关系。
+     */
+    @SaCheckPermission("gis:deviceBind:edit")
+    @Log(title = "设备点位绑定关系", businessType = BusinessType.UPDATE)
+    @RepeatSubmit
+    @PutMapping()
+    public R<Void> edit(@Validated(EditGroup.class) @RequestBody GisDeviceBindBo bo) {
+        formLockService.checkOwned("gis:device-bind", String.valueOf(bo.getBindId()));
+        GisDeviceBindVo before = deviceBindService.queryById(bo.getBindId());
+        Boolean result = deviceBindService.updateByBo(bo);
+        if (Boolean.TRUE.equals(result)) {
+            auditLogService.recordChange(GisChangeBizTypeEnum.DEVICE_BIND, bo.getBindId(), GisChangeOperationTypeEnum.UPDATE,
+                before, deviceBindService.queryById(bo.getBindId()), "修改设备点位绑定关系");
         }
         return toAjax(result);
     }

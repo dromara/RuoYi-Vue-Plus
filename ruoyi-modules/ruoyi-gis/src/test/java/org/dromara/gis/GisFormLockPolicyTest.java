@@ -42,7 +42,8 @@ class GisFormLockPolicyTest {
         new ControllerLockPolicy(GisHydraulicFacilityController.class, "gis:hydraulic-facility", "bo.getFacilityId()"),
         new ControllerLockPolicy(GisMonitorDeviceController.class, "gis:monitor-device", "bo.getDeviceId()"),
         new ControllerLockPolicy(GisMarkerController.class, "gis:marker", "bo.getMarkerId()"),
-        new ControllerLockPolicy(GisTopologyEdgeController.class, "gis:topology-edge", "bo.getEdgeId()")
+        new ControllerLockPolicy(GisTopologyEdgeController.class, "gis:topology-edge", "bo.getEdgeId()"),
+        new ControllerLockPolicy(GisDeviceBindController.class, "gis:device-bind", "bo.getBindId()")
     );
 
     @Test
@@ -52,11 +53,6 @@ class GisFormLockPolicyTest {
             Method editMethod = findPlainPutEditMethod(policy.controllerClass());
             assertOwnedCheckBeforeUpdate(policy, editMethod);
         }
-    }
-
-    @Test
-    void deviceBindControllerDoesNotExposePlainPutEditEndpoint() {
-        assertThat(findPlainPutMethod(GisDeviceBindController.class)).isNull();
     }
 
     private static void assertFormLockField(Class<?> controllerClass) throws NoSuchFieldException {

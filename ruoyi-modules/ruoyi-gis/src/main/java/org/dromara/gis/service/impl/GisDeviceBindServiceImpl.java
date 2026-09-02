@@ -130,12 +130,33 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
     @Override
     public Boolean insertByBo(GisDeviceBindBo bo) {
         GisDeviceBind add = MapstructUtils.convert(bo, GisDeviceBind.class);
+        // 新增默认值：绑定状态缺省为启用，绑定时间缺省为当前时间。
+        if (StringUtils.isBlank(add.getBindStatus())) {
+            add.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
+        }
+        if (add.getBindTime() == null) {
+            add.setBindTime(LocalDateTime.now());
+        }
         validEntityBeforeSave(add);
         boolean flag = deviceBindMapper.insert(add) > 0;
         if (flag) {
             bo.setBindId(add.getBindId());
         }
         return flag;
+    }
+
+    /**
+     * 修改设备点位绑定关系。
+     *
+     * @param bo 设备点位绑定关系
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateByBo(GisDeviceBindBo bo) {
+        GisDeviceBind update = MapstructUtils.convert(bo, GisDeviceBind.class);
+        validEntityBeforeSave(update);
+        // updateById 会忽略 null 字段，未提交的字段不会被改动。
+        return deviceBindMapper.updateById(update) > 0;
     }
 
     /**
@@ -185,7 +206,7 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
     }
 
     /**
-     * 保存前校验设备点位绑定关系。
+     * 保存前校验设备点位绑定关系（新增与修改共用）。
      *
      * @param entity 设备点位绑定关系
      */
@@ -206,7 +227,7 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
             throw new ServiceException("绑定对象类型不合法");
         }
         if (StringUtils.isBlank(entity.getBindStatus())) {
-            entity.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
+            throw new ServiceException("绑定状态不能为空");
         }
         if (!GisDeviceBindStatusEnum.isValid(entity.getBindStatus())) {
             throw new ServiceException("绑定状态不合法");
@@ -214,9 +235,6 @@ public class GisDeviceBindServiceImpl implements IGisDeviceBindService {
         if (GisDeviceBindStatusEnum.ENABLED.getCode().equals(entity.getBindStatus())
             && deviceBindMapper.existsEnabledBind(entity.getDeviceId(), entity.getTargetType(), entity.getTargetId(), entity.getBindId())) {
             throw new ServiceException("设备与业务点位已存在有效绑定");
-        }
-        if (entity.getBindTime() == null) {
-            entity.setBindTime(LocalDateTime.now());
         }
     }
 

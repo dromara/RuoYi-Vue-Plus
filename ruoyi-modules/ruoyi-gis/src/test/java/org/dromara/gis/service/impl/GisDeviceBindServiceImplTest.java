@@ -180,6 +180,65 @@ class GisDeviceBindServiceImplTest {
     }
 
     @Test
+    void updateByBoUpdatesExistingRecord() {
+        GisDeviceBindBo bo = buildBo();
+        bo.setBindId(31L);
+        bo.setRemark("修改后的备注");
+        when(deviceBindMapper.existsEnabledBind(21L, "OUTFALL", 11L, 31L)).thenReturn(false);
+        when(deviceBindMapper.updateById(any(GisDeviceBind.class))).thenReturn(1);
+
+        Boolean result = service.updateByBo(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisDeviceBind> captor = ArgumentCaptor.forClass(GisDeviceBind.class);
+        verify(deviceBindMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getBindId()).isEqualTo(31L);
+        assertThat(captor.getValue().getRemark()).isEqualTo("修改后的备注");
+    }
+
+    @Test
+    void updateByBoRejectsDuplicateEnabledBind() {
+        GisDeviceBindBo bo = buildBo();
+        bo.setBindId(31L);
+        when(deviceBindMapper.existsEnabledBind(21L, "OUTFALL", 11L, 31L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.updateByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备与业务点位已存在有效绑定");
+
+        verify(deviceBindMapper, never()).updateById(any(GisDeviceBind.class));
+    }
+
+    @Test
+    void updateByBoRejectsBlankBindStatus() {
+        GisDeviceBindBo bo = buildBo();
+        bo.setBindId(31L);
+        bo.setBindStatus(null);
+
+        assertThatThrownBy(() -> service.updateByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("绑定状态不能为空");
+
+        verify(deviceBindMapper, never()).updateById(any(GisDeviceBind.class));
+    }
+
+    @Test
+    void updateByBoKeepsNullBindTimeUnchanged() {
+        GisDeviceBindBo bo = buildBo();
+        bo.setBindId(31L);
+        bo.setBindTime(null);
+        when(deviceBindMapper.existsEnabledBind(21L, "OUTFALL", 11L, 31L)).thenReturn(false);
+        when(deviceBindMapper.updateById(any(GisDeviceBind.class))).thenReturn(1);
+
+        Boolean result = service.updateByBo(bo);
+
+        assertThat(result).isTrue();
+        ArgumentCaptor<GisDeviceBind> captor = ArgumentCaptor.forClass(GisDeviceBind.class);
+        verify(deviceBindMapper).updateById(captor.capture());
+        assertThat(captor.getValue().getBindTime()).isNull();
+    }
+
+    @Test
     void deleteWithValidByIdsRejectsEmptyIds() {
         assertThatThrownBy(() -> service.deleteWithValidByIds(List.of()))
             .isInstanceOf(ServiceException.class)

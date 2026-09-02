@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
+import org.dromara.common.core.validate.EditGroup;
 import org.dromara.gis.domain.GisDeviceBind;
 
 import java.io.Serial;
@@ -28,6 +29,7 @@ public class GisDeviceBindBo implements Serializable {
      * 绑定ID。
      */
     @ExcelProperty(value = "绑定ID")
+    @NotNull(message = "主键不能为空", groups = {EditGroup.class})
     private Long bindId;
 
     /**
