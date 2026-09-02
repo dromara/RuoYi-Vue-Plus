@@ -44,7 +44,7 @@ public interface IGisAttachmentService {
     ResponseEntity<byte[]> download(Long attachmentId);
 
     /**
-     * 删除附件。
+     * 删除附件（物理删除附件记录并同步清理OSS对象）。
      *
      * @param attachmentIds 附件ID集合
      * @return 是否删除成功

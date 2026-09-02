@@ -338,7 +338,7 @@ class GisAttachmentServiceImplTest {
     }
 
     /**
-     * 校验删除前检查全部业务权限并删除OSS对象。
+     * 校验删除前检查全部业务权限并物理删除记录与OSS对象。
      */
     @Test
     void deleteChecksAllBusinessReferencesAndRemovesOssObjects() {
@@ -348,7 +348,7 @@ class GisAttachmentServiceImplTest {
         when(attachmentMapper.selectVoById(11L)).thenReturn(second);
         when(bizResolver.resolve("ENTERPRISE", "ENT-001")).thenReturn(enterpriseContext());
         when(bizResolver.resolve("MARKER", "MARKER-001")).thenReturn(markerContext());
-        when(attachmentMapper.deleteByIds(List.of(10L, 11L))).thenReturn(2);
+        when(attachmentMapper.physicalDeleteByIds(List.of(10L, 11L))).thenReturn(2);
         when(ossService.deleteWithValidByIds(List.of(99L, 100L), true)).thenReturn(true);
 
         Boolean result = service.deleteWithValidByIds(List.of(10L, 11L));
@@ -356,7 +356,9 @@ class GisAttachmentServiceImplTest {
         assertThat(result).isTrue();
         verify(bizResolver).resolve("ENTERPRISE", "ENT-001");
         verify(bizResolver).resolve("MARKER", "MARKER-001");
-        verify(attachmentMapper).deleteByIds(List.of(10L, 11L));
+        // 附件改为物理删除，直接移除记录行。
+        verify(attachmentMapper).physicalDeleteByIds(List.of(10L, 11L));
+        verify(attachmentMapper, never()).deleteByIds(List.of(10L, 11L));
         verify(ossService).deleteWithValidByIds(List.of(99L, 100L), true);
     }
 

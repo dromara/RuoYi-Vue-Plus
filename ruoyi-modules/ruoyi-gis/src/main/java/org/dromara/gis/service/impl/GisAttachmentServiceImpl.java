@@ -140,7 +140,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
     }
 
     /**
-     * 删除附件。
+     * 删除附件（物理删除附件记录并同步清理OSS对象）。
      *
      * @param attachmentIds 附件ID集合
      * @return 是否删除成功
@@ -155,7 +155,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             .map(this::ensureAttachmentExists)
             .toList();
         attachments.forEach(item -> bizResolver.resolve(item.getBizType(), item.getBizId()));
-        boolean deleted = attachmentMapper.deleteByIds(attachmentIds) > 0;
+        boolean deleted = attachmentMapper.physicalDeleteByIds(attachmentIds) > 0;
         if (deleted) {
             List<Long> ossIds = attachments.stream()
                 .map(GisAttachmentVo::getOssId)

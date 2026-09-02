@@ -1,10 +1,14 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
+
+import java.util.Collection;
 
 /**
  * GIS通用附件Mapper接口。
@@ -28,4 +32,21 @@ public interface GisAttachmentMapper extends BaseMapperPlus<GisAttachment, GisAt
             .eq(GisAttachment::getBizId, bizId)
             .eq(GisAttachment::getAttachmentType, attachmentType));
     }
+
+    /**
+     * 物理删除附件记录，直接移除数据行而不写删除标志。
+     *
+     * @param attachmentIds 附件ID集合
+     * @return 删除记录数
+     */
+    @Delete("""
+        <script>
+        delete from gis_attachment
+        where attachment_id in
+        <foreach collection="attachmentIds" item="attachmentId" open="(" separator="," close=")">
+        #{attachmentId}
+        </foreach>
+        </script>
+        """)
+    int physicalDeleteByIds(@Param("attachmentIds") Collection<Long> attachmentIds);
 }

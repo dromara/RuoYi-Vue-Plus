@@ -226,6 +226,28 @@ class GisAttachmentPolicyTest {
     }
 
     /**
+     * 校验附件删除走物理删除而非逻辑删除。
+     *
+     * @throws Exception 文件读取异常
+     */
+    @Test
+    void attachmentRemoveIsPhysicalDeleteNotLogical() throws Exception {
+        Path root = repositoryRoot();
+        String serviceSource = Files.readString(root.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisAttachmentServiceImpl.java"));
+        String mapperSource = Files.readString(root.resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/mapper/GisAttachmentMapper.java"));
+
+        // 服务删除直接调用 Mapper 物理删除方法，不再走 MyBatis-Plus 逻辑删除的 deleteByIds。
+        assertThat(serviceSource).contains("attachmentMapper.physicalDeleteByIds(attachmentIds)");
+        assertThat(serviceSource).doesNotContain("attachmentMapper.deleteByIds(attachmentIds)");
+        // Mapper 以原生 delete 语句移除记录行，不更新删除标志。
+        assertThat(mapperSource).contains("delete from gis_attachment");
+        assertThat(mapperSource).contains("int physicalDeleteByIds");
+        assertThat(mapperSource).doesNotContain("update gis_attachment");
+    }
+
+    /**
      * 获取仓库根目录。
      *
      * @return 仓库根目录
