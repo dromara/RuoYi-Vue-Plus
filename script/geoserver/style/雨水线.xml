@@ -38,8 +38,69 @@
               </Stroke>
             </LineSymbolizer>
           </Rule>
-          <!-- 中间流向箭头：按管长分档出现（geomLength 在 EPSG:4326 图层返回度，本地纬度 10m≈0.000107°，阈值取经向换算，经/纬向系数差约±8%），避免箭头盖住短管、遮挡井/篦图标 -->
-          <!-- 长管 >10m（>0.000107°）：scale<2000 -->
+          <!-- 中间流向箭头：按管长分档出现（geomLength 在 EPSG:4326 图层返回度，本地纬度 10m≈0.000107°，阈值取经向换算，经/纬向系数差约±8%），每档保证线长≥2.5倍箭头尺寸，避免箭头盖住短管、遮挡井/篦图标 -->
+          <!-- 长管 >20m（>0.000212°）：scale<4000 -->
+          <Rule>
+            <ogc:Filter>
+              <ogc:PropertyIsGreaterThan>
+                <ogc:Function name="geomLength"><ogc:PropertyName>the_geom</ogc:PropertyName></ogc:Function>
+                <ogc:Literal>0.000212</ogc:Literal>
+              </ogc:PropertyIsGreaterThan>
+            </ogc:Filter>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>4000</MaxScaleDenominator>
+            <PointSymbolizer>
+              <Geometry>
+                <ogc:Function name="centroid">
+                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                </ogc:Function>
+              </Geometry>
+              <Graphic>
+                <Mark>
+                  <WellKnownName>shape://oarrow</WellKnownName>
+                  <Stroke>
+                    <CssParameter name="stroke">#00DEB5</CssParameter>
+                    <CssParameter name="stroke-width">2</CssParameter>
+                  </Stroke>
+                </Mark>
+                <Size>12</Size>
+                <Rotation>
+                  <ogc:Add>
+                    <ogc:Function name="toDegrees">
+                      <ogc:Function name="atan2">
+                        <ogc:Sub>
+                          <ogc:Function name="getX">
+                            <ogc:Function name="startPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                          <ogc:Function name="getX">
+                            <ogc:Function name="endPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                        </ogc:Sub>
+                        <ogc:Sub>
+                          <ogc:Function name="getY">
+                            <ogc:Function name="startPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                          <ogc:Function name="getY">
+                            <ogc:Function name="endPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                        </ogc:Sub>
+                      </ogc:Function>
+                    </ogc:Function>
+                    <ogc:Literal>90</ogc:Literal>
+                  </ogc:Add>
+                </Rotation>
+              </Graphic>
+            </PointSymbolizer>
+          </Rule>
+          <!-- 中长管 10~20m（>0.000107°）：scale<2000 -->
           <Rule>
             <ogc:Filter>
               <ogc:PropertyIsGreaterThan>
@@ -161,7 +222,7 @@
               </Graphic>
             </PointSymbolizer>
           </Rule>
-          <!-- 短管 0<长度≤6m：scale<250（退化0m线不画箭头） -->
+          <!-- 短管 0<长度≤6m：scale<500（退化0m线不画箭头） -->
           <Rule>
             <ogc:Filter>
               <ogc:PropertyIsGreaterThan>
@@ -170,7 +231,7 @@
               </ogc:PropertyIsGreaterThan>
             </ogc:Filter>
             <MinScaleDenominator>0</MinScaleDenominator>
-            <MaxScaleDenominator>250</MaxScaleDenominator>
+            <MaxScaleDenominator>500</MaxScaleDenominator>
             <PointSymbolizer>
               <Geometry>
                 <ogc:Function name="centroid">
@@ -231,7 +292,7 @@
               </ogc:PropertyIsGreaterThan>
             </ogc:Filter>
             <MinScaleDenominator>0</MinScaleDenominator>
-            <MaxScaleDenominator>2000</MaxScaleDenominator>
+            <MaxScaleDenominator>4000</MaxScaleDenominator>
             <TextSymbolizer>
               <Geometry>
                 <ogc:Function name="centroid">
@@ -369,7 +430,7 @@
           <!-- 材质标注 - 线中点，沿线方向 -->
           <Rule>
             <MinScaleDenominator>0</MinScaleDenominator>
-            <MaxScaleDenominator>2000</MaxScaleDenominator>
+            <MaxScaleDenominator>4000</MaxScaleDenominator>
             <TextSymbolizer>
               <Geometry>
                 <ogc:Function name="centroid">
