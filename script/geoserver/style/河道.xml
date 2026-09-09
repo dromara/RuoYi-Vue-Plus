@@ -26,6 +26,10 @@
                         </sld:Stroke>
                     </sld:PolygonSymbolizer>
                     <sld:TextSymbolizer>
+                        <!-- 标注几何取面要素的边界线：面要素直接标注不走线标注机制，repeat/initialGap 均无效 -->
+                        <sld:Geometry>
+                            <ogc:Function name="boundary"><ogc:PropertyName>the_geom</ogc:PropertyName></ogc:Function>
+                        </sld:Geometry>
                         <sld:Label>
                             <ogc:PropertyName>名称_nam</ogc:PropertyName>
                         </sld:Label>
@@ -54,6 +58,8 @@
                         <!-- repeat=像素间距。原值150导致一条河每150px重复一次标注（土桥河23km放大后满屏同名）；
                              调大到1200≈每1.5屏一次，保证放大看局部时仍有标注 -->
                         <sld:VendorOption name="repeat">1200</sld:VendorOption>
+                        <!-- 首个标注距线起点的间距：起点（源头）位置不标注 -->
+                        <sld:VendorOption name="initialGap">600</sld:VendorOption>
                         <sld:VendorOption name="goodnessOfFit">0</sld:VendorOption>
                         <sld:VendorOption name="maxAngleDelta">90</sld:VendorOption>
                     </sld:TextSymbolizer>

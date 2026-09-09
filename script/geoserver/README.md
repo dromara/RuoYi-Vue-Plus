@@ -25,6 +25,8 @@
 
 - 两段式：窄河（Shape_Area/Shape_Leng < 0.0005）用 LinePlacement+followLine；面状（水库等）用 PointPlacement+maxDisplacement
 - 标注 `repeat`：**1200**（原 150 导致一条河每 150px 重复一次同名标注，土桥河 23km 放大后满屏"土桥河"；1200 ≈ 每 1.5 屏一次，放大看局部仍有标注）
+- 标注 `initialGap`：**600**（起点/源头位置不标注）
+- ⚠️ **面要素标注陷阱**：TextSymbolizer 直接放在面要素上时不走线标注机制，`repeat`/`initialGap` 均无效——须加 `<Geometry><ogc:Function name="boundary">` 取边界线，这些选项才会生效
 
 ## 部署依赖
 
