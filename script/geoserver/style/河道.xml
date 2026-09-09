@@ -51,7 +51,9 @@
                             <sld:CssParameter name="fill">#FFFFFF</sld:CssParameter>
                         </sld:Fill>
                         <sld:VendorOption name="followLine">true</sld:VendorOption>
-                        <sld:VendorOption name="repeat">150</sld:VendorOption>
+                        <!-- repeat=像素间距。原值150导致一条河每150px重复一次标注（土桥河23km放大后满屏同名）；
+                             调大到1200≈每1.5屏一次，保证放大看局部时仍有标注 -->
+                        <sld:VendorOption name="repeat">1200</sld:VendorOption>
                         <sld:VendorOption name="goodnessOfFit">0</sld:VendorOption>
                         <sld:VendorOption name="maxAngleDelta">90</sld:VendorOption>
                     </sld:TextSymbolizer>

@@ -21,6 +21,11 @@
 
 > ⚠️ 服务器上雨水篦的已发布样式名为 **`雨水点_簏`**（簏），与本地文件名"篦"不一致，重新上传时注意对准。
 
+## 河道样式（河道.xml → 服务器样式 river_cyan）
+
+- 两段式：窄河（Shape_Area/Shape_Leng < 0.0005）用 LinePlacement+followLine；面状（水库等）用 PointPlacement+maxDisplacement
+- 标注 `repeat`：**1200**（原 150 导致一条河每 150px 重复一次同名标注，土桥河 23km 放大后满屏"土桥河"；1200 ≈ 每 1.5 屏一次，放大看局部仍有标注）
+
 ## 部署依赖
 
 - `install-fonts.sh`：GeoServer 服务器（Ubuntu）字体一键安装脚本。**服务器无字体时 SLD 文字全部静默不渲染**（含 SansSerif 等逻辑字体，2026-09-09 于 192.168.1.124 实测确认），新环境部署必须先跑：
