@@ -8,20 +8,32 @@
     <NamedLayer>
         <Name>circle_with_grid</Name>
         <UserStyle>
-            <Title>圆形带井字网格</Title>
-            <Abstract>一个圆形内部带有两横两竖井字图案的点样式</Abstract>
+            <Title>雨水井</Title>
+            <Abstract>雨水井点样式：PNG 图标 + 同色实心圆 Mark 兜底（图标加载失败时仍可见）</Abstract>
             <FeatureTypeStyle>
+                <!-- 井：中距离起显示（MaxScale 1000，参考 wwyt 市政井档位） -->
                 <Rule>
                     <Name>rule1</Name>
-                    <Title>Circle with Grid</Title>
+                    <Title>雨水井图标</Title>
                     <MinScaleDenominator>0</MinScaleDenominator>
-                    <MaxScaleDenominator>2000</MaxScaleDenominator>
+                    <MaxScaleDenominator>1000</MaxScaleDenominator>
                     <PointSymbolizer>
                         <Graphic>
                             <ExternalGraphic>
                                 <OnlineResource xlink:type="simple" xlink:href="jing_ys.png"/>
                                 <Format>image/png</Format>
                             </ExternalGraphic>
+                            <!-- 兜底：图标主色实心圆 + 白描边 -->
+                            <Mark>
+                                <WellKnownName>circle</WellKnownName>
+                                <Fill>
+                                    <CssParameter name="fill">#71e622</CssParameter>
+                                </Fill>
+                                <Stroke>
+                                    <CssParameter name="stroke">#FFFFFF</CssParameter>
+                                    <CssParameter name="stroke-width">1</CssParameter>
+                                </Stroke>
+                            </Mark>
                             <Size>15</Size>
                         </Graphic>
                     </PointSymbolizer>

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?><sld:StyledLayerDescriptor xmlns:sld="http://www.opengis.net/sld" xmlns="http://www.opengis.net/sld" xmlns:gml="http://www.opengis.net/gml" xmlns:ogc="http://www.opengis.net/ogc" version="1.0.0">
+    <sld:NamedLayer>
+        <sld:Name>river_cyan</sld:Name>
+        <sld:UserStyle>
+            <sld:Name>river_cyan</sld:Name>
+            <sld:Title>河道面样式</sld:Title>
+            <sld:FeatureTypeStyle>
+                <sld:Name>label</sld:Name>
+                <sld:Rule>
+                    <sld:Name>thin_river_line_label</sld:Name>
+                    <ogc:Filter>
+                        <ogc:PropertyIsLessThan>
+                            <ogc:Div>
+                                <ogc:PropertyName>Shape_Area</ogc:PropertyName>
+                                <ogc:PropertyName>Shape_Leng</ogc:PropertyName>
+                            </ogc:Div>
+                            <ogc:Literal>0.0005</ogc:Literal>
+                        </ogc:PropertyIsLessThan>
+                    </ogc:Filter>
+                    <sld:PolygonSymbolizer>
+                        <sld:Fill>
+                            <sld:CssParameter name="fill">#21E0E1</sld:CssParameter>
+                        </sld:Fill>
+                        <sld:Stroke>
+                            <sld:CssParameter name="stroke">#178A8B</sld:CssParameter>
+                        </sld:Stroke>
+                    </sld:PolygonSymbolizer>
+                    <sld:TextSymbolizer>
+                        <sld:Label>
+                            <ogc:PropertyName>名称_nam</ogc:PropertyName>
+                        </sld:Label>
+                        <sld:Font>
+                            <sld:CssParameter name="font-family">Noto Sans CJK SC, WenQuanYi Zen Hei, sans-serif</sld:CssParameter>
+                            <sld:CssParameter name="font-size">14</sld:CssParameter>
+                            <sld:CssParameter name="font-style">normal</sld:CssParameter>
+                            <sld:CssParameter name="font-weight">bold</sld:CssParameter>
+                        </sld:Font>
+                        <sld:LabelPlacement>
+                            <sld:LinePlacement>
+                                <sld:PerpendicularOffset>3</sld:PerpendicularOffset>
+                            </sld:LinePlacement>
+                        </sld:LabelPlacement>
+                        <sld:Halo>
+                            <sld:Radius>2</sld:Radius>
+                            <sld:Fill>
+                                <sld:CssParameter name="fill">#000000</sld:CssParameter>
+                                <sld:CssParameter name="fill-opacity">0.7</sld:CssParameter>
+                            </sld:Fill>
+                        </sld:Halo>
+                        <sld:Fill>
+                            <sld:CssParameter name="fill">#FFFFFF</sld:CssParameter>
+                        </sld:Fill>
+                        <sld:VendorOption name="followLine">true</sld:VendorOption>
+                        <sld:VendorOption name="repeat">150</sld:VendorOption>
+                        <sld:VendorOption name="goodnessOfFit">0</sld:VendorOption>
+                        <sld:VendorOption name="maxAngleDelta">90</sld:VendorOption>
+                    </sld:TextSymbolizer>
+                </sld:Rule>
+                <sld:Rule>
+                    <sld:Name>area_center_label</sld:Name>
+                    <sld:ElseFilter/>
+                    <sld:PolygonSymbolizer>
+                        <sld:Fill>
+                            <sld:CssParameter name="fill">#21E0E1</sld:CssParameter>
+                        </sld:Fill>
+                        <sld:Stroke>
+                            <sld:CssParameter name="stroke">#178A8B</sld:CssParameter>
+                        </sld:Stroke>
+                    </sld:PolygonSymbolizer>
+                    <sld:TextSymbolizer>
+                        <sld:Label>
+                            <ogc:PropertyName>名称_nam</ogc:PropertyName>
+                        </sld:Label>
+                        <sld:Font>
+                            <sld:CssParameter name="font-family">Noto Sans CJK SC, WenQuanYi Zen Hei, sans-serif</sld:CssParameter>
+                            <sld:CssParameter name="font-size">14</sld:CssParameter>
+                            <sld:CssParameter name="font-style">normal</sld:CssParameter>
+                            <sld:CssParameter name="font-weight">bold</sld:CssParameter>
+                        </sld:Font>
+                        <sld:LabelPlacement>
+                            <sld:PointPlacement/>
+                        </sld:LabelPlacement>
+                        <sld:Halo>
+                            <sld:Radius>2</sld:Radius>
+                            <sld:Fill>
+                                <sld:CssParameter name="fill">#000000</sld:CssParameter>
+                                <sld:CssParameter name="fill-opacity">0.7</sld:CssParameter>
+                            </sld:Fill>
+                        </sld:Halo>
+                        <sld:Fill>
+                            <sld:CssParameter name="fill">#FFFFFF</sld:CssParameter>
+                        </sld:Fill>
+                        <sld:VendorOption name="maxDisplacement">60</sld:VendorOption>
+                    </sld:TextSymbolizer>
+                </sld:Rule>
+            </sld:FeatureTypeStyle>
+        </sld:UserStyle>
+    </sld:NamedLayer>
+</sld:StyledLayerDescriptor>
+

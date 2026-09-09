@@ -1,5 +1,25 @@
 # GIS 集成问题复盘
 
+## 2026-09-09 经纬度精度收口：响应增强通道绕过字段级 Jackson 注解（第二层根因）
+
+**现象**：经纬度 `@JsonSerialize` 注解已切到 Jackson 3（`tools.jackson`）版本、单测用 `JsonMapper` 验证通过，但 `/gis/map/feature-detail` 等接口实测经纬度仍未截断（`118.28070747200002` 原样返回）。
+
+**根因**：项目响应序列化有**两条通道**。当响应包含翻译/脱敏字段（如 VO `deptName` 的 `@Translation`）时，`ruoyi-common-json` 的 `JsonValueEnhancer` 会对整个响应走"增强通道"：`renderPojo` 逐字段**反射取值 + `jsonMapper.valueToTree()` 按运行时类型序列化**重新渲染成 JsonNode，该通道不经过 Jackson BeanSerializer，**字段级 `@JsonSerialize(using=...)` 注解完全失效**（类型级序列化器如 Long→BigNumberSerializer 仍生效，所以 `bizId` 变字符串是误导性证据）。单测直接用 `JsonMapper` 走的是标准通道，再次形成"测试绿、生产红"。
+
+**解决方案**：最终按用户裁决**应用代码零改动，数据库层收口**——七张业务表 longitude/latitude 列由 `double` 改 `double(10, 6)`（全量 `gis.sql` + 增量 `2026-09-09-gis-coordinate-precision.sql`，开发库已执行），存量数据 ALTER 时由 MySQL 四舍五入到 6 位，后续写入（Excel 导入、SHP 导入发布）超过 6 位自动四舍五入，接口返回值即数据库存储值。拓扑固化 result_json 历史缓存不受列变更影响，需全量重算（force）刷新（开发库 820 条已完成）。验证方法注意：double 列用 `longitude <> ROUND(longitude, 6)` 判断会有二进制浮点比较噪声误报，应按 `CAST` 后字符串小数位数判断。**教训：本项目响应字段级定制不要用 @JsonSerialize 注解（enhance 通道会绕过）；字段精度类需求优先考虑数据库层收口，代码零改动最稳。**
+
+**相关文件**：`script/sql/gis.sql`、`script/sql/update/2026-09-09-gis-coordinate-precision.sql`、`ruoyi-common-json` 的 `JsonValueEnhancer`（根因载体）
+
+## 2026-09-09 经纬度精度收口注解挂错 Jackson 通道
+
+**现象**：为 VO 经纬度字段挂 `@JsonSerialize` 限制 6 位小数后，契约测试全部通过，但 `/gis/map/feature-detail` 等接口实际响应经纬度未被截断，注解在生产链路完全不生效。
+
+**根因**：本项目响应序列化走 **Jackson 3（`tools.jackson`，`spring-boot-starter-jackson` + `ruoyi-common-json` 的 `JacksonConfig`/`JsonMapper`）**，而注解误用了 Jackson 2 databind 的 `com.fasterxml.jackson.databind.annotation.JsonSerialize`——Jackson 3 不识别 Jackson 2 databind 注解，序列化静默跳过。测试用 Jackson 2 `ObjectMapper` 验证恰好命中错误通道，形成"测试绿但生产无效"的假象。
+
+**解决方案**：序列化器改为继承 Jackson 3 `tools.jackson.databind.ValueSerializer`（`serialize(T, JsonGenerator, SerializationContext)`），注解换 `tools.jackson.databind.annotation.JsonSerialize`；契约测试改用 `JsonMapper.builder().build()` 验证生产真实通道，并新增源码扫描断言 VO 不得出现 `com.fasterxml.jackson.databind.annotation.JsonSerialize`。注意 Jackson 3 输出差异：字段按字母序、整数 BigDecimal 输出 `116` 而非 `116.0`（数值语义等价）；`BigDecimal.stripTrailingZeros()` 对整数值产生负 scale 时需 `setScale(0)` 兜底。判断项目 Jackson 版本先看 `ruoyi-common-json` 的 import（`tools.jackson` 即 3）。
+
+**相关文件**：`GisCoordinateSerializer`、13 个含经纬度字段的 VO（`GisMapFeatureDetailVo`/`GisEnterpriseVo`/`GisPipelineFlowLineVo` 等）、`GisCoordinatePrecisionPolicyTest`、`ruoyi-common-json` 的 `JacksonConfig`
+
 ## 2026-08-22 企业 Excel 导入按名称更新
 
 **现象**：企业 Excel 重复导入时，已有企业没有被识别，导入链路持续执行新增，导致同一企业名称产生多条企业记录。
