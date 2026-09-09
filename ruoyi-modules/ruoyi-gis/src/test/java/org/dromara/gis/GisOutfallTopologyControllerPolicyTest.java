@@ -1,8 +1,11 @@
 package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.controller.GisOutfallController;
+import org.dromara.gis.domain.bo.GisOutfallTopologyResultBo;
 import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -56,5 +59,67 @@ class GisOutfallTopologyControllerPolicyTest {
         assertThat(method.getParameters())
             .extracting(parameter -> parameter.getName())
             .containsExactly("outfallId", "outfallCode");
+    }
+
+    /**
+     * 结果列表接口暴露预期只读路由、权限和分页返回类型。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void topologyResultListEndpointExpectsQueryPermissionAndPageResult() throws Exception {
+        Method method = GisOutfallController.class.getDeclaredMethod("topologyResultList",
+            GisOutfallTopologyResultBo.class, PageQuery.class);
+
+        assertThat(method.getAnnotation(GetMapping.class).value())
+            .containsExactly("/topology/result/list");
+        assertThat(method.getAnnotation(SaCheckPermission.class).value())
+            .containsExactly("gis:topology:query");
+        assertThat(method.getAnnotation(PostMapping.class)).isNull();
+
+        Type returnType = method.getGenericReturnType();
+        assertThat(returnType).isInstanceOf(ParameterizedType.class);
+        ParameterizedType parameterizedReturnType = (ParameterizedType) returnType;
+        assertThat(parameterizedReturnType.getRawType()).isEqualTo(R.class);
+        assertThat(parameterizedReturnType.getActualTypeArguments()).hasSize(1);
+        Type listType = parameterizedReturnType.getActualTypeArguments()[0];
+        assertThat(listType).isInstanceOf(ParameterizedType.class);
+        assertThat(((ParameterizedType) listType).getRawType()).isEqualTo(PageResult.class);
+    }
+
+    /**
+     * 全量重算接口暴露预期路由、权限和入参。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void recomputeAllEndpointExpectsRecomputePermission() throws Exception {
+        Method method = GisOutfallController.class.getDeclaredMethod("recomputeAll");
+
+        assertThat(method.getAnnotation(PostMapping.class).value())
+            .containsExactly("/topology/recompute");
+        assertThat(method.getAnnotation(SaCheckPermission.class).value())
+            .containsExactly("gis:topology:recompute");
+        assertThat(method.getAnnotation(GetMapping.class)).isNull();
+        assertThat(method.getParameters()).isEmpty();
+    }
+
+    /**
+     * 单排口重算接口暴露预期路由、权限和入参。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void recomputeOneEndpointExpectsRecomputePermissionAndOutfallId() throws Exception {
+        Method method = GisOutfallController.class.getDeclaredMethod("recomputeOne", Long.class);
+
+        assertThat(method.getAnnotation(PostMapping.class).value())
+            .containsExactly("/topology/recompute/{outfallId}");
+        assertThat(method.getAnnotation(SaCheckPermission.class).value())
+            .containsExactly("gis:topology:recompute");
+        assertThat(method.getAnnotation(GetMapping.class)).isNull();
+        assertThat(method.getParameters())
+            .extracting(parameter -> parameter.getName())
+            .containsExactly("outfallId");
     }
 }

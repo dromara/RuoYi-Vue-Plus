@@ -3,9 +3,11 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.dromara.common.core.exception.ServiceException;
+import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisEnterprise;
 import org.dromara.gis.domain.GisOutfall;
+import org.dromara.gis.domain.GisOutfallTopologyResult;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
@@ -18,6 +20,7 @@ import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisOutfallTargetTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisOutfallTopologyResultMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.system.api.BusinessCodeService;
@@ -29,6 +32,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -76,6 +80,9 @@ class GisOutfallDrainageUserTopologyServiceTest {
     private GisRelationResponseAssembler relationResponseAssembler;
 
     @Autowired
+    private GisOutfallTopologyResultMapper outfallTopologyResultMapper;
+
+    @Autowired
     private GisOutfallServiceImpl service;
 
     @BeforeAll
@@ -83,11 +90,13 @@ class GisOutfallDrainageUserTopologyServiceTest {
         GisTestMyBatisPlusUtils.initTableInfo(GisOutfall.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisPipeline.class);
         GisTestMyBatisPlusUtils.initTableInfo(GisEnterprise.class);
+        GisTestMyBatisPlusUtils.initTableInfo(GisOutfallTopologyResult.class);
     }
 
     @BeforeEach
     void resetMock() {
-        reset(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper, relationResponseAssembler);
+        reset(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper, relationResponseAssembler,
+            outfallTopologyResultMapper);
     }
 
     @Test
@@ -484,6 +493,16 @@ class GisOutfallDrainageUserTopologyServiceTest {
     static class TestConfig {
 
         @Bean
+        static SpringUtils springUtils() {
+            return new SpringUtils();
+        }
+
+        @Bean
+        JsonMapper jsonMapper() {
+            return JsonMapper.builder().build();
+        }
+
+        @Bean
         GisOutfallMapper outfallMapper() {
             return mock(GisOutfallMapper.class);
         }
@@ -514,14 +533,28 @@ class GisOutfallDrainageUserTopologyServiceTest {
         }
 
         @Bean
+        GisOutfallTopologyResultMapper outfallTopologyResultMapper() {
+            return mock(GisOutfallTopologyResultMapper.class);
+        }
+
+        @Bean
+        GisOutfallTopologyAnalysisService topologyAnalysisService(GisOutfallMapper outfallMapper,
+                                                                   GisPipelineMapper pipelineMapper,
+                                                                   GisEnterpriseMapper enterpriseMapper,
+                                                                   GisPipelineNodeMapper pipelineNodeMapper,
+                                                                   GisRelationResponseAssembler relationResponseAssembler,
+                                                                   GisOutfallTopologyResultMapper outfallTopologyResultMapper) {
+            return new GisOutfallTopologyAnalysisService(outfallTopologyResultMapper, outfallMapper, pipelineMapper,
+                enterpriseMapper, pipelineNodeMapper, relationResponseAssembler);
+        }
+
+        @Bean
         GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper,
-                                                GisPipelineMapper pipelineMapper,
-                                                GisEnterpriseMapper enterpriseMapper,
-                                                GisPipelineNodeMapper pipelineNodeMapper,
                                                 GisRelationResponseAssembler relationResponseAssembler,
-                                                BusinessCodeService businessCodeService) {
-            return new GisOutfallServiceImpl(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper,
-                relationResponseAssembler, businessCodeService);
+                                                BusinessCodeService businessCodeService,
+                                                GisOutfallTopologyAnalysisService topologyAnalysisService) {
+            return new GisOutfallServiceImpl(outfallMapper, relationResponseAssembler, businessCodeService,
+                topologyAnalysisService);
         }
     }
 }

@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -41,4 +42,9 @@ public class GisOutfallDrainageUserAnalysisVo implements Serializable {
      * 排水户清单数量。
      */
     private Long total;
+
+    /**
+     * 分析完成时间。
+     */
+    private LocalDateTime analyzeTime;
 }

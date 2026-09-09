@@ -1189,6 +1189,29 @@ values (1762500000000001000, 'marker', '用户标注点', 'POINT', 'MARKER', 'gi
 
 
 -- ----------------------------
+-- GIS 排口拓扑分析结果固化表
+-- ----------------------------
+drop table if exists gis_outfall_topology_result;
+create table gis_outfall_topology_result
+(
+    topology_id    bigint        not null comment '主键ID',
+    outfall_id     bigint        not null comment '排口ID',
+    outfall_code   varchar(64)   null comment '排口编号（冗余，便于排查）',
+    analyze_status varchar(32)   not null comment '分析状态：ANALYZING分析中、COMPLETED已完成、FAILED失败',
+    result_json    mediumtext    null comment '分析结果JSON（GisOutfallDrainageUserAnalysisVo序列化）',
+    error_msg      varchar(1000) null comment '失败原因',
+    analyze_time   datetime      null comment '分析完成时间',
+    create_dept    bigint        null comment '创建部门',
+    create_by      bigint        null comment '创建者',
+    create_time    datetime      null comment '创建时间',
+    update_by      bigint        null comment '更新者',
+    update_time    datetime      null comment '更新时间',
+    primary key (topology_id),
+    unique key uk_gis_outfall_topology_result_outfall (outfall_id)
+) comment = 'GIS排口拓扑分析结果固化表';
+
+
+-- ----------------------------
 -- GIS 前端菜单初始化数据
 -- 依赖 sys_menu 表已由基础脚本创建。
 -- ----------------------------
@@ -1301,6 +1324,7 @@ insert into sys_menu values(1762500000000000214, '排口状态', 176250000000000
 insert into sys_menu values(1762500000000000215, '排口删除', 1762500000000000210, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000216, '排口导入', 1762500000000000210, 6, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:import', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000217, '排口导出', 1762500000000000210, 7, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:outfall:export', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000218, '排口拓扑重算', 1762500000000000210, 8, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:topology:recompute', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口拓扑分析结果重算按钮权限');
 
 insert into sys_menu values(1762500000000000221, '应急池查询', 1762500000000000220, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000222, '应急池新增', 1762500000000000220, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:emergencyPool:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -1575,7 +1599,8 @@ insert into sys_dict_type values(1762510000000000045, 'GIS通知渠道', 'gis_no
 insert into sys_dict_type values(1762510000000000046, 'GIS通知发送状态', 'gis_notification_send_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS通知发送状态');
 insert into sys_dict_type values(1762510000000000047, 'GIS视频平台类型', 'gis_video_platform_type', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频平台类型');
 insert into sys_dict_type values(1762510000000000049, 'GIS远程控制认证状态', 'gis_control_auth_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制认证状态');
-insert into sys_dict_type values(1762510000000000050, 'GIS远程控制执行状态', 'gis_control_execute_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制执行状态');
+insert into sys_dict_type values(176251000000000050, 'GIS远程控制执行状态', 'gis_control_execute_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS远程控制执行状态');
+insert into sys_dict_type values(1762510000000000303, 'GIS排口拓扑分析状态', 'gis_topology_analyze_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS排口拓扑分析结果固化状态');
 
 insert into sys_dict_data values(1762520000000000268, 1, '管点', 'point', 'gis_layer_data_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管点数据');
 insert into sys_dict_data values(1762520000000000269, 2, '管网', 'pipeline', 'gis_layer_data_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网数据');
@@ -1835,3 +1860,6 @@ insert into sys_dict_data values(1762520000000000503, 5, '成功', 'SUCCESS', 'g
 insert into sys_dict_data values(1762520000000000504, 6, '失败', 'FAILED', 'gis_control_execute_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '失败');
 insert into sys_dict_data values(1762520000000000505, 7, '超时', 'TIMEOUT', 'gis_control_execute_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '超时');
 insert into sys_dict_data values(1762520000000000506, 8, '撤销', 'CANCELED', 'gis_control_execute_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '撤销');
+insert into sys_dict_data values(1762520000000000808, 1, '分析中', 'ANALYZING', 'gis_topology_analyze_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口拓扑分析中');
+insert into sys_dict_data values(1762520000000000809, 2, '已完成', 'COMPLETED', 'gis_topology_analyze_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口拓扑分析已完成');
+insert into sys_dict_data values(1762520000000000810, 3, '失败', 'FAILED', 'gis_topology_analyze_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口拓扑分析失败');

@@ -13,6 +13,7 @@ import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisOutfallTopologyResultMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.system.api.BusinessCodeService;
@@ -283,14 +284,28 @@ class GisOutfallServiceImplTest {
         }
 
         @Bean
+        GisOutfallTopologyResultMapper outfallTopologyResultMapper() {
+            return mock(GisOutfallTopologyResultMapper.class);
+        }
+
+        @Bean
+        GisOutfallTopologyAnalysisService topologyAnalysisService(GisOutfallMapper outfallMapper,
+                                                                   GisPipelineMapper pipelineMapper,
+                                                                   GisEnterpriseMapper enterpriseMapper,
+                                                                   GisPipelineNodeMapper pipelineNodeMapper,
+                                                                   GisRelationResponseAssembler relationResponseAssembler,
+                                                                   GisOutfallTopologyResultMapper outfallTopologyResultMapper) {
+            return new GisOutfallTopologyAnalysisService(outfallTopologyResultMapper, outfallMapper, pipelineMapper,
+                enterpriseMapper, pipelineNodeMapper, relationResponseAssembler);
+        }
+
+        @Bean
         GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper,
-                                                GisPipelineMapper pipelineMapper,
-                                                GisEnterpriseMapper enterpriseMapper,
-                                                GisPipelineNodeMapper pipelineNodeMapper,
                                                 GisRelationResponseAssembler relationResponseAssembler,
-                                                BusinessCodeService businessCodeService) {
-            return new GisOutfallServiceImpl(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper,
-                relationResponseAssembler, businessCodeService);
+                                                BusinessCodeService businessCodeService,
+                                                GisOutfallTopologyAnalysisService topologyAnalysisService) {
+            return new GisOutfallServiceImpl(outfallMapper, relationResponseAssembler, businessCodeService,
+                topologyAnalysisService);
         }
 
         @Bean

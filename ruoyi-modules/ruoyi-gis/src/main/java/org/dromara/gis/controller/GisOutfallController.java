@@ -17,7 +17,9 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisOutfallBo;
+import org.dromara.gis.domain.bo.GisOutfallTopologyResultBo;
 import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
+import org.dromara.gis.domain.vo.GisOutfallTopologyResultVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
@@ -26,6 +28,7 @@ import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.GisExcelImportService;
 import org.dromara.gis.service.IGisOutfallService;
+import org.dromara.gis.service.impl.GisOutfallTopologyAnalysisService;
 import org.dromara.system.api.FormLockService;
 import org.springframework.http.MediaType;
 import org.springframework.validation.annotation.Validated;
@@ -50,6 +53,7 @@ public class GisOutfallController extends BaseController {
     private final GisExcelImportService excelImportService;
     private final GisAuditLogService auditLogService;
     private final FormLockService formLockService;
+    private final GisOutfallTopologyAnalysisService topologyAnalysisService;
 
     /**
      * 查询排口信息列表。
@@ -200,6 +204,46 @@ public class GisOutfallController extends BaseController {
         @RequestParam(required = false) Long outfallId,
         @RequestParam(required = false) String outfallCode) {
         return R.ok(outfallService.analyzeDrainageUsers(outfallId, outfallCode));
+    }
+
+    /**
+     * 分页查询排口拓扑分析结果列表，未分析的排口状态为空。
+     *
+     * @param bo        查询条件（排口ID、编号/名称关键词、分析状态）
+     * @param pageQuery 分页参数
+     * @return 排口拓扑分析结果分页列表
+     */
+    @SaCheckPermission("gis:topology:query")
+    @GetMapping("/topology/result/list")
+    public R<PageResult<GisOutfallTopologyResultVo>> topologyResultList(GisOutfallTopologyResultBo bo,
+                                                                        PageQuery pageQuery) {
+        return R.ok(topologyAnalysisService.queryResultPage(bo, pageQuery));
+    }
+
+    /**
+     * 触发全量排口拓扑重算，后台异步执行，接口立即返回。
+     */
+    @SaCheckPermission("gis:topology:recompute")
+    @Log(title = "排口拓扑分析", businessType = BusinessType.OTHER)
+    @RepeatSubmit
+    @PostMapping("/topology/recompute")
+    public R<Void> recomputeAll() {
+        topologyAnalysisService.triggerRecomputeAll();
+        return R.ok("全量排口拓扑重算已开始，后台执行中", null);
+    }
+
+    /**
+     * 触发单排口拓扑重算，后台异步执行，接口立即返回。
+     *
+     * @param outfallId 排口ID
+     */
+    @SaCheckPermission("gis:topology:recompute")
+    @Log(title = "排口拓扑分析", businessType = BusinessType.OTHER)
+    @RepeatSubmit
+    @PostMapping("/topology/recompute/{outfallId}")
+    public R<Void> recomputeOne(@NotNull(message = "排口ID不能为空") @PathVariable Long outfallId) {
+        topologyAnalysisService.triggerRecomputeOne(outfallId);
+        return R.ok("排口拓扑重算已开始，后台执行中", null);
     }
 
     /**

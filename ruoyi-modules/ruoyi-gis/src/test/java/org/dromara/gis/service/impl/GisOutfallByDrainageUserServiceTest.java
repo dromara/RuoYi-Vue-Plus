@@ -143,8 +143,7 @@ class GisOutfallByDrainageUserServiceTest {
         GisOutfallServiceImpl gisOutfallService(GisOutfallMapper outfallMapper,
                                                 GisRelationResponseAssembler relationResponseAssembler,
                                                 BusinessCodeService businessCodeService) {
-            return new GisOutfallServiceImpl(outfallMapper, null, null, null, relationResponseAssembler,
-                businessCodeService);
+            return new GisOutfallServiceImpl(outfallMapper, relationResponseAssembler, businessCodeService, null);
         }
     }
 }

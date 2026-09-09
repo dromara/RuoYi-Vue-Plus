@@ -1078,3 +1078,13 @@
 **解决方案**：FBOX `buildCommand` 原样序列化动作模板字段，不再自动新增或覆盖任何 `flexem_*` 字段；如现场协议需要这些字段，由动作模板显式配置并使用 `{uuid}`、`{timestamp}` 变量。新增控制进度聚合接口，按主指令、最新 Outbox 和 `message_id` 对应 Reply 返回状态与载荷；列表页对当前页未终态指令每 2 秒刷新，进度弹窗对打开的未终态指令每 1 秒刷新，并通过请求代际、打开状态和同代请求互斥避免关闭泄漏、乱序覆盖和并发轮询。
 
 **相关文件**：`FboxJsonMqttProtocolAdapter.java`、`GisMqttDeviceControlAdapter.java`、`GisControlCommandProgressVo.java`、`GisControlCommandServiceImpl.java`、`GisControlCommandController.java`、`GisMqttCommandPublisher.java`、`control-command-progress-modal.vue`、`phase3-crud-page.vue`、FBOX 模板初始化/升级 SQL。
+
+## 2026-09-09 RedisUtils 单测静态初始化与 LambdaUpdateWrapper 懒参数
+
+**现象**：对调用 `RedisUtils` 静态方法的服务做单测时，`mockStatic(RedisUtils.class)` 报 `Cannot instrument class ... because it or one of its supertypes could not be initialized`；用 `ArgumentCaptor` 捕获 `LambdaUpdateWrapper` 后直接读 `getParamNameValuePairs()`，断言 `eq()` 条件值（如状态编码）缺失，只有 `set()` 写入的值存在。
+
+**根因**：`RedisUtils` 有静态字段 `CLIENT = SpringUtils.getBean(RedissonClient.class)`，Mockito mockStatic 无法绕过失败的类初始化——测试 Spring 上下文必须先提供 `RedissonClient` bean，否则类初始化失败且错误被 JVM 记忆、后续无法恢复；MyBatis-Plus `LambdaUpdateWrapper` 的 `eq()` 条件参数是懒构建，需先调用 `wrapper.getSqlSegment()` 触发参数填充，而 `set()` 的参数是立即构建的。
+
+**解决方案**：测试 `TestConfig` 注册 `@Bean RedissonClient` 返回 mock（配合既有 `SpringUtils`、`JsonMapper` bean），使 `RedisUtils`/`JsonUtils` 静态初始化可成功，再用 `mockStatic` 拦截具体静态方法断言锁行为；对捕获的 wrapper 先 `.peek(w -> w.getSqlSegment())` 再断言 `getParamNameValuePairs().values()` 包含期望值。
+
+**相关文件**：`GisOutfallTopologyAnalysisService.java`、`GisOutfallTopologyAnalysisServiceTest.java`、`ruoyi-common-redis/RedisUtils.java`。
