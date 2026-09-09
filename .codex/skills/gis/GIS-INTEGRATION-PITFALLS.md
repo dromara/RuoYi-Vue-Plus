@@ -1088,3 +1088,13 @@
 **解决方案**：测试 `TestConfig` 注册 `@Bean RedissonClient` 返回 mock（配合既有 `SpringUtils`、`JsonMapper` bean），使 `RedisUtils`/`JsonUtils` 静态初始化可成功，再用 `mockStatic` 拦截具体静态方法断言锁行为；对捕获的 wrapper 先 `.peek(w -> w.getSqlSegment())` 再断言 `getParamNameValuePairs().values()` 包含期望值。
 
 **相关文件**：`GisOutfallTopologyAnalysisService.java`、`GisOutfallTopologyAnalysisServiceTest.java`、`ruoyi-common-redis/RedisUtils.java`。
+
+## 2026-09-09 后台异步线程执行带数据权限的 Mapper 必须用 DataPermissionHelper.ignore
+
+**现象**：后台单线程 executor 执行全量/单排口拓扑重算时，BFS 链路调用的 `selectEnabledByEndNodeCodes`、`selectEnterpriseVoByIds`、`selectVoMapByNodeCodes` 等方法走 `GisDeptDataPermissionMapper.selectVoList`（带 `@DataPermission`），异步线程无 Sa-Token 登录上下文，`PlusDataPermissionHandler` 抛 `数据权限上下文缺失，请检查 @DataPermission 注解处理生命周期`。
+
+**根因**：数据权限拦截器依赖当前请求线程的登录用户解析过滤条件；自建线程池任务脱离 Web 请求线程，`LoginHelper.getLoginUser()` 与 SaHolder 上下文均不可用。
+
+**解决方案**：后台重算口径本就是"全量分析所有排口"，不依赖触发人的部门范围，任务体包一层 `DataPermissionHelper.ignore(() -> recompute...)` 跳过数据权限拦截（与 `SysUserController.profile` 同用法）。注意：不能简单换成"无数据权限的专用 Mapper 方法"来绕过——BFS 的管网/排水户/节点方法被页面查询共用；若后续异步任务需要按数据权限过滤，应改为在提交任务前于请求线程内解析好 ID 集合再传参。
+
+**相关文件**：`GisOutfallTopologyAnalysisService.java`（triggerRecomputeAll/triggerRecomputeOne）、`PlusDataPermissionHandler.java`、`DataPermissionHelper.java`。

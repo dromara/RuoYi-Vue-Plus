@@ -11,6 +11,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.mybatis.helper.DataPermissionHelper;
 import org.dromara.common.redis.utils.RedisUtils;
 import org.dromara.gis.domain.GisOutfall;
 import org.dromara.gis.domain.GisOutfallTopologyResult;
@@ -204,7 +205,8 @@ public class GisOutfallTopologyAnalysisService {
         }
         recomputeExecutor.execute(() -> {
             try {
-                recomputeAll();
+                // 后台线程无登录上下文，数据权限拦截器会报上下文缺失，重算口径为全量分析、忽略数据权限
+                DataPermissionHelper.ignore(this::recomputeAll);
             } catch (Exception e) {
                 log.error("全量排口拓扑重算执行异常", e);
             } finally {
@@ -233,7 +235,9 @@ public class GisOutfallTopologyAnalysisService {
         if (existing != null && GisTopologyAnalyzeStatusEnum.ANALYZING.getCode().equals(existing.getAnalyzeStatus())) {
             throw new ServiceException("该排口拓扑分析正在重新计算中，请稍后再试");
         }
-        recomputeExecutor.execute(() -> recomputeSingle(outfallId));
+        recomputeExecutor.execute(() ->
+            // 后台线程无登录上下文，数据权限拦截器会报上下文缺失，重算口径为全量分析、忽略数据权限
+            DataPermissionHelper.ignore(() -> recomputeSingle(outfallId)));
     }
 
     /**
