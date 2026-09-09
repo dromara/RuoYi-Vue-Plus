@@ -23,6 +23,9 @@
                         </sld:Fill>
                         <sld:Stroke>
                             <sld:CssParameter name="stroke">#178A8B</sld:CssParameter>
+                            <sld:CssParameter name="stroke-width">1</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linejoin">bevel</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linecap">square</sld:CssParameter>
                         </sld:Stroke>
                     </sld:PolygonSymbolizer>
                     <sld:TextSymbolizer>
@@ -73,6 +76,9 @@
                         </sld:Fill>
                         <sld:Stroke>
                             <sld:CssParameter name="stroke">#178A8B</sld:CssParameter>
+                            <sld:CssParameter name="stroke-width">1</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linejoin">bevel</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linecap">square</sld:CssParameter>
                         </sld:Stroke>
                     </sld:PolygonSymbolizer>
                     <sld:TextSymbolizer>

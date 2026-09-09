@@ -283,15 +283,16 @@
               </Graphic>
             </PointSymbolizer>
           </Rule>
-          <!-- 管径标注 - 线中点，沿线方向（管径为0或空时不显示） -->
+          <!-- 管径/材质标注：远档仅 DN 单行（>20m）；近档两行合并（DN+材质，>6m），字段缺失时回退单行；管径显示用 strReplace 去尾部小数（原 strSubstring/strIndexOf 写法在无小数点时会导致标注整个消失，2026-09-09 实测确认） -->
+          <!-- 远档标注：仅 DN，只标 >20m 长管（scale 2000~4000，减少远景杂乱） -->
           <Rule>
             <ogc:Filter>
-              <ogc:PropertyIsGreaterThan>
-                <ogc:PropertyName>pipe_diameter</ogc:PropertyName>
-                <ogc:Literal>0</ogc:Literal>
-              </ogc:PropertyIsGreaterThan>
+<ogc:And>
+                <ogc:PropertyIsGreaterThan><ogc:Function name="geomLength"><ogc:PropertyName>the_geom</ogc:PropertyName></ogc:Function><ogc:Literal>0.000212</ogc:Literal></ogc:PropertyIsGreaterThan>
+                <ogc:PropertyIsGreaterThan><ogc:PropertyName>pipe_diameter</ogc:PropertyName><ogc:Literal>0</ogc:Literal></ogc:PropertyIsGreaterThan>
+              </ogc:And>
             </ogc:Filter>
-            <MinScaleDenominator>0</MinScaleDenominator>
+            <MinScaleDenominator>2000</MinScaleDenominator>
             <MaxScaleDenominator>4000</MaxScaleDenominator>
             <TextSymbolizer>
               <Geometry>
@@ -300,14 +301,7 @@
                 </ogc:Function>
               </Geometry>
               <Label>
-                <ogc:Function name="strSubstring">
-                  <ogc:PropertyName>pipe_diameter</ogc:PropertyName>
-                  <ogc:Literal>0</ogc:Literal>
-                  <ogc:Function name="strIndexOf">
-                    <ogc:PropertyName>pipe_diameter</ogc:PropertyName>
-                    <ogc:Literal>.</ogc:Literal>
-                  </ogc:Function>
-                </ogc:Function>
+                <ogc:Function name="Concatenate"><ogc:Literal>DN</ogc:Literal><ogc:Function name="strReplace"><ogc:PropertyName>pipe_diameter</ogc:PropertyName><ogc:Literal>\.0+$</ogc:Literal><ogc:Literal></ogc:Literal><ogc:Literal>true</ogc:Literal></ogc:Function></ogc:Function>
               </Label>
               <Font>
                 <CssParameter name="font-family">SansSerif</CssParameter>
@@ -318,16 +312,14 @@
                 <PointPlacement>
                   <AnchorPoint>
                     <AnchorPointX>0.5</AnchorPointX>
-                    <AnchorPointY>0.5</AnchorPointY>
+                    <AnchorPointY>0.0</AnchorPointY>
                   </AnchorPoint>
-                  <!-- 上方偏移 -->
                   <Displacement>
                     <DisplacementX>0</DisplacementX>
-                    <DisplacementY>10</DisplacementY>
+                    <DisplacementY>8</DisplacementY>
                   </Displacement>
-                  <!-- 沿线方向角：角度随每条线动态计算，此处对角度取反 -->
                   <Rotation>
-                    <!-- 沿线方向角；终点在起点左侧（角度落在90°~270°）时加180°，防止文字倒置 -->
+                  <!-- 沿线方向角；终点在起点左侧（角度落在90°~270°）时加180°，防止文字倒置 -->
                     <ogc:Function name="if_then_else">
                       <ogc:Function name="lessThan">
                         <ogc:Sub>
@@ -405,9 +397,9 @@
                       </ogc:Function>
                     </ogc:Function>
                   </Rotation>
+
                 </PointPlacement>
               </LabelPlacement>
-              <!-- 白色光晕，避免文字压线时看不清 -->
               <Halo>
                 <Radius>2.5</Radius>
                 <Fill>
@@ -427,10 +419,17 @@
               <VendorOption name="conflictResolution">true</VendorOption>
             </TextSymbolizer>
           </Rule>
-          <!-- 材质标注 - 线中点，沿线方向 -->
+          <!-- 近档标注：DN+材质 两行合并为一个碰撞对象（scale<2000，>6m），整组置于管线下方 -->
           <Rule>
+            <ogc:Filter>
+<ogc:And>
+                <ogc:PropertyIsGreaterThan><ogc:Function name="geomLength"><ogc:PropertyName>the_geom</ogc:PropertyName></ogc:Function><ogc:Literal>0.000064</ogc:Literal></ogc:PropertyIsGreaterThan>
+                <ogc:PropertyIsGreaterThan><ogc:PropertyName>pipe_diameter</ogc:PropertyName><ogc:Literal>0</ogc:Literal></ogc:PropertyIsGreaterThan>
+                <ogc:Not><ogc:PropertyIsNull><ogc:PropertyName>material</ogc:PropertyName></ogc:PropertyIsNull></ogc:Not>
+              </ogc:And>
+            </ogc:Filter>
             <MinScaleDenominator>0</MinScaleDenominator>
-            <MaxScaleDenominator>4000</MaxScaleDenominator>
+            <MaxScaleDenominator>2000</MaxScaleDenominator>
             <TextSymbolizer>
               <Geometry>
                 <ogc:Function name="centroid">
@@ -438,26 +437,26 @@
                 </ogc:Function>
               </Geometry>
               <Label>
-                <ogc:PropertyName>material</ogc:PropertyName>
+                <ogc:Function name="Concatenate"><ogc:Function name="Concatenate"><ogc:Literal>DN</ogc:Literal><ogc:Function name="strReplace"><ogc:PropertyName>pipe_diameter</ogc:PropertyName><ogc:Literal>\.0+$</ogc:Literal><ogc:Literal></ogc:Literal><ogc:Literal>true</ogc:Literal></ogc:Function><ogc:Literal>
+</ogc:Literal></ogc:Function><ogc:PropertyName>material</ogc:PropertyName></ogc:Function>
               </Label>
               <Font>
                 <CssParameter name="font-family">SansSerif</CssParameter>
                 <CssParameter name="font-size">12</CssParameter>
+                <CssParameter name="font-weight">bold</CssParameter>
               </Font>
               <LabelPlacement>
                 <PointPlacement>
                   <AnchorPoint>
                     <AnchorPointX>0.5</AnchorPointX>
-                    <AnchorPointY>0.5</AnchorPointY>
+                    <AnchorPointY>1.0</AnchorPointY>
                   </AnchorPoint>
-                  <!-- 下方偏移 -->
                   <Displacement>
                     <DisplacementX>0</DisplacementX>
-                    <DisplacementY>-10</DisplacementY>
+                    <DisplacementY>-8</DisplacementY>
                   </Displacement>
-                  <!-- 沿线方向角：角度随每条线动态计算，此处对角度取反 -->
                   <Rotation>
-                    <!-- 沿线方向角；终点在起点左侧（角度落在90°~270°）时加180°，防止文字倒置 -->
+                  <!-- 沿线方向角；终点在起点左侧（角度落在90°~270°）时加180°，防止文字倒置 -->
                     <ogc:Function name="if_then_else">
                       <ogc:Function name="lessThan">
                         <ogc:Sub>
@@ -535,9 +534,9 @@
                       </ogc:Function>
                     </ogc:Function>
                   </Rotation>
+
                 </PointPlacement>
               </LabelPlacement>
-              <!-- 白色光晕，避免文字压线时看不清 -->
               <Halo>
                 <Radius>2.5</Radius>
                 <Fill>
@@ -547,7 +546,282 @@
               <Fill>
                 <CssParameter name="fill">#FF6996</CssParameter>
               </Fill>
-              <!-- 材质标注优先级低于管径标注（管径规则已过滤 diameter>0，此规则不过滤，用常量避免空值报错） -->
+              <!-- 碰撞时优先保留大管径的标注 -->
+              <Priority>
+                <ogc:Add>
+                  <ogc:Literal>1000</ogc:Literal>
+                  <ogc:PropertyName>pipe_diameter</ogc:PropertyName>
+                </ogc:Add>
+              </Priority>
+              <VendorOption name="conflictResolution">true</VendorOption>
+            </TextSymbolizer>
+          </Rule>
+          <!-- 近档标注：仅 DN（材质为空时的回退），置于管线上方 -->
+          <Rule>
+            <ogc:Filter>
+<ogc:And>
+                <ogc:PropertyIsGreaterThan><ogc:Function name="geomLength"><ogc:PropertyName>the_geom</ogc:PropertyName></ogc:Function><ogc:Literal>0.000064</ogc:Literal></ogc:PropertyIsGreaterThan>
+                <ogc:PropertyIsGreaterThan><ogc:PropertyName>pipe_diameter</ogc:PropertyName><ogc:Literal>0</ogc:Literal></ogc:PropertyIsGreaterThan>
+                <ogc:PropertyIsNull><ogc:PropertyName>material</ogc:PropertyName></ogc:PropertyIsNull>
+              </ogc:And>
+            </ogc:Filter>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>2000</MaxScaleDenominator>
+            <TextSymbolizer>
+              <Geometry>
+                <ogc:Function name="centroid">
+                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                </ogc:Function>
+              </Geometry>
+              <Label>
+                <ogc:Function name="Concatenate"><ogc:Literal>DN</ogc:Literal><ogc:Function name="strReplace"><ogc:PropertyName>pipe_diameter</ogc:PropertyName><ogc:Literal>\.0+$</ogc:Literal><ogc:Literal></ogc:Literal><ogc:Literal>true</ogc:Literal></ogc:Function></ogc:Function>
+              </Label>
+              <Font>
+                <CssParameter name="font-family">SansSerif</CssParameter>
+                <CssParameter name="font-size">12</CssParameter>
+                <CssParameter name="font-weight">bold</CssParameter>
+              </Font>
+              <LabelPlacement>
+                <PointPlacement>
+                  <AnchorPoint>
+                    <AnchorPointX>0.5</AnchorPointX>
+                    <AnchorPointY>0.0</AnchorPointY>
+                  </AnchorPoint>
+                  <Displacement>
+                    <DisplacementX>0</DisplacementX>
+                    <DisplacementY>8</DisplacementY>
+                  </Displacement>
+                  <Rotation>
+                  <!-- 沿线方向角；终点在起点左侧（角度落在90°~270°）时加180°，防止文字倒置 -->
+                    <ogc:Function name="if_then_else">
+                      <ogc:Function name="lessThan">
+                        <ogc:Sub>
+                          <ogc:Function name="getX">
+                            <ogc:Function name="endPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                          <ogc:Function name="getX">
+                            <ogc:Function name="startPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                        </ogc:Sub>
+                        <ogc:Literal>0</ogc:Literal>
+                      </ogc:Function>
+                      <ogc:Add>
+                        <ogc:Function name="toDegrees">
+                          <ogc:Function name="atan2">
+                            <ogc:Sub>
+                              <ogc:Function name="getY">
+                                <ogc:Function name="startPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                              <ogc:Function name="getY">
+                                <ogc:Function name="endPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                            </ogc:Sub>
+                            <ogc:Sub>
+                              <ogc:Function name="getX">
+                                <ogc:Function name="endPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                              <ogc:Function name="getX">
+                                <ogc:Function name="startPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                            </ogc:Sub>
+                          </ogc:Function>
+                        </ogc:Function>
+                        <ogc:Literal>180</ogc:Literal>
+                      </ogc:Add>
+                      <ogc:Function name="toDegrees">
+                        <ogc:Function name="atan2">
+                          <ogc:Sub>
+                            <ogc:Function name="getY">
+                              <ogc:Function name="startPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                            <ogc:Function name="getY">
+                              <ogc:Function name="endPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                          </ogc:Sub>
+                          <ogc:Sub>
+                            <ogc:Function name="getX">
+                              <ogc:Function name="endPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                            <ogc:Function name="getX">
+                              <ogc:Function name="startPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                          </ogc:Sub>
+                        </ogc:Function>
+                      </ogc:Function>
+                    </ogc:Function>
+                  </Rotation>
+
+                </PointPlacement>
+              </LabelPlacement>
+              <Halo>
+                <Radius>2.5</Radius>
+                <Fill>
+                  <CssParameter name="fill">#FFFFFF</CssParameter>
+                </Fill>
+              </Halo>
+              <Fill>
+                <CssParameter name="fill">#FF6996</CssParameter>
+              </Fill>
+              <!-- 碰撞时优先保留大管径的标注 -->
+              <Priority>
+                <ogc:Add>
+                  <ogc:Literal>1000</ogc:Literal>
+                  <ogc:PropertyName>pipe_diameter</ogc:PropertyName>
+                </ogc:Add>
+              </Priority>
+              <VendorOption name="conflictResolution">true</VendorOption>
+            </TextSymbolizer>
+          </Rule>
+          <!-- 近档标注：仅材质（管径为空时的回退），置于管线下方 -->
+          <Rule>
+            <ogc:Filter>
+<ogc:And>
+                <ogc:PropertyIsGreaterThan><ogc:Function name="geomLength"><ogc:PropertyName>the_geom</ogc:PropertyName></ogc:Function><ogc:Literal>0.000064</ogc:Literal></ogc:PropertyIsGreaterThan>
+                <ogc:Or>
+                  <ogc:PropertyIsNull><ogc:PropertyName>pipe_diameter</ogc:PropertyName></ogc:PropertyIsNull>
+                  <ogc:PropertyIsLessThanOrEqualTo><ogc:PropertyName>pipe_diameter</ogc:PropertyName><ogc:Literal>0</ogc:Literal></ogc:PropertyIsLessThanOrEqualTo>
+                </ogc:Or>
+                <ogc:Not><ogc:PropertyIsNull><ogc:PropertyName>material</ogc:PropertyName></ogc:PropertyIsNull></ogc:Not>
+              </ogc:And>
+            </ogc:Filter>
+            <MinScaleDenominator>0</MinScaleDenominator>
+            <MaxScaleDenominator>2000</MaxScaleDenominator>
+            <TextSymbolizer>
+              <Geometry>
+                <ogc:Function name="centroid">
+                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                </ogc:Function>
+              </Geometry>
+              <Label>
+                <ogc:PropertyName>material</ogc:PropertyName>
+              </Label>
+              <Font>
+                <CssParameter name="font-family">SansSerif</CssParameter>
+                <CssParameter name="font-size">12</CssParameter>
+                <CssParameter name="font-weight">bold</CssParameter>
+              </Font>
+              <LabelPlacement>
+                <PointPlacement>
+                  <AnchorPoint>
+                    <AnchorPointX>0.5</AnchorPointX>
+                    <AnchorPointY>1.0</AnchorPointY>
+                  </AnchorPoint>
+                  <Displacement>
+                    <DisplacementX>0</DisplacementX>
+                    <DisplacementY>-8</DisplacementY>
+                  </Displacement>
+                  <Rotation>
+                  <!-- 沿线方向角；终点在起点左侧（角度落在90°~270°）时加180°，防止文字倒置 -->
+                    <ogc:Function name="if_then_else">
+                      <ogc:Function name="lessThan">
+                        <ogc:Sub>
+                          <ogc:Function name="getX">
+                            <ogc:Function name="endPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                          <ogc:Function name="getX">
+                            <ogc:Function name="startPoint">
+                              <ogc:PropertyName>the_geom</ogc:PropertyName>
+                            </ogc:Function>
+                          </ogc:Function>
+                        </ogc:Sub>
+                        <ogc:Literal>0</ogc:Literal>
+                      </ogc:Function>
+                      <ogc:Add>
+                        <ogc:Function name="toDegrees">
+                          <ogc:Function name="atan2">
+                            <ogc:Sub>
+                              <ogc:Function name="getY">
+                                <ogc:Function name="startPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                              <ogc:Function name="getY">
+                                <ogc:Function name="endPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                            </ogc:Sub>
+                            <ogc:Sub>
+                              <ogc:Function name="getX">
+                                <ogc:Function name="endPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                              <ogc:Function name="getX">
+                                <ogc:Function name="startPoint">
+                                  <ogc:PropertyName>the_geom</ogc:PropertyName>
+                                </ogc:Function>
+                              </ogc:Function>
+                            </ogc:Sub>
+                          </ogc:Function>
+                        </ogc:Function>
+                        <ogc:Literal>180</ogc:Literal>
+                      </ogc:Add>
+                      <ogc:Function name="toDegrees">
+                        <ogc:Function name="atan2">
+                          <ogc:Sub>
+                            <ogc:Function name="getY">
+                              <ogc:Function name="startPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                            <ogc:Function name="getY">
+                              <ogc:Function name="endPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                          </ogc:Sub>
+                          <ogc:Sub>
+                            <ogc:Function name="getX">
+                              <ogc:Function name="endPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                            <ogc:Function name="getX">
+                              <ogc:Function name="startPoint">
+                                <ogc:PropertyName>the_geom</ogc:PropertyName>
+                              </ogc:Function>
+                            </ogc:Function>
+                          </ogc:Sub>
+                        </ogc:Function>
+                      </ogc:Function>
+                    </ogc:Function>
+                  </Rotation>
+
+                </PointPlacement>
+              </LabelPlacement>
+              <Halo>
+                <Radius>2.5</Radius>
+                <Fill>
+                  <CssParameter name="fill">#FFFFFF</CssParameter>
+                </Fill>
+              </Halo>
+              <Fill>
+                <CssParameter name="fill">#FF6996</CssParameter>
+              </Fill>
+              <!-- 材质标注优先级低于管径标注 -->
               <Priority>
                 <ogc:Literal>100</ogc:Literal>
               </Priority>
