@@ -13,6 +13,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -34,6 +35,30 @@ public interface GisPipelineNodeMapper extends GisDeptDataPermissionMapper<GisPi
         @DataColumn(key = "deptName", value = "dept_id")
     })
     int updateById(@Param(Constants.ENTITY) GisPipelineNode entity);
+
+    /**
+     * 查询节点编号集合中真实存在于节点表的编号，不应用部门数据权限。
+     * <p>用于拓扑追溯的节点存在性校验：上游节点可能属于其他园区，
+     * 按数据权限过滤会导致跨园区节点被误判为不存在而截断追溯。</p>
+     *
+     * @param nodeCodes 节点编号集合
+     * @return 真实存在的节点编号集合
+     */
+    default Set<String> selectExistingNodeCodes(Collection<String> nodeCodes) {
+        List<String> codes = nodeCodes == null ? List.of() : nodeCodes.stream()
+            .filter(code -> code != null && !code.isBlank())
+            .distinct()
+            .toList();
+        if (codes.isEmpty()) {
+            return Set.of();
+        }
+        return selectList(Wrappers.lambdaQuery(GisPipelineNode.class)
+                .select(GisPipelineNode::getNodeCode)
+                .in(GisPipelineNode::getNodeCode, codes))
+            .stream()
+            .map(GisPipelineNode::getNodeCode)
+            .collect(Collectors.toSet());
+    }
 
     /**
      * 统计雨水井总数（不含已删除数据）。

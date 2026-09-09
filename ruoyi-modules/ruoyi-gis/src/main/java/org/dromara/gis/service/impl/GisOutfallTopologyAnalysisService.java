@@ -415,14 +415,15 @@ public class GisOutfallTopologyAnalysisService {
         while (!frontier.isEmpty()) {
             List<GisPipelineVo> pipelines = pipelineMapper.selectEnabledByEndNodeCodes(frontier);
             traversedPipelines.addAll(pipelines);
-            List<String> next = new ArrayList<>();
+            List<String> candidates = new ArrayList<>();
             for (GisPipelineVo pipeline : pipelines) {
                 String startNode = StringUtils.trim(pipeline.getStartNodeId());
-                if (StringUtils.isNotBlank(startNode) && nodeCodes.add(startNode)) {
-                    next.add(startNode);
+                if (StringUtils.isNotBlank(startNode) && !nodeCodes.contains(startNode)
+                    && !candidates.contains(startNode)) {
+                    candidates.add(startNode);
                 }
             }
-            frontier = next;
+            frontier = expandExistingNodes(candidates, nodeCodes);
         }
         List<GisOutfallVo> linkedOutfalls = outfallMapper.selectEnabledDrainageUsersByNodeCodes(nodeCodes);
         LinkedHashSet<Long> enterpriseIds = linkedOutfalls.stream()
@@ -441,6 +442,28 @@ public class GisOutfallTopologyAnalysisService {
         result.setTotal((long) result.getDrainageUsers().size());
         result.setAnalyzeTime(LocalDateTime.now());
         return result;
+    }
+
+    /**
+     * 校验候选节点真实存在后才纳入追溯，拦截节点表中不存在的幽灵编号
+     * （如导入产生的占位符"&lt;空&gt;"），避免沿无效编号扩散到无关管网。
+     *
+     * @param candidates 本层收集的上游候选节点编号
+     * @param nodeCodes  已确认的可达节点编号集合（去重）
+     * @return 真实存在且新发现的节点编号，作为下一层追溯边界
+     */
+    private List<String> expandExistingNodes(List<String> candidates, LinkedHashSet<String> nodeCodes) {
+        if (candidates.isEmpty()) {
+            return List.of();
+        }
+        Set<String> existing = pipelineNodeMapper.selectExistingNodeCodes(candidates);
+        List<String> next = new ArrayList<>();
+        for (String candidate : candidates) {
+            if (existing.contains(candidate) && nodeCodes.add(candidate)) {
+                next.add(candidate);
+            }
+        }
+        return next;
     }
 
     /**

@@ -38,6 +38,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -97,6 +98,9 @@ class GisOutfallDrainageUserTopologyServiceTest {
     void resetMock() {
         reset(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper, relationResponseAssembler,
             outfallTopologyResultMapper);
+        // 默认候选节点全部真实存在，保持既有BFS行为；防御用例单独覆盖不存在场景
+        when(pipelineNodeMapper.selectExistingNodeCodes(anyCollection()))
+            .thenAnswer(invocation -> Set.copyOf(invocation.getArgument(0)));
     }
 
     @Test

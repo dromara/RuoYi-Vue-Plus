@@ -72,3 +72,10 @@
 - [x] 前端：抽屉行"详情"打开 `topology-result-detail-modal.vue`（汇总 Descriptions + 排水户清单表 + 管网流向线表）；全量重算确认框增加"同时重算已分析成功的排口（默认跳过）"勾选
 - [x] 前端测试：schema 测试补详情/选项契约（既有排口模型断言收窄到排口 VO 段），9 个通过；改动路径 ESLint 无新增诊断、typecheck 过滤无诊断
 - [x] 收口：双仓库 `git diff --check` 通过；SKILL.md、GIS-DESIGN-CHANGES 更新
+
+### 补充：详情弹窗表格性能优化（2026-09-09 追加）
+
+- [x] 详情弹窗排水户清单/管网流向线两表由 antdv Table 换为 VxeGrid：固定高度 300 启用虚拟滚动（scroll-y enabled + show-overflow），大数据量只渲染可视区行，DOM 恒定
+- [x] 列宽支持拖拉调整（columnConfig.resizable）
+- [x] 后端不做 nodeCodes 瘦身（用户确认不需要）
+- [x] 验证：schema 测试 9 个通过、ESLint 无诊断、typecheck 过滤无诊断、`git diff --check` 通过

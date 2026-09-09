@@ -18,6 +18,7 @@ import org.dromara.gis.domain.bo.GisOutfallTopologyResultBo;
 import org.dromara.gis.domain.vo.GisOutfallDrainageUserAnalysisVo;
 import org.dromara.gis.domain.vo.GisOutfallTopologyResultVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
+import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisTopologyAnalyzeStatusEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
@@ -39,6 +40,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -96,6 +99,9 @@ class GisOutfallTopologyAnalysisServiceTest {
     void resetMock() {
         reset(outfallMapper, pipelineMapper, enterpriseMapper, pipelineNodeMapper, relationResponseAssembler,
             resultMapper);
+        // 默认候选节点全部真实存在，保持既有BFS行为；防御用例单独覆盖不存在场景
+        when(pipelineNodeMapper.selectExistingNodeCodes(anyCollection()))
+            .thenAnswer(invocation -> Set.copyOf(invocation.getArgument(0)));
     }
 
     @Test
@@ -499,6 +505,45 @@ class GisOutfallTopologyAnalysisServiceTest {
      *
      * @param rootNodeCode 起点节点编号
      */
+    @Test
+    void analyzeStopsAtPlaceholderNodeMissingFromNodeTable() {
+        GisOutfallVo source = outfall(100L, "OF-001", "Y075107");
+        when(outfallMapper.selectVoById(100L)).thenReturn(source);
+        when(resultMapper.selectByOutfallId(100L)).thenReturn(null);
+        // 第一层：唯一上游管线的起点是导入占位符“<空>”
+        when(pipelineMapper.selectEnabledByEndNodeCodes(List.of("Y075107")))
+            .thenReturn(List.of(pipeline(1L, "<空>_Y075107", "<空>", "Y075107")));
+        when(outfallMapper.selectEnabledDrainageUsersByNodeCodes(anyCollection())).thenReturn(List.of());
+        when(enterpriseMapper.selectEnterpriseVoByIds(anyCollection())).thenReturn(List.of());
+        when(pipelineNodeMapper.selectVoMapByNodeCodes(anyCollection())).thenReturn(Map.of());
+        // 节点表中不存在“<空>”节点
+        when(pipelineNodeMapper.selectExistingNodeCodes(anyCollection())).thenReturn(Set.of());
+
+        GisOutfallDrainageUserAnalysisVo result = service.analyze(100L, null);
+
+        // 幽灵编号被拦截：不进入节点集合，不触发下一层追溯（否则会拉进全库587条终点为“<空>”的无关管网）
+        assertThat(result.getNodeCodes()).containsExactly("Y075107");
+        verify(pipelineMapper, times(1)).selectEnabledByEndNodeCodes(anyCollection());
+    }
+
+    /**
+     * 构造管网视图对象。
+     *
+     * @param pipelineId   管网ID
+     * @param pipelineCode 管网编号
+     * @param startNodeId  起点节点编号
+     * @param endNodeId    终点节点编号
+     * @return 管网视图对象
+     */
+    private GisPipelineVo pipeline(Long pipelineId, String pipelineCode, String startNodeId, String endNodeId) {
+        GisPipelineVo vo = new GisPipelineVo();
+        vo.setPipelineId(pipelineId);
+        vo.setPipelineCode(pipelineCode);
+        vo.setStartNodeId(startNodeId);
+        vo.setEndNodeId(endNodeId);
+        return vo;
+    }
+
     private void mockRealtimeCompute(String rootNodeCode) {
         when(pipelineMapper.selectEnabledByEndNodeCodes(List.of(rootNodeCode))).thenReturn(List.of());
         when(outfallMapper.selectEnabledDrainageUsersByNodeCodes(anyCollection())).thenReturn(List.of());

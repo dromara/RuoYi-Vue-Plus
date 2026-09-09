@@ -1098,3 +1098,13 @@
 **解决方案**：后台重算口径本就是"全量分析所有排口"，不依赖触发人的部门范围，任务体包一层 `DataPermissionHelper.ignore(() -> recompute...)` 跳过数据权限拦截（与 `SysUserController.profile` 同用法）。注意：不能简单换成"无数据权限的专用 Mapper 方法"来绕过——BFS 的管网/排水户/节点方法被页面查询共用；若后续异步任务需要按数据权限过滤，应改为在提交任务前于请求线程内解析好 ID 集合再传参。
 
 **相关文件**：`GisOutfallTopologyAnalysisService.java`（triggerRecomputeAll/triggerRecomputeOne）、`PlusDataPermissionHandler.java`、`DataPermissionHelper.java`。
+
+## 2026-09-09 管线起终点占位符"＜空＞"污染拓扑追溯
+
+**现象**：排口"足堂"（NO-20260826-000091）的拓扑分析结果出现大量不连贯、毫无关联的管网编号。
+
+**根因**：2026-08-31/09-01 批量导入的源数据把空节点字段写成字面量 `'<空>'`，587 条启用管网 end_node_id、166 条 start_node_id 指向节点表中不存在的"幽灵节点"；BFS 只对起点做了 isNotBlank 判断，未校验节点真实存在，追到 `<空>` 后下一层 `end_node_id in ('<空>')` 一次性拉进全库 587 条无关管网并继续扩散。
+
+**解决方案**：双层修复——1）算法防御：`GisPipelineNodeMapper.selectExistingNodeCodes`（不带数据权限，避免跨园区节点被误判不存在截断追溯），BFS 每层候选起点经节点表存在性过滤后才进入下一层（`expandExistingNodes`），幽灵编号就地拦截；2）数据治理：增量脚本 `2026-09-09-gis-pipeline-empty-node-cleanup.sql` 把占位符节点字段置 NULL（管线编号不动），开发库已执行（753 行备份于本地 /tmp）。**注意**：导入链路未做占位符过滤，后续批量导入同样源数据会再次写入 `<空>`，需在源头修数据或导入时清洗；固化结果是旧算法产物，部署新代码后必须勾选"同时重算已分析成功的排口"做一次全量重算。
+
+**相关文件**：`GisOutfallTopologyAnalysisService.java`、`GisPipelineNodeMapper.java`、`2026-09-09-gis-pipeline-empty-node-cleanup.sql`、`GisOutfallTopologyAnalysisServiceTest.java`。
