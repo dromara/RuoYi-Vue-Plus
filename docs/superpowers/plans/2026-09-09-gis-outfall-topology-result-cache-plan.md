@@ -51,3 +51,24 @@
 - [x] 前端：`topology-result-drawer.vue` 结果抽屉（搜索/分页/状态字典/失败原因/行内重算）；排口页工具栏"拓扑分析结果"+ 行"更多→拓扑分析进度"单排口定位打开
 - [x] 前端测试：`outfall-schema.test.ts` 补抽屉契约，8 个通过；改动路径 ESLint 无诊断（顺手修复 outfall api 既有 import 排序 error）
 - [x] 收口：双仓库 `git diff --check` 通过；GIS-DESIGN-CHANGES 记录 0191；SKILL.md 进度更新
+
+### 补充：全量重算并行化（2026-09-09 追加）
+
+- [x] 后端：全量重算改为分发线程 + 4 个固定 worker 线程池并发分析多个排口，`future.get()` 全部完成后再释放 Redis 标记键；外层分发单线程保持（全量与单排口任务不交错）
+- [x] 注意：`DataPermissionHelper.ignore` 为 ThreadLocal 语义，每个 worker 任务体内各自包 ignore
+- [x] 测试：聚焦 `GisOutfallTopologyAnalysisServiceTest` 16 个通过；`git diff --check` 通过
+
+### 补充：全量重算容错机制（2026-09-09 追加）
+
+- [x] 标记键短 TTL + 心跳续期：TTL 10 秒，运行期间续期线程每 5 秒续期，进程非正常退出后最长 10 秒自动失效（原来最长阻塞 2 小时）
+- [x] ANALYZING 行陈旧兜底：分析中记录超过 30 分钟未推进（或无 analyzeTime），点击查询不再提示"分析中"，走兜底实时计算并覆盖
+- [x] 测试：新增陈旧兜底 2 个用例，聚焦 18 个通过；`git diff --check` 通过
+
+### 补充：分析结果详情与全量重算选项（2026-09-09 追加）
+
+- [x] 后端：`GET /gis/outfall/topology/result/{outfallId}` 详情接口（只读固化数据不触发计算，未分析/结果不可用分别报错），权限复用 `gis:topology:query`
+- [x] 后端：`POST /gis/outfall/topology/recompute` 增加 `force` 参数（默认 false），false 时跳过 COMPLETED 状态排口只重算未分析/失败/分析中
+- [x] 后端测试：新增跳过已成功排口、详情正常/未分析/不可用 4 个用例，聚焦 27 个通过
+- [x] 前端：抽屉行"详情"打开 `topology-result-detail-modal.vue`（汇总 Descriptions + 排水户清单表 + 管网流向线表）；全量重算确认框增加"同时重算已分析成功的排口（默认跳过）"勾选
+- [x] 前端测试：schema 测试补详情/选项契约（既有排口模型断言收窄到排口 VO 段），9 个通过；改动路径 ESLint 无新增诊断、typecheck 过滤无诊断
+- [x] 收口：双仓库 `git diff --check` 通过；SKILL.md、GIS-DESIGN-CHANGES 更新

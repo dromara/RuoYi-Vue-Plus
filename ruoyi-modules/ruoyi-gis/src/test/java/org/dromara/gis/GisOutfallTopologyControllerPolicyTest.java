@@ -88,20 +88,38 @@ class GisOutfallTopologyControllerPolicyTest {
     }
 
     /**
+     * 结果详情接口暴露预期只读路由和权限。
+     *
+     * @throws Exception 反射失败时抛出
+     */
+    @Test
+    void topologyResultDetailEndpointExpectsQueryPermission() throws Exception {
+        Method method = GisOutfallController.class.getDeclaredMethod("topologyResultDetail", Long.class);
+
+        assertThat(method.getAnnotation(GetMapping.class).value())
+            .containsExactly("/topology/result/{outfallId}");
+        assertThat(method.getAnnotation(SaCheckPermission.class).value())
+            .containsExactly("gis:topology:query");
+        assertThat(method.getAnnotation(PostMapping.class)).isNull();
+    }
+
+    /**
      * 全量重算接口暴露预期路由、权限和入参。
      *
      * @throws Exception 反射失败时抛出
      */
     @Test
     void recomputeAllEndpointExpectsRecomputePermission() throws Exception {
-        Method method = GisOutfallController.class.getDeclaredMethod("recomputeAll");
+        Method method = GisOutfallController.class.getDeclaredMethod("recomputeAll", Boolean.class);
 
         assertThat(method.getAnnotation(PostMapping.class).value())
             .containsExactly("/topology/recompute");
         assertThat(method.getAnnotation(SaCheckPermission.class).value())
             .containsExactly("gis:topology:recompute");
         assertThat(method.getAnnotation(GetMapping.class)).isNull();
-        assertThat(method.getParameters()).isEmpty();
+        assertThat(method.getParameters())
+            .extracting(parameter -> parameter.getName())
+            .containsExactly("force");
     }
 
     /**

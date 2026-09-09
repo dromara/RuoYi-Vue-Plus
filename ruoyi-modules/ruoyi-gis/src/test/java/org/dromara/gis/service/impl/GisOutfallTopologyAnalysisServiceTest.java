@@ -124,13 +124,41 @@ class GisOutfallTopologyAnalysisServiceTest {
     @Test
     void analyzeRejectsWhenRecomputing() {
         when(outfallMapper.selectVoById(100L)).thenReturn(outfall(100L, "OF-001", "N-100"));
-        when(resultMapper.selectByOutfallId(100L)).thenReturn(result(GisTopologyAnalyzeStatusEnum.ANALYZING,
-            null, null));
+        GisOutfallTopologyResult analyzing = result(GisTopologyAnalyzeStatusEnum.ANALYZING, null,
+            LocalDateTime.now());
+        when(resultMapper.selectByOutfallId(100L)).thenReturn(analyzing);
 
         assertThatThrownBy(() -> service.analyze(100L, null))
             .isInstanceOf(ServiceException.class)
             .hasMessage("该排口拓扑分析正在重新计算中，请稍后再试");
         verify(pipelineMapper, never()).selectEnabledByEndNodeCodes(anyCollection());
+    }
+
+    @Test
+    void analyzeFallsBackWhenAnalyzingRecordStale() {
+        when(outfallMapper.selectVoById(100L)).thenReturn(outfall(100L, "OF-001", "N-100"));
+        // 分析开始时间早于陈旧阈值，视为进程崩溃遗留
+        GisOutfallTopologyResult stale = result(GisTopologyAnalyzeStatusEnum.ANALYZING, null,
+            LocalDateTime.now().minusMinutes(31));
+        when(resultMapper.selectByOutfallId(100L)).thenReturn(stale);
+        mockRealtimeCompute("N-100");
+
+        GisOutfallDrainageUserAnalysisVo result = service.analyze(100L, null);
+
+        assertThat(result.getNodeCodes()).containsExactly("N-100");
+        verify(resultMapper).update(any(), any(LambdaUpdateWrapper.class));
+    }
+
+    @Test
+    void analyzeFallsBackWhenAnalyzingRecordHasNoTime() {
+        when(outfallMapper.selectVoById(100L)).thenReturn(outfall(100L, "OF-001", "N-100"));
+        when(resultMapper.selectByOutfallId(100L)).thenReturn(result(GisTopologyAnalyzeStatusEnum.ANALYZING,
+            null, null));
+        mockRealtimeCompute("N-100");
+
+        GisOutfallDrainageUserAnalysisVo result = service.analyze(100L, null);
+
+        assertThat(result.getNodeCodes()).containsExactly("N-100");
     }
 
     @Test
@@ -222,6 +250,70 @@ class GisOutfallTopologyAnalysisServiceTest {
     }
 
     @Test
+    void recomputeAllSkipsCompletedOutfallsWhenNotForced() {
+        GisOutfall first = new GisOutfall();
+        first.setOutfallId(100L);
+        first.setOutfallCode("OF-001");
+        GisOutfall second = new GisOutfall();
+        second.setOutfallId(101L);
+        second.setOutfallCode("OF-002");
+        when(outfallMapper.selectList(any())).thenReturn(List.of(first, second));
+        when(outfallMapper.selectVoById(101L)).thenReturn(outfall(101L, "OF-002", "N-101"));
+        when(resultMapper.selectByOutfallId(101L)).thenReturn(result(GisTopologyAnalyzeStatusEnum.FAILED,
+            null, null));
+        mockRealtimeCompute("N-101");
+        // 已分析成功的排口100被跳过
+        GisOutfallTopologyResult completed = result(GisTopologyAnalyzeStatusEnum.COMPLETED, "{}", null);
+        completed.setOutfallId(100L);
+        when(resultMapper.selectList(any())).thenReturn(List.of(completed));
+
+        service.recomputeAll(false);
+
+        // 只重算排口101：1次遗留分析中重置 + 排口101两次状态写（分析中→已完成）
+        verify(outfallMapper, never()).selectVoById(100L);
+        verify(outfallMapper).selectVoById(101L);
+        verify(resultMapper, times(3)).update(any(), any(LambdaUpdateWrapper.class));
+    }
+
+    @Test
+    void queryResultDetailReturnsCachedAnalysis() {
+        GisOutfallDrainageUserAnalysisVo cached = new GisOutfallDrainageUserAnalysisVo();
+        cached.setOutfall(outfall(100L, "OF-001", "N-100"));
+        cached.setNodeCodes(List.of("N-100"));
+        cached.setDrainageUsers(List.of());
+        cached.setFlowLines(List.of());
+        cached.setTotal(0L);
+        LocalDateTime analyzeTime = LocalDateTime.of(2026, 9, 9, 10, 0);
+        when(resultMapper.selectByOutfallId(100L)).thenReturn(result(GisTopologyAnalyzeStatusEnum.COMPLETED,
+            JsonUtils.toJsonString(cached), analyzeTime));
+
+        GisOutfallDrainageUserAnalysisVo detail = service.queryResultDetail(100L);
+
+        assertThat(detail.getNodeCodes()).containsExactly("N-100");
+        assertThat(detail.getAnalyzeTime()).isEqualTo(analyzeTime);
+        verify(pipelineMapper, never()).selectEnabledByEndNodeCodes(anyCollection());
+    }
+
+    @Test
+    void queryResultDetailRejectsWhenNotAnalyzed() {
+        when(resultMapper.selectByOutfallId(100L)).thenReturn(null);
+
+        assertThatThrownBy(() -> service.queryResultDetail(100L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("该排口尚未进行拓扑分析");
+    }
+
+    @Test
+    void queryResultDetailRejectsWhenResultUnavailable() {
+        when(resultMapper.selectByOutfallId(100L)).thenReturn(result(GisTopologyAnalyzeStatusEnum.FAILED,
+            null, null));
+
+        assertThatThrownBy(() -> service.queryResultDetail(100L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("该排口拓扑分析结果不可用，请重新分析");
+    }
+
+    @Test
     void recomputeAllResetsStaleAnalyzingAndProcessesEnabledOutfalls() {
         GisOutfall first = new GisOutfall();
         first.setOutfallId(100L);
@@ -237,7 +329,7 @@ class GisOutfallTopologyAnalysisServiceTest {
         mockRealtimeCompute("N-100");
         mockRealtimeCompute("N-101");
 
-        service.recomputeAll();
+        service.recomputeAll(true);
 
         var wrapperCaptor = ArgumentCaptor.forClass(LambdaUpdateWrapper.class);
         // 1次遗留分析中重置 + 2个排口各2次状态写（分析中→已完成）
@@ -357,7 +449,7 @@ class GisOutfallTopologyAnalysisServiceTest {
         try (MockedStatic<RedisUtils> redisUtils = mockStatic(RedisUtils.class)) {
             redisUtils.when(() -> RedisUtils.setObjectIfAbsent(anyString(), any(), any())).thenReturn(false);
 
-            assertThatThrownBy(() -> service.triggerRecomputeAll())
+            assertThatThrownBy(() -> service.triggerRecomputeAll(true))
                 .isInstanceOf(ServiceException.class)
                 .hasMessage("全量排口拓扑重算正在进行中，请勿重复触发");
         }
@@ -392,7 +484,7 @@ class GisOutfallTopologyAnalysisServiceTest {
         outfall.setOutfallId(100L);
         when(outfallMapper.selectById(100L)).thenReturn(outfall);
         when(resultMapper.selectByOutfallId(100L)).thenReturn(result(GisTopologyAnalyzeStatusEnum.ANALYZING,
-            null, null));
+            null, LocalDateTime.now()));
         try (MockedStatic<RedisUtils> redisUtils = mockStatic(RedisUtils.class)) {
             redisUtils.when(() -> RedisUtils.isExistsObject(anyString())).thenReturn(false);
 

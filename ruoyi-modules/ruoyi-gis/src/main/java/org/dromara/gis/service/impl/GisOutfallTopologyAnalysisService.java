@@ -40,8 +40,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -64,14 +68,29 @@ public class GisOutfallTopologyAnalysisService {
     private static final String RECOMPUTE_LOCK_KEY = "gis:outfall:topology:recompute:lock";
 
     /**
-     * 全量重算标记键TTL兜底时长（服务崩溃后最长自动失效时间）。
+     * 全量重算标记键TTL兜底时长（进程崩溃未释放时最长自动失效时间），运行期间由续期线程保持。
      */
-    private static final Duration RECOMPUTE_LOCK_TTL = Duration.ofHours(2);
+    private static final Duration RECOMPUTE_LOCK_TTL = Duration.ofSeconds(10);
+
+    /**
+     * 全量重算运行期间标记键续期间隔。
+     */
+    private static final Duration RECOMPUTE_LOCK_RENEW_INTERVAL = Duration.ofSeconds(5);
+
+    /**
+     * 分析中记录视为陈旧的时长阈值：行状态为分析中但超过该时长未推进，视为进程崩溃遗留，按无固化结果兜底。
+     */
+    private static final Duration ANALYZING_STALE_THRESHOLD = Duration.ofMinutes(30);
 
     /**
      * 失败原因最大保存长度。
      */
     private static final int ERROR_MSG_MAX_LENGTH = 1000;
+
+    /**
+     * 全量重算并行工作线程数，多个排口同时分析提升效率。
+     */
+    private static final int PARALLEL_WORKERS = 4;
 
     private final GisOutfallTopologyResultMapper resultMapper;
     private final GisOutfallMapper outfallMapper;
@@ -81,10 +100,19 @@ public class GisOutfallTopologyAnalysisService {
     private final GisRelationResponseAssembler relationResponseAssembler;
 
     /**
-     * 后台重算单线程执行器，全量与单排口重算串行执行，避免结果行并发写冲突。
+     * 后台重算任务分发单线程执行器，全量与单排口重算任务串行入队，避免任务间交错。
      */
     private final ExecutorService recomputeExecutor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "gis-outfall-topology-recompute");
+        thread.setDaemon(true);
+        return thread;
+    });
+
+    /**
+     * 全量重算并行工作线程池，多个排口的分析任务并发执行。
+     */
+    private final ExecutorService recomputeWorkerExecutor = Executors.newFixedThreadPool(PARALLEL_WORKERS, runnable -> {
+        Thread thread = new Thread(runnable, "gis-outfall-topology-recompute-worker");
         thread.setDaemon(true);
         return thread;
     });
@@ -95,6 +123,7 @@ public class GisOutfallTopologyAnalysisService {
     @PreDestroy
     public void shutdownRecomputeExecutor() {
         recomputeExecutor.shutdown();
+        recomputeWorkerExecutor.shutdown();
     }
 
     /**
@@ -109,9 +138,13 @@ public class GisOutfallTopologyAnalysisService {
         GisOutfallTopologyResult result = resultMapper.selectByOutfallId(source.getOutfallId());
         if (result != null) {
             if (GisTopologyAnalyzeStatusEnum.ANALYZING.getCode().equals(result.getAnalyzeStatus())) {
-                throw new ServiceException("该排口拓扑分析正在重新计算中，请稍后再试");
-            }
-            if (GisTopologyAnalyzeStatusEnum.COMPLETED.getCode().equals(result.getAnalyzeStatus())) {
+                if (isAnalyzingStale(result)) {
+                    // 进程崩溃遗留的分析中记录，按无固化结果兜底实时计算并覆盖
+                    log.warn("排口拓扑分析中记录已陈旧，走兜底实时计算，outfallId：{}", result.getOutfallId());
+                } else {
+                    throw new ServiceException("该排口拓扑分析正在重新计算中，请稍后再试");
+                }
+            } else if (GisTopologyAnalyzeStatusEnum.COMPLETED.getCode().equals(result.getAnalyzeStatus())) {
                 GisOutfallDrainageUserAnalysisVo cached = parseCachedResult(result);
                 if (cached != null) {
                     return cached;
@@ -122,6 +155,20 @@ public class GisOutfallTopologyAnalysisService {
         saveResult(source.getOutfallId(), source.getOutfallCode(), GisTopologyAnalyzeStatusEnum.COMPLETED,
             JsonUtils.toJsonString(analysis), null);
         return analysis;
+    }
+
+    /**
+     * 判断分析中记录是否陈旧（分析开始时间超过阈值未推进，视为进程崩溃遗留）。
+     *
+     * @param result 结果固化记录
+     * @return true 表示陈旧
+     */
+    private boolean isAnalyzingStale(GisOutfallTopologyResult result) {
+        LocalDateTime analyzingSince = result.getAnalyzeTime();
+        if (analyzingSince == null) {
+            return true;
+        }
+        return analyzingSince.isBefore(LocalDateTime.now().minus(ANALYZING_STALE_THRESHOLD));
     }
 
     /**
@@ -187,29 +234,41 @@ public class GisOutfallTopologyAnalysisService {
             wrapper.notIn(!analyzedIds.isEmpty(), GisOutfall::getOutfallId, analyzedIds);
             return;
         }
-        List<Long> statusIds = resultMapper.selectList(Wrappers.lambdaQuery(GisOutfallTopologyResult.class)
-                .select(GisOutfallTopologyResult::getOutfallId)
-                .eq(GisOutfallTopologyResult::getAnalyzeStatus, status))
-            .stream()
-            .map(GisOutfallTopologyResult::getOutfallId)
-            .toList();
+        List<Long> statusIds = selectOutfallIdsByStatus(status);
         wrapper.in(GisOutfall::getOutfallId, statusIds.isEmpty() ? List.of(-1L) : statusIds);
     }
 
     /**
      * 触发全量排口拓扑重算，后台异步执行，接口立即返回。
+     * <p>标记键TTL为短时长，运行期间由本方法的续期线程保持；进程非正常退出后标记键最长TTL内自动失效，不会长期阻塞。</p>
+     *
+     * @param force 是否对已分析成功的排口重新分析：true 全部重算，false 跳过已成功的排口
      */
-    public void triggerRecomputeAll() {
+    public void triggerRecomputeAll(boolean force) {
         if (!RedisUtils.setObjectIfAbsent(RECOMPUTE_LOCK_KEY, "running", RECOMPUTE_LOCK_TTL)) {
             throw new ServiceException("全量排口拓扑重算正在进行中，请勿重复触发");
         }
         recomputeExecutor.execute(() -> {
+            ScheduledExecutorService renewExecutor = Executors.newSingleThreadScheduledExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "gis-outfall-topology-recompute-lock-renew");
+                thread.setDaemon(true);
+                return thread;
+            });
             try {
+                // 运行期间定期续期标记键，进程存活时锁不会过期，非正常退出后按TTL自动失效
+                renewExecutor.scheduleAtFixedRate(() -> {
+                    try {
+                        RedisUtils.expire(RECOMPUTE_LOCK_KEY, RECOMPUTE_LOCK_TTL);
+                    } catch (Exception e) {
+                        log.warn("全量排口拓扑重算标记键续期失败", e);
+                    }
+                }, RECOMPUTE_LOCK_RENEW_INTERVAL.toSeconds(), RECOMPUTE_LOCK_RENEW_INTERVAL.toSeconds(), TimeUnit.SECONDS);
                 // 后台线程无登录上下文，数据权限拦截器会报上下文缺失，重算口径为全量分析、忽略数据权限
-                DataPermissionHelper.ignore(this::recomputeAll);
+                DataPermissionHelper.ignore(() -> recomputeAll(force));
             } catch (Exception e) {
                 log.error("全量排口拓扑重算执行异常", e);
             } finally {
+                renewExecutor.shutdownNow();
                 RedisUtils.deleteObject(RECOMPUTE_LOCK_KEY);
             }
         });
@@ -241,18 +300,57 @@ public class GisOutfallTopologyAnalysisService {
     }
 
     /**
-     * 全量重算所有启用排口的拓扑分析结果，单个失败不中断整体。
+     * 全量重算所有启用排口的拓扑分析结果，多个排口并行分析，单个失败不中断整体。
+     *
+     * @param force 是否对已分析成功的排口重新分析：true 全部重算，false 跳过已成功的排口
      */
-    void recomputeAll() {
+    void recomputeAll(boolean force) {
         resetStaleAnalyzing();
         List<GisOutfall> outfalls = outfallMapper.selectList(Wrappers.lambdaQuery(GisOutfall.class)
             .eq(GisOutfall::getStatus, GisCommonStatusEnum.ENABLED.getCode())
             .orderByAsc(GisOutfall::getOutfallId));
-        log.info("全量排口拓扑重算开始，待分析排口数量：{}", outfalls.size());
+        if (!force) {
+            // 跳过已分析成功的排口，只重算未分析和失败的
+            List<Long> completedIds = selectOutfallIdsByStatus(GisTopologyAnalyzeStatusEnum.COMPLETED.getCode());
+            outfalls = outfalls.stream()
+                .filter(outfall -> !completedIds.contains(outfall.getOutfallId()))
+                .toList();
+            log.info("全量排口拓扑重算跳过已分析成功排口数量：{}", completedIds.size());
+        }
+        log.info("全量排口拓扑重算开始，待分析排口数量：{}，并行线程数：{}", outfalls.size(), PARALLEL_WORKERS);
+        List<Future<?>> futures = new ArrayList<>();
         for (GisOutfall outfall : outfalls) {
-            recomputeSingle(outfall.getOutfallId());
+            futures.add(recomputeWorkerExecutor.submit(() ->
+                // worker线程无登录上下文，数据权限拦截器会报上下文缺失，重算口径为全量分析、忽略数据权限
+                DataPermissionHelper.ignore(() -> recomputeSingle(outfall.getOutfallId()))));
+        }
+        for (Future<?> future : futures) {
+            try {
+                future.get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                log.warn("全量排口拓扑重算等待被中断");
+                break;
+            } catch (ExecutionException e) {
+                log.error("全量排口拓扑重算工作任务异常", e.getCause());
+            }
         }
         log.info("全量排口拓扑重算结束");
+    }
+
+    /**
+     * 查询指定分析状态的排口ID集合。
+     *
+     * @param status 分析状态编码
+     * @return 排口ID集合
+     */
+    private List<Long> selectOutfallIdsByStatus(String status) {
+        return resultMapper.selectList(Wrappers.lambdaQuery(GisOutfallTopologyResult.class)
+                .select(GisOutfallTopologyResult::getOutfallId)
+                .eq(GisOutfallTopologyResult::getAnalyzeStatus, status))
+            .stream()
+            .map(GisOutfallTopologyResult::getOutfallId)
+            .toList();
     }
 
     /**
@@ -403,6 +501,28 @@ public class GisOutfallTopologyAnalysisService {
             flowLines.add(line);
         }
         return flowLines;
+    }
+
+    /**
+     * 查询指定排口的固化分析结果详情（不触发计算，仅读取固化数据）。
+     *
+     * @param outfallId 排口ID
+     * @return 排口上游排水户拓扑分析结果
+     */
+    public GisOutfallDrainageUserAnalysisVo queryResultDetail(Long outfallId) {
+        if (outfallId == null) {
+            throw new ServiceException("排口ID不能为空");
+        }
+        GisOutfallTopologyResult result = resultMapper.selectByOutfallId(outfallId);
+        if (result == null) {
+            throw new ServiceException("该排口尚未进行拓扑分析");
+        }
+        GisOutfallDrainageUserAnalysisVo analysis = parseCachedResult(result);
+        if (analysis == null) {
+            throw new ServiceException("该排口拓扑分析结果不可用，请重新分析");
+        }
+        analysis.setAnalyzeTime(result.getAnalyzeTime());
+        return analysis;
     }
 
     /**

@@ -221,14 +221,30 @@ public class GisOutfallController extends BaseController {
     }
 
     /**
+     * 查询指定排口的固化拓扑分析结果详情，不触发计算。
+     *
+     * @param outfallId 排口ID
+     * @return 排口上游排水户拓扑分析结果
+     */
+    @SaCheckPermission("gis:topology:query")
+    @GetMapping("/topology/result/{outfallId}")
+    public R<GisOutfallDrainageUserAnalysisVo> topologyResultDetail(
+        @NotNull(message = "排口ID不能为空") @PathVariable Long outfallId) {
+        return R.ok(topologyAnalysisService.queryResultDetail(outfallId));
+    }
+
+    /**
      * 触发全量排口拓扑重算，后台异步执行，接口立即返回。
+     *
+     * @param force 是否对已分析成功的排口重新分析：true 全部重算，false 跳过已成功的排口
      */
     @SaCheckPermission("gis:topology:recompute")
     @Log(title = "排口拓扑分析", businessType = BusinessType.OTHER)
     @RepeatSubmit
     @PostMapping("/topology/recompute")
-    public R<Void> recomputeAll() {
-        topologyAnalysisService.triggerRecomputeAll();
+    public R<Void> recomputeAll(
+        @RequestParam(required = false, defaultValue = "false") Boolean force) {
+        topologyAnalysisService.triggerRecomputeAll(Boolean.TRUE.equals(force));
         return R.ok("全量排口拓扑重算已开始，后台执行中", null);
     }
 
