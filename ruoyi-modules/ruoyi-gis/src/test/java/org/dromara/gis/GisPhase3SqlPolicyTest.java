@@ -296,7 +296,8 @@ class GisPhase3SqlPolicyTest {
         String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
         String updateSql = Files.readString(repositoryRoot().resolve("script/sql/update/2026-07-15-gis-phase3-monitoring-foundation.sql"))
             + Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-21-gis-report-log-retention.sql"))
-            + Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-23-gis-device-protocol-config-pages.sql"));
+            + Files.readString(repositoryRoot().resolve("script/sql/update/2026-08-23-gis-device-protocol-config-pages.sql"))
+            + Files.readString(repositoryRoot().resolve("script/sql/update/2026-09-09-gis-monitor-data-export-permission.sql"));
 
         for (String permission : phase3ControllerPermissions()) {
             assertThat(gisSql).contains(permission);

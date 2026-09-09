@@ -3,6 +3,10 @@ package org.dromara.gis.domain.vo;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
+import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.gis.domain.GisMonitorDataHistory;
 
 import java.io.Serial;
@@ -21,43 +25,142 @@ public class GisMonitorDataHistoryVo implements Serializable {
     @Serial
     private static final long serialVersionUID = 1L;
 
-    /** 历史数据ID。 */
+    /**
+     * 历史数据ID。
+     */
+    @ExcelIgnore
     private Long historyId;
-    /** 设备ID。 */
+
+    /**
+     * 设备ID。
+     */
+    @ExcelIgnore
     private Long deviceId;
-    /** 监测设备精简对象。 */
+
+    /**
+     * 设备编码（导出平铺字段，由设备对象回填）。
+     */
+    @ExcelProperty(value = "设备编码")
+    private String deviceCode;
+
+    /**
+     * 设备名称（导出平铺字段，由设备对象回填）。
+     */
+    @ExcelProperty(value = "设备名称")
+    private String deviceName;
+
+    /**
+     * 监测设备精简对象。
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
+    @ExcelIgnore
     private GisMonitorDeviceBriefVo device;
-    /** 所属园区ID。 */
+
+    /**
+     * 所属园区ID。
+     */
+    @ExcelIgnore
     private Long deptId;
-    /** 所属企业ID。 */
+
+    /**
+     * 所属企业ID。
+     */
+    @ExcelIgnore
     private Long enterpriseId;
-    /** 所属企业对象。 */
+
+    /**
+     * 排水户名称（导出平铺字段，由所属企业对象回填）。
+     */
+    @ExcelProperty(value = "排水户名称")
+    private String enterpriseName;
+
+    /**
+     * 所属企业对象。
+     */
+    @ExcelIgnore
     private GisEnterpriseVo enterprise;
-    /** 绑定对象类型。 */
+
+    /**
+     * 绑定对象类型。
+     * 导出时转换为字典标签（河道、公建、小区、企业）。
+     */
+    @ExcelProperty(value = "绑定对象", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_device_bind_target_type")
     private String targetType;
-    /** 绑定对象ID。 */
+
+    /**
+     * 绑定对象ID。
+     */
+    @ExcelIgnore
     private Long targetId;
-    /** 绑定对象编码。 */
+
+    /**
+     * 绑定对象编码。
+     */
+    @ExcelIgnore
     private String targetCode;
-    /** 绑定对象名称。 */
+
+    /**
+     * 绑定对象名称。
+     */
+    @ExcelIgnore
     private String targetName;
-    /** 指标编码。 */
+
+    /**
+     * 指标编码。
+     */
+    @ExcelProperty(value = "指标编码")
     private String metricCode;
-    /** 指标名称。 */
+
+    /**
+     * 指标名称。
+     */
+    @ExcelProperty(value = "指标名称")
     private String metricName;
-    /** 指标值。 */
+
+    /**
+     * 指标值。
+     */
+    @ExcelProperty(value = "指标值")
     private String metricValue;
-    /** 指标单位。 */
+
+    /**
+     * 指标单位。
+     */
+    @ExcelProperty(value = "单位")
     private String metricUnit;
-    /** 采集时间。 */
+
+    /**
+     * 采集时间。
+     */
+    @ExcelProperty(value = "采集时间")
     private LocalDateTime collectTime;
-    /** 数据状态。 */
+
+    /**
+     * 数据状态。
+     * 导出时转换为字典标签（正常、超标）。
+     */
+    @ExcelProperty(value = "数据状态", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_monitor_data_status")
     private String dataStatus;
-    /** 数据来源。 */
+
+    /**
+     * 数据来源。
+     * 导出时转换为字典标签（手工、模拟、设备上报）。
+     */
+    @ExcelProperty(value = "数据来源", converter = ExcelDictConvert.class)
+    @ExcelDictFormat(dictType = "gis_monitor_data_source_type")
     private String sourceType;
-    /** 原始数据ID。 */
+
+    /**
+     * 原始数据ID。
+     */
+    @ExcelIgnore
     private Long rawDataId;
-    /** 备注。 */
+
+    /**
+     * 备注。
+     */
+    @ExcelIgnore
     private String remark;
 }

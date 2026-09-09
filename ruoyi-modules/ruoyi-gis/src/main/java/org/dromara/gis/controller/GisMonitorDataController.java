@@ -1,11 +1,13 @@
 package org.dromara.gis.controller;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -18,7 +20,9 @@ import org.dromara.gis.domain.bo.GisMonitorDeviceLatestQueryBo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
+import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.enums.GisMonitorDataSourceTypeEnum;
+import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.dromara.gis.service.IGisMonitorDataLatestService;
 import org.dromara.gis.service.IGisMonitorDataWriteService;
@@ -43,6 +47,7 @@ public class GisMonitorDataController extends BaseController {
     private final IGisMonitorDataLatestService latestService;
     private final IGisMonitorDataHistoryService historyService;
     private final IGisMonitorDataWriteService writeService;
+    private final GisAuditLogService auditLogService;
 
     /**
      * 查询最新监测数据列表。
@@ -98,6 +103,22 @@ public class GisMonitorDataController extends BaseController {
     @GetMapping("/history/list")
     public R<PageResult<GisMonitorDataHistoryVo>> history(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
         return R.ok(historyService.queryPageList(bo, pageQuery));
+    }
+
+    /**
+     * 导出历史监测数据列表。
+     *
+     * @param bo       查询条件（设备、指标、采集时间范围等）
+     * @param response HTTP响应
+     */
+    @SaCheckPermission("gis:monitorData:export")
+    @Log(title = "监测数据", businessType = BusinessType.EXPORT)
+    @RepeatSubmit
+    @PostMapping("/history/export")
+    public void exportHistory(GisMonitorDataHistoryBo bo, HttpServletResponse response) {
+        List<GisMonitorDataHistoryVo> list = historyService.queryList(bo);
+        ExcelBuilder.of(list, GisMonitorDataHistoryVo.class).sheetName("历史监测数据").toResponse(response);
+        auditLogService.recordExport("monitorData", bo, list.size(), GisExportResultStatusEnum.SUCCESS.getCode(), "导出历史监测数据");
     }
 
     /**

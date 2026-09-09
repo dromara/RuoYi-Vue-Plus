@@ -122,6 +122,32 @@ class GisMonitorDataQueryServiceImplTest {
     }
 
     /**
+     * 历史数据列表导出查询回填设备与排水户平铺字段。
+     */
+    @Test
+    void historyListFillsFlatDeviceAndEnterpriseFieldsForExport() {
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(11L);
+        bo.setMetricCode("PH");
+        GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
+        GisEnterpriseVo enterprise = enterprise(40L, "一号企业");
+        GisMonitorDataHistoryVo row = history(1L, 11L, "PH", "7.0", LocalDateTime.of(2026, 9, 9, 9, 0));
+        when(monitorDeviceMapper.selectVoById(11L)).thenReturn(device);
+        when(tdengineStore.queryHistory(bo, "DEV-011", 0, null)).thenReturn(List.of(row));
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        when(enterpriseMapper.selectVoByIds(List.of(40L))).thenReturn(List.of(enterprise));
+
+        List<GisMonitorDataHistoryVo> result = historyService.queryList(bo);
+
+        assertThat(result).singleElement().satisfies(item -> {
+            assertThat(item.getDeviceCode()).isEqualTo("DEV-011");
+            assertThat(item.getDeviceName()).isEqualTo("一号监测设备");
+            assertThat(item.getEnterpriseName()).isEqualTo("一号企业");
+        });
+        verify(tdengineStore).queryHistory(bo, "DEV-011", 0, null);
+    }
+
+    /**
      * 空设备编码返回空历史页，不回退MySQL历史表。
      */
     @Test

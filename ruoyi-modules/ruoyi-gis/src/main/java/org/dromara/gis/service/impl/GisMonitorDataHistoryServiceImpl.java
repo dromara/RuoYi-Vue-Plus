@@ -172,7 +172,14 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         }
         Map<Long, GisMonitorDeviceBriefVo> deviceMap = devices.stream()
             .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, GisMonitorDeviceBriefVo::from, (left, right) -> left));
-        records.forEach(item -> item.setDevice(deviceMap.get(item.getDeviceId())));
+        records.forEach(item -> {
+            item.setDevice(deviceMap.get(item.getDeviceId()));
+            GisMonitorDeviceBriefVo device = deviceMap.get(item.getDeviceId());
+            if (device != null) {
+                item.setDeviceCode(device.getDeviceCode());
+                item.setDeviceName(device.getDeviceName());
+            }
+        });
     }
 
     /**
@@ -198,7 +205,13 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         }
         Map<Long, GisEnterpriseVo> enterpriseMap = enterprises.stream()
             .collect(Collectors.toMap(GisEnterpriseVo::getEnterpriseId, Function.identity(), (left, right) -> left));
-        records.forEach(item -> item.setEnterprise(enterpriseMap.get(item.getEnterpriseId())));
+        records.forEach(item -> {
+            item.setEnterprise(enterpriseMap.get(item.getEnterpriseId()));
+            GisEnterpriseVo enterprise = enterpriseMap.get(item.getEnterpriseId());
+            if (enterprise != null) {
+                item.setEnterpriseName(enterprise.getEnterpriseName());
+            }
+        });
     }
 
 }
