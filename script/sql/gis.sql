@@ -1734,6 +1734,7 @@ insert into sys_dict_data values(1762520000000000202, 2, '管网节点', 'PIPELI
 insert into sys_dict_data values(1762520000000000203, 3, '管网', 'PIPELINE', 'gis_topology_object_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '管网');
 insert into sys_dict_data values(1762520000000000204, 4, '排水户', 'ENTERPRISE', 'gis_topology_object_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排水户');
 insert into sys_dict_data values(1762520000000000205, 5, '河道', 'RIVER', 'gis_topology_object_type', '', 'error', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '河道');
+insert into sys_dict_data values(1762520000000000206, 6, '监测设备', 'MONITOR_DEVICE', 'gis_topology_object_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '监测设备');
 insert into sys_dict_data values(1762520000000000211, 1, '上游', 'UPSTREAM', 'gis_topology_edge_type', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '上游');
 insert into sys_dict_data values(1762520000000000212, 2, '下游', 'DOWNSTREAM', 'gis_topology_edge_type', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '下游');
 insert into sys_dict_data values(1762520000000000213, 3, '接入', 'CONNECT_TO', 'gis_topology_edge_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '接入');

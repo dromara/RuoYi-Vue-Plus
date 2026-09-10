@@ -2,6 +2,7 @@ package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.dromara.common.mybatis.annotation.DataColumn;
@@ -67,4 +68,20 @@ public interface GisTopologyEdgeMapper extends GisDeptDataPermissionMapper<GisTo
             .eq(GisTopologyEdge::getSourceType, sourceType)
             .eq(GisTopologyEdge::getSourceId, sourceId));
     }
+
+    /**
+     * 物理删除指定起点与备注标记的拓扑边。
+     * <p>
+     * 供 SHP 导入重导前清理本链路数据使用：表上唯一索引含 del_flag，
+     * 逻辑删除的旧边会同键冲突，机器生成的数据直接物理删除。
+     * </p>
+     *
+     * @param sourceType 起点对象类型
+     * @param sourceId   起点对象ID
+     * @param remark     备注标记
+     * @return 删除行数
+     */
+    @Delete("delete from gis_topology_edge where source_type = #{sourceType} and source_id = #{sourceId} and remark = #{remark}")
+    int deleteBySourceAndRemark(@Param("sourceType") String sourceType, @Param("sourceId") Long sourceId,
+                                @Param("remark") String remark);
 }

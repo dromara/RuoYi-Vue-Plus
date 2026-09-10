@@ -85,7 +85,7 @@ public interface IGisEnterpriseService {
     String importBoundaryGeoJson(String fileName, InputStream inputStream);
 
     /**
-     * SHP 导入排水户：按名称匹配更新或新增，并按名称匹配重建相关河道拓扑边与相关检测设备绑定。
+     * SHP 导入排水户：按名称匹配更新或新增，并按名称匹配重建相关河道与相关检测设备的拓扑关系。
      *
      * @param parts    SHP 解析出的排水户要素列表（同名已聚合）
      * @param warnings 导入告警收集（未匹配的河道/检测点等，供导入结果展示）

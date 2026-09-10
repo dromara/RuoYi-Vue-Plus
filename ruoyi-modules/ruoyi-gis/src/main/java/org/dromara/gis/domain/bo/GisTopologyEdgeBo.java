@@ -39,7 +39,7 @@ public class GisTopologyEdgeBo implements Serializable {
 
     /**
      * 起点对象类型。
-     * 枚举值：OUTFALL=排口，PIPELINE_NODE=节点，PIPELINE=管网，ENTERPRISE=排水户，RIVER=河道。
+     * 枚举值：OUTFALL=排口，PIPELINE_NODE=节点，PIPELINE=管网，ENTERPRISE=排水户，RIVER=河道，MONITOR_DEVICE=监测设备。
      */
     @ExcelProperty(value = "起点对象类型")
     @NotBlank(message = "起点对象类型不能为空", groups = {AddGroup.class, EditGroup.class})
@@ -54,7 +54,7 @@ public class GisTopologyEdgeBo implements Serializable {
 
     /**
      * 终点对象类型。
-     * 枚举值：OUTFALL=排口，PIPELINE_NODE=节点，PIPELINE=管网，ENTERPRISE=排水户，RIVER=河道。
+     * 枚举值：OUTFALL=排口，PIPELINE_NODE=节点，PIPELINE=管网，ENTERPRISE=排水户，RIVER=河道，MONITOR_DEVICE=监测设备。
      */
     @ExcelProperty(value = "终点对象类型")
     @NotBlank(message = "终点对象类型不能为空", groups = {AddGroup.class, EditGroup.class})

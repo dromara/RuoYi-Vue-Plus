@@ -10,6 +10,7 @@ import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
@@ -251,7 +252,7 @@ class GisTopologyEdgeServiceImplTest {
                                                           GisPipelineMapper pipelineMapper,
                                                           GisPipelineNodeMapper pipelineNodeMapper) {
             return new GisTopologyEdgeServiceImpl(topologyEdgeMapper, outfallMapper, pipelineMapper, pipelineNodeMapper,
-                mock(GisEnterpriseMapper.class), mock(GisRiverMapper.class));
+                mock(GisEnterpriseMapper.class), mock(GisRiverMapper.class), mock(GisMonitorDeviceMapper.class));
         }
 
         @Bean

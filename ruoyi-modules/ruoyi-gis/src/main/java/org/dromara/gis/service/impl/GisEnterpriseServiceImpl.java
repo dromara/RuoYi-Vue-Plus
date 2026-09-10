@@ -19,7 +19,6 @@ import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
-import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisDrainageUserLevelEnum;
 import org.dromara.gis.enums.GisEnterpriseTypeEnum;
@@ -47,7 +46,6 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.InputStream;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -322,11 +320,11 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     }
 
     /**
-     * SHP 导入排水户：按名称匹配更新或新增，并按名称匹配重建相关河道拓扑边与相关检测设备绑定。
+     * SHP 导入排水户：按名称匹配更新或新增，并按名称匹配重建相关河道与相关检测设备的拓扑关系。
      * <p>
-     * 河道关联写入 gis_topology_edge（ENTERPRISE --DRAIN_TO--> RIVER），
-     * 检测设备关联写入 gis_device_bind（target=ENTERPRISE，与排口/河道挂设备同机制）。
-     * 重导时仅清理备注为"SHP导入"的旧关系，人工维护的绑定与拓扑边不受影响。
+     * 河道与检测设备关联统一写入 gis_topology_edge（ENTERPRISE --DRAIN_TO--> RIVER、
+     * ENTERPRISE --RELATED--> MONITOR_DEVICE），与拓扑关系维护同口径。
+     * 重导时仅清理备注为"SHP导入"的旧关系（含历史版本写入 gis_device_bind 的数据），人工维护的拓扑边不受影响。
      * 名称匹配不上的河道/检测点记入告警，不阻塞导入。
      * </p>
      */
@@ -399,6 +397,11 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
 
     /**
      * 重建单个排水户的 SHP 关联关系：先清理本链路生成的旧关系，再按名称匹配写入新关系。
+     * <p>
+     * 河道关联与检测设备关联统一走拓扑边（与拓扑关系维护同一口径）：
+     * ENTERPRISE --DRAIN_TO--> RIVER、ENTERPRISE --RELATED--> MONITOR_DEVICE。
+     * 同时清理历史版本写入 gis_device_bind 的旧数据。
+     * </p>
      *
      * @param enterprise    排水户实体（含 enterpriseId/deptId）
      * @param part          SHP 解析要素
@@ -410,11 +413,11 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
                                      Map<String, Long> riverIdByName, Map<String, Long> deviceIdByName,
                                      Collection<String> warnings) {
         Long enterpriseId = enterprise.getEnterpriseId();
-        // 清理旧关系：仅删本链路（备注标记）生成的数据，保留人工维护的绑定与拓扑边
-        topologyEdgeMapper.delete(Wrappers.lambdaQuery(GisTopologyEdge.class)
-            .eq(GisTopologyEdge::getSourceType, GisMapBizTypeEnum.ENTERPRISE.getCode())
-            .eq(GisTopologyEdge::getSourceId, enterpriseId)
-            .eq(GisTopologyEdge::getRemark, SHP_IMPORT_RELATION_REMARK));
+        // 清理旧关系：仅删本链路（备注标记）生成的数据，保留人工维护的绑定与拓扑边。
+        // 拓扑边用物理删除——表上唯一索引含 del_flag，逻辑删除的旧边会同键冲突
+        topologyEdgeMapper.deleteBySourceAndRemark(GisMapBizTypeEnum.ENTERPRISE.getCode(), enterpriseId,
+            SHP_IMPORT_RELATION_REMARK);
+        // 历史版本将设备关联写入 gis_device_bind，此处一并清理（该表为物理删除）
         deviceBindMapper.delete(Wrappers.lambdaQuery(GisDeviceBind.class)
             .eq(GisDeviceBind::getTargetType, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode())
             .eq(GisDeviceBind::getTargetId, enterpriseId)
@@ -426,36 +429,44 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
             if (riverId == null) {
                 warnings.add("排水户[" + enterprise.getEnterpriseName() + "]相关河道[" + relatedRiverName + "]未匹配，已跳过河道关联");
             } else {
-                GisTopologyEdge edge = new GisTopologyEdge();
-                edge.setEdgeId(IdUtil.getSnowflakeNextId());
-                edge.setDeptId(enterprise.getDeptId());
-                edge.setSourceType(GisMapBizTypeEnum.ENTERPRISE.getCode());
-                edge.setSourceId(enterpriseId);
-                edge.setTargetType(GisMapBizTypeEnum.RIVER.getCode());
-                edge.setTargetId(riverId);
-                edge.setEdgeType(GisTopologyEdgeTypeEnum.DRAIN_TO.getCode());
-                edge.setStatus(GisCommonStatusEnum.ENABLED.getCode());
-                edge.setRemark(SHP_IMPORT_RELATION_REMARK);
-                topologyEdgeMapper.insert(edge);
+                topologyEdgeMapper.insert(buildShpRelationEdge(enterprise,
+                    GisMapBizTypeEnum.RIVER, riverId, GisTopologyEdgeTypeEnum.DRAIN_TO));
             }
         }
         String relatedStationName = part.relatedStationName();
         if (StringUtils.isNotBlank(relatedStationName)) {
             Long deviceId = deviceIdByName.get(relatedStationName.trim());
             if (deviceId == null) {
-                warnings.add("排水户[" + enterprise.getEnterpriseName() + "]相关检测点[" + relatedStationName + "]未匹配，已跳过设备绑定");
+                warnings.add("排水户[" + enterprise.getEnterpriseName() + "]相关检测点[" + relatedStationName + "]未匹配，已跳过设备关联");
             } else {
-                GisDeviceBind bind = new GisDeviceBind();
-                bind.setBindId(IdUtil.getSnowflakeNextId());
-                bind.setDeviceId(deviceId);
-                bind.setTargetType(GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode());
-                bind.setTargetId(enterpriseId);
-                bind.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
-                bind.setBindTime(LocalDateTime.now());
-                bind.setRemark(SHP_IMPORT_RELATION_REMARK);
-                deviceBindMapper.insert(bind);
+                topologyEdgeMapper.insert(buildShpRelationEdge(enterprise,
+                    GisMapBizTypeEnum.MONITOR_DEVICE, deviceId, GisTopologyEdgeTypeEnum.RELATED));
             }
         }
+    }
+
+    /**
+     * 构建排水户 SHP 导入生成的拓扑边。
+     *
+     * @param enterprise  排水户实体
+     * @param targetType  终点对象类型
+     * @param targetId    终点对象ID
+     * @param edgeType    关系类型
+     * @return 拓扑边实体（未落库）
+     */
+    private GisTopologyEdge buildShpRelationEdge(GisEnterprise enterprise, GisMapBizTypeEnum targetType,
+                                                 Long targetId, GisTopologyEdgeTypeEnum edgeType) {
+        GisTopologyEdge edge = new GisTopologyEdge();
+        edge.setEdgeId(IdUtil.getSnowflakeNextId());
+        edge.setDeptId(enterprise.getDeptId());
+        edge.setSourceType(GisMapBizTypeEnum.ENTERPRISE.getCode());
+        edge.setSourceId(enterprise.getEnterpriseId());
+        edge.setTargetType(targetType.getCode());
+        edge.setTargetId(targetId);
+        edge.setEdgeType(edgeType.getCode());
+        edge.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+        edge.setRemark(SHP_IMPORT_RELATION_REMARK);
+        return edge;
     }
 
     /**

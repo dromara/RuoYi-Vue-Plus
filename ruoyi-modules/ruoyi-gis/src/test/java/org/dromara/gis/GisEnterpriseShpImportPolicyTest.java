@@ -63,24 +63,28 @@ class GisEnterpriseShpImportPolicyTest {
     }
 
     @Test
-    void enterpriseShpImportWritesDrainToEdgeAndDeviceBind() throws Exception {
+    void enterpriseShpImportWritesDrainToAndRelatedEdges() throws Exception {
         String source = Files.readString(sourcePath(Class.forName(
             "org.dromara.gis.service.impl.GisEnterpriseServiceImpl")));
 
-        // 河道关联走拓扑边 ENTERPRISE --DRAIN_TO--> RIVER
-        assertThat(source).contains("GisTopologyEdgeTypeEnum.DRAIN_TO.getCode()");
-        assertThat(source).contains("GisMapBizTypeEnum.ENTERPRISE.getCode())");
-        assertThat(source).contains("GisMapBizTypeEnum.RIVER.getCode())");
-        // 检测设备关联走 gis_device_bind（与排口/河道挂设备同机制）
-        assertThat(source).contains("GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode()");
-        assertThat(source).contains("GisDeviceBindStatusEnum.ENABLED.getCode()");
-        // 重导幂等：仅清理本链路（备注标记）生成的旧关系，保留人工维护数据
+        // 河道关联：ENTERPRISE --DRAIN_TO--> RIVER
+        assertThat(source).contains("GisMapBizTypeEnum.RIVER, riverId, GisTopologyEdgeTypeEnum.DRAIN_TO");
+        // 检测设备关联：ENTERPRISE --RELATED--> MONITOR_DEVICE（与河道同走拓扑关系维护）
+        assertThat(source).contains("GisMapBizTypeEnum.MONITOR_DEVICE, deviceId, GisTopologyEdgeTypeEnum.RELATED");
+        // 两种关系统一走拓扑边构建
+        assertThat(source).contains("private GisTopologyEdge buildShpRelationEdge(GisEnterprise enterprise, GisMapBizTypeEnum targetType,");
+        assertThat(source).contains("edge.setEdgeType(edgeType.getCode())");
+        // 不再写 gis_device_bind，且历史版本写入的绑定会被清理
+        assertThat(source).doesNotContain("deviceBindMapper.insert");
+        assertThat(source).contains("历史版本将设备关联写入 gis_device_bind，此处一并清理");
+        // 重导幂等：仅清理本链路（备注标记）生成的旧关系，保留人工维护数据；
+        // 拓扑边物理删除（唯一索引含 del_flag，逻辑删除旧边会同键冲突）
         assertThat(source).contains("SHP_IMPORT_RELATION_REMARK");
-        assertThat(source).contains(".eq(GisTopologyEdge::getRemark, SHP_IMPORT_RELATION_REMARK)");
+        assertThat(source).contains("topologyEdgeMapper.deleteBySourceAndRemark(GisMapBizTypeEnum.ENTERPRISE.getCode(), enterpriseId,");
         assertThat(source).contains(".eq(GisDeviceBind::getRemark, SHP_IMPORT_RELATION_REMARK)");
         // 名称匹配失败记入告警，不阻塞导入
         assertThat(source).contains("未匹配，已跳过河道关联");
-        assertThat(source).contains("未匹配，已跳过设备绑定");
+        assertThat(source).contains("未匹配，已跳过设备关联");
     }
 
     @Test
@@ -91,15 +95,19 @@ class GisEnterpriseShpImportPolicyTest {
         // 排水户关联分组增加河道（按拓扑边查询）
         assertThat(source).contains("private List<GisMapSearchItemVo> riversByTopologySource(Long enterpriseId)");
         assertThat(source).contains("addRelationGroup(groups, GisMapBizTypeEnum.RIVER, riversByTopologySource(enterpriseId))");
+        // 监测设备分组以拓扑边为主、合并历史绑定并去重
+        assertThat(source).contains("private List<GisMapSearchItemVo> monitorDevicesForEnterprise(Long enterpriseId)");
+        assertThat(source).contains("addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, monitorDevicesForEnterprise(enterpriseId))");
     }
 
     @Test
-    void topologyEdgeValidationAcceptsEnterpriseAndRiver() throws Exception {
+    void topologyEdgeValidationAcceptsEnterpriseRiverAndMonitorDevice() throws Exception {
         String source = Files.readString(sourcePath(Class.forName(
             "org.dromara.gis.service.impl.GisTopologyEdgeServiceImpl")));
 
         assertThat(source).contains("GisMapBizTypeEnum.ENTERPRISE.getCode().equals(objectType)");
         assertThat(source).contains("GisMapBizTypeEnum.RIVER.getCode().equals(objectType)");
+        assertThat(source).contains("GisMapBizTypeEnum.MONITOR_DEVICE.getCode().equals(objectType)");
     }
 
     @Test

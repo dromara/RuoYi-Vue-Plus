@@ -12,6 +12,7 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.bo.GisTopologyEdgeBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
@@ -21,6 +22,7 @@ import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisTopologyEdgeTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
@@ -52,6 +54,8 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
 
     private final GisRiverMapper riverMapper;
 
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
+
     /**
      * 创建GIS轻量拓扑边关系服务。
      *
@@ -61,19 +65,22 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
      * @param pipelineNodeMapper 排水节点Mapper
      * @param enterpriseMapper   排水户Mapper
      * @param riverMapper        河道Mapper
+     * @param monitorDeviceMapper 监测设备Mapper
      */
     public GisTopologyEdgeServiceImpl(GisTopologyEdgeMapper topologyEdgeMapper,
                                       GisOutfallMapper outfallMapper,
                                       GisPipelineMapper pipelineMapper,
                                       GisPipelineNodeMapper pipelineNodeMapper,
                                       GisEnterpriseMapper enterpriseMapper,
-                                      GisRiverMapper riverMapper) {
+                                      GisRiverMapper riverMapper,
+                                      GisMonitorDeviceMapper monitorDeviceMapper) {
         this.topologyEdgeMapper = topologyEdgeMapper;
         this.outfallMapper = outfallMapper;
         this.pipelineMapper = pipelineMapper;
         this.pipelineNodeMapper = pipelineNodeMapper;
         this.enterpriseMapper = enterpriseMapper;
         this.riverMapper = riverMapper;
+        this.monitorDeviceMapper = monitorDeviceMapper;
     }
 
     /**
@@ -247,7 +254,8 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
             && !GisMapBizTypeEnum.PIPELINE_NODE.getCode().equals(objectType)
             && !GisMapBizTypeEnum.PIPELINE.getCode().equals(objectType)
             && !GisMapBizTypeEnum.ENTERPRISE.getCode().equals(objectType)
-            && !GisMapBizTypeEnum.RIVER.getCode().equals(objectType)) {
+            && !GisMapBizTypeEnum.RIVER.getCode().equals(objectType)
+            && !GisMapBizTypeEnum.MONITOR_DEVICE.getCode().equals(objectType)) {
             throw new ServiceException("拓扑对象类型不正确");
         }
     }
@@ -357,6 +365,13 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
             return river == null
                 ? TopologyObjectInfo.missing(objectId)
                 : new TopologyObjectInfo(true, river.getDeptId(), river.getRiverName(), river.getRiverCode(), false);
+        }
+        if (GisMapBizTypeEnum.MONITOR_DEVICE.getCode().equals(objectType)) {
+            GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(objectId);
+            return device == null
+                ? TopologyObjectInfo.missing(objectId)
+                : new TopologyObjectInfo(true, device.getDeptId(), device.getDeviceName(), device.getDeviceCode(),
+                    device.getLongitude() != null && device.getLatitude() != null);
         }
         return TopologyObjectInfo.missing(objectId);
     }

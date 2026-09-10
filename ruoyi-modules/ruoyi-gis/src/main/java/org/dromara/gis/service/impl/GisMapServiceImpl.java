@@ -488,7 +488,7 @@ public class GisMapServiceImpl implements IGisMapService {
             .map(this::emergencyPoolSearchItem)
             .toList());
         addRelationGroup(groups, GisMapBizTypeEnum.RIVER, riversByTopologySource(enterpriseId));
-        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.ENTERPRISE, enterpriseId));
+        addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, monitorDevicesForEnterprise(enterpriseId));
         return groups;
     }
 
@@ -505,6 +505,26 @@ public class GisMapServiceImpl implements IGisMapService {
             .filter(Objects::nonNull)
             .map(this::riverSearchItem)
             .toList();
+    }
+
+    /**
+     * 查询排水户关联监测设备：以拓扑边（ENTERPRISE --RELATED--> MONITOR_DEVICE）为主，
+     * 合并 gis_device_bind 历史绑定，按设备ID去重。
+     *
+     * @param enterpriseId 排水户ID
+     * @return 监测设备地图摘要列表
+     */
+    private List<GisMapSearchItemVo> monitorDevicesForEnterprise(Long enterpriseId) {
+        Map<String, GisMapSearchItemVo> devicesById = new LinkedHashMap<>();
+        topologyEdgeMapper.selectBySource(GisMapBizTypeEnum.ENTERPRISE.getCode(), enterpriseId).stream()
+            .filter(edge -> GisMapBizTypeEnum.MONITOR_DEVICE.getCode().equals(edge.getTargetType()))
+            .map(edge -> monitorDeviceMapper.selectVoById(edge.getTargetId()))
+            .filter(Objects::nonNull)
+            .forEach(device -> devicesById.putIfAbsent(String.valueOf(device.getDeviceId()),
+                monitorDeviceSearchItem(device)));
+        devicesByTarget(GisMapBizTypeEnum.ENTERPRISE, enterpriseId)
+            .forEach(item -> devicesById.putIfAbsent(String.valueOf(item.getBizId()), item));
+        return List.copyOf(devicesById.values());
     }
 
     /**
