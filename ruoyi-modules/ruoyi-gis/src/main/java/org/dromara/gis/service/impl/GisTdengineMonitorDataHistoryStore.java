@@ -17,7 +17,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 
 /**
  * TDengine历史监测数据存储实现。
@@ -59,13 +61,39 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
     @Override
     public List<GisMonitorDataHistoryVo> queryHistory(
         GisMonitorDataHistoryBo bo, String deviceCode, int offset, Integer limit) {
+        normalizeTimeParams(bo);
         return historyMapper.selectHistory(bo, deviceCode, offset, limit);
     }
 
     @Override
     public long countHistory(GisMonitorDataHistoryBo bo, String deviceCode) {
+        normalizeTimeParams(bo);
         return historyMapper.countHistory(bo, deviceCode);
     }
+
+    /**
+     * 将查询条件params中的字符串时间归一化为{@link LocalDateTime}。
+     *
+     * <p>后台列表的时间范围以{@code params[beginTime]}/{@code params[endTime]}字符串形式传入，
+     * 而TDengine时间TypeHandler要求参数为LocalDateTime，字符串会导致ClassCastException。</p>
+     *
+     * @param bo 查询条件，空安全
+     */
+    private void normalizeTimeParams(GisMonitorDataHistoryBo bo) {
+        if (bo == null || bo.getParams() == null) {
+            return;
+        }
+        Map<String, Object> params = bo.getParams();
+        for (String key : List.of("beginTime", "endTime")) {
+            Object value = params.get(key);
+            if (value instanceof String text && !text.isBlank()) {
+                params.put(key, LocalDateTime.parse(text.trim(), TIME_PARAM_FORMATTER));
+            }
+        }
+    }
+
+    /** params时间参数格式。 */
+    private static final DateTimeFormatter TIME_PARAM_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     @Override
     public List<GisMonitorDataHistoryVo> queryDeviceHistory(String deviceCode, String metricCode, String type,

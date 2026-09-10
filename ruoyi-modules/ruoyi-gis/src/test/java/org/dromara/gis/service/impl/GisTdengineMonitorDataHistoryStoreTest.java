@@ -99,6 +99,23 @@ class GisTdengineMonitorDataHistoryStoreTest {
         assertThat(store.countHistory(query, "DEV-001")).isEqualTo(1L);
     }
 
+    /** 后台历史查询应把params中的字符串时间归一化为LocalDateTime再交给Mapper。 */
+    @Test
+    void queryHistoryNormalizesStringTimeParams() {
+        GisMonitorDataHistoryBo query = new GisMonitorDataHistoryBo();
+        query.getParams().put("beginTime", "2025-08-01 00:00:00");
+        query.getParams().put("endTime", "2027-08-01 00:00:00");
+        List<GisMonitorDataHistoryVo> expected = List.of(historyVo());
+        when(historyMapper.selectHistory(query, "DEV-001", 20, 10)).thenReturn(expected);
+        when(historyMapper.countHistory(query, "DEV-001")).thenReturn(1L);
+
+        assertThat(store.queryHistory(query, "DEV-001", 20, 10)).isSameAs(expected);
+        assertThat(store.countHistory(query, "DEV-001")).isEqualTo(1L);
+
+        assertThat(query.getParams().get("beginTime")).isEqualTo(LocalDateTime.of(2025, 8, 1, 0, 0, 0));
+        assertThat(query.getParams().get("endTime")).isEqualTo(LocalDateTime.of(2027, 8, 1, 0, 0, 0));
+    }
+
     /** 设备历史、聚合和计数应委托Mapper并保留结束时间边界参数。 */
     @Test
     void deviceQueriesDelegateToTaosMapper() {
