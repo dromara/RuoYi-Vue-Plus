@@ -181,12 +181,13 @@ class GisTdengineSqlPolicyTest {
     }
 
     @Test
-    void applicationProfilesUseTdengineRestDynamicDatasource() throws Exception {
+    void applicationProfilesUseTdengineWebSocketDynamicDatasource() throws Exception {
         for (String profile : List.of("application-dev.yml", "application-prod.yml")) {
             String yaml = Files.readString(REPO_ROOT.resolve("ruoyi-admin/src/main/resources").resolve(profile));
             assertThat(yaml)
-                .contains("jdbc:TAOS-RS://")
-                .contains("driverClassName: com.taosdata.jdbc.rs.RestfulDriver")
+                .contains("jdbc:TAOS-WS://")
+                .contains("driverClassName: com.taosdata.jdbc.ws.WebSocketDriver")
+                .doesNotContain("\n          url: jdbc:TAOS-RS")
                 .contains("tdengine:\n          lazy: true")
                 .doesNotContain("read" + "-enabled", "stable" + "-name", "gis.tdengine." + "database")
                 .doesNotContain("${datasource.tdengine.")

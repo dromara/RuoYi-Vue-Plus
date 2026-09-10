@@ -200,9 +200,10 @@ spring:
         tdengine:
           lazy: true
           type: ${spring.datasource.type}
-          driverClassName: com.taosdata.jdbc.rs.RestfulDriver
-          #url: jdbc:TAOS-RS://192.168.1.171:6041/gis
-          url: jdbc:TAOS-RS://192.168.1.171:6041?useSSL=false&user=root&password=muniu@2022
+          driverClassName: com.taosdata.jdbc.ws.WebSocketDriver
+          # WebSocket连接 同端口6041 大结果集传输优于REST 如需回退改回下方TAOS-RS地址和com.taosdata.jdbc.rs.RestfulDriver
+          #url: jdbc:TAOS-RS://192.168.1.171:6041?useSSL=false&user=root&password=muniu@2022
+          url: jdbc:TAOS-WS://192.168.1.171:6041?useSSL=false&user=root&password=muniu@2022
           username: root
           password: muniu@2022
       hikari:

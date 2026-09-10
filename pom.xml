@@ -68,7 +68,7 @@
         <mica-mqtt.version>2.6.8</mica-mqtt.version>
         <geotools.version>34.0</geotools.version>
         <!-- TDengine JDBC驱动 -->
-        <taos-jdbcdriver.version>3.2.8</taos-jdbcdriver.version>
+        <taos-jdbcdriver.version>3.9.0</taos-jdbcdriver.version>
 
         <!-- Maven 构建插件版本 -->
         <maven-jar-plugin.version>3.5.0</maven-jar-plugin.version>
