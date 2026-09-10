@@ -168,6 +168,16 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
                 entity.setThresholdMin(null);
                 entity.setThresholdMax(null);
             }
+            case "CONTINUOUS_RISING" -> {
+                if (entity.getDurationMinutes() == null || entity.getDurationMinutes() <= 0) {
+                    throw new ServiceException("连续上升规则必须填写大于0的持续分钟");
+                }
+                if (entity.getRiseValue() == null || entity.getRiseValue() <= 0) {
+                    throw new ServiceException("连续上升规则必须填写大于0的最小升幅");
+                }
+                entity.setThresholdMin(null);
+                entity.setThresholdMax(null);
+            }
             case "OFFLINE" -> {
                 if (entity.getDurationMinutes() == null || entity.getDurationMinutes() <= 0) {
                     throw new ServiceException("设备离线规则必须填写大于0的持续分钟");

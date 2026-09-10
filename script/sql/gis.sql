@@ -701,6 +701,7 @@ create table gis_warning_rule
     threshold_min    double       null comment '最小阈值',
     threshold_max    double       null comment '最大阈值',
     duration_minutes int          null comment '持续时间，单位分钟',
+    rise_value       double       null comment '最小总升幅，连续上升窗口末值减首值需达到该值',
     warning_level    varchar(32)  not null comment '预警等级',
     warning_type     varchar(32)  not null comment '预警类型',
     enabled          char(1)      not null default '0' comment '是否启用，0启用，1停用',
@@ -1816,6 +1817,7 @@ insert into sys_dict_data values(1762520000000000405, 5, '持续超标', 'DURATI
 insert into sys_dict_data values(1762520000000000406, 6, '离线', 'OFFLINE', 'gis_warning_condition_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '离线');
 insert into sys_dict_data values(1762520000000000407, 7, '故障', 'FAULT', 'gis_warning_condition_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '故障');
 insert into sys_dict_data values(1762520000000000408, 8, '数据异常', 'DATA_ABNORMAL', 'gis_warning_condition_type', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '数据异常');
+insert into sys_dict_data values(1762520000000000430, 9, '连续上升', 'CONTINUOUS_RISING', 'gis_warning_condition_type', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '连续上升');
 insert into sys_dict_data values(1762520000000000409, 1, '指标数据', 'METRIC_DATA', 'gis_warning_rule_scope', '', 'primary', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '指标数据');
 insert into sys_dict_data values(1762520000000000410, 2, '设备状态', 'DEVICE_STATUS', 'gis_warning_rule_scope', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '设备状态');
 insert into sys_dict_data values(1762520000000000411, 1, '一级预警', 'LEVEL_1', 'gis_warning_level', '', 'danger', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '一级预警');

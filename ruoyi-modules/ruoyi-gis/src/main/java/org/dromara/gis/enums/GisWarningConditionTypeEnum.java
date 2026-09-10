@@ -48,6 +48,11 @@ public enum GisWarningConditionTypeEnum {
     FAULT("FAULT", "故障"),
 
     /**
+     * 连续上升。
+     */
+    CONTINUOUS_RISING("CONTINUOUS_RISING", "连续上升"),
+
+    /**
      * 数据异常。
      */
     DATA_ABNORMAL("DATA_ABNORMAL", "数据异常");

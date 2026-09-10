@@ -39,6 +39,8 @@ public class GisWarningRuleVo implements Serializable {
     private Double thresholdMax;
     /** 持续时间，单位分钟。 */
     private Integer durationMinutes;
+    /** 最小总升幅，连续上升窗口末值减首值需达到该值。 */
+    private Double riseValue;
     /** 预警等级。 */
     private String warningLevel;
     /** 预警类型。 */

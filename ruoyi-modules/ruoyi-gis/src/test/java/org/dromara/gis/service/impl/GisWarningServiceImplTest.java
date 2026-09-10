@@ -16,6 +16,7 @@ import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
+import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
@@ -38,6 +39,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
@@ -68,6 +70,9 @@ class GisWarningServiceImplTest {
     private GisNotificationLogMapper notificationLogMapper;
 
     @Autowired
+    private GisMonitorDataHistoryTaosMapper historyTaosMapper;
+
+    @Autowired
     private GisWarningEvaluateServiceImpl service;
 
     @Autowired
@@ -79,7 +84,7 @@ class GisWarningServiceImplTest {
     @BeforeEach
     void resetMock() {
         GisTestMyBatisPlusUtils.initTableInfo(GisWarningRecord.class);
-        reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper);
+        reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper, historyTaosMapper);
     }
 
     /**
@@ -340,6 +345,173 @@ class GisWarningServiceImplTest {
         ));
     }
 
+    /**
+     * 连续上升窗口内逐点不下降且总升幅达标时创建预警记录。
+     */
+    @Test
+    void evaluateCreatesWarningWhenRisingTrendMatched() {
+        GisWarningRuleVo rule = warningRule("CONTINUOUS_RISING", null, null, null, "LEVEL_2", "WATER_LEVEL");
+        rule.setDurationMinutes(120);
+        rule.setRiseValue(1.5D);
+        when(ruleMapper.selectEnabledMetricRules("WATER_LEVEL")).thenReturn(List.of(rule));
+        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "WATER_LEVEL", null, null)).thenReturn(null);
+        when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
+            GisWarningRecord record = invocation.getArgument(0);
+            record.setWarningId(102L);
+            return 1;
+        });
+        when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
+        GisMonitorDataHistoryVo history = history("WATER_LEVEL", "5.2", "NORMAL");
+        history.setDevice(deviceBrief("DEV-001"));
+        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), org.mockito.ArgumentMatchers.eq(0),
+            org.mockito.ArgumentMatchers.eq(1000)))
+            .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "4.8"), point(180, "5.2")));
+
+        service.evaluateMonitorData(history);
+
+        verify(recordMapper).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>argThat(record ->
+            "PENDING".equals(record.getWarningStatus())
+                && "WATER_LEVEL".equals(record.getMetricCode())
+                && record.getThresholdDesc() != null
+                && record.getThresholdDesc().contains("120分钟内连续上升且总升幅≥1.5")
+        ));
+        verify(notificationLogMapper).insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any());
+    }
+
+    /**
+     * 连续上升窗口内出现下降点时不创建预警。
+     */
+    @Test
+    void evaluateSkipsWarningWhenRisingWindowContainsDrop() {
+        GisWarningRuleVo rule = warningRule("CONTINUOUS_RISING", null, null, null, "LEVEL_2", "WATER_LEVEL");
+        rule.setDurationMinutes(120);
+        rule.setRiseValue(1.5D);
+        when(ruleMapper.selectEnabledMetricRules("WATER_LEVEL")).thenReturn(List.of(rule));
+        GisMonitorDataHistoryVo history = history("WATER_LEVEL", "4.8", "NORMAL");
+        history.setDevice(deviceBrief("DEV-001"));
+        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+            .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "3.2"), point(180, "4.8")));
+
+        service.evaluateMonitorData(history);
+
+        verify(recordMapper, never()).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
+        verify(recordMapper, never()).selectOpenByRuleAndDeviceMetric(any(), any(), any(), any(), any());
+    }
+
+    /**
+     * 连续上升窗口总升幅不足时不创建预警。
+     */
+    @Test
+    void evaluateSkipsWarningWhenRiseValueNotReached() {
+        GisWarningRuleVo rule = warningRule("CONTINUOUS_RISING", null, null, null, "LEVEL_2", "WATER_LEVEL");
+        rule.setDurationMinutes(120);
+        rule.setRiseValue(1.5D);
+        when(ruleMapper.selectEnabledMetricRules("WATER_LEVEL")).thenReturn(List.of(rule));
+        GisMonitorDataHistoryVo history = history("WATER_LEVEL", "3.6", "NORMAL");
+        history.setDevice(deviceBrief("DEV-001"));
+        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+            .thenReturn(List.of(point(60, "3.0"), point(90, "3.4"), point(120, "3.6")));
+
+        service.evaluateMonitorData(history);
+
+        verify(recordMapper, never()).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
+    }
+
+    /**
+     * 连续上升叠加绝对阈值时末值未超阈值则不创建预警，超过则创建。
+     */
+    @Test
+    void evaluateRisingRespectsOptionalAbsoluteThreshold() {
+        GisWarningRuleVo rule = warningRule("CONTINUOUS_RISING", 5.0D, null, null, "LEVEL_2", "WATER_LEVEL");
+        rule.setDurationMinutes(120);
+        rule.setRiseValue(1.5D);
+        when(ruleMapper.selectEnabledMetricRules("WATER_LEVEL")).thenReturn(List.of(rule));
+        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "WATER_LEVEL", null, null)).thenReturn(null);
+        when(recordMapper.insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any())).thenAnswer(invocation -> {
+            GisWarningRecord record = invocation.getArgument(0);
+            record.setWarningId(103L);
+            return 1;
+        });
+        when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
+        GisMonitorDataHistoryVo history = history("WATER_LEVEL", "4.8", "NORMAL");
+        history.setDevice(deviceBrief("DEV-001"));
+        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+            .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "4.8")));
+
+        service.evaluateMonitorData(history);
+
+        verify(recordMapper, never()).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
+    }
+
+    /**
+     * 连续上升趋势已存在未闭环预警时不重复创建。
+     */
+    @Test
+    void evaluateSkipsWarningWhenOpenRisingWarningExists() {
+        GisWarningRuleVo rule = warningRule("CONTINUOUS_RISING", null, null, null, "LEVEL_2", "WATER_LEVEL");
+        rule.setDurationMinutes(120);
+        rule.setRiseValue(1.5D);
+        when(ruleMapper.selectEnabledMetricRules("WATER_LEVEL")).thenReturn(List.of(rule));
+        GisWarningRecord open = new GisWarningRecord();
+        open.setWarningId(99L);
+        open.setWarningStatus("PENDING");
+        when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "WATER_LEVEL", null, null)).thenReturn(open);
+        GisMonitorDataHistoryVo history = history("WATER_LEVEL", "5.2", "NORMAL");
+        history.setDevice(deviceBrief("DEV-001"));
+        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+            .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "5.2")));
+
+        service.evaluateMonitorData(history);
+
+        verify(recordMapper, never()).insert(org.mockito.ArgumentMatchers.<GisWarningRecord>any());
+        verify(notificationLogMapper, never()).insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any());
+    }
+
+    /**
+     * 窗口采样点乱序（TDengine倒序返回）时按采集时间升序判断趋势。
+     */
+    @Test
+    void isRisingMatchSortsPointsByCollectTime() {
+        GisWarningRuleVo rule = new GisWarningRuleVo();
+        rule.setRiseValue(2.0D);
+        // 倒序输入：末值在前
+        List<GisMonitorDataHistoryVo> reversed = List.of(point(120, "5.0"), point(90, "3.5"), point(60, "3.0"));
+
+        assertThat(GisWarningEvaluateServiceImpl.isRisingMatch(rule, reversed)).isTrue();
+
+        GisWarningRuleVo ruleThreshold = new GisWarningRuleVo();
+        ruleThreshold.setRiseValue(2.0D);
+        ruleThreshold.setThresholdValue(4.5D);
+        assertThat(GisWarningEvaluateServiceImpl.isRisingMatch(ruleThreshold, reversed)).isTrue();
+        ruleThreshold.setThresholdValue(6.0D);
+        assertThat(GisWarningEvaluateServiceImpl.isRisingMatch(ruleThreshold, reversed)).isFalse();
+    }
+
+    private GisMonitorDeviceBriefVo deviceBrief(String deviceCode) {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode(deviceCode);
+        return GisMonitorDeviceBriefVo.from(device);
+    }
+
+    /**
+     * 构建窗口采样点。
+     *
+     * @param minutes 采集时间相对窗口起点的分钟偏移
+     * @param metricValue 指标值
+     * @return 采样点
+     */
+    private GisMonitorDataHistoryVo point(int minutes, String metricValue) {
+        GisMonitorDataHistoryVo point = new GisMonitorDataHistoryVo();
+        point.setMetricValue(metricValue);
+        point.setCollectTime(LocalDateTime.of(2026, 7, 15, 9, 0).plusMinutes(minutes));
+        return point;
+    }
+
     private GisWarningRuleVo warningRule(String conditionType, Double thresholdValue, Double thresholdMin,
                                          Double thresholdMax, String warningLevel, String warningType) {
         GisWarningRuleVo rule = new GisWarningRuleVo();
@@ -397,14 +569,21 @@ class GisWarningServiceImplTest {
         }
 
         @Bean
+        GisMonitorDataHistoryTaosMapper historyTaosMapper() {
+            return mock(GisMonitorDataHistoryTaosMapper.class);
+        }
+
+        @Bean
         GisWarningEvaluateServiceImpl warningEvaluateService(GisWarningRuleMapper ruleMapper,
                                                              GisWarningRecordMapper recordMapper,
-                                                             GisNotificationLogMapper notificationLogMapper) {
+                                                             GisNotificationLogMapper notificationLogMapper,
+                                                             GisMonitorDataHistoryTaosMapper historyTaosMapper) {
             return new GisWarningEvaluateServiceImpl(
                 new GisWarningRuleCacheService(ruleMapper),
                 recordMapper,
                 notificationLogMapper,
-                new GisWarningContentTemplateRenderer()
+                new GisWarningContentTemplateRenderer(),
+                historyTaosMapper
             );
         }
 

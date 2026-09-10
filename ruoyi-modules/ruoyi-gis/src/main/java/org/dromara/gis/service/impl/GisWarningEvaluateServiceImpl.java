@@ -10,6 +10,7 @@ import org.dromara.gis.enums.GisNotificationChannelEnum;
 import org.dromara.gis.enums.GisNotificationSendStatusEnum;
 import org.dromara.gis.enums.GisWarningConditionTypeEnum;
 import org.dromara.gis.enums.GisWarningStatusEnum;
+import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
@@ -20,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -34,10 +37,16 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
 
     private static final DateTimeFormatter WARNING_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
+    /**
+     * 连续上升趋势窗口内最多回看的采样点数。
+     */
+    private static final int RISING_WINDOW_MAX_POINTS = 1000;
+
     private final GisWarningRuleCacheService ruleCacheService;
     private final GisWarningRecordMapper recordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisWarningContentTemplateRenderer templateRenderer;
+    private final GisMonitorDataHistoryTaosMapper historyTaosMapper;
 
     /**
      * 根据监测数据计算预警。
@@ -52,6 +61,12 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         }
         List<GisWarningRuleVo> rules = ruleCacheService.selectEnabledMetricRules(history.getMetricCode()).getItems();
         for (GisWarningRuleVo rule : rules) {
+            if (GisWarningConditionTypeEnum.CONTINUOUS_RISING.getCode().equals(rule.getConditionType())) {
+                if (matchesRising(rule, history) && !hasOpenRisingWarning(rule, history)) {
+                    createWarning(rule, history);
+                }
+                continue;
+            }
             if (!matches(rule, history)) {
                 continue;
             }
@@ -84,6 +99,96 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
                 || (rule.getThresholdMax() != null && value > rule.getThresholdMax());
             default -> false;
         };
+    }
+
+    /**
+     * 判断连续上升规则是否命中。
+     * 取当前数据采集时间往前推{@code durationMinutes}分钟的窗口，窗口内采样点逐点不下降，
+     * 且窗口末值减首值达到最小升幅{@code riseValue}，可选叠加末值超过绝对阈值{@code thresholdValue}。
+     *
+     * @param rule 预警规则
+     * @param history 当前监测数据
+     * @return true 表示命中
+     */
+    private boolean matchesRising(GisWarningRuleVo rule, GisMonitorDataHistoryVo history) {
+        if (rule.getDurationMinutes() == null || rule.getDurationMinutes() <= 0
+            || rule.getRiseValue() == null || rule.getRiseValue() <= 0) {
+            return false;
+        }
+        LocalDateTime endTime = history.getCollectTime() == null ? LocalDateTime.now() : history.getCollectTime();
+        LocalDateTime beginTime = endTime.minusMinutes(rule.getDurationMinutes());
+        List<GisMonitorDataHistoryVo> window = selectRisingWindow(history, beginTime, endTime);
+        if (window == null) {
+            return false;
+        }
+        return isRisingMatch(rule, window);
+    }
+
+    /**
+     * 查询连续上升评估窗口内的历史采样点。
+     *
+     * @param history 当前监测数据
+     * @param beginTime 窗口开始时间
+     * @param endTime 窗口结束时间
+     * @return 采样点列表，无法查询时返回null
+     */
+    private List<GisMonitorDataHistoryVo> selectRisingWindow(GisMonitorDataHistoryVo history, LocalDateTime beginTime, LocalDateTime endTime) {
+        String deviceCode = history.getDevice() == null ? null : history.getDevice().getDeviceCode();
+        if (StringUtils.isBlank(deviceCode)) {
+            return null;
+        }
+        return historyTaosMapper.selectDeviceHistory(
+            deviceCode, history.getMetricCode(), beginTime, endTime, 0, RISING_WINDOW_MAX_POINTS);
+    }
+
+    /**
+     * 判断窗口采样点是否满足连续上升条件。
+     * 采样点按采集时间升序排序后判断：
+     * 逐点不下降：窗口内每个采样点都大于等于前一个点；
+     * 总升幅达标：末值减首值达到最小升幅；
+     * 可选绝对阈值：配置时末值还需大于该阈值。
+     *
+     * @param rule 预警规则
+     * @param points 窗口采样点（顺序不限）
+     * @return true 表示满足连续上升
+     */
+    static boolean isRisingMatch(GisWarningRuleVo rule, List<GisMonitorDataHistoryVo> points) {
+        if (points == null || points.size() < 2) {
+            return false;
+        }
+        List<GisMonitorDataHistoryVo> ordered = new ArrayList<>(points);
+        ordered.sort(Comparator.comparing(GisMonitorDataHistoryVo::getCollectTime,
+            Comparator.nullsLast(Comparator.naturalOrder())));
+        List<Double> values = new ArrayList<>();
+        for (GisMonitorDataHistoryVo point : ordered) {
+            try {
+                values.add(Double.parseDouble(point.getMetricValue()));
+            } catch (NumberFormatException | NullPointerException e) {
+                return false;
+            }
+        }
+        for (int i = 1; i < values.size(); i++) {
+            if (values.get(i) < values.get(i - 1)) {
+                return false;
+            }
+        }
+        double totalRise = values.get(values.size() - 1) - values.get(0);
+        if (totalRise < rule.getRiseValue()) {
+            return false;
+        }
+        return rule.getThresholdValue() == null || values.get(values.size() - 1) > rule.getThresholdValue();
+    }
+
+    /**
+     * 判断同规则、设备、指标下是否已存在未闭环的预警记录。
+     *
+     * @param rule 预警规则
+     * @param history 当前监测数据
+     * @return true 表示已存在未闭环记录
+     */
+    private boolean hasOpenRisingWarning(GisWarningRuleVo rule, GisMonitorDataHistoryVo history) {
+        return recordMapper.selectOpenByRuleAndDeviceMetric(rule.getRuleId(), history.getDeviceId(),
+            history.getMetricCode(), history.getTargetType(), history.getTargetId()) != null;
     }
 
     /**
@@ -135,8 +240,23 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
             case "GT" -> ">" + rule.getThresholdValue();
             case "LT" -> "<" + rule.getThresholdValue();
             case "OUT_OF_RANGE" -> rule.getThresholdMin() + "~" + rule.getThresholdMax();
+            case "CONTINUOUS_RISING" -> risingDesc(rule);
             default -> rule.getConditionType();
         };
+    }
+
+    /**
+     * 构建连续上升阈值说明。
+     *
+     * @param rule 预警规则
+     * @return 阈值说明
+     */
+    private String risingDesc(GisWarningRuleVo rule) {
+        String desc = rule.getDurationMinutes() + "分钟内连续上升且总升幅≥" + rule.getRiseValue();
+        if (rule.getThresholdValue() != null) {
+            desc += "，且值>" + rule.getThresholdValue();
+        }
+        return desc;
     }
 
     /**
@@ -179,6 +299,8 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
             Map.entry("thresholdValue", value(rule.getThresholdValue())),
             Map.entry("thresholdMin", value(rule.getThresholdMin())),
             Map.entry("thresholdMax", value(rule.getThresholdMax())),
+            Map.entry("riseValue", value(rule.getRiseValue())),
+            Map.entry("durationMinutes", value(rule.getDurationMinutes())),
             Map.entry("thresholdDesc", thresholdDesc(rule)),
             Map.entry("conditionText", conditionText(rule.getConditionType()))
         );
@@ -206,6 +328,7 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
             case "LT" -> "小于";
             case "OUT_OF_RANGE" -> "区间外";
             case "DATA_ABNORMAL" -> "数据异常";
+            case "CONTINUOUS_RISING" -> "持续上升";
             default -> StringUtils.blankToDefault(conditionType, "");
         };
     }
