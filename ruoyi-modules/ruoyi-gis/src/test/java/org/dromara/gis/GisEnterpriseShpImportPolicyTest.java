@@ -130,6 +130,32 @@ class GisEnterpriseShpImportPolicyTest {
         }
     }
 
+    @Test
+    void monitorDeviceControllerExposesRelatedEnterprisesEndpoint() throws Exception {
+        Method method = Class.forName("org.dromara.gis.controller.GisMonitorDeviceController")
+            .getDeclaredMethod("relatedEnterprises", Long.class);
+
+        assertThat(method.getAnnotation(cn.dev33.satoken.annotation.SaCheckPermission.class).value())
+            .containsExactly("gis:monitorDevice:query");
+        assertThat(method.getAnnotation(org.springframework.web.bind.annotation.GetMapping.class).value())
+            .containsExactly("/{deviceId}/relatedEnterprises");
+        assertThat(method.getGenericReturnType().getTypeName())
+            .isEqualTo("org.dromara.common.core.domain.R<java.util.List<org.dromara.gis.domain.vo.GisEnterpriseBriefVo>>");
+    }
+
+    @Test
+    void monitorDeviceRelatedEnterprisesMergesTopologyEdgeAndBind() throws Exception {
+        String source = Files.readString(sourcePath(Class.forName(
+            "org.dromara.gis.service.impl.GisMonitorDeviceServiceImpl")));
+
+        // 拓扑边反向查询（终点为设备、起点为排水户）+ 设备绑定合并去重
+        assertThat(source).contains("selectByTarget(GisMapBizTypeEnum.MONITOR_DEVICE.getCode(), deviceId)");
+        assertThat(source).contains("GisMapBizTypeEnum.ENTERPRISE.getCode().equals(edge.getSourceType())");
+        assertThat(source).contains("deviceBindMapper.selectEnabledByDeviceId(deviceId)");
+        assertThat(source).contains("GisMapBizTypeEnum.ENTERPRISE.getCode().equals(bind.getTargetType())");
+        assertThat(source).contains("GisEnterpriseBriefVo::from");
+    }
+
     private static Path sourcePath(Class<?> clazz) {
         return repositoryRoot()
             .resolve("ruoyi-modules/ruoyi-gis/src/main/java")

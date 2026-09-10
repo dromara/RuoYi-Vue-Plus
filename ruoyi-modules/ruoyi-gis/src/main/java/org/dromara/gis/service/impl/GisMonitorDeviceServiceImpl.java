@@ -16,6 +16,7 @@ import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceBindTargetVo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
+import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 import org.dromara.gis.enums.GisDeviceHealthStatusEnum;
@@ -25,7 +26,9 @@ import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceStatusLogMapper;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisTopologyEdgeMapper;
 import org.dromara.gis.service.IGisDeviceStatusWarningEvaluateService;
 import org.dromara.gis.service.IGisMonitorDeviceService;
 import org.dromara.system.api.BusinessCodeService;
@@ -35,9 +38,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
@@ -61,6 +66,8 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     private final GisDeviceStatusLogMapper statusLogMapper;
     private final GisRelationResponseAssembler relationResponseAssembler;
     private final IGisDeviceStatusWarningEvaluateService deviceStatusWarningEvaluateService;
+    private final GisTopologyEdgeMapper topologyEdgeMapper;
+    private final GisEnterpriseMapper enterpriseMapper;
 
     /**
      * 查询监测设备。
@@ -73,6 +80,35 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
         GisMonitorDeviceVo vo = monitorDeviceMapper.selectVoById(deviceId);
         enrichRelations(vo == null ? List.of() : List.of(vo));
         return vo;
+    }
+
+    /**
+     * 查询设备关联的排水户（相关企业）。
+     * <p>
+     * 以拓扑边（ENTERPRISE --RELATED--> MONITOR_DEVICE 反向查询）为主，
+     * 合并 gis_device_bind 有效绑定，按排水户去重后返回精简视图。
+     * </p>
+     *
+     * @param deviceId 设备ID
+     * @return 排水户精简视图列表
+     */
+    @Override
+    public List<GisEnterpriseBriefVo> queryRelatedEnterprises(Long deviceId) {
+        if (deviceId == null) {
+            return List.of();
+        }
+        Set<Long> enterpriseIds = new LinkedHashSet<>();
+        // 拓扑边反向查询：终点为该设备的排水户起点
+        topologyEdgeMapper.selectByTarget(GisMapBizTypeEnum.MONITOR_DEVICE.getCode(), deviceId).stream()
+            .filter(edge -> GisMapBizTypeEnum.ENTERPRISE.getCode().equals(edge.getSourceType()))
+            .forEach(edge -> enterpriseIds.add(edge.getSourceId()));
+        // 合并设备绑定管理中的有效绑定（历史数据，与排水户侧展示口径一致）
+        deviceBindMapper.selectEnabledByDeviceId(deviceId).stream()
+            .filter(bind -> GisMapBizTypeEnum.ENTERPRISE.getCode().equals(bind.getTargetType()))
+            .forEach(bind -> enterpriseIds.add(bind.getTargetId()));
+        return enterpriseMapper.selectEnterpriseVoByIds(enterpriseIds).stream()
+            .map(GisEnterpriseBriefVo::from)
+            .toList();
     }
 
     /**

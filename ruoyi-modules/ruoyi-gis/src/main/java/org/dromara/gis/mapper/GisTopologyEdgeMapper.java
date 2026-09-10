@@ -70,6 +70,22 @@ public interface GisTopologyEdgeMapper extends GisDeptDataPermissionMapper<GisTo
     }
 
     /**
+     * 按终点对象查询全部拓扑边（不限关系类型，用于反向查询关联对象）。
+     *
+     * @param targetType 终点对象类型
+     * @param targetId   终点对象ID
+     * @return 拓扑边列表
+     */
+    default List<GisTopologyEdge> selectByTarget(String targetType, Long targetId) {
+        if (targetType == null || targetId == null) {
+            return List.of();
+        }
+        return selectList(Wrappers.lambdaQuery(GisTopologyEdge.class)
+            .eq(GisTopologyEdge::getTargetType, targetType)
+            .eq(GisTopologyEdge::getTargetId, targetId));
+    }
+
+    /**
      * 物理删除指定起点与备注标记的拓扑边。
      * <p>
      * 供 SHP 导入重导前清理本链路数据使用：表上唯一索引含 del_flag，

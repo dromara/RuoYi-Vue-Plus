@@ -271,7 +271,9 @@ class GisDeviceStatusServiceImplTest {
                 businessCodeService,
                 statusLogMapper,
                 relationResponseAssembler,
-                deviceStatusWarningEvaluateService
+                deviceStatusWarningEvaluateService,
+                mock(org.dromara.gis.mapper.GisTopologyEdgeMapper.class),
+                mock(org.dromara.gis.mapper.GisEnterpriseMapper.class)
             );
         }
 

@@ -3,6 +3,7 @@ package org.dromara.gis.service;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
+import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 
 import java.time.LocalDateTime;
@@ -23,6 +24,18 @@ public interface IGisMonitorDeviceService {
      * @return 监测设备
      */
     GisMonitorDeviceVo queryById(Long deviceId);
+
+    /**
+     * 查询设备关联的排水户（相关企业）。
+     * <p>
+     * 以拓扑边（ENTERPRISE --RELATED--> MONITOR_DEVICE 反向查询）为主，
+     * 合并 gis_device_bind 有效绑定，按排水户去重。
+     * </p>
+     *
+     * @param deviceId 设备ID
+     * @return 排水户精简视图列表
+     */
+    List<GisEnterpriseBriefVo> queryRelatedEnterprises(Long deviceId);
 
     /**
      * 分页查询监测设备列表。

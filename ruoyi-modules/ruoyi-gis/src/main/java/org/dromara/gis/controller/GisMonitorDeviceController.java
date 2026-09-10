@@ -18,6 +18,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisMonitorDeviceBo;
 import org.dromara.gis.domain.vo.GisDeviceBindVo;
+import org.dromara.gis.domain.vo.GisEnterpriseBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
@@ -211,5 +212,17 @@ public class GisMonitorDeviceController extends BaseController {
     @GetMapping("/{deviceId}/binds")
     public R<List<GisDeviceBindVo>> binds(@NotNull(message = "设备ID不能为空") @PathVariable Long deviceId) {
         return R.ok(deviceBindService.queryByDeviceId(deviceId));
+    }
+
+    /**
+     * 查询设备关联的排水户（相关企业）。
+     *
+     * @param deviceId 设备ID
+     */
+    @SaCheckPermission("gis:monitorDevice:query")
+    @GetMapping("/{deviceId}/relatedEnterprises")
+    public R<List<GisEnterpriseBriefVo>> relatedEnterprises(
+            @NotNull(message = "设备ID不能为空") @PathVariable Long deviceId) {
+        return R.ok(monitorDeviceService.queryRelatedEnterprises(deviceId));
     }
 }
