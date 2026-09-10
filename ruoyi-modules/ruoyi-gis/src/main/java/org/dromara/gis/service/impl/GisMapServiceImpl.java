@@ -87,6 +87,7 @@ public class GisMapServiceImpl implements IGisMapService {
     private final GisPipelineNodeMapper pipelineNodeMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisMarkerMapper markerMapper;
+    private final GisTopologyEdgeMapper topologyEdgeMapper;
     private final GisMapNearbyCandidateCacheService nearbyCandidateCacheService;
     private final GisMapFeatureCodeResolver featureCodeResolver;
     private final GisRelationResponseAssembler relationResponseAssembler;
@@ -486,8 +487,24 @@ public class GisMapServiceImpl implements IGisMapService {
         addRelationGroup(groups, GisMapBizTypeEnum.EMERGENCY_POOL, safeList(emergencyPoolMapper.selectByEnterpriseId(enterpriseId)).stream()
             .map(this::emergencyPoolSearchItem)
             .toList());
+        addRelationGroup(groups, GisMapBizTypeEnum.RIVER, riversByTopologySource(enterpriseId));
         addRelationGroup(groups, GisMapBizTypeEnum.MONITOR_DEVICE, devicesByTarget(GisMapBizTypeEnum.ENTERPRISE, enterpriseId));
         return groups;
+    }
+
+    /**
+     * 按拓扑边查询排水户关联河道（ENTERPRISE --DRAIN_TO--> RIVER）。
+     *
+     * @param enterpriseId 排水户ID
+     * @return 河道地图摘要列表
+     */
+    private List<GisMapSearchItemVo> riversByTopologySource(Long enterpriseId) {
+        return topologyEdgeMapper.selectBySource(GisMapBizTypeEnum.ENTERPRISE.getCode(), enterpriseId).stream()
+            .filter(edge -> GisMapBizTypeEnum.RIVER.getCode().equals(edge.getTargetType()))
+            .map(edge -> riverMapper.selectVoById(edge.getTargetId()))
+            .filter(Objects::nonNull)
+            .map(this::riverSearchItem)
+            .toList();
     }
 
     /**

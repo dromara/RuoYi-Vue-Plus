@@ -9,6 +9,8 @@ import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 
+import java.util.List;
+
 /**
  * GIS轻量拓扑边关系Mapper接口。
  *
@@ -48,5 +50,21 @@ public interface GisTopologyEdgeMapper extends GisDeptDataPermissionMapper<GisTo
             .eq(GisTopologyEdge::getTargetId, targetId)
             .eq(GisTopologyEdge::getEdgeType, edgeType)
             .ne(excludeEdgeId != null, GisTopologyEdge::getEdgeId, excludeEdgeId));
+    }
+
+    /**
+     * 按起点对象查询全部拓扑边（不限关系类型）。
+     *
+     * @param sourceType 起点对象类型
+     * @param sourceId   起点对象ID
+     * @return 拓扑边列表
+     */
+    default List<GisTopologyEdge> selectBySource(String sourceType, Long sourceId) {
+        if (sourceType == null || sourceId == null) {
+            return List.of();
+        }
+        return selectList(Wrappers.lambdaQuery(GisTopologyEdge.class)
+            .eq(GisTopologyEdge::getSourceType, sourceType)
+            .eq(GisTopologyEdge::getSourceId, sourceId));
     }
 }

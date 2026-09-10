@@ -9,7 +9,10 @@ import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.gis.mapper.GisTopologyEdgeMapper;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.system.api.BusinessCodeService;
 import org.junit.jupiter.api.Tag;
@@ -156,6 +159,10 @@ class GisEnterpriseGeoJsonImportServiceTest {
             mock(GisEmergencyPoolMapper.class),
             mock(GisEnterpriseArchiveMapper.class),
             mock(GisDeviceBindMapper.class),
+            mock(GisRiverMapper.class),
+            mock(GisMonitorDeviceMapper.class),
+            mock(GisTopologyEdgeMapper.class),
+            mock(GisParkDeptResolver.class),
             mock(BusinessCodeService.class),
             auditLogService,
             JsonMapper.builder().build()

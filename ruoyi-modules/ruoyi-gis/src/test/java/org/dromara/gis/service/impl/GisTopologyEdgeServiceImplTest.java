@@ -9,7 +9,9 @@ import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisTopologyEdgeMapper;
@@ -86,7 +88,7 @@ class GisTopologyEdgeServiceImplTest {
     @Test
     void insertByBoRejectsUnsupportedObjectType() {
         GisTopologyEdgeBo bo = buildBo();
-        bo.setSourceType("ENTERPRISE");
+        bo.setSourceType("MARKER");
 
         assertThatThrownBy(() -> service.insertByBo(bo))
             .isInstanceOf(ServiceException.class)
@@ -248,7 +250,8 @@ class GisTopologyEdgeServiceImplTest {
                                                           GisOutfallMapper outfallMapper,
                                                           GisPipelineMapper pipelineMapper,
                                                           GisPipelineNodeMapper pipelineNodeMapper) {
-            return new GisTopologyEdgeServiceImpl(topologyEdgeMapper, outfallMapper, pipelineMapper, pipelineNodeMapper);
+            return new GisTopologyEdgeServiceImpl(topologyEdgeMapper, outfallMapper, pipelineMapper, pipelineNodeMapper,
+                mock(GisEnterpriseMapper.class), mock(GisRiverMapper.class));
         }
 
         @Bean

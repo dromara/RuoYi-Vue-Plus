@@ -11,16 +11,20 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.bo.GisTopologyEdgeBo;
+import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisOutfallVo;
 import org.dromara.gis.domain.vo.GisPipelineNodeVo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
+import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.domain.vo.GisTopologyEdgeVo;
 import org.dromara.gis.enums.GisCommonStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisTopologyEdgeTypeEnum;
+import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
 import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.mapper.GisTopologyEdgeMapper;
 import org.dromara.gis.service.IGisTopologyEdgeService;
 import org.springframework.stereotype.Service;
@@ -44,6 +48,10 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
 
     private final GisPipelineNodeMapper pipelineNodeMapper;
 
+    private final GisEnterpriseMapper enterpriseMapper;
+
+    private final GisRiverMapper riverMapper;
+
     /**
      * 创建GIS轻量拓扑边关系服务。
      *
@@ -51,15 +59,21 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
      * @param outfallMapper      排口Mapper
      * @param pipelineMapper     管网Mapper
      * @param pipelineNodeMapper 排水节点Mapper
+     * @param enterpriseMapper   排水户Mapper
+     * @param riverMapper        河道Mapper
      */
     public GisTopologyEdgeServiceImpl(GisTopologyEdgeMapper topologyEdgeMapper,
                                       GisOutfallMapper outfallMapper,
                                       GisPipelineMapper pipelineMapper,
-                                      GisPipelineNodeMapper pipelineNodeMapper) {
+                                      GisPipelineNodeMapper pipelineNodeMapper,
+                                      GisEnterpriseMapper enterpriseMapper,
+                                      GisRiverMapper riverMapper) {
         this.topologyEdgeMapper = topologyEdgeMapper;
         this.outfallMapper = outfallMapper;
         this.pipelineMapper = pipelineMapper;
         this.pipelineNodeMapper = pipelineNodeMapper;
+        this.enterpriseMapper = enterpriseMapper;
+        this.riverMapper = riverMapper;
     }
 
     /**
@@ -231,7 +245,9 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
     private void validTopologyObjectType(String objectType) {
         if (!GisMapBizTypeEnum.OUTFALL.getCode().equals(objectType)
             && !GisMapBizTypeEnum.PIPELINE_NODE.getCode().equals(objectType)
-            && !GisMapBizTypeEnum.PIPELINE.getCode().equals(objectType)) {
+            && !GisMapBizTypeEnum.PIPELINE.getCode().equals(objectType)
+            && !GisMapBizTypeEnum.ENTERPRISE.getCode().equals(objectType)
+            && !GisMapBizTypeEnum.RIVER.getCode().equals(objectType)) {
             throw new ServiceException("拓扑对象类型不正确");
         }
     }
@@ -328,6 +344,19 @@ public class GisTopologyEdgeServiceImpl implements IGisTopologyEdgeService {
             return pipeline == null
                 ? TopologyObjectInfo.missing(objectId)
                 : new TopologyObjectInfo(true, pipeline.getDeptId(), pipeline.getPipelineName(), pipeline.getPipelineCode(), false);
+        }
+        if (GisMapBizTypeEnum.ENTERPRISE.getCode().equals(objectType)) {
+            GisEnterpriseVo enterprise = enterpriseMapper.selectVoById(objectId);
+            return enterprise == null
+                ? TopologyObjectInfo.missing(objectId)
+                : new TopologyObjectInfo(true, enterprise.getDeptId(), enterprise.getEnterpriseName(),
+                    enterprise.getEnterpriseCode(), enterprise.getLongitude() != null && enterprise.getLatitude() != null);
+        }
+        if (GisMapBizTypeEnum.RIVER.getCode().equals(objectType)) {
+            GisRiverVo river = riverMapper.selectVoById(objectId);
+            return river == null
+                ? TopologyObjectInfo.missing(objectId)
+                : new TopologyObjectInfo(true, river.getDeptId(), river.getRiverName(), river.getRiverCode(), false);
         }
         return TopologyObjectInfo.missing(objectId);
     }

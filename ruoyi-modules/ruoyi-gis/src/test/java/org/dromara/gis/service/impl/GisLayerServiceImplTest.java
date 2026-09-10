@@ -544,7 +544,8 @@ class GisLayerServiceImplTest {
                 preferenceMapper,
                 pipelineService,
                 pipelineNodeService,
-                riverService
+                riverService,
+                org.mockito.Mockito.mock(org.dromara.gis.service.IGisEnterpriseService.class)
             );
         }
 

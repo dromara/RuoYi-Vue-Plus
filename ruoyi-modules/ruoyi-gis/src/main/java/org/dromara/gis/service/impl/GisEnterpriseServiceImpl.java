@@ -3,6 +3,7 @@ package org.dromara.gis.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import cn.hutool.core.util.IdUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
@@ -10,23 +11,35 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisDeviceBind;
 import org.dromara.gis.domain.GisEnterprise;
+import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.GisRiver;
+import org.dromara.gis.domain.GisTopologyEdge;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.enums.GisCommonStatusEnum;
+import org.dromara.gis.enums.GisDeviceBindStatusEnum;
 import org.dromara.gis.enums.GisDeviceBindTargetTypeEnum;
 import org.dromara.gis.enums.GisDrainageUserLevelEnum;
 import org.dromara.gis.enums.GisEnterpriseTypeEnum;
 import org.dromara.gis.enums.GisImportResultStatusEnum;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
+import org.dromara.gis.enums.GisTopologyEdgeTypeEnum;
 import org.dromara.gis.mapper.GisDeviceBindMapper;
 import org.dromara.gis.mapper.GisEmergencyPoolMapper;
 import org.dromara.gis.mapper.GisEnterpriseArchiveMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisOutfallMapper;
+import org.dromara.gis.mapper.GisRiverMapper;
+import org.dromara.gis.mapper.GisTopologyEdgeMapper;
 import org.dromara.gis.service.GisAuditLogService;
 import org.dromara.gis.service.IGisEnterpriseService;
+import org.dromara.gis.util.ShpFileParser;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +47,7 @@ import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import java.io.InputStream;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -53,11 +67,20 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
     private static final int IMPORT_LOG_REMARK_MAX_LENGTH = 2000;
     private static final String IMPORT_LOG_TRUNCATED_SUFFIX = "...（内容过长，完整清单见导入结果弹窗）";
 
+    /**
+     * SHP 导入生成的关联关系备注标记：重导时仅清理本链路生成的旧关系，保留人工维护的数据。
+     */
+    private static final String SHP_IMPORT_RELATION_REMARK = "SHP导入";
+
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisOutfallMapper outfallMapper;
     private final GisEmergencyPoolMapper emergencyPoolMapper;
     private final GisEnterpriseArchiveMapper archiveMapper;
     private final GisDeviceBindMapper deviceBindMapper;
+    private final GisRiverMapper riverMapper;
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisTopologyEdgeMapper topologyEdgeMapper;
+    private final GisParkDeptResolver parkDeptResolver;
     private final BusinessCodeService businessCodeService;
     private final GisAuditLogService auditLogService;
     private final JsonMapper jsonMapper;
@@ -296,6 +319,162 @@ public class GisEnterpriseServiceImpl implements IGisEnterpriseService {
         }
         int contentLength = IMPORT_LOG_REMARK_MAX_LENGTH - IMPORT_LOG_TRUNCATED_SUFFIX.length();
         return message.substring(0, contentLength) + IMPORT_LOG_TRUNCATED_SUFFIX;
+    }
+
+    /**
+     * SHP 导入排水户：按名称匹配更新或新增，并按名称匹配重建相关河道拓扑边与相关检测设备绑定。
+     * <p>
+     * 河道关联写入 gis_topology_edge（ENTERPRISE --DRAIN_TO--> RIVER），
+     * 检测设备关联写入 gis_device_bind（target=ENTERPRISE，与排口/河道挂设备同机制）。
+     * 重导时仅清理备注为"SHP导入"的旧关系，人工维护的绑定与拓扑边不受影响。
+     * 名称匹配不上的河道/检测点记入告警，不阻塞导入。
+     * </p>
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int importShpEnterprises(List<ShpFileParser.EnterprisePart> parts, Collection<String> warnings) {
+        if (parts == null || parts.isEmpty()) {
+            return 0;
+        }
+        long importStart = System.currentTimeMillis();
+        Long defaultDeptId = parkDeptResolver.resolveCurrentParkDeptId();
+        Map<String, GisEnterprise> enterpriseByName = new LinkedHashMap<>();
+        for (GisEnterprise enterprise : enterpriseMapper.selectList(Wrappers.lambdaQuery(GisEnterprise.class))) {
+            if (StringUtils.isNotBlank(enterprise.getEnterpriseName())) {
+                enterpriseByName.putIfAbsent(enterprise.getEnterpriseName().trim(), enterprise);
+            }
+        }
+        Map<String, Long> riverIdByName = new LinkedHashMap<>();
+        for (GisRiver river : riverMapper.selectList(Wrappers.lambdaQuery(GisRiver.class))) {
+            if (StringUtils.isNotBlank(river.getRiverName())) {
+                riverIdByName.putIfAbsent(river.getRiverName().trim(), river.getRiverId());
+            }
+        }
+        Map<String, Long> deviceIdByName = new LinkedHashMap<>();
+        for (GisMonitorDevice device : monitorDeviceMapper.selectList(Wrappers.lambdaQuery(GisMonitorDevice.class))) {
+            if (StringUtils.isNotBlank(device.getDeviceName())) {
+                deviceIdByName.putIfAbsent(device.getDeviceName().trim(), device.getDeviceId());
+            }
+        }
+        log.info("排水户SHP入库开始: 共 {} 条", parts.size());
+        int imported = 0;
+        for (ShpFileParser.EnterprisePart part : parts) {
+            String name = part.name().trim();
+            GisEnterprise existing = enterpriseByName.get(name);
+            Long enterpriseId;
+            if (existing == null) {
+                GisEnterprise add = new GisEnterprise();
+                add.setEnterpriseId(IdUtil.getSnowflakeNextId());
+                add.setDeptId(defaultDeptId);
+                add.setEnterpriseName(name);
+                add.setEnterpriseCode(GisBusinessCodeSupport.generateWhenBlank(null, businessCodeService,
+                    GisMapBizTypeEnum.ENTERPRISE, code -> enterpriseMapper.existsByEnterpriseCode(code, null)));
+                add.setEnterpriseType(resolveEnterpriseTypeByStdTag(part.stdTag()));
+                add.setDrainageUserLevel(GisDrainageUserLevelEnum.NORMAL.getCode());
+                add.setAddress(part.address());
+                add.setBoundaryJson(part.boundaryJson());
+                add.setLongitude(part.longitude());
+                add.setLatitude(part.latitude());
+                add.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+                enterpriseMapper.insert(add);
+                enterpriseId = add.getEnterpriseId();
+                existing = add;
+            } else {
+                enterpriseId = existing.getEnterpriseId();
+                // updateById 忽略 null 字段，SHP 中缺失的属性不会清空库内已有值
+                GisEnterprise update = new GisEnterprise();
+                update.setEnterpriseId(enterpriseId);
+                update.setAddress(part.address());
+                update.setBoundaryJson(part.boundaryJson());
+                update.setLongitude(part.longitude());
+                update.setLatitude(part.latitude());
+                enterpriseMapper.updateById(update);
+            }
+            rebuildShpRelations(existing, part, riverIdByName, deviceIdByName, warnings);
+            imported++;
+        }
+        log.info("排水户SHP入库完成: 成功 {} 条, 耗时 {}ms", imported, System.currentTimeMillis() - importStart);
+        return imported;
+    }
+
+    /**
+     * 重建单个排水户的 SHP 关联关系：先清理本链路生成的旧关系，再按名称匹配写入新关系。
+     *
+     * @param enterprise    排水户实体（含 enterpriseId/deptId）
+     * @param part          SHP 解析要素
+     * @param riverIdByName 河道名称到ID映射
+     * @param deviceIdByName 检测设备名称到ID映射
+     * @param warnings      告警收集
+     */
+    private void rebuildShpRelations(GisEnterprise enterprise, ShpFileParser.EnterprisePart part,
+                                     Map<String, Long> riverIdByName, Map<String, Long> deviceIdByName,
+                                     Collection<String> warnings) {
+        Long enterpriseId = enterprise.getEnterpriseId();
+        // 清理旧关系：仅删本链路（备注标记）生成的数据，保留人工维护的绑定与拓扑边
+        topologyEdgeMapper.delete(Wrappers.lambdaQuery(GisTopologyEdge.class)
+            .eq(GisTopologyEdge::getSourceType, GisMapBizTypeEnum.ENTERPRISE.getCode())
+            .eq(GisTopologyEdge::getSourceId, enterpriseId)
+            .eq(GisTopologyEdge::getRemark, SHP_IMPORT_RELATION_REMARK));
+        deviceBindMapper.delete(Wrappers.lambdaQuery(GisDeviceBind.class)
+            .eq(GisDeviceBind::getTargetType, GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode())
+            .eq(GisDeviceBind::getTargetId, enterpriseId)
+            .eq(GisDeviceBind::getRemark, SHP_IMPORT_RELATION_REMARK));
+
+        String relatedRiverName = part.relatedRiverName();
+        if (StringUtils.isNotBlank(relatedRiverName)) {
+            Long riverId = riverIdByName.get(relatedRiverName.trim());
+            if (riverId == null) {
+                warnings.add("排水户[" + enterprise.getEnterpriseName() + "]相关河道[" + relatedRiverName + "]未匹配，已跳过河道关联");
+            } else {
+                GisTopologyEdge edge = new GisTopologyEdge();
+                edge.setEdgeId(IdUtil.getSnowflakeNextId());
+                edge.setDeptId(enterprise.getDeptId());
+                edge.setSourceType(GisMapBizTypeEnum.ENTERPRISE.getCode());
+                edge.setSourceId(enterpriseId);
+                edge.setTargetType(GisMapBizTypeEnum.RIVER.getCode());
+                edge.setTargetId(riverId);
+                edge.setEdgeType(GisTopologyEdgeTypeEnum.DRAIN_TO.getCode());
+                edge.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+                edge.setRemark(SHP_IMPORT_RELATION_REMARK);
+                topologyEdgeMapper.insert(edge);
+            }
+        }
+        String relatedStationName = part.relatedStationName();
+        if (StringUtils.isNotBlank(relatedStationName)) {
+            Long deviceId = deviceIdByName.get(relatedStationName.trim());
+            if (deviceId == null) {
+                warnings.add("排水户[" + enterprise.getEnterpriseName() + "]相关检测点[" + relatedStationName + "]未匹配，已跳过设备绑定");
+            } else {
+                GisDeviceBind bind = new GisDeviceBind();
+                bind.setBindId(IdUtil.getSnowflakeNextId());
+                bind.setDeviceId(deviceId);
+                bind.setTargetType(GisDeviceBindTargetTypeEnum.ENTERPRISE.getCode());
+                bind.setTargetId(enterpriseId);
+                bind.setBindStatus(GisDeviceBindStatusEnum.ENABLED.getCode());
+                bind.setBindTime(LocalDateTime.now());
+                bind.setRemark(SHP_IMPORT_RELATION_REMARK);
+                deviceBindMapper.insert(bind);
+            }
+        }
+    }
+
+    /**
+     * 按 SHP 标准标签推断排水户类型：小区→RESIDENTIAL，公建/政府→PUBLIC，其余（含公司企业）→COMPANY。
+     *
+     * @param stdTag 标准标签（如"公司企业;公司"）
+     * @return 排水户类型编码
+     */
+    private String resolveEnterpriseTypeByStdTag(String stdTag) {
+        if (StringUtils.isBlank(stdTag)) {
+            return GisEnterpriseTypeEnum.COMPANY.getCode();
+        }
+        if (stdTag.contains("小区")) {
+            return GisEnterpriseTypeEnum.RESIDENTIAL.getCode();
+        }
+        if (stdTag.contains("公建") || stdTag.contains("政府")) {
+            return GisEnterpriseTypeEnum.PUBLIC.getCode();
+        }
+        return GisEnterpriseTypeEnum.COMPANY.getCode();
     }
 
     /**

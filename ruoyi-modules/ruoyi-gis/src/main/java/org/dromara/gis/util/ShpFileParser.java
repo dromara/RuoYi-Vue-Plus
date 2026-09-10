@@ -28,6 +28,7 @@ import org.geotools.geometry.jts.JTS;
 import org.geotools.referencing.CRS;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.Geometry;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.LineString;
 import org.locationtech.jts.geom.MultiLineString;
 import org.locationtech.jts.geom.MultiPolygon;
@@ -42,6 +43,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -81,6 +83,11 @@ public final class ShpFileParser {
     public static final String DATA_TYPE_RIVER = "river";
 
     /**
+     * 数据类型：排水户。
+     */
+    public static final String DATA_TYPE_ENTERPRISE = "enterprise";
+
+    /**
      * 河道名称字段别名。
      */
     private static final List<String> RIVER_NAME_ALIASES = List.of("名称_nam", "名称", "name");
@@ -89,6 +96,33 @@ public final class ShpFileParser {
      * 河道备注字段别名。
      */
     private static final List<String> RIVER_REMARK_ALIASES = List.of("备注_des", "备注");
+
+    /**
+     * 排水户名称字段别名（name 优先，name_index 兜底，含大小写变体）。
+     */
+    private static final List<String> ENTERPRISE_NAME_ALIASES = List.of("name", "NAME", "名称", "name_index", "NAME_INDEX");
+
+    /**
+     * 排水户地址字段别名。
+     */
+    private static final List<String> ENTERPRISE_ADDR_ALIASES = List.of("addr", "ADDR", "地址", "address");
+
+    /**
+     * 排水户标准标签字段别名。
+     */
+    private static final List<String> ENTERPRISE_STD_TAG_ALIASES = List.of("std_tag", "STD_TAG", "标签");
+
+    /**
+     * 排水户相关河道字段别名（DBF 字段名超10字符被截断为 Related_ri，含大小写变体）。
+     */
+    private static final List<String> ENTERPRISE_RELATED_RIVER_ALIASES =
+        List.of("Related_ri", "RELATED_RI", "related_river", "相关河道");
+
+    /**
+     * 排水户相关检测点字段别名（DBF 字段名超10字符被截断为 related_st，含大小写变体）。
+     */
+    private static final List<String> ENTERPRISE_RELATED_STATION_ALIASES =
+        List.of("related_st", "RELATED_ST", "related_station", "相关检测点");
 
     /**
      * 无名称图斑的自动命名前缀。
@@ -322,6 +356,8 @@ public final class ShpFileParser {
                             parsePointFeature(feature, (Point) geometry, result);
                         } else if (isLine) {
                             parseLineFeature(feature, geometry, result);
+                        } else if (DATA_TYPE_ENTERPRISE.equals(normalizedDataType)) {
+                            parseEnterpriseFeature(feature, geometry, result);
                         } else {
                             parseRiverFeature(feature, geometry, result);
                         }
@@ -332,8 +368,12 @@ public final class ShpFileParser {
                     }
                 }
                 // 河道图斑逐斑入库（重名加序号区分，无名自动命名）
-                if (isPolygon) {
+                if (isPolygon && DATA_TYPE_RIVER.equals(normalizedDataType)) {
                     aggregateRiverFeatures(result);
+                }
+                // 排水户同名多面聚合为一条（几何合并为 GeometryCollection）
+                if (isPolygon && DATA_TYPE_ENTERPRISE.equals(normalizedDataType)) {
+                    aggregateEnterpriseFeatures(result);
                 }
                 log.info("【ShpFileParser.parse】SHP 解析完成: 共 {} 条{}, 耗时 {}ms (跳过空几何 {}, 缺编码 {})",
                     parsedCount, isPoint ? "管点" : (isLine ? "管线" : "河道图斑"),
@@ -361,8 +401,8 @@ public final class ShpFileParser {
     private static String normalizeDataType(String dataType) {
         String normalized = dataType == null ? "" : dataType.trim().toLowerCase(Locale.ROOT);
         if (!DATA_TYPE_POINT.equals(normalized) && !DATA_TYPE_PIPELINE.equals(normalized)
-            && !DATA_TYPE_RIVER.equals(normalized)) {
-            throw new ServiceException("数据类型不合法，必须为 point(管点)、pipeline(管网)或 river(河道)");
+            && !DATA_TYPE_RIVER.equals(normalized) && !DATA_TYPE_ENTERPRISE.equals(normalized)) {
+            throw new ServiceException("数据类型不合法，必须为 point(管点)、pipeline(管网)、river(河道)或 enterprise(排水户)");
         }
         return normalized;
     }
@@ -379,11 +419,13 @@ public final class ShpFileParser {
                                                          boolean isPolygon) {
         boolean mismatch = (DATA_TYPE_POINT.equals(dataType) && !isPoint)
             || (DATA_TYPE_PIPELINE.equals(dataType) && !isLine)
-            || (DATA_TYPE_RIVER.equals(dataType) && !isPolygon);
+            || (DATA_TYPE_RIVER.equals(dataType) && !isPolygon)
+            || (DATA_TYPE_ENTERPRISE.equals(dataType) && !isPolygon);
         if (mismatch) {
             String actual = isPoint ? "点(Point)" : (isLine ? "线(LineString)" : "面(Polygon)");
             String expected = DATA_TYPE_POINT.equals(dataType) ? "管点(point)"
-                : (DATA_TYPE_PIPELINE.equals(dataType) ? "管网(pipeline)" : "河道(river)");
+                : (DATA_TYPE_PIPELINE.equals(dataType) ? "管网(pipeline)"
+                : (DATA_TYPE_RIVER.equals(dataType) ? "河道(river)" : "排水户(enterprise)"));
             throw new ServiceException("数据类型与文件几何类型不匹配：数据类型选择了 " + expected + "，但文件几何为 " + actual);
         }
     }
@@ -529,6 +571,71 @@ public final class ShpFileParser {
     }
 
     /**
+     * 解析排水户要素：先收集原始要素（名称/地址/标签/关联字段/几何），迭代结束后同名聚合入库。
+     *
+     * @param feature 要素
+     * @param geometry WGS84 面几何
+     * @param result  解析结果
+     */
+    private static void parseEnterpriseFeature(SimpleFeature feature, Geometry geometry, ParseResult result) {
+        String name = firstText(feature, ENTERPRISE_NAME_ALIASES);
+        if (name == null) {
+            result.skippedNoCode++;
+            return;
+        }
+        result.enterpriseRawParts.add(new EnterpriseRawPart(
+            name,
+            firstText(feature, ENTERPRISE_ADDR_ALIASES),
+            firstText(feature, ENTERPRISE_STD_TAG_ALIASES),
+            firstText(feature, ENTERPRISE_RELATED_RIVER_ALIASES),
+            firstText(feature, ENTERPRISE_RELATED_STATION_ALIASES),
+            geometry));
+    }
+
+    /**
+     * 聚合排水户要素：同名多面合并为 GeometryCollection（与既有 GeoJSON 边界导入口径一致），
+     * 合并后质心作为经纬度，几何转边界 JSON。
+     *
+     * @param result 解析结果
+     */
+    private static void aggregateEnterpriseFeatures(ParseResult result) {
+        GeometryJSON geometryJson = new GeometryJSON(6);
+        Map<String, List<EnterpriseRawPart>> partsByName = new LinkedHashMap<>();
+        for (EnterpriseRawPart part : result.enterpriseRawParts) {
+            partsByName.computeIfAbsent(part.name(), key -> new ArrayList<>()).add(part);
+        }
+        for (Map.Entry<String, List<EnterpriseRawPart>> entry : partsByName.entrySet()) {
+            List<EnterpriseRawPart> parts = entry.getValue();
+            EnterpriseRawPart first = parts.getFirst();
+            Geometry merged = parts.size() == 1
+                ? first.geometry()
+                : new GeometryFactory().createGeometryCollection(
+                    parts.stream().map(EnterpriseRawPart::geometry).toArray(Geometry[]::new));
+            Point centroid = merged.getCentroid();
+            result.enterpriseParts.add(new EnterprisePart(
+                entry.getKey(),
+                first.address(),
+                first.stdTag(),
+                first.relatedRiverName(),
+                first.relatedStationName(),
+                geometryJson.toString(merged),
+                roundCoordinate(centroid.getX()),
+                roundCoordinate(centroid.getY())));
+        }
+        result.enterpriseRawParts.clear();
+    }
+
+    /**
+     * 经纬度保留6位小数（与库表 double(10,6) 精度对齐）。
+     *
+     * @param value 原始坐标值
+     * @return 保留6位小数的坐标值
+     */
+    private static Double roundCoordinate(double value) {
+        return Double.isNaN(value) || Double.isInfinite(value) ? null : Math.round(value * 1_000_000D) / 1_000_000D;
+    }
+
+    /**
      * 聚合河道图斑：每个图斑独立一条河道（边界保持要素自身几何），重名图斑加序号区分，无名图斑自动命名。
      *
      * @param result 解析结果
@@ -644,6 +751,30 @@ public final class ShpFileParser {
      * 河道图斑临时收集项。
      */
     private record RiverPart(String name, String remark, Geometry geometry) {
+    }
+
+    /**
+     * 排水户原始要素收集项（聚合前）。
+     */
+    private record EnterpriseRawPart(String name, String address, String stdTag,
+                                     String relatedRiverName, String relatedStationName, Geometry geometry) {
+    }
+
+    /**
+     * 排水户解析结果项（几何已完成转换，关联字段为名称、待导入侧按名称匹配实体）。
+     *
+     * @param name               排水户名称
+     * @param address            排水户地址
+     * @param stdTag             标准标签（用于推断排水户类型）
+     * @param relatedRiverName   相关河道名称
+     * @param relatedStationName 相关检测点名称
+     * @param boundaryJson       边界 GeoJSON
+     * @param longitude          质心经度
+     * @param latitude           质心纬度
+     */
+    public record EnterprisePart(String name, String address, String stdTag,
+                                 String relatedRiverName, String relatedStationName,
+                                 String boundaryJson, Double longitude, Double latitude) {
     }
 
     /**
@@ -834,7 +965,7 @@ public final class ShpFileParser {
     public static final class ParseResult {
 
         /**
-         * 数据类型：point / pipeline。
+         * 数据类型：point / pipeline / river / enterprise。
          */
         private String dataType;
 
@@ -857,6 +988,16 @@ public final class ShpFileParser {
          * 河道实体列表（每图斑一条，未设置 deptId/status）。
          */
         private final List<GisRiver> rivers = new ArrayList<>();
+
+        /**
+         * 排水户解析结果列表（同名已聚合，未匹配库内实体、未写关联关系）。
+         */
+        private final List<EnterprisePart> enterpriseParts = new ArrayList<>();
+
+        /**
+         * 排水户原始要素临时收集项（聚合前）。
+         */
+        private final List<EnterpriseRawPart> enterpriseRawParts = new ArrayList<>();
 
         /**
          * 河道图斑临时收集项（聚合前）。

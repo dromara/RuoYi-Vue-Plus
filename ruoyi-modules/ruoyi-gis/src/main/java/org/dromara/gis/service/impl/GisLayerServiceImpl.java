@@ -26,6 +26,7 @@ import org.dromara.gis.enums.GisLayerGeometryTypeEnum;
 import org.dromara.gis.enums.GisPipelineNodeTypeEnum;
 import org.dromara.gis.enums.GisPipelineTypeEnum;
 import org.dromara.gis.mapper.*;
+import org.dromara.gis.service.IGisEnterpriseService;
 import org.dromara.gis.service.IGisLayerService;
 import org.dromara.gis.service.IGisPipelineNodeService;
 import org.dromara.gis.service.IGisPipelineService;
@@ -76,6 +77,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
     private final IGisPipelineService pipelineService;
     private final IGisPipelineNodeService pipelineNodeService;
     private final IGisRiverService riverService;
+    private final IGisEnterpriseService enterpriseService;
 
     /**
      * 查询GIS图层发布配置。
@@ -590,6 +592,9 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 } else if (ShpFileParser.DATA_TYPE_RIVER.equals(parsed.getDataType())) {
                     total = parsed.getRivers().size();
                     imported = riverService.importShpRivers(parsed.getRivers());
+                } else if (ShpFileParser.DATA_TYPE_ENTERPRISE.equals(parsed.getDataType())) {
+                    total = parsed.getEnterpriseParts().size();
+                    imported = enterpriseService.importShpEnterprises(parsed.getEnterpriseParts(), parsed.getWarnings());
                 } else {
                     parsed.getPipelines().forEach(pipeline -> pipeline.setRegionName(bo.getRegionName()));
                     total = parsed.getPipelines().size();
@@ -976,9 +981,10 @@ public class GisLayerServiceImpl implements IGisLayerService {
         if (ShpFileParser.DATA_TYPE_POINT.equals(dataType)) {
             return GisLayerGeometryTypeEnum.POINT.getCode();
         }
-        return ShpFileParser.DATA_TYPE_RIVER.equals(dataType)
-            ? GisLayerGeometryTypeEnum.POLYGON.getCode()
-            : GisLayerGeometryTypeEnum.LINESTRING.getCode();
+        if (ShpFileParser.DATA_TYPE_RIVER.equals(dataType) || ShpFileParser.DATA_TYPE_ENTERPRISE.equals(dataType)) {
+            return GisLayerGeometryTypeEnum.POLYGON.getCode();
+        }
+        return GisLayerGeometryTypeEnum.LINESTRING.getCode();
     }
 
     /**

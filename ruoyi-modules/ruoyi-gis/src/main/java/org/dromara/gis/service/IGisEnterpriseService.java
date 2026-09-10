@@ -4,6 +4,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisEnterpriseBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
+import org.dromara.gis.util.ShpFileParser;
 
 import java.io.InputStream;
 import java.util.Collection;
@@ -82,6 +83,15 @@ public interface IGisEnterpriseService {
      * @return 导入结果摘要
      */
     String importBoundaryGeoJson(String fileName, InputStream inputStream);
+
+    /**
+     * SHP 导入排水户：按名称匹配更新或新增，并按名称匹配重建相关河道拓扑边与相关检测设备绑定。
+     *
+     * @param parts    SHP 解析出的排水户要素列表（同名已聚合）
+     * @param warnings 导入告警收集（未匹配的河道/检测点等，供导入结果展示）
+     * @return 成功入库（新增+更新）的排水户数量
+     */
+    int importShpEnterprises(List<ShpFileParser.EnterprisePart> parts, Collection<String> warnings);
 
     /**
      * 校验并批量删除排水户基础信息。
