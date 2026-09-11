@@ -62,6 +62,11 @@ public class SysOssBo implements Serializable {
     private Long createBy;
 
     /**
+     * 引用状态筛选：ALL（默认）/ REFERENCED / UNREFERENCED
+     */
+    private String refStatus;
+
+    /**
      * 请求参数
      */
     private Map<String, Object> params = new HashMap<>();

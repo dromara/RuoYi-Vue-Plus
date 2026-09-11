@@ -25,11 +25,17 @@ import org.dromara.common.redis.utils.CacheUtils;
 import org.dromara.system.api.OssService;
 import org.dromara.system.api.domain.OssDTO;
 import org.dromara.system.api.domain.OssExtDTO;
+import org.dromara.system.api.reference.OssReferencePoint;
 import org.dromara.system.domain.SysOss;
 import org.dromara.system.domain.SysOssExt;
 import org.dromara.system.domain.bo.SysOssBo;
+import org.dromara.system.domain.vo.OssReferenceCountVo;
+import org.dromara.system.domain.vo.OssReferenceVo;
 import org.dromara.system.domain.vo.SysOssVo;
+import org.dromara.system.enums.OssRefStatusEnum;
 import org.dromara.system.mapper.SysOssMapper;
+import org.dromara.system.reference.OssReferenceRegistry;
+import org.dromara.system.reference.OssReferenceSqlBuilder;
 import org.dromara.system.service.ISysOssService;
 import org.jetbrains.annotations.NotNull;
 import org.springframework.cache.annotation.Cacheable;
@@ -43,12 +49,16 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 /**
  * 文件上传 服务层实现
@@ -60,10 +70,35 @@ import java.util.function.Supplier;
 @Service
 public class SysOssServiceImpl implements ISysOssService, OssService {
 
+    /**
+     * 引用来源摘要单点返回条数上限。
+     */
+    private static final int REFERENCE_SAMPLE_LIMIT = 3;
+
+    /**
+     * 删除被拒时最多列出的文件数。
+     */
+    private static final int MAX_REJECT_DETAIL = 5;
+
+    /**
+     * 反向查询中 sys_oss 主键的表达式。
+     */
+    private static final String SYS_OSS_ID_EXPRESSION = "sys_oss.oss_id";
+
+    /**
+     * OSS 数据层。
+     */
     private final SysOssMapper ossMapper;
 
     /**
+     * OSS 引用点注册表。
+     */
+    private final OssReferenceRegistry referenceRegistry;
+
+    /**
      * 查询OSS对象存储列表
+     *
+     * <p>支持按引用状态筛选（{@code refStatus}），并按需为结果填充引用来源摘要。</p>
      *
      * @param bo        OSS对象存储分页查询对象
      * @param pageQuery 分页查询实体类
@@ -71,9 +106,11 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
      */
     @Override
     public PageResult<SysOssVo> queryPageList(SysOssBo bo, PageQuery pageQuery) {
-        LambdaQueryWrapper<SysOss> lqw = buildQueryWrapper(bo);
+        OssRefStatusEnum refStatus = OssRefStatusEnum.fromCode(bo.getRefStatus());
+        LambdaQueryWrapper<SysOss> lqw = buildQueryWrapper(bo, refStatus);
         Page<SysOssVo> result = ossMapper.selectVoPage(pageQuery.build(), lqw);
         List<SysOssVo> filterResult = StreamUtils.toList(result.getRecords(), this::matchingUrl);
+        fillReferences(filterResult, refStatus);
         result.setRecords(filterResult);
         return PageResult.build(result.getRecords(), result.getTotal());
     }
@@ -162,12 +199,13 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
     /**
      * 构造 OSS 文件列表查询条件。
      *
-     * @param bo 文件筛选条件
-     * @return 包含文件名、后缀、归属服务和创建时间区间的查询包装器
+     * @param bo        文件筛选条件
+     * @param refStatus 引用状态筛选
+     * @return 包含文件名、后缀、归属服务、创建时间区间与引用状态的查询包装器
      */
-    private LambdaQueryWrapper<SysOss> buildQueryWrapper(SysOssBo bo) {
+    private LambdaQueryWrapper<SysOss> buildQueryWrapper(SysOssBo bo, OssRefStatusEnum refStatus) {
         Map<String, Object> params = bo.getParams();
-        return QueryBuilder.lambda(SysOss.class)
+        LambdaQueryWrapper<SysOss> wrapper = QueryBuilder.lambda(SysOss.class)
             .likeIfText(SysOss::getFileName, bo.getFileName())
             .likeIfText(SysOss::getOriginalName, bo.getOriginalName())
             .eqIfText(SysOss::getFileSuffix, bo.getFileSuffix())
@@ -177,6 +215,28 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
             .eqIfText(SysOss::getService, bo.getService())
             .orderByAsc(SysOss::getOssId)
             .build();
+        applyRefStatus(wrapper, refStatus);
+        return wrapper;
+    }
+
+    /**
+     * 追加上引用状态筛选条件。
+     *
+     * <p>引用点为空（尚无任何模块登记引用点）时不追加条件，避免把全部文件误判为无引用。</p>
+     *
+     * @param wrapper   查询包装器
+     * @param refStatus 引用状态
+     */
+    private void applyRefStatus(LambdaQueryWrapper<SysOss> wrapper, OssRefStatusEnum refStatus) {
+        List<OssReferencePoint> points = referenceRegistry.points();
+        String condition = switch (refStatus) {
+            case REFERENCED -> OssReferenceSqlBuilder.referencedCondition(points, SYS_OSS_ID_EXPRESSION);
+            case UNREFERENCED -> OssReferenceSqlBuilder.unreferencedCondition(points, SYS_OSS_ID_EXPRESSION);
+            case ALL -> null;
+        };
+        if (condition != null) {
+            wrapper.apply(condition);
+        }
     }
 
     /**
@@ -438,7 +498,39 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
     }
 
     /**
+     * 判断指定文件是否仍被业务引用。
+     *
+     * @param ossId OSS对象ID
+     * @return true 表示存在业务引用
+     */
+    @Override
+    public boolean isReferenced(Long ossId) {
+        if (ossId == null) {
+            return false;
+        }
+        return !loadReferences(List.of(ossId), false).isEmpty();
+    }
+
+    /**
+     * 查询指定文件的引用来源。
+     *
+     * @param ossId OSS对象ID
+     * @return 引用来源列表，无引用时返回空列表
+     */
+    @Override
+    public List<OssReferenceVo> listReferences(Long ossId) {
+        if (ossId == null) {
+            throw new ServiceException("OSS对象ID不能为空");
+        }
+        return loadReferences(List.of(ossId), true).getOrDefault(ossId, List.of());
+    }
+
+    /**
      * 删除OSS对象存储
+     *
+     * <p>{@code isValid = true} 时先做引用校验：只要仍被任一业务引用点使用即拒绝删除，
+     * 并在异常信息中给出引用来源。业务级联清理场景（先删业务记录、再清 OSS）此时引用已不存在，
+     * 校验会自然通过。</p>
      *
      * @param ids     OSS对象ID串
      * @param isValid 判断是否需要校验
@@ -446,14 +538,135 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
      */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
-        if (isValid) {
-            // 做一些业务上的校验,判断是否需要校验
+        if (ids == null || ids.isEmpty()) {
+            throw new ServiceException("OSS对象ID不能为空");
+        }
+        if (Boolean.TRUE.equals(isValid)) {
+            Map<Long, List<OssReferenceVo>> references = loadReferences(ids, false);
+            if (!references.isEmpty()) {
+                throw new ServiceException(buildReferencedMessage(references));
+            }
         }
         List<SysOss> list = ossMapper.selectByIds(ids);
         for (SysOss sysOss : list) {
             OssFactory.instance(sysOss.getService()).delete(sysOss.getFileName());
         }
         return ossMapper.deleteByIds(ids) > 0;
+    }
+
+    /**
+     * 为分页结果填充引用状态与引用来源摘要。
+     *
+     * <p>按引用状态筛选为「无引用」时结果必然无引用，直接置空以避免多余的批量查询。</p>
+     *
+     * @param records   文件列表
+     * @param refStatus 本次查询的引用状态
+     */
+    private void fillReferences(List<SysOssVo> records, OssRefStatusEnum refStatus) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        if (OssRefStatusEnum.UNREFERENCED == refStatus) {
+            records.forEach(vo -> {
+                vo.setReferenced(false);
+                vo.setReferences(List.of());
+            });
+            return;
+        }
+        List<Long> ossIds = records.stream()
+            .map(SysOssVo::getOssId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        Map<Long, List<OssReferenceVo>> references = loadReferences(ossIds, false);
+        for (SysOssVo vo : records) {
+            List<OssReferenceVo> items = references.getOrDefault(vo.getOssId(), List.of());
+            vo.setReferenced(!items.isEmpty());
+            vo.setReferences(items);
+        }
+    }
+
+    /**
+     * 批量反查引用来源，按 ossId 归组。
+     *
+     * @param ossIds      一组 OSS 对象主键
+     * @param withSamples 是否附带引用记录摘要（仅单个文件详情场景需要）
+     * @return ossId 到引用来源的映射，仅包含有引用的文件
+     */
+    private Map<Long, List<OssReferenceVo>> loadReferences(Collection<Long> ossIds, boolean withSamples) {
+        if (ossIds == null || ossIds.isEmpty() || referenceRegistry.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> distinctIds = ossIds.stream().filter(Objects::nonNull).distinct().toList();
+        if (distinctIds.isEmpty()) {
+            return Map.of();
+        }
+        List<OssReferencePoint> points = referenceRegistry.points();
+        List<OssReferenceCountVo> rows = ossMapper.selectReferenceCounts(distinctIds, points);
+        if (rows == null || rows.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, OssReferencePoint> pointMap = points.stream()
+            .collect(Collectors.toMap(OssReferencePoint::code, Function.identity(), (left, right) -> left, LinkedHashMap::new));
+        Map<Long, List<OssReferenceVo>> grouped = new LinkedHashMap<>();
+        for (OssReferenceCountVo row : rows) {
+            if (row.getOssId() == null || row.getRefCount() == null || row.getRefCount() <= 0) {
+                continue;
+            }
+            OssReferencePoint point = pointMap.get(row.getPointCode());
+            OssReferenceVo item = new OssReferenceVo();
+            item.setPointCode(row.getPointCode());
+            item.setPointLabel(point == null ? row.getPointCode() : point.label());
+            item.setCount(row.getRefCount());
+            if (withSamples && point != null && point.labelled()) {
+                item.setSamples(loadSamples(point, row.getOssId()));
+            } else {
+                item.setSamples(List.of());
+            }
+            grouped.computeIfAbsent(row.getOssId(), key -> new ArrayList<>()).add(item);
+        }
+        return grouped;
+    }
+
+    /**
+     * 查询单个引用点下某文件的引用记录摘要。
+     *
+     * <p>摘要查询失败不影响引用判定本身，降级为空摘要。</p>
+     *
+     * @param point 引用点
+     * @param ossId OSS对象ID
+     * @return 引用记录摘要
+     */
+    private List<String> loadSamples(OssReferencePoint point, Long ossId) {
+        try {
+            List<String> samples = ossMapper.selectReferenceSamples(point, ossId, REFERENCE_SAMPLE_LIMIT);
+            if (samples == null) {
+                return List.of();
+            }
+            return samples.stream().filter(StringUtils::isNotBlank).distinct().toList();
+        } catch (Exception e) {
+            log.warn("OSS引用来源摘要查询失败, point={}, ossId={}", point.code(), ossId, e);
+            return List.of();
+        }
+    }
+
+    /**
+     * 构造删除被拒的提示信息。
+     *
+     * @param references 被引用的文件及其引用来源
+     * @return 提示信息
+     */
+    private String buildReferencedMessage(Map<Long, List<OssReferenceVo>> references) {
+        String detail = references.entrySet().stream()
+            .sorted(Map.Entry.comparingByKey())
+            .limit(MAX_REJECT_DETAIL)
+            .map(entry -> entry.getKey() + "[" + entry.getValue().stream()
+                .map(item -> item.getPointLabel() + " " + item.getCount() + "条")
+                .collect(Collectors.joining("、")) + "]")
+            .collect(Collectors.joining("；"));
+        String suffix = references.size() > MAX_REJECT_DETAIL
+            ? "；等共 " + references.size() + " 个文件" : "";
+        return "文件已被业务引用，无法删除：" + detail + suffix;
     }
 
     /**

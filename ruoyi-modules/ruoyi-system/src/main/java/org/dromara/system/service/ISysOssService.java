@@ -4,6 +4,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.system.domain.SysOssExt;
 import org.dromara.system.domain.bo.SysOssBo;
+import org.dromara.system.domain.vo.OssReferenceVo;
 import org.dromara.system.domain.vo.SysOssVo;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.multipart.MultipartFile;
@@ -77,6 +78,22 @@ public interface ISysOssService {
      * @param ossId OSS对象ID
      */
     ResponseEntity<byte[]> download(Long ossId);
+
+    /**
+     * 判断指定文件是否仍被业务引用。
+     *
+     * @param ossId OSS对象ID
+     * @return true 表示存在业务引用
+     */
+    boolean isReferenced(Long ossId);
+
+    /**
+     * 查询指定文件的引用来源。
+     *
+     * @param ossId OSS对象ID
+     * @return 引用来源列表，无引用时返回空列表
+     */
+    List<OssReferenceVo> listReferences(Long ossId);
 
     /**
      * 删除OSS对象存储

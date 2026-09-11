@@ -7,6 +7,8 @@ import org.dromara.system.controller.system.SysOssController;
 import org.dromara.system.domain.SysOss;
 import org.dromara.system.domain.SysOssExt;
 import org.dromara.system.mapper.SysOssMapper;
+import org.dromara.system.reference.OssReferenceRegistry;
+import org.dromara.system.reference.SysUserOssReferenceContributor;
 import org.dromara.system.service.ISysOssService;
 import org.dromara.system.service.impl.SysOssServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -142,7 +144,8 @@ class SysOssPolicyTest {
 
         @Bean
         SysOssServiceImpl ossService(SysOssMapper ossMapper) {
-            return new SysOssServiceImpl(ossMapper);
+            OssReferenceRegistry referenceRegistry = new OssReferenceRegistry(List.of(new SysUserOssReferenceContributor()));
+            return new SysOssServiceImpl(ossMapper, referenceRegistry);
         }
 
         @Bean

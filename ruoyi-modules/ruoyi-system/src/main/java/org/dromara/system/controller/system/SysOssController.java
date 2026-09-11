@@ -14,6 +14,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.system.domain.SysOssExt;
 import org.dromara.system.domain.bo.SysOssBo;
+import org.dromara.system.domain.vo.OssReferenceVo;
 import org.dromara.system.domain.vo.SysOssVo;
 import org.dromara.system.service.ISysOssService;
 import org.springframework.http.MediaType;
@@ -64,6 +65,20 @@ public class SysOssController extends BaseController {
                                        @PathVariable Long[] ossIds) {
         List<SysOssVo> list = ossService.listByIds(Arrays.asList(ossIds));
         return R.ok(list);
+    }
+
+    /**
+     * 查询 OSS 对象的引用来源。
+     *
+     * <p>返回引用点编码、展示名与引用条数，并在引用点支持时附带引用记录摘要。</p>
+     *
+     * @param ossId OSS对象ID
+     * @return 引用来源列表，无引用时为空列表
+     */
+    @SaCheckPermission("system:oss:query")
+    @GetMapping("/{ossId}/references")
+    public R<List<OssReferenceVo>> references(@PathVariable Long ossId) {
+        return R.ok(ossService.listReferences(ossId));
     }
 
     /**

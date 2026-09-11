@@ -9,6 +9,7 @@ import org.dromara.system.domain.SysOss;
 import java.io.Serial;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * OSS对象存储视图对象 sys_oss
@@ -73,5 +74,14 @@ public class SysOssVo implements Serializable {
      */
     private String service;
 
+    /**
+     * 是否被业务引用（与引用来源同时填充）
+     */
+    private Boolean referenced;
+
+    /**
+     * 引用来源摘要，仅列表 / 详情按需填充
+     */
+    private List<OssReferenceVo> references;
 
 }

@@ -2,4 +2,40 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="org.dromara.system.mapper.SysOssMapper">
 
+    <!--
+      批量反查一组 ossId 在各引用点下的引用条数。
+      表名 / 列名来自引用点注册表常量（白名单），无外部输入，动态拼装安全。
+      逻辑删除表额外过滤删除标志，避免已删除的业务记录被当成「仍在引用」。
+    -->
+    <select id="selectReferenceCounts" resultType="org.dromara.system.domain.vo.OssReferenceCountVo">
+        <foreach collection="points" item="point" separator=" UNION ALL ">
+            SELECT #{point.code} AS pointCode,
+                   r.${point.ossColumn} AS ossId,
+                   COUNT(1) AS refCount
+            FROM ${point.table} r
+            WHERE r.${point.ossColumn} IN
+            <foreach collection="ossIds" item="ossId" open="(" separator="," close=")">
+                #{ossId}
+            </foreach>
+            <if test="point.deleteColumn != null">
+                AND r.${point.deleteColumn} = '0'
+            </if>
+            GROUP BY r.${point.ossColumn}
+        </foreach>
+    </select>
+
+    <!--
+      查询单个引用点下某 ossId 的引用记录摘要，供文件管理「引用来源」展示。
+    -->
+    <select id="selectReferenceSamples" resultType="java.lang.String">
+        SELECT r.${point.labelColumn}
+        FROM ${point.table} r
+        WHERE r.${point.ossColumn} = #{ossId}
+        <if test="point.deleteColumn != null">
+            AND r.${point.deleteColumn} = '0'
+        </if>
+        AND r.${point.labelColumn} IS NOT NULL
+        LIMIT #{limit}
+    </select>
+
 </mapper>
