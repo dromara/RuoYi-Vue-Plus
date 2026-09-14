@@ -27,7 +27,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -145,6 +147,31 @@ class GisMonitorDataQueryServiceImplTest {
             assertThat(item.getEnterpriseName()).isEqualTo("一号企业");
         });
         verify(tdengineStore).queryHistory(bo, "DEV-011", 0, null);
+    }
+
+    /**
+     * 历史列表与导出未指定采集时间时按今年整年兜底。
+     */
+    @Test
+    void historyQueryFallsBackToCurrentYearWhenCollectTimeMissing() {
+        LocalDate today = LocalDate.now();
+        LocalDateTime yearBegin = today.withDayOfYear(1).atStartOfDay();
+        LocalDateTime yearEnd = LocalDateTime.of(today.withDayOfYear(today.lengthOfYear()), LocalTime.of(23, 59, 59));
+        GisMonitorDataHistoryBo pageBo = new GisMonitorDataHistoryBo();
+        GisMonitorDataHistoryBo exportBo = new GisMonitorDataHistoryBo();
+        when(tdengineStore.queryHistory(pageBo, null, 0, 10)).thenReturn(List.of());
+        when(tdengineStore.countHistory(pageBo, null)).thenReturn(0L);
+        when(tdengineStore.queryHistory(exportBo, null, 0, null)).thenReturn(List.of());
+
+        historyService.queryPageList(pageBo, new PageQuery(10, 1));
+        historyService.queryList(exportBo);
+
+        assertThat(pageBo.getParams())
+            .containsEntry("beginTime", yearBegin)
+            .containsEntry("endTime", yearEnd);
+        assertThat(exportBo.getParams())
+            .containsEntry("beginTime", yearBegin)
+            .containsEntry("endTime", yearEnd);
     }
 
     /**

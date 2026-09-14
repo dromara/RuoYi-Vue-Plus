@@ -18,6 +18,8 @@ public interface IGisMonitorDataHistoryService {
     /**
      * 分页查询历史监测数据。
      *
+     * <p>采集时间必须指定，未指定时按今年整年兜底。</p>
+     *
      * @param bo 查询条件
      * @param pageQuery 分页参数
      * @return 历史监测数据分页列表
@@ -25,7 +27,9 @@ public interface IGisMonitorDataHistoryService {
     PageResult<GisMonitorDataHistoryVo> queryPageList(GisMonitorDataHistoryBo bo, PageQuery pageQuery);
 
     /**
-     * 查询历史监测数据列表。
+     * 查询历史监测数据列表（导出用）。
+     *
+     * <p>采集时间必须指定，未指定时按今年整年兜底。</p>
      *
      * @param bo 查询条件
      * @return 历史监测数据列表

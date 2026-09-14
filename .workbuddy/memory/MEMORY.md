@@ -24,6 +24,14 @@
 - 增量脚本需**幂等**：用 `information_schema` + `set @sql / prepare stmt / execute / deallocate` 模式（参考 `2026-07-14-gis-attachment-url-ossid.sql`）。
 - 逻辑删除列统一 `del_flag char(1) default '0'`；判断「未删除」即 `del_flag = '0'`。
 
+## 前端仓库与约定
+
+- `nanda-gis-web` 是**独立的 git 仓库**（自带 `.git`），主仓库看不到它的改动；提交/看 diff 要 `cd nanda-gis-web`。
+- 单测：`npx vitest run --dom <路径>`；类型检查 `npx vue-tsc --noEmit --skipLibCheck`（存量约 200 个 error，看新增文件是否有报错即可）。
+- 格式化用 prettier（`npx prettier --write <files>`）；注意 prettier 会重排 Vue 模板属性换行。
+- 「*-search.vue」统一 `defineExpose({ getValues, resetFields })`，用 `useTableQuery(searchFormRef, tableRef)` 把表单值合并进表格查询。
+- 列表页导出统一走 `useBlobExport(api)`；**导出文件名由前端拼**（后端 `ExcelBuilder` 只写 `{uuid}_{sheetName}.xlsx`，前端靠 `download` 属性覆盖）。
+
 ## 设计文档流程
 
 - 用 `openspec` 管理变更：`openspec/changes/<change-id>/` 下放 `proposal.md` / `design.md` / `tasks.md` / `specs/<capability>/spec.md`。

@@ -14,6 +14,7 @@ import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.dromara.gis.service.support.GisMonitorDataTimeAggregationSupport;
+import org.dromara.gis.service.support.GisMonitorHistoryTimeRangeSupport;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -39,12 +40,15 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     /**
      * 分页查询历史监测数据。
      *
+     * <p>采集时间必须指定，未指定时按今年整年兜底。</p>
+     *
      * @param bo 查询条件
      * @param pageQuery 分页参数
      * @return 历史监测数据分页列表
      */
     @Override
     public PageResult<GisMonitorDataHistoryVo> queryPageList(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
+        GisMonitorHistoryTimeRangeSupport.applyDefaultYearRange(bo);
         String deviceCode = resolveTdengineDeviceCode(bo);
         if (bo != null && bo.getDeviceId() != null && StringUtils.isBlank(deviceCode)) {
             return PageResult.build(List.of(), 0L);
@@ -58,13 +62,16 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     }
 
     /**
-     * 查询历史监测数据列表。
+     * 查询历史监测数据列表（导出用）。
+     *
+     * <p>采集时间必须指定，未指定时按今年整年兜底。</p>
      *
      * @param bo 查询条件
      * @return 历史监测数据列表
      */
     @Override
     public List<GisMonitorDataHistoryVo> queryList(GisMonitorDataHistoryBo bo) {
+        GisMonitorHistoryTimeRangeSupport.applyDefaultYearRange(bo);
         String deviceCode = resolveTdengineDeviceCode(bo);
         if (bo != null && bo.getDeviceId() != null && StringUtils.isBlank(deviceCode)) {
             return List.of();

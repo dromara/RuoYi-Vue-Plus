@@ -95,6 +95,8 @@ public class GisMonitorDataController extends BaseController {
     /**
      * 查询历史监测数据列表。
      *
+     * <p>采集时间必填：{@code params.beginTime}/{@code params.endTime} 未指定时按今年整年兜底。</p>
+     *
      * @param bo 查询条件
      * @param pageQuery 分页参数
      * @return 历史监测数据分页列表
@@ -107,6 +109,9 @@ public class GisMonitorDataController extends BaseController {
 
     /**
      * 导出历史监测数据列表。
+     *
+     * <p>采集时间必填：{@code params.beginTime}/{@code params.endTime} 未指定时按今年整年兜底。
+     * 导出文件名由前端按 {设备名}-{指标名}-历史数据-{时间} 规则生成。</p>
      *
      * @param bo       查询条件（设备、指标、采集时间范围等）
      * @param response HTTP响应
