@@ -104,7 +104,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         from gis.gis_monitor_history
         where 1 = 1
         <include refid="historyWhere" />
-        order by collect_time desc, history_id desc
+        <!-- 只能按时间主键列排序：TDengine 对 order by <ts> desc + limit 走倒序扫描，只读 limit+offset 行；
+             一旦追加 history_id 这类次级排序键就会退化成「先全量排序再截断」，
+             全表 1800 万行实测 0.12s -> 6.1s。此处不要补回次级键。 -->
+        order by collect_time desc
         <if test="limit != null">
             limit #{limit} offset #{offset}
         </if>
