@@ -1,6 +1,7 @@
 > 勾选状态：阶段一（数据模型 + 阈值派生）、阶段二（评估引擎 + 状态机 + 自动恢复 + 调度 + 口径参数化）、阶段三（规则种子 + 管理端页面）**均已完成**。
 > 阶段二遗留的 1.8 与 1.11 两项测试已在阶段三补齐（1.8 抽出纯函数后实现，1.11 改为源码契约测试）。
 > 仅剩**运行期验证**（9.4–9.10）未执行——需要重启服务并打开两个调度开关，步骤与原因见文末「阶段三实施记录」。
+> 另有两条交付后修正的运行期复验待做（9.17：阈值两位小数需触发重算、规则物理删除需页面实测），见 9.17 条目末尾。
 
 ## 1. 测试约束（先行）
 
@@ -174,6 +175,18 @@
       —— **回归**：后端 `1107 项 / 7 失败 + 1 错误`，失败清单与基线**逐条一致**，无回归（总数 +2 为本次新增用例）。
       —— ⏸ **遗留待复核**：模拟序列的离线预检预期 7 次触发、实测 6 条，缺 `wq_cod_direct_breach`（怀疑引擎按**确认点**落库，其确认点 21:30 与 LEVEL_3 撞在同一时刻、被互斥门压掉），详见 `.workbuddy/memory/reference/warning-engine.md`。
       —— ⏸ 两个开关 `threshold-refresh-enabled` / `evaluation-enabled` 在 dev 仍为 `true`（复验用），**复验完应改回 `false`**。
+- [x] 9.17 交付后修正：阈值核查计算保留两位小数；预警规则改物理删除
+      —— **① 两位小数的现象**：阈值核查页与导出里的中间量是一串长尾（实测 dev：`epsilon = 0.15300000000000014`、`upper_normal = 48.858000000000004`、`t2 = 33.48515999999999`），来自派生器直出全精度 `double`，页面只做 `String(value)`，运维当场读不出、也抄不下来。
+      —— **① 修法**：在 `GisWaterQualityThresholdCalculator` 内按派生链逐步取整——`L_mode`/`U_mode` → `W` → `ε` → `U_normal` → `U_abnormal`，`median` → `MAD` → `σ` → `median + 倍数×σ`，以及 `P95`，且**后继步骤消费取整后的值**。目的不只是好看：这样核查页上每个量都能由**同页面的上游量**按公式复算（`U_abnormal = 倍数 × U_normal`、`T2 = median + 倍数 × σ` 直接成立），新增用例 `roundedChainIsReproducibleFromStoredValues` 把这条性质固定住。取整放在派生器内（而非只在前端格式化）→ **判定用的 T2 就是核查页看到的 T2**；COD 的物理范围校验也移到取整之后，保证「状态正常」的记录里不会出现越界 T2。小数位是工程常量 `THRESHOLD_VALUE_SCALE = 2`（改它会同时影响落库、导出与判定，不进参数表）。
+      —— **① 取整口径**：`BigDecimal.valueOf(v).setScale(2, HALF_UP)`（按十进制呈现值四舍五入），**不用** `Math.round(v * 100) / 100`——实测在 `.xx5` 平局点上两者约 **5%** 分歧（如 `1.005` → 整数法 `1.00`，十进制四舍五入应为 `1.01`；两方向都有）。代价是派生器进入 `GisDecimalTypePolicyTest` 的例外清单（它只做取整运算、不作字段类型承载数值），已在清单内注明理由；否则该策略测试会红（本次实测踩到）。
+      —— **① 前端**：阈值核查页列表列与详情项统一走 `decimalOrDash`（`toFixed(2)`，null 仍显示 `-`），避免「列表改了详情没改」的两套口径；契约测试加断言钉住该函数与 `toFixed(2)`。
+      —— **② 物理删除的原因**：`gis_warning_rule` 的唯一键 `uk_gis_warning_rule_code(rule_code)` **不含 `del_flag`**，逻辑删除只把行置 1，规则编号被永久占住、同编号规则再也建不出来；而规则编号（如 `wq_cod_direct_breach`）是判定链、报警记录与运维沟通共用的标识，不该因一次误删永久失效。
+      —— **② 修法**：照 `gis_river` 的既有惯例，注释掉实体 `GisWarningRule` 上的 `@TableLogic`（`del_flag` 列保留、默认 `'0'`、不再参与语义），`deleteByIds` 直发 DELETE；Service 的删除方法补注释说明「删后必须清缓存，否则判定链仍按旧规则报警」。
+      —— **② 升级脚本**：`script/sql/update/2026-09-15-gis-warning-rule-physical-delete.sql` 把历史 `del_flag = '1'` 的行**真正删掉**。少了这一步，去掉注解后这些行会在列表与判定链里「复活」——这是逻辑删除改物理删除最容易漏、且只在运行期暴露的一步。脚本先判表与列是否存在再 `prepare/execute`，dev 连跑两遍幂等（当前 dev 无残留行，13 条规则全为 `del_flag = '0'`）。
+      —— **② 防复发**：新增 `GisWarningRulePhysicalDeletePolicyTest`（4 项）——源码保持注释、反射确认字段无 `@TableLogic`、**MyBatis-Plus `TableInfo.isWithLogicDelete()` 为 false**（行为层判定：它决定 `deleteByIds` 发 DELETE 还是 UPDATE）、升级脚本含清理语句。已做红绿验证：把 `@TableLogic` 加回去 → 3 项失败（含 TableInfo 那项）；注释掉 → **4/4 通过**。
+      —— **② 前端**：规则页删除确认文案由「确认删除该记录吗？」改为「删除后不可恢复，该规则将立即停止参与报警判定」，并在 `warning-rule-schema.test.ts` 加断言（逻辑删除时代的旧文案会让人以为还能找回）。
+      —— **回归**：后端 `1113 项 / 7 失败 + 1 错误`，失败清单与基线**逐条一致**（总数 +6 为本次新增用例）；前端 `vue-tsc` **209**（与基线一致，本页 0 报错）、`vitest run --dom` `466 项 / 463 通过 / 3 失败`（3 项为既有失败：global-search、enterprise-schema、detail-by-code）。
+      —— ⏸ **运行期复验（待重启）**：两者都需新 jar 才生效。阈值是 30 天周期滚动重算，已有记录的 `next_calc_time` 在 30 天后，**重启后不会自动重算**（会像是「改动没生效」）——用 `/tmp/gis-sim/06-force-threshold-recompute.sql` 把 `next_calc_time` 前移触发重算，再用 `/tmp/gis-sim/07-verify.sh` 核对（脚本第 1 段在旧数据上会列出一堆长尾值，重算后应为空）；规则的删除需在页面上实测「删除后同编号可重建」。
 
 ## 10. 运维交接
 
