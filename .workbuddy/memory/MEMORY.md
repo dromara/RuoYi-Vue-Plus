@@ -31,6 +31,7 @@
     ④ **列表端点的「分页返回形态」↔ 前端表格绑定方式**——后端一律 `R<PageResult<Vo>> list(Bo bo, PageQuery pageQuery)`，前端一律 `pagerConfig: {}` + `proxyConfig.ajax.query` + `useTableQuery`。⚠️ 返回裸 `List` 而前端写 `:data="rows"` 时，**分页器照样渲染**（全局 vxe 配置默认注入）却只对本地数组切分，翻页无效且页面看不出异常（实测踩过：算法参数页）。判据只有一条：**列表端点返回 `PageResult` 才叫分页**。另：分页查询**排序必须显式写死且唯一定序**，否则翻页会重复/漏读。
     四条都有策略测试守住（`GisWaterQualityApiContractPolicyTest` / `GisWaterQualityWarningSeedSqlPolicyTest` / 前端 `water-quality-pages-contract.test.ts`）。菜单 `menu_id` 先查占用再定（实测 `…530/…540` 段已被视频通道/远程控制指令占用）。
 16. **数据权限只在 4 个方法上**：`GisDeptDataPermissionMapper` 只给 `selectVoPage` / `selectVoList` / `selectById` / `selectByIds` 加 `@DataPermission`。**面向用户的查询页 Mapper 要继承它**（继承 `BaseMapperPlus` 会跨园区可见）；**定时任务/判定链**走 `selectOne` / `selectList`（不带权限，任务里没有登录上下文，带权限会静默漏设备）。`selectVoById` 内部调 `selectById`，因此**带**权限。
+17. **缓存（`@Cacheable`）的根值不能是 `final` 类或 `record`**（实测踩过，2026-09-15）：缓存走 Redisson `TypedJsonJackson3Codec`，见 `RedisConfig`——`activateDefaultTyping(ptv, NON_FINAL)` + `new TypedJsonJackson3Codec(Object.class, mapper)`。**写入**按运行时类序列化，`NON_FINAL` 下 final 类**不写类型信息**；**读取**固定按 `Object` 反序列化、**强制要求**类型信息。两端不对称 → final 类的对象一旦落库就再也读不出来，报 `need Array value to contain As.WRAPPER_ARRAY type information for class java.lang.Object`。⚠️ 指纹极隐蔽：日志只报业务侧「xx 重算失败」，看不到「缓存」二字；且**首次读（未命中）正常、第二次读必炸**，表现为「刚启动好好的，几分钟后全错」。标量（`String` 等）不受影响（Jackson 对 JSON 标量不写也不要求类型信息）；集合返回一律用 `GisCacheListValue` 包装。**改缓存值类型必须同时升缓存名版本号**（`_v1`→`_v2`），否则 Redis 里的旧格式值仍会被读到。由 `GisCachePolicyTest` 守住（扫 `@Cacheable` 返回类型 + 真实 mapper 往返用例）。
 
 ## 架构
 

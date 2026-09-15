@@ -120,7 +120,11 @@
 - 作用域：`metric_code = '*'` 全局；否则按指标，键拼成 `指标编码.参数键`（如 `COD.tolerance_floor`）。
   ⚠️ **刻意用字面量 `*` 而非 NULL**——MySQL 唯一索引把多个 NULL 视为互不相同，
   用 NULL 会让全局作用域失去唯一约束、能插出重复全局参数。
-- 缓存 `GisCacheNames.GIS_WATER_QUALITY_PARAM`；`GisWaterQualityParamCacheService#clearAll()` 清缓存。
+- 缓存 `GisCacheNames.GIS_WATER_QUALITY_PARAM`（**当前 `_v2`**）；`GisWaterQualityParamCacheService#clearAll()` 清缓存。
+  ⚠️ **缓存的根值类型绝不能是 `final` 类**——2026-09-15 实测踩过：`GisWaterQualityAlgorithmParams` 原是
+  `final class`，值写进 Redis 不带类型信息、读时按 `Object` 反序列化又强制要求类型信息，**每读必炸**
+  （首次未命中正常、第二次必炸），阈值重算与报警评估全线失败。详见 `MEMORY.md` 铁律 17。
+  修完顺手把缓存名升到 `_v2`，让 Redis 里的旧格式值不再被读到（这正是各缓存名带版本号的用途）。
 - 接口 `/gis/water-quality-warning-param`（只读列表 + 改值 + 恢复默认值，**不提供增删**）。
 - ⚠️ **纯函数刻意不保留「不传参数」的重载**——那会让新增调用点静默绕过表值，
   编译器现在强制每个调用点显式给出参数来源。改签名时别图方便加回无参重载。
@@ -236,7 +240,14 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 
 ### 已知待办 / 风险
 
-- ⏸ **运行期验证未做**：字典缓存刷新、阈值刷新开关、评估开关、TDengine 交叉验证、互斥门与自动恢复的实机确认。
+- ✅ **运行期验证已部分完成**（2026-09-15 夜，两个开关临时打开）：阈值刷新与评估均跑过；模拟设备
+  `0032006999` 产出 **6 条预警**（RISING_RISK×2 / LEVEL2_BREACH×1 / SEVERE_EXCEED×2 / COND DEVICE_VALUE_ABNORMAL×1）
+  + **12 行状态**；字典缓存直连 Redis 复核为新鲜值。⚠️ 阈值刷新首轮**全部单元失败**——
+  根因是缓存根值 `final` 类（见铁律 17），修完待重启复验。仍未做：TDengine 结果交叉验证、互斥门与自动恢复的实机确认。
+- ⏸ **⚠️ 预警条数与离线预检差 1 条，待复核**：预检预期 `wq_cod_direct_breach`（`DIRECT_BREACH`，`confirm_points=3`）
+  在 21:00 触发，实际未落库。怀疑引擎按**确认点**落库（21:00 起连续 3 点破 T2 → 确认点在 21:30），
+  而 21:30 已被 LEVEL_3 的 `SEVERE_EXCEED` 占位、被「同点同指标只出一条」压掉。
+  需读 `GisWaterQualityWarningServiceImpl` 的触发时刻取值与互斥逻辑确认（别改成「起涨点」触发，那是改语义）。
 - ⚠️ **TDengine 读取路径从未在运行期执行过**：`GisWaterQualityThresholdServiceImpl#loadWindow` 复用既有的
   `queryDeviceHistory`（第 3 个 `type` 参数被底层实现忽略，传 null 无副作用），排序与去重在 Java 侧完成。
   首次开启阈值刷新时重点看这条路径的日志。
