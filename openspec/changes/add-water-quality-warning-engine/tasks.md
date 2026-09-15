@@ -160,6 +160,12 @@
       —— 缘起线上报错「请求地址 `/gis/water-quality-warning-param`，不支持 `GET` 请求」：参数页列表路径漏写 `/list`，打到了只映射 `@PutMapping` 的裸根路径。修正后对**运行中实例**（`:8081`）实测：`GET /gis/water-quality-warning-param/list` → `401 登录状态异常`（**映射存在且需鉴权**，即已不再 405）、`GET /gis/water-quality-warning-param` → `405`（裸根仍只接受 PUT，符合设计）、`GET /gis/water-quality-warning-param/nope` → `404`（区分器有效）、`PUT /gis/water-quality-warning-param` → `401`
       —— ⚠️ 该实例的 HTTP 状态码恒为 200，错误码在响应体 `code` 字段，**不能只看状态码**。契约测试踩坑：解析模板字面量必须先展开 `Api.<名>` 常量再处理 `${...}` 插值，否则 `${Api.root}` 被吞成通配而成假绿（已用「临时改回错误路径」验证测试会红）
       —— 见文末「阶段三实施记录」
+- [x] 9.15 交付后修正：算法参数列表未按分页返回
+      —— **现象**：参数页分页器在（分页器由全局 vxe 配置默认注入），但每页都铺出全部行、翻页无变化；该接口也是全模块**唯一**返回裸数组的列表端点。
+      —— **原因**：`GisWaterQualityWarningParamController#list` 返回 `R<List<Vo>>`，前端 `waterQualityWarningParamList` 声明 `VO[]`，页面用 `:data="rows"` 绑定——分页器只对一个本地数组做客户端切分，与服务端数据无关，等于形同虚设。
+      —— **修法**：按模块统一口径改为 `R<PageResult<Vo>> list(Bo bo, PageQuery pageQuery)`（`bo` 新增 `metricCode` 查询字段，不参与修改）；Service 由 `queryList(String)` 换成 `queryPageList(bo, pageQuery)`，用 `selectPage` + `PageResult.build`；**排序显式给出 `metricCode, paramId`**——分页语句没有确定排序时数据库可任意切分同一批行，翻页会重复或漏读，且该顺序与 `selectAllParams` 一致以免分页前后相对次序变化。前端改用 `pagerConfig` + `proxyConfig.ajax.query` + `useTableQuery`：改值/恢复默认留在**当前页**刷新，筛选条件变化回到**第一页**。
+      —— **防复发**：前端合同测试新增一项「参数页必须走分页契约」——断言接口返回 `PageResult<...>`（且不是 `PageResult<...[]>`）、`model.d.ts` 的查询对象 `extends PageQuery`、页面含 `pagerConfig`/`proxyConfig`/`pageNum: page.currentPage`，并断言**不再出现** `:data="rows"`。
+      —— **回归**：后端 `1105 项 / 7 失败 + 1 错误`，失败清单与基线**逐条一致**（总数相对 1112 的漂移属已知现象，只比清单）；前端 `vitest run --dom` `465 项 / 462 通过 / 3 失败`（3 项均为无关的既有失败：global-search、enterprise schema、map-popup-simulator）；`vue-tsc` **209**（与基线一致）。
 
 ## 10. 运维交接
 
