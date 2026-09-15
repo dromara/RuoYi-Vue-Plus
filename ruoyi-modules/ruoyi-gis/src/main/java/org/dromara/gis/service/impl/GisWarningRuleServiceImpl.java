@@ -197,6 +197,17 @@ public class GisWarningRuleServiceImpl implements IGisWarningRuleService {
         }
     }
 
+    /**
+     * 删除预警规则。
+     *
+     * <p>物理删除：{@link GisWarningRule} 上没有 {@code @TableLogic}，
+     * {@code deleteByIds} 直接发 DELETE。删除后必须清缓存，否则判定链还会按
+     * 旧规则继续报警——缓存是按整表缓存的，漏清就等于规则没删。</p>
+     *
+     * @param ids 规则ID集合
+     * @param isValid 逻辑删除标志，预警规则不使用（保留签名以兼容基类用法）
+     * @return true 表示删除成功
+     */
     @Override
     public Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid) {
         boolean flag = ruleMapper.deleteByIds(ids) > 0;

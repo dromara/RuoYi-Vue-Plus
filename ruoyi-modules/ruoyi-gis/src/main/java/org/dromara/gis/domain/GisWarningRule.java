@@ -1,7 +1,7 @@
 package org.dromara.gis.domain;
 
 import com.baomidou.mybatisplus.annotation.TableId;
-import com.baomidou.mybatisplus.annotation.TableLogic;
+// import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -63,7 +63,17 @@ public class GisWarningRule extends BaseEntity {
     private String status;
     /** 备注。 */
     private String remark;
-    /** 删除标志。 */
-    @TableLogic
+
+    /**
+     * 删除标志（已弃用，恒为 '0'）。
+     *
+     * <p>预警规则为<b>物理删除</b>，逻辑删除注解已注释（{@code del_flag} 列保留，默认 '0'）。
+     * 原因是唯一键 {@code uk_gis_warning_rule_code(rule_code)} 不含 {@code del_flag}：
+     * 逻辑删除只会把记录置 1，规则编号被永久占住，同名规则再也建不出来，
+     * 而规则编号是判定链与运维沟通的主键（如 {@code wq_cod_direct_breach}），
+     * 不允许因为一次误删就永久失效。物理删除后同编号规则可以重建，
+     * 删掉的规则也不会再被任何判定读到。</p>
+     */
+    // @TableLogic
     private String delFlag;
 }
