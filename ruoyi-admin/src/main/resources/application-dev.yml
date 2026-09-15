@@ -73,7 +73,7 @@ gis:
   device-pull-scheduler:
     # 是否启用设备主动拉取（PULL 采集任务）调度器
     # 已导入种子数据并在接入配置中录入平台凭据，故 dev 开启；
-    # 采集间隔由每个任务的 collect_interval 控制（污水实时为 60 秒）。
+    # 采集间隔由每个任务的 collect_interval 控制（污水实时为 600 秒 = 10 分钟）。
     enabled: true
     # 扫描到期任务的间隔，单位毫秒。真正的采集间隔由每个任务的 collect_interval 控制，
     # 扫描频率高于采集频率是安全的（每轮扫描都会推进 next_collect_time）

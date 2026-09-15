@@ -66,6 +66,11 @@
 - ⚠️ **切库铁律**：`@DS("tdengine")` 必须搭配 `@Transactional(propagation = NOT_SUPPORTED)` 才在事务内生效（否则主库连接按路由对象绑线程，TDengine SQL 静默发给 MySQL，报 `Unknown database 'gis'`）。正确范式：`GisTdengineMonitorDataHistoryStore` / `GisMonitorDataHistoryTaosService`；**TDengine Mapper 只允许这两处引用**，其余一律注入 `GisTdengineMonitorDataHistoryStore`，由 `GisTdengineMapperAccessPolicyTest` 守着。
 - ⚠️ **TDengine 排序铁律（2026-09-15 实测）**：`order by <ts> desc` 走倒序扫描（1800 万行取 limit 10 仅 0.12s）；**一旦追加次级排序键**（原 `order by collect_time desc, history_id desc`）退化为全量排序 → **6.1s**。`GisMonitorDataHistoryTaosMapper.xml` 的 `selectHistory` 已去掉次级键，**勿补回**。
 - 定时任务：`snail-job.enabled: false`（dev 未启用）→ 用 `@Scheduled` + `@ConditionalOnProperty`（范式 `scheduler/GisDeviceHealthStatusScheduler.java`）；通道开关统一挂 `gis.*`（`gis.mqtt.enabled` / `gis.hj212.enabled` / `gis.device-pull-scheduler.enabled`）。
+- ⚠️ **采集间隔有两处 `collect_interval`，只有任务那处生效，单位是秒**：
+  - **生效**：`gis_device_collect_task.collect_interval`（秒）——`GisDevicePullExecutor#finish` 用 `now.plusSeconds(task.collect_interval)` 推进 `next_collect_time`；`GisDeviceCollectTaskMapper#selectDuePullTasks` 只按 `next_collect_time <= now` 判到期；`DEFAULT_INTERVAL_SECONDS = 60`。调度器每 30s 扫一轮，扫描频率 > 采集频率是安全的。
+  - **无效**：`gis_device_access_config.collect_interval` **没有任何服务读取**（`GisDeviceAccessConfig.collectInterval` 只落库 + 回显），改它只影响界面观感；`GisDeviceCollectTaskMapper#selectMinEnabledIntervalByDeviceId` 也是死代码（仅出现在旧 plan 文档里）。
+  - 改间隔**不用重启**（每轮扫描重新读库），且**不要动 `next_collect_time`**——本轮排定照旧执行，下一轮自然按新间隔排期，避免与运行中的调度器抢写。
+  - 界面标签就是「采集间隔(秒)」，所以 10 分钟 = 600。
 - 查询 BO 的 `device_type` 是逗号分隔多值 → 用 `find_in_set`，不要用 `=`。
 - 前端：大屏入口 `views/gisControl/largeScreen/content/main/special.vue` 的 `check()` 把 `{id,type,title,table,map}` 写进 `checkMapStore`，内容由 `tables/index.tsx` 的 `tabItem[id]` 渲染；`views/gisControl/monitor-data/index.vue` 是通用监测数据页（最新/历史 Tab），历史 Tab 走 `/gis/monitor-data/history/list` → TDengine，**默认时间范围「今年整年」**。
 - ⚠️ **导出隐患（未修）**：`/gis/monitor-data/history/export` → `queryList()` → `queryHistory(bo, codes, 0, null)`，**limit 为 null 时 SQL 不带 limit** → 默认整年范围会把千万行一次性拉进 JVM，有 OOM 风险，待加行数上限。
