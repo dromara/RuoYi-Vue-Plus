@@ -1,5 +1,7 @@
 package org.dromara.gis.domain.param;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.dromara.gis.enums.GisWaterQualityMetricEnum;
 
 import java.util.LinkedHashMap;
@@ -21,9 +23,18 @@ import java.util.Map;
  * 取值只走 {@code '.*'} 这一层，不再引入设备级覆盖——同一型号的水质仪表量程一致，
  * 设备级参数会让「为什么这台设备和那台不一样」变得无法回答。</p>
  *
+ * <p><b>⚠️ 本类不得声明为 {@code final}</b>：它被 {@code @Cacheable} 直接缓存，而 RuoYi 的缓存
+ * 用 Redisson {@code TypedJsonJackson3Codec}——写入按运行时类序列化，在
+ * {@code DefaultTyping.NON_FINAL} 下 final 类<b>不写类型信息</b>；读取却固定按 {@code Object}
+ * 反序列化、要求必须带类型信息。两端不对称，final 类的对象一旦落库就再也读不出来
+ * （报 {@code need Array value to contain As.WRAPPER_ARRAY type information for class java.lang.Object}）。
+ * 实测踩过：阈值重算与报警评估全线失败，且日志只报「重算失败」，看不出与缓存有关。
+ * 构造函数显式标注 {@code @JsonCreator}，避免依赖 Jackson 的构造器推断。
+ * 该约束由 {@code GisCachePolicyTest} 静态守住。</p>
+ *
  * @author Liu Hao
  */
-public final class GisWaterQualityAlgorithmParams {
+public class GisWaterQualityAlgorithmParams {
 
     /** 按指标参数的键分隔符。 */
     public static final String METRIC_KEY_SEPARATOR = ".";
@@ -111,9 +122,14 @@ public final class GisWaterQualityAlgorithmParams {
     /**
      * 构造参数对象。
      *
+     * <p>显式声明为 Jackson 的构造器：该类要能被缓存反序列化还原。若依赖 Jackson 的
+     * 构造器推断，单参数构造器存在被当成「委托构造器」的风险，会把整个 JSON 当成
+     * {@code values} 参数传入，静默产出错误的参数值。</p>
+     *
      * @param values 完整生效值
      */
-    private GisWaterQualityAlgorithmParams(Map<String, Double> values) {
+    @JsonCreator
+    private GisWaterQualityAlgorithmParams(@JsonProperty("values") Map<String, Double> values) {
         this.values = values;
     }
 

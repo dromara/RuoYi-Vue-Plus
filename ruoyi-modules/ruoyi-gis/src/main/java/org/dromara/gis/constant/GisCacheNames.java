@@ -31,8 +31,12 @@ public class GisCacheNames {
      *
      * <p>参数在评估链路里被高频读取（每个采样点每条规则都要取值），必须缓存；
      * 同时提供显式清理入口，改完参数清缓存即生效，不需要重启。</p>
+     *
+     * <p>⚠️ 版本号从 v1 升到 v2：v1 时期缓存的值对象是 final 类，写进去不带类型信息、
+     * 读不回来（阈值重算与报警评估全线失败）。改类型后必须换键名，否则 Redis 里的旧值
+     * 仍会被读到——这也是本仓库各缓存名带版本号的用途。</p>
      */
-    public static final String GIS_WATER_QUALITY_PARAM = "gis:water_quality_warning_param_v1#30m#10m#100";
+    public static final String GIS_WATER_QUALITY_PARAM = "gis:water_quality_warning_param_v2#30m#10m#100";
 
     /**
      * MQTT Topic规则缓存。
