@@ -1,8 +1,12 @@
 # nanda-gis 项目长期记忆
 
 > 细则已拆分到 `reference/`，需要时再读：
-> - `reference/gis-monitor-chain.md` — 监测数据链路 / 采集 / TDengine / 预警规则现状
-> - `reference/web-and-build.md` — 前端规范 / 构建测试 / 既有失败基线
+> - `reference/gis-monitor-chain.md` — 监测数据链路 / 采集 / TDengine
+> - `reference/warning-engine.md` — 预警规则现状 / 水质报警引擎 / 阈值算法口径
+>   （旧引擎是单点写时触发 + 常量阈值 + 无状态 + 无自动恢复；新引擎并排新建，非改造）
+> - `reference/web-and-build.md` — 前端规范 / 构建测试 / 既有失败基线（含量基线的方法）
+> - `reference/encrypt.md` — ruoyi-common-encrypt 落库与传输层加密细则
+> - `reference/dev-env.md` — dev 环境直连方式（含无 redis-cli 时查 Redis 的 RESP 片段）
 
 ## 铁律（优先看）
 
@@ -11,13 +15,21 @@
 3. **TDengine 无关联**：`gis_monitor_history` tags 只有 `device_code`/`metric_code`，按其他维度筛历史须先在 MySQL 解析 `device_code` 集合。
 4. **反向语义列**：`report_log_enabled` / `history_enabled`，`0`=是，`1`=否。
 5. **采集间隔**：只有 `gis_device_collect_task.collect_interval`（秒）生效；改后**不要动 `next_collect_time`**，不用重启。
-6. **字典缓存**：Redis `sys_dict` 是 hash 且永不过期；改 SQL 后须刷新缓存 + 前端整页刷新。`sys_dict_data` **无 `del_flag`**。
+6. **字典缓存**：Redis `sys_dict` 是 hash 且永不过期（`TTL=-1`），按 dict_type 为字段、**按需加载**；改字典 SQL 后必须使缓存失效 + 前端整页刷新（pinia `useDictStore` 另有一层），否则界面仍是旧下拉。**dev 无 `redis-cli`** → 用 Python 直连 RESP 查/清字段，片段见 `reference/dev-env.md`。`sys_dict_data` **无 `del_flag`、也无 `status` 列**。
 7. **协议字典两套**：`gis_device_protocol_type`（监测设备页/地图弹窗）与 `gis_device_access_protocol`（接入配置/原始数据页），新增协议两处都要加。新品牌/型号补 `gis_device_brand`/`gis_device_model`。
 8. **OSS 引用**：新增保存 ossId 的列必须同步 `OssReferenceContributor`，否则文件被误判无引用而误删。
 9. **⛔ 禁改区**：`largeScreen/content/main/tables/index.tsx` 的 `flyToPoint`，改前先问。
 10. **测试**：必须 `-Dmaven.test.skip=false`；单模块跑 `-Dtest=` 还要加 `-Dsurefire.failIfNoSpecifiedTests=false`（否则 `ruoyi-common-core` 先因无匹配测试中断）；新测试打 `@Tag("local")` + `@Tag("dev")`；单模块带 `-am`。
 11. **前缀注入风险已核**：改 `GisMonitorDataHistoryTaosMapper.xml` 的 where/order 要同步看 `GisTdengineSqlPolicyTest`。
 12. **展示名补全**：VO 里的 `deviceName` 等展示名不是表字段，由 Service 用 `selectVoByIds` 批量回填（**别用 `selectVoList`**，它带部门数据权限，会把非本园区设备名补空）；列表一律不展示 `deviceId`。
+13. **实体字段名避开 MySQL 保留字**：`last_value` 是 MySQL 8 保留字 → 建表语法错误，且 **MyBatis-Plus 生成的 SQL 不给列名加反引号**，运行期也会挂（实测踩过，改用 `last_point_value`）。「编译期无感、运行期爆炸」，建表脚本要配「以实体字段反射反查建表列」的契约测试。
+14. **⚠️ BSD grep 不支持 `\|` 交替且会静默返回空结果**（macOS 默认 grep）。用 `grep -E "a|b"` 或 Grep 工具；写成 `grep "a\|b"` 会得到「无匹配」，极易误判成「代码没写进去」。zsh 下 `--include=*.java` 也须加引号。
+15. **只在运行期暴露的契约，一律做成静态交叉校验**（都属「编译期无感、运行期 4xx/白页」）：
+    ① 菜单 `perms` ↔ 控制器 `@SaCheckPermission`；
+    ② 菜单 `component` ↔ `src/views/<component>.vue` 真实存在；
+    ③ **前端请求的「HTTP 方法 + 路径」↔ 后端 `@XxxMapping`**——⚠️ 只校验路径不够：路径存在但方法不匹配会回 405（实测踩过：前端参数列表打成控制器根路径，根路径只映射了 PUT → 「不支持 GET 请求」）。
+    三条都有策略测试守住（`GisWaterQualityApiContractPolicyTest` / `GisWaterQualityWarningSeedSqlPolicyTest`）。菜单 `menu_id` 先查占用再定（实测 `…530/…540` 段已被视频通道/远程控制指令占用）。
+16. **数据权限只在 4 个方法上**：`GisDeptDataPermissionMapper` 只给 `selectVoPage` / `selectVoList` / `selectById` / `selectByIds` 加 `@DataPermission`。**面向用户的查询页 Mapper 要继承它**（继承 `BaseMapperPlus` 会跨园区可见）；**定时任务/判定链**走 `selectOne` / `selectList`（不带权限，任务里没有登录上下文，带权限会静默漏设备）。`selectVoById` 内部调 `selectById`，因此**带**权限。
 
 ## 架构
 
@@ -40,14 +52,9 @@
 
 ## 加密（ruoyi-common-encrypt）
 
-- `@EncryptField` + Mybatis 加解密拦截器，开关 `mybatis-encryptor.enable`（**当前 false**）。
-- ⚠️ `mybatis-encryptor.algorithm` 默认值 `BASE64`（只是编码）→ 启用必须显式改 AES/SM4 并配 `password` 密钥；密钥为空启动直接抛异常。
-- ⚠️ 解密按**查询结果实际类型**取注解字段 → `selectVo*` 场景注解加在 **VO** 上（写入路径加实体）。
-- `ENC_` 前缀机制对存量明文零影响，但存量明文**不会自动加密**；**种子 SQL 无法触发加密** → 凭据不进种子脚本。
-- `@ApiEncrypt` + `CryptoFilter`（api-decrypt）是**传输层**加解密，与落库加密无关；`EncryptUtils` 可复用。
+细则见 `reference/encrypt.md`。要点：开关 `mybatis-encryptor.enable` **当前 false**；`algorithm` 默认 `BASE64` 只是编码，启用必须显式改 AES/SM4 并配密钥；`selectVo*` 场景注解加在 **VO** 上。
 
-## 既有失败基线（2026-09-15，非新改动引入）
+## 既有失败基线（2026-09-15 实测，非新改动引入）
 
-- 后端 `ruoyi-gis` 全量约 969 项 → **7 失败 + 1 错误**（明细见 `reference/web-and-build.md`）。
-- 前端 `vue-tsc` **210** 项报错；`vitest run --dom` 全量 **469 通过 / 3 失败**。
-→ 判断是否回归一律与上面两个基线比对，**不要要求全绿**。
+- 后端 `ruoyi-gis` **1112** 项 → **7 失败 + 1 错误**；前端 `vue-tsc` **209** 项报错、`vitest run --dom` **463 项 / 460 通过 / 3 失败**。
+- ⚠️ **总数会随仓库演进而漂移，只有「失败清单」才是基线**。清单与量基线的方法（`git stash` 前后各跑一次）见 `reference/web-and-build.md`。

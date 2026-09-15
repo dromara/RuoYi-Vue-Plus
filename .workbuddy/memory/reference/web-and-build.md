@@ -10,17 +10,51 @@
 - 测试风格：JUnit5 + AssertJ + Mockito；`*PolicyTest`/`*ContractTest` 放 `src/test/java/org/dromara/<module>/`，Service 单测放 `.../service/`。
 - 归档测试：`*Test` 放 `src/test/java/org/dromara/<module>/` 根下。
 
-### 已知既有失败（2026-09-15，非新改动引入）
+### 已知既有失败清单（2026-09-15 实测，非新改动引入）
 
-`mvn -o -pl ruoyi-modules/ruoyi-gis -am test -Dmaven.test.skip=false -Pdev` 全量约 969 项 → **7 失败 + 1 错误**：
-`GisDeptParkFieldPolicyTest`×2、`GisMqttCommentPolicyTest`、`GisPipelineExcelImportPolicyTest`×2、`GisRelationObjectVoPolicyTest`、`GisControlReplyRuleEvaluatorTest`、`GisPhase3ControllerPolicyTest`。
-→ 判断回归用「与上表比对」，不要要求全绿。
+`mvn -o -pl ruoyi-modules/ruoyi-gis -am test -Dmaven.test.skip=false -Pdev` 全量 **1112 项** → **7 失败 + 1 错误**：
+
+| 测试类 | 失败 | 错误 |
+|---|---|---|
+| `GisDeptParkFieldPolicyTest` | 2 | 0 |
+| `GisPipelineExcelImportPolicyTest` | 2 | 0 |
+| `GisMqttCommentPolicyTest` | 1 | 0 |
+| `GisRelationObjectVoPolicyTest` | 1 | 0 |
+| `GisControlReplyRuleEvaluatorTest` | 1 | 0 |
+| `GisPhase3ControllerPolicyTest` | 0 | 1 |
+
+→ 判断回归**只比对这张清单**，不要比总数、更不要要求全绿（总数随仓库演进而漂移）。
+
+### 量「真基线」的方法（别信记忆里的数字）
+
+记忆里的项数会过期（曾记「969 项」「469 通过」都已被后续提交改变）。需要精确基线时**当场量**：
+
+```bash
+# 后端：直接看 surefire 报告，列出失败清单
+cd ruoyi-modules/ruoyi-gis/target/surefire-reports && python3 - <<'PY'
+import glob, xml.etree.ElementTree as ET
+tot=f_=e_=0; bad=[]
+for p in glob.glob('TEST-*.xml'):
+    r=ET.parse(p).getroot()
+    tf=int(r.get('failures') or 0); te=int(r.get('errors') or 0)
+    tot+=int(r.get('tests') or 0); f_+=tf; e_+=te
+    if tf or te: bad.append((r.get('name').split('.')[-1], tf, te))
+print(f'tests={tot} failures={f_} errors={e_}')
+for n,tf,te in sorted(bad): print(f'  {n}  failures={tf} errors={te}')
+PY
+
+# 前端：stash 掉本次改动前后各跑一次（前端是独立 git 仓库、工作区通常只有本次改动，stash 安全）
+cd nanda-gis-web && git stash push -u -m probe && npx vue-tsc --noEmit --skipLibCheck 2>&1 | grep -cE 'error TS' && git stash pop
+```
+
+⚠️ **不要用 `rm -rf target/test-classes` 强刷测试编译**：会被安全删除守卫拦下（>50 个文件需确认）。Maven 增量编译在**改了测试源码**时会正常重编；遇到「改了源码但报错行号对不上」的老症状，再考虑 `mvn clean`（更慢但不会被拦）。
 
 ## 前端（nanda-gis-web）
 
 - **独立 git 仓库**，提交/看 diff 需 `cd nanda-gis-web`。
 - 单测 `npx vitest run --dom <路径>`；类型检查 `npx vue-tsc --noEmit --skipLibCheck`。
-- **既有失败基线（2026-09-15，stash 已复现，勿误判回归）**：`vue-tsc` **210** 项报错（存量 `src/views/workflow/**` 等）；`vitest run --dom` 全量 **469 通过 / 3 失败**（global-search、enterprise-schema、detail-by-code）。
+- **既有失败基线（2026-09-15 实测）**：`vue-tsc` **209** 项报错（存量 `src/views/workflow/**` 等）；`vitest run --dom` **463 项 / 460 通过 / 3 失败**（失败固定为 `global-search`、`enterprise-schema`、`detail-by-code`）。同样**只比对失败清单**，项数会漂移。
+- ⚠️ `vue-tsc` 的报错数**可能被业务改动降低**：清掉一处既存死代码（未使用的常量/变量）就会 −1。核对时看「新增/改动文件是否 0 报错」，而不是总数是否相等。
 - 格式化先 `npx eslint --fix` 再 `npx prettier --write`；⚠️ `eslint --fix` 会顺改全文件 import 顺序，超长存量文件（`largeScreen/.../tables/index.tsx`）需手工回退无关 diff。
 - 请求走 `alovaInstance`（`@/utils/http`），全局 `timeout: 10_000`；**单接口可用 method config 覆盖 `timeout`**（如 `{ params, timeout: 30_000 }`）。
 - `*-search.vue` 统一 `defineExpose({ getValues, resetFields })` + `useTableQuery(searchFormRef, tableRef)`；列表导出走 `useBlobExport(api)`，**导出文件名前端拼**（后端只写 `{uuid}_{sheetName}.xlsx`）。

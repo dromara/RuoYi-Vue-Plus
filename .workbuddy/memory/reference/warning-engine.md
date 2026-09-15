@@ -1,0 +1,249 @@
+# 预警规则与水质报警引擎
+
+## 既有预警引擎（勿改语义）
+
+- 规则表 `gis_warning_rule`；`enabled` / `status` 都是**反向语义**（`0`=启用、`1`=停用）。
+  `rule_scope` = `METRIC_DATA` / `DEVICE_STATUS`。
+- 触发点：`GisMonitorDataWriteServiceImpl:93` 在**写库事务内按单个点同步**调用
+  `GisWarningEvaluateServiceImpl.evaluateMonitorData(vo)`。
+- 实际实现的条件类型只有 5 个：`GT` / `LT` / `OUT_OF_RANGE` / `DATA_ABNORMAL` / `CONTINUOUS_RISING`。
+  `CONTINUOUS_EXCEEDED` / `DURATION_EXCEEDED` 是**死枚举**（落 `default -> false`，永不命中）。
+- `CONTINUOUS_RISING` 的语义是「窗口内逐点不下降 + 总升幅 ≥ `rise_value`」（见 `matchesRising`），
+  按 `duration_minutes` 取窗口，与水质规则的「持续上涨风险」**不是一回事**。
+- 去重：仅 `CONTINUOUS_RISING` 用 `GisWarningRecordMapper#selectOpenByRuleAndDeviceMetric`。
+- **无自动恢复**：全模块没有设置 `close_time` 或流转到终态的代码路径。
+- **无统计阈值派生**：搜不到 `MAD` / `1.4826` / `quantile` / `P95` / 众数的任何实现。
+- 未闭环集合硬编码在 `GisWarningRecordMapper`：未闭环 = `('PENDING','PROCESSING','PROCESSED')`，
+  `countUnhandled` = `('PENDING','PROCESSING')`。**新增终态会自动落在集合之外，无需改既有查询。**
+- ⚠️ `gis_warning_rule` / `gis_warning_record` 的**建表语句不在 `script/sql/`**
+  （只出现在 `docs/requirements/` 与 `docs/superpowers/plans/`），
+  增量脚本加列必须**同时守卫「表存在」与「列不存在」**，不能假设基础脚本可重放。
+- `CLOSED` 是人工处置动作的结果，`GisWarningRecordServiceImpl.processBatch` 会写
+  `gis_warning_process_record`；自动恢复**不要**复用 `CLOSED`。
+
+## 水质报警引擎（openspec: `add-water-quality-warning-engine`）
+
+> **状态（2026-09-15）：阶段一/二/三全部完成**，`openspec validate --all --strict` 5/5 通过。
+> 唯一未做的是**运行期验证**（dev 8081 已被 IDE 启动的在用实例占用，未另起实例）。
+> 待执行清单与首次启用时的风险点见 `openspec/changes/add-water-quality-warning-engine/tasks.md`
+> 的「阶段三实施记录」。
+
+阶段一（数据模型 + 阈值派生）与阶段二（评估引擎 + 状态机 + 自动恢复 + 调度）已落地；
+阶段三（规则种子 + 前端）未开始。
+
+### 代码位置（`org.dromara.gis`）
+
+| 分类 | 文件 |
+|---|---|
+| 常量 | `constant/GisWaterQualityWarningConstants`（全部算法常数 + 默认点数 + 窗口参数） |
+| 枚举 | `enums/GisWaterQualityMetricEnum`、`GisWaterQualityPointKindEnum`、`GisWaterQualityThresholdStatusEnum`、`GisWaterQualityRulePhaseEnum` |
+| 纯函数 | `service/support/GisWaterQuality{Stat,Validity,PointDedup,Segment,ThresholdCalculator,Rule}Support`、`GisWaterQualityDeviceAbnormalSupport`、`GisWaterQualityRuleStateMachine`、`GisWaterQualityRuleDecision` |
+| 载体 | `domain/param/GisWaterQualitySamplePoint`（record）、`GisWaterQualityThresholdResult`（`@Value @Builder`） |
+| 模型 | `domain/GisWaterQualityThreshold`、`GisWaterQualityWarningState` + VO + `mapper/GisWaterQuality*Mapper` |
+| 服务 | `service/IGisWaterQuality{Threshold,Warning}Service` + Impl |
+| 调度 | `scheduler/GisWaterQuality{Threshold,Warning}Scheduler`（默认关闭） |
+| SQL | `script/sql/update/2026-09-15-gis-water-quality-warning-engine.sql` |
+| 配置 | `gis.water-quality-warning.*`（dev/prod 各 10 项，两个总开关默认 `false`） |
+
+### 评估模型（关键，改前必读）
+
+**定时增量扫描，不是写时触发**。原因：尖峰判据要 `x_{t+1}`、水位异常要跨指标同刻对齐、设备异常要 8 点窗口，
+这三件事在数据写入的瞬间都不成立。默认 5 分钟一轮（采样间隔本身 10 分钟）。
+
+判定顺序固化为 `GisWaterQualityWarningServiceImpl.RULE_ORDER` 常量，**不依赖数据库返回顺序**：
+水位异常 → 设备异常 → 三级 → 持续上涨 → 二级破阈 → 超阈值。
+
+**两处互斥门**（命中即终止本轮，不是并列产出多条）：
+- 水位异常命中 → 该时刻其他规则一律不参与；
+- 设备异常命中 → 该指标的阈值驱动规则（三级/持续上涨/二级破阈/超阈值）不参与。
+- 被门挡住时确认与恢复计数**一并清零**（`RuleGround.NEITHER`）。
+
+**游标推进**：游标存在状态表的 `last_eval_time`（取该设备该指标下所有状态行的最大值）。
+- 加载范围 = `游标 - 240 分钟`（上下文），只评估游标之后的点；
+- **跳过序列最后一个点**（缺后继点，尖峰判据不可得），留到下一轮补判；
+- 游标回写为「最后一个真正评估过的点」的时刻 → 天然支持重复调用不重复报警。
+
+### 数据模型
+
+- 阈值表 `gis_water_quality_threshold`，唯一键 `(device_id, metric_code)`，保存全部中间量供核查，
+  `next_calc_time` 驱动 30 天滚动。
+- 状态表 `gis_water_quality_warning_state`，唯一键 `(device_id, metric_code, state_key)`，
+  含 `open_warning_id`（恢复时按 ID 精确定位待闭环记录）。
+  ⚠️ 曾有一列 `flat_count`，**已删除**（守卫式 `drop column`），「连续不再上涨」复用 `recover_count`。
+- `gis_warning_rule` 加 3 列：`confirm_points` / `recover_points` / `threshold_multiplier`，
+  对存量行是 `NULL`，引擎取总表默认值（**不抛异常**）。
+
+### 状态机（`GisWaterQualityRuleStateMachine`）
+
+11 条规则归约为「连续满足触发条件 N 点则报警、连续满足恢复条件 M 点则恢复」：
+
+| 规则 | N | M |
+|---|---|---|
+| 水位异常、指标设备异常、三级严重超标 | 1 | 1 |
+| 持续上涨风险 | 5 个点（**= 4 次上涨**） | 2 |
+| 二级破阈 | 4 | 4 |
+| 超阈值 | 3 | 4 |
+
+⚠️ **唯一换算点**：`GisWaterQualityRuleSupport#requiredRiseCount(confirmPoints) = confirmPoints - 1`。
+逐点判定只能回答「本点相对前一点是否上涨」，所以累计的是 4 次而非 5 点。
+**别把这里当 off-by-one 改掉**，有单测守着。
+
+⚠️ **`phase == FIRING` 时不再重复开单**；断段调用 `resetOnSegmentBreak` 只清计数、**保持 FIRING**
+（空窗不是恢复证据）。
+
+### 关键口径（易被后人改错）
+
+- **有效样本** = 可参与判定 = COD `0.1 < x < 499`、电导率 `x > 0`；
+  **贴底与超量程都排除**。理由：dev 库 COD 有 15.5% 贴底，计入会把 `L_mode` 拉到 0、
+  撑大窗口 → 导出的 `U_normal` 偏高 = 人为抬高报警门槛。
+- **恢复计数只由合格点累加**（D19）：贴底/无效/超量程点在触发与恢复两个方向都记「不满足」。
+  否则**干涸传感器会把水质报警关掉**。代价：长期设备异常的三级报警会一直挂着不自动关（有意为之）。
+- **企业维度取自历史数据行**（D20）：`GisMonitorDevice` **没有 `enterpriseId` 字段**，
+  企业归属取自 TDengine 历史行的 `enterprise_id`（经 `GisWaterQualitySamplePoint` 带出）。
+- **冷启动**：无可用阈值时，只有**依赖阈值**的报警被抑制（电导率三级、二级破阈、超阈值）；
+  水位异常、设备异常、COD 三级、**持续上涨风险**均照常（D9 已修正，持续上涨不依赖 T2）。
+- **去重口径** = 同 `(deviceId, metricCode, collectTime)` 取 `history_id` 最大者
+  （`history_id` 是随写入单调递增的雪花号）。实测重复极普遍：COD 51326 点里最多一组 23 条。
+- **时间连续性**用 `Duration` 精确比较 `5..25` 分钟，**不要取整为分钟**（25 分 30 秒会被误留段内）。
+- ⚠️ 电导率公式 `T2 = min(P95, median + 3×1.4826×MAD, U_normal)` 的第三项
+  **数学上永不可能成为最小值**：样本限定在 `[L_mode, U_mode]`，故 `P95 <= U_mode < U_mode + ε = U_normal`。
+  实际是「不超过日常上界」的兜底语义。仍按文档逐字实现 `Math.min` 三项，
+  单测固定 `T2 <= U_normal` / `T2 <= P95`。**待甲方确认意图。**
+- 众数区间并列最小宽度取**起始下标最小者**（保证可重复）；`P95` 用**最近秩法，不插值**。
+
+### 算法口径参数（`gis_water_quality_warning_param`）
+
+⚠️ **规则文档里的标定值不再硬编码**，改由该表承载 + 内存缓存，**改值不重启即生效**。
+
+- 载体 `domain/param/GisWaterQualityAlgorithmParams`：`DEFAULT_VALUES` 是 21 个出厂默认值清单；
+  `of(Map)` 用表值覆盖。**表里缺键回落默认值、多出未声明脏键被忽略并告警**。
+- 作用域：`metric_code = '*'` 全局；否则按指标，键拼成 `指标编码.参数键`（如 `COD.tolerance_floor`）。
+  ⚠️ **刻意用字面量 `*` 而非 NULL**——MySQL 唯一索引把多个 NULL 视为互不相同，
+  用 NULL 会让全局作用域失去唯一约束、能插出重复全局参数。
+- 缓存 `GisCacheNames.GIS_WATER_QUALITY_PARAM`；`GisWaterQualityParamCacheService#clearAll()` 清缓存。
+- 接口 `/gis/water-quality-warning-param`（只读列表 + 改值 + 恢复默认值，**不提供增删**）。
+- ⚠️ **纯函数刻意不保留「不传参数」的重载**——那会让新增调用点静默绕过表值，
+  编译器现在强制每个调用点显式给出参数来源。改签名时别图方便加回无参重载。
+- ⚠️ **写入校验含跨字段检查**：连续性下界不得大于上界。写反后「任何间隔都不同段」，
+  **整套报警静默失效且不报任何错**，是最难排查的配置事故，由 `validateCrossField` 拦住。
+- ⚠️ **脚本初始值必须与代码默认值一致**（`GisWaterQualityWarningParamPolicyTest` 逐键比对）：
+  不一致会让界面「是否已改」的标记在刚初始化完就全是「已改」，运维再也分不清哪些参数被动过。
+- ⚠️ 参数**暂无管理端界面**（阶段三补），目前只能用 SQL 或接口改。
+
+**已参数化的 21 个值**：
+全局 14 个 —— `mode_window_ratio`(0.85)、`mad_to_sigma`(1.4826)、`sigma_multiplier`(3)、
+`tolerance_ratio`(0.05)、`abnormal_upper_multiplier`(2)、`min_threshold_sample_count`(20)、
+`threshold_refresh_period_days`(30)、`threshold_sample_window_days`(30)、`device_abnormal_lookback`(8)、
+`device_abnormal_bottom_ratio`(0.75)、`spike_multiplier`(3)、`spike_neighbor_diff_ratio`(0.3)、
+`continuity_min_minutes`(5)、`continuity_max_minutes`(25)；
+COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499)、`t2_lower_bound`(0.1)、`t2_upper_bound`(499)；
+电导率 2 个 —— `tolerance_floor`(1.0)、`bottom_value`(0)。
+
+**仍留在代码里的工程常量**（`GisWaterQualityWarningConstants`，改了会影响运行行为但非业务口径）：
+单轮/单窗口读取上限、评估上下文分钟数、首次回溯分钟数、规则默认确认与恢复点数、三级默认阈值与倍数。
+
+### 阈值派生实测参考值（可用于回归）
+
+- COD 10..39 共 30 点：`k=26`、`L_mode=10`、`U_mode=35`、`ε=1.25`、`U_normal=36.25`、
+  `U_abnormal=72.5`、`median=24.5`、`MAD=7.5`、`σ=11.1195`、`T2=57.8585`。
+- COD 15 个 1 + 15 个 498：`T2≈1354.78` → 超出 `(0.1, 499)` → `OUT_OF_RANGE`，不产出。
+- 电导率 100..139 共 40 点：`L_mode=100`、`U_mode=133`、`ε=1.65`、`U_normal=134.65`、
+  `median=116.5`、`MAD=8.5`、`P95=132` → `T2=132`（P95 胜出）。
+
+### 管理端页面（阶段三新增）
+
+| 页面 | 路径 | 权限点 |
+|---|---|---|
+| 阈值核查（只读） | `views/gisControl/water-quality-threshold/` | `gis:waterQualityThreshold:list` / `:query`（详情端点）/ `:export` |
+| 算法参数 | `views/gisControl/water-quality-warning-param/` | `gis:waterQualityWarningParam:list` / `:edit` |
+
+- **接口路径对照**（前端 `src/api/gis/<模块>/index.ts` ↔ 后端控制器）：
+
+| 前端调用 | 后端映射 |
+|---|---|
+| `GET /gis/water-quality-threshold/list` | `@GetMapping("/list")` |
+| `GET /gis/water-quality-threshold/{thresholdId}` | `@GetMapping("/{thresholdId}")` |
+| `POST /gis/water-quality-threshold/export` | `@PostMapping("/export")` |
+| `GET /gis/water-quality-warning-param/list` | `@GetMapping("/list")` |
+| `PUT /gis/water-quality-warning-param` | 裸 `@PutMapping`（改值） |
+| `PUT /gis/water-quality-warning-param/reset/{paramId}` | `@PutMapping("/reset/{paramId}")` |
+
+⚠️ **参数列表端点带 `/list` 后缀**——它和「改值」共用同一个根路径，根路径只映射了 PUT，
+所以把列表打到根路径会回 405「不支持 GET 请求」。这一条由
+`GisWaterQualityApiContractPolicyTest` 双向守住（前端漏了哪个请求、后端多出哪个端点都会报）。
+
+- 规则管理页新增 `confirmPoints` / `recoverPoints` / `thresholdMultiplier` 三字段，并按条件类型联动；
+  6 个新条件类型各有一段说明文案（`WATER_QUALITY_CONDITION_HINTS`）。
+- 菜单挂在「监测预警」组下，`menu_id` 用 `…2001/…2011` 段（`…530/…540` 段已被占用）。
+- ⚠️ 「预警记录页」**未改动**：状态下拉与标签由 `gis_warning_status` 字典驱动，自动恢复终态落库后自动出现。
+
+### 门控（`GisWaterQualityGateSupport`，改判定顺序前必读）
+
+三道**互斥门**，优先级 水位异常 > 设备异常 > 阈值缺失，由 `blocked(...)` 统一判定（调用方不要自己写 if）：
+
+1. 水位异常命中 → 除水位异常自身外**全部**规则本点既不确认也不恢复。
+2. 设备异常命中 → 只挡 `SEVERE_EXCEED` / `LEVEL2_BREACH` / `DIRECT_BREACH`。
+   ⚠️ **不挡**设备异常自身（否则永远无法自动恢复）与 `RISING_RISK`（纯趋势信号）。
+3. 无 T2 → 挡 `LEVEL2_BREACH` / `DIRECT_BREACH` 与**电导率**的 `SEVERE_EXCEED`；
+   ⚠️ COD 三级用固定阈值 40，**不挡**；`RISING_RISK` 与 T2 无关，**不挡**。
+
+「门挡住」= 计数清零后跳过，不是「顺延到下一条」。由 `GisWaterQualityGateSupportTest`（11 项）守住。
+
+### 一个 `condition_type` 在后端的 5 个分叉点（改判定逻辑前先看这张图）
+
+「分叉」全部集中在**判据层**；计数与流程（去重/连续性/有效值 → 计数状态机 → 开单/自动恢复）
+对 11 条规则完全共用。新增一条规则通常只需动 ④ 并视情况动 ②③⑤。
+
+| # | 位置 | 按类型分叉的内容 |
+|---|---|---|
+| ① | `GisWaterQualityWarningServiceImpl#resolveWaterQualityRules` | `GisWarningConditionTypeEnum.isWaterQualityRule` 只挑 6 个新类型；再按 `RULE_ORDER` 常量排序（水位异常 → 设备异常 → 三级 → 持续上涨 → 二级破阈 → 超阈值） |
+| ② | `GisWaterQualityGateSupport#blockedByDeviceAbnormal` | 只挡 `SEVERE_EXCEED` / `LEVEL2_BREACH` / `DIRECT_BREACH` |
+| ③ | `GisWaterQualityGateSupport#blockedByMissingThreshold` | 挡 `LEVEL2_BREACH` / `DIRECT_BREACH` + **电导率的** `SEVERE_EXCEED` |
+| ④ | `GisWaterQualityWarningServiceImpl#resolveGround` | **核心**：6 个类型 → 5 个 `case`，决定「什么算满足 / 什么算恢复」 |
+| ⑤ | `GisWaterQualityRuleSupport` 的 `defaultConfirmPoints` / `defaultRecoverPoints` | `RISING_RISK` 5/2、`LEVEL2_BREACH` 4/4、`DIRECT_BREACH` 3/4、其余 1/1（仅当规则表列为 NULL 时生效） |
+
+**两个容易漏的分叉**：
+
+- **`SEVERE_EXCEED` 是「类型 × 指标」二维的**：`severeThreshold(rule, metric, t2)` 里 COD 取固定阈值 40、
+  电导率取 `1.3 × T2`。只看 `conditionType` 会以为它们同一条路径。
+- **状态隔离靠 `stateKey(conditionType) = conditionType`**：状态表唯一键是
+  `(device_id, metric_code, state_key)`，所以每个类型各自一行计数，「连续上涨」的累计不会污染「二级破阈」。
+
+**`LEVEL2_BREACH` 与 `DIRECT_BREACH` 共用同一个 case**，只差一个布尔：前者要求
+`risingActive == true`（先形成上涨风险），后者要求 `!risingActive`（未形成）。这是 6 个类型里
+唯一的「同形反向」关系——改其中一个务必同时看另一个。
+
+**两套引擎互相隔离**（这是并排共存的基石）：旧引擎 `GisWarningEvaluateServiceImpl#evaluateCondition`
+只认 `GT` / `LT` / `OUT_OF_RANGE` / `CONTINUOUS_RISING`，其余落 `default -> false`；
+新引擎只挑 6 个新类型。因此新增类型不会在旧引擎里误触发，反之亦然。
+⚠️ `CONTINUOUS_EXCEEDED` / `DURATION_EXCEEDED` 是**死枚举**（在旧引擎里落 `default -> false`，永不命中），
+现有规则未使用，别误以为它们在生效。
+
+**前端也有一处联动**：`warning-rule/index.vue` 的字段显隐与「条件说明」文案按 `conditionType` 分支
+（`confirmPointsDependencies` / `thresholdMultiplierDependencies` / `WATER_QUALITY_CONDITION_HINTS`）。
+
+### 已知待办 / 风险
+
+- ⏸ **运行期验证未做**：字典缓存刷新、阈值刷新开关、评估开关、TDengine 交叉验证、互斥门与自动恢复的实机确认。
+- ⚠️ **TDengine 读取路径从未在运行期执行过**：`GisWaterQualityThresholdServiceImpl#loadWindow` 复用既有的
+  `queryDeviceHistory`（第 3 个 `type` 参数被底层实现忽略，传 null 无副作用），排序与去重在 Java 侧完成。
+  首次开启阈值刷新时重点看这条路径的日志。
+- ⏸ **仍缺两项单测**（阶段一任务 1.8 的残留）：「重复评估同一批点不重复报警」与「序列末尾缺后继点则跳过」，
+  属状态游标推进，需要状态表与采样序列的夹具。
+- ⏸ **状态表有 3 个只写不读/完全未使用的列**（实现期遗留，非功能问题但属负债）：
+  `rise_count` 从未读写；`segment_start_time` 从未读写；`last_point_time` 与 `last_point_value` 只写不读（仅便于人工查看状态表）。
+  状态机实际只依赖 `confirm_count` / `recover_count` / `state` / `open_warning_id` / `last_eval_time`。
+  ⚠️ 清理时注意：`GisWaterQualityWarningSqlPolicyTest#tableColumnsCoverEntityFields` 以实体字段反向校验建表列，
+  删实体字段与删列必须同步，且要加「存在才删」的守卫段（对齐 `flat_count` 的处理）。
+- 📌 **连续性判断不依赖状态表**：`sameSegment` 由本轮重新加载的采样序列里相邻两点的 `collectTime` 判定
+  （`GisWaterQualitySegmentSupport`），不是靠状态表的 `last_point_time` 跨轮记忆。
+  因此状态表**不需要**保存上一个采样时刻就能保证「同一连续段」约束——这是增量扫描 + 回看窗口的直接结果。
+- 📌 **`risingActive` 在同一点内即时可见**：`RULE_ORDER` 把 `RISING_RISK` 排在 `LEVEL2_BREACH` / `DIRECT_BREACH`
+  **之前**，且 `risingActive` 是从 states map 里**实时**取的。因此某点刚开出的「上涨风险」，
+  在**同一个点**上就能让二级破阈通过前置门（允许同点连报上涨风险 + 二级破阈）。
+  改动 `RULE_ORDER` 会静默改变这个行为。
+- ⏸ 多实例并发保护：当前靠状态表唯一键（单实例安全）；多实例需分布式锁或把评估收敛到单节点。
+- ⚠️ **规则表建表语句不在 `script/sql/` 里**（`gis_warning_rule` / `gis_warning_record` 只见于需求文档），
+  增量脚本对这两张表的改动不能假设基础脚本可重放。
+- 两份脚本的上线顺序（引擎脚本纯附加、可先跑；规则脚本停用旧规则、须与代码同上线）写在各自脚本头部注释里，
+  由 `GisWaterQualityWarningSeedSqlPolicyTest` 守住。
