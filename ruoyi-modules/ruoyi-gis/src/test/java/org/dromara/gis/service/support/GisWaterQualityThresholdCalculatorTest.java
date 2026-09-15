@@ -7,6 +7,8 @@ import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -61,7 +63,7 @@ class GisWaterQualityThresholdCalculatorTest {
      *
      * <p>样本为 10..39 共 30 点：k = ceil(25.5) = 26，各窗口宽度均为 25，取起始下标最小者
      * 得到 L_mode = 10、U_mode = 35；W = 25 → ε = max(0.1, 1.25) = 1.25；
-     * median = 24.5、MAD = 7.5、σ = 11.1195、T2 = 24.5 + 33.3585 = 57.8585。</p>
+     * median = 24.5、MAD = 7.5、σ = 11.1195 → 取整 11.12、T2 = 24.5 + 33.36 = 57.86。</p>
      */
     @Test
     void codOnUniformSamplesComputesMedianPlusThreeSigma() {
@@ -77,8 +79,9 @@ class GisWaterQualityThresholdCalculatorTest {
         assertThat(result.getUpperAbnormal()).isCloseTo(72.5D, TOLERANCE);
         assertThat(result.getMedianValue()).isCloseTo(24.5D, TOLERANCE);
         assertThat(result.getMadValue()).isCloseTo(7.5D, TOLERANCE);
-        assertThat(result.getSigmaValue()).isCloseTo(11.1195D, TOLERANCE);
-        assertThat(result.getT2()).isCloseTo(57.8585D, TOLERANCE);
+        // σ = 1.4826 × 7.5 = 11.1195，取整到两位小数
+        assertThat(result.getSigmaValue()).isCloseTo(11.12D, TOLERANCE);
+        assertThat(result.getT2()).isCloseTo(57.86D, TOLERANCE);
         // 电导率才用 P95，COD 不产出该中间量
         assertThat(result.getP95Value()).isNull();
     }
@@ -106,7 +109,7 @@ class GisWaterQualityThresholdCalculatorTest {
     /**
      * COD：阈值超出物理范围时不产出阈值。
      *
-     * <p>样本为 15 个 1 与 15 个 498，MAD 极大导致 T2 ≈ 1354.78，超出 {@code (0.1, 499)}。</p>
+     * <p>样本为 15 个 1 与 15 个 498，MAD 极大导致 T2 ≈ 1354.79（取整后），超出 {@code (0.1, 499)}。</p>
      */
     @Test
     void codThresholdOutsidePhysicalRangeIsRejected() {
@@ -117,7 +120,8 @@ class GisWaterQualityThresholdCalculatorTest {
 
         assertThat(result.getStatus()).isEqualTo(GisWaterQualityThresholdStatusEnum.OUT_OF_RANGE);
         assertThat(result.usable()).isFalse();
-        assertThat(result.getT2()).isCloseTo(1354.7783D, Offset.offset(1e-3));
+        // MAD = 248.5 → σ = 1.4826 × 248.5 = 368.4261 → 368.43；T2 = 249.5 + 3 × 368.43 = 1354.79
+        assertThat(result.getT2()).isCloseTo(1354.79D, TOLERANCE);
         assertThat(result.getRemark()).contains("物理范围");
     }
 
@@ -145,8 +149,8 @@ class GisWaterQualityThresholdCalculatorTest {
      *
      * <p>样本为 100..139 共 40 点：k = 34，各窗口宽度均为 33，取起始下标最小者得到
      * L_mode = 100、U_mode = 133；W = 33 → ε = max(1.0, 1.65) = 1.65 → U_normal = 134.65；
-     * 阈值样本限定在 [100, 133] 共 34 点 → median = 116.5、MAD = 8.5、σ = 12.6021、
-     * median + 3σ = 154.3063、P95 = 第 33 位 = 132 → T2 = 132。</p>
+     * 阈值样本限定在 [100, 133] 共 34 点 → median = 116.5、MAD = 8.5、σ = 12.6021 → 12.6、
+     * median + 3σ = 154.3、P95 = 第 33 位 = 132 → T2 = 132。</p>
      */
     @Test
     void conductivityTakesMinimumOfThreeTerms() {
@@ -276,6 +280,81 @@ class GisWaterQualityThresholdCalculatorTest {
             assertThat(result.getT2()).isLessThanOrEqualTo(result.getUpperNormal());
             assertThat(result.getT2()).isLessThanOrEqualTo(result.getP95Value());
         }
+    }
+
+    /**
+     * 不变式：派生的每个输出量都不超过两位小数。
+     *
+     * <p>样本刻意取成「中位数为 {@code 13.335}」的形态（两个两位小数的均值产生三位小数），
+     * 使 σ 与 T2 必然出现长小数尾——修复前页面上那一串 {@code 33.48515999999999}
+     * 正是由此而来。</p>
+     */
+    @Test
+    void derivedValuesAreRoundedToTwoDecimals() {
+        GisWaterQualityThresholdResult result =
+            GisWaterQualityThresholdCalculator.calculate("COD", samplesWithThreeDecimalMedian(), PARAMS);
+
+        assertThat(result.getStatus()).isEqualTo(GisWaterQualityThresholdStatusEnum.OK);
+        // (13.28 + 13.39) / 2 = 13.335 → 取整 13.34
+        assertThat(result.getMedianValue()).isEqualTo(13.34D);
+        for (Double value : List.of(
+            result.getLowerMode(), result.getUpperMode(), result.getEpsilon(),
+            result.getUpperNormal(), result.getUpperAbnormal(), result.getMedianValue(),
+            result.getMadValue(), result.getSigmaValue(), result.getT2())) {
+            assertThat(hasAtMostTwoDecimals(value)).as("派生值 %s 应不超过两位小数", value).isTrue();
+        }
+    }
+
+    /**
+     * 不变式：核查页上的下游量能由同页的上游量直接复算。
+     *
+     * <p>取整发生在派生链的每一步、且后继步骤消费取整后的值，因此
+     * {@code U_abnormal = 倍数 × U_normal} 与 {@code T2 = median + 倍数 × σ}
+     * 都能用页面上展示的数按公式算出来。</p>
+     */
+    @Test
+    void roundedChainIsReproducibleFromStoredValues() {
+        GisWaterQualityThresholdResult result =
+            GisWaterQualityThresholdCalculator.calculate("COD", range(10D, 39D), PARAMS);
+
+        assertThat(result.getUpperAbnormal()).isCloseTo(
+            roundTwoDecimals(PARAMS.abnormalUpperMultiplier() * result.getUpperNormal()), TOLERANCE);
+        assertThat(result.getT2()).isCloseTo(
+            roundTwoDecimals(result.getMedianValue() + PARAMS.sigmaMultiplier() * result.getSigmaValue()),
+            TOLERANCE);
+    }
+
+    /**
+     * 判断数值是否不超过两位小数。
+     *
+     * @param value 数值
+     * @return true 表示不超过两位小数
+     */
+    private static boolean hasAtMostTwoDecimals(Double value) {
+        if (value == null) {
+            return false;
+        }
+        return Math.abs(value * 100D - Math.rint(value * 100D)) < 1e-9;
+    }
+
+    /**
+     * 按两位小数口径取整，测试内独立实现，不复用生产代码的取整方法。
+     *
+     * @param value 数值
+     * @return 取整后的数值
+     */
+    private static double roundTwoDecimals(double value) {
+        return BigDecimal.valueOf(value).setScale(2, RoundingMode.HALF_UP).doubleValue();
+    }
+
+    /**
+     * 生成 20 个样本，其两两均值会落到三位小数，用于验证取整。
+     *
+     * @return 样本值
+     */
+    private static List<Double> samplesWithThreeDecimalMedian() {
+        return List.of(12.34D, 12.35D, 12.51D, 12.62D, 12.73D, 12.84D, 12.95D, 13.06D, 13.17D,
+            13.28D, 13.39D, 13.44D, 13.51D, 13.62D, 13.73D, 13.84D, 13.95D, 14.06D, 14.17D, 14.28D);
     }
 
     /**

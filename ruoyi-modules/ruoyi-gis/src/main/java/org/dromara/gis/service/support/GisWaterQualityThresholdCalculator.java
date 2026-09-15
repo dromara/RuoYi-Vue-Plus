@@ -1,10 +1,13 @@
 package org.dromara.gis.service.support;
 
+import org.dromara.gis.constant.GisWaterQualityWarningConstants;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
 import org.dromara.gis.domain.param.GisWaterQualityThresholdResult;
 import org.dromara.gis.enums.GisWaterQualityMetricEnum;
 import org.dromara.gis.enums.GisWaterQualityThresholdStatusEnum;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -28,6 +31,13 @@ import java.util.List;
  * 贴底值与超量程值都<b>不</b>进入统计——dev 库 COD 有约 15% 的点贴底，若把它们计入，
  * {@code L_mode} 会被拉到 0、窗口宽度被撑大，由此导出的日常上界会明显偏高，
  * 等于人为抬高报警门槛。</p>
+ *
+ * <p><b>小数位口径</b>：派生链上的每一步输出都按
+ * {@link GisWaterQualityWarningConstants#THRESHOLD_VALUE_SCALE} 位小数取整，且后继步骤
+ * 使用取整后的值（如 {@code U_normal} 由取整后的 {@code U_mode} 与容差相加得到）。
+ * 这样核查页上的每个量都能由同一页面上的上游量直接复算——
+ * 运维拿计算器按公式核一遍就能得到页面上的数，不会出现「按公式算 57.8585、
+ * 页面上写 57.86」这种无法自证的偏差。取整后的 {@code T2} 既是落库值也是判定值。</p>
  *
  * <p>全部口径参数来自 {@link GisWaterQualityAlgorithmParams}（数据库表承载 + 内存缓存），
  * 调参不需要改代码、不需要重启。本类无状态、无外部依赖，可直接以样本集合与参数构造测试。</p>
@@ -62,26 +72,31 @@ public final class GisWaterQualityThresholdCalculator {
         if (mode == null) {
             return GisWaterQualityThresholdResult.insufficient(metricCode, valid.size());
         }
-        double window = mode.width();
-        double tolerance = Math.max(params.toleranceFloor(metricCode), params.toleranceRatio() * window);
-        double upperNormal = mode.upper() + tolerance;
-        double upperAbnormal = params.abnormalUpperMultiplier() * upperNormal;
+        // 取整后的众数区间：窗口宽度 W 由页面可见的两个边界直接相减得到
+        double lowerMode = round(mode.lower());
+        double upperMode = round(mode.upper());
+        double window = upperMode - lowerMode;
+        double tolerance = round(Math.max(params.toleranceFloor(metricCode), params.toleranceRatio() * window));
+        double upperNormal = round(upperMode + tolerance);
+        double upperAbnormal = round(params.abnormalUpperMultiplier() * upperNormal);
 
-        List<Double> thresholdSamples = thresholdSamples(metric, valid, mode, upperAbnormal, params);
+        List<Double> thresholdSamples = thresholdSamples(metric, valid, lowerMode, upperMode, upperAbnormal, params);
         if (thresholdSamples.size() < params.minThresholdSampleCount()) {
             return GisWaterQualityThresholdResult.insufficient(metricCode, valid.size());
         }
-        double median = GisWaterQualityStatSupport.median(thresholdSamples);
-        double mad = GisWaterQualityStatSupport.medianAbsoluteDeviation(thresholdSamples, median);
-        double sigma = GisWaterQualityStatSupport.sigmaFromMad(mad, params.madToSigma());
-        double medianPlusSigma = median + params.sigmaMultiplier() * sigma;
+        double median = round(GisWaterQualityStatSupport.median(thresholdSamples));
+        // MAD 相对取整后的中位数计算，σ 又由取整后的 MAD 换算，同为「可用页面上的数复算」
+        double mad = round(GisWaterQualityStatSupport.medianAbsoluteDeviation(thresholdSamples, median));
+        double sigma = round(GisWaterQualityStatSupport.sigmaFromMad(mad, params.madToSigma()));
+        double medianPlusSigma = round(median + params.sigmaMultiplier() * sigma);
         Double p95 = metric == GisWaterQualityMetricEnum.CONDUCTIVITY
-            ? GisWaterQualityStatSupport.quantile(thresholdSamples, 0.95D)
+            ? round(GisWaterQualityStatSupport.quantile(thresholdSamples, 0.95D))
             : null;
         double t2 = metric == GisWaterQualityMetricEnum.COD
             ? medianPlusSigma
             : Math.min(p95, Math.min(medianPlusSigma, upperNormal));
 
+        // 用取整后的 T2 做物理范围校验：保证「状态正常」的记录里不会出现越界的 T2
         if (metric == GisWaterQualityMetricEnum.COD && !withinCodPhysicalRange(t2, metricCode, params)) {
             return GisWaterQualityThresholdResult.outOfRange(metricCode, valid.size(), thresholdSamples.size(), t2);
         }
@@ -90,8 +105,8 @@ public final class GisWaterQualityThresholdCalculator {
             .status(GisWaterQualityThresholdStatusEnum.OK)
             .sampleCount(valid.size())
             .thresholdSampleCount(thresholdSamples.size())
-            .lowerMode(mode.lower())
-            .upperMode(mode.upper())
+            .lowerMode(lowerMode)
+            .upperMode(upperMode)
             .epsilon(tolerance)
             .upperNormal(upperNormal)
             .upperAbnormal(upperAbnormal)
@@ -101,6 +116,22 @@ public final class GisWaterQualityThresholdCalculator {
             .p95Value(p95)
             .t2(t2)
             .build();
+    }
+
+    /**
+     * 把派生值取整到核查口径的小数位。
+     *
+     * <p>用 {@link BigDecimal#valueOf(double)} 而非 {@code new BigDecimal(double)}：
+     * 后者会带入二进制浮点的长尾（{@code 0.1 → 0.1000000000000000055511151231257827}），
+     * 取整结果会与「按十进制看」的直觉不一致。四舍五入，不做银行家舍入。</p>
+     *
+     * @param value 原始值
+     * @return 取整后的值
+     */
+    private static double round(double value) {
+        return BigDecimal.valueOf(value)
+            .setScale(GisWaterQualityWarningConstants.THRESHOLD_VALUE_SCALE, RoundingMode.HALF_UP)
+            .doubleValue();
     }
 
     /**
@@ -129,17 +160,19 @@ public final class GisWaterQualityThresholdCalculator {
     /**
      * 取进入 T2 计算的样本。
      *
-     * <p>COD 剔除异常上界以上的数据；电导率限定在众数区间内。</p>
+     * <p>COD 剔除异常上界以上的数据；电导率限定在众数区间内。
+     * 边界一律用取整后的值，与核查页上展示的口径一致。</p>
      *
      * @param metric 指标
      * @param sorted 升序的有效样本
-     * @param mode 众数区间
-     * @param upperAbnormal 异常上界
+     * @param lowerMode 取整后的众数区间下界
+     * @param upperMode 取整后的众数区间上界
+     * @param upperAbnormal 取整后的异常上界
      * @param params 算法口径参数
      * @return 升序的阈值样本
      */
     private static List<Double> thresholdSamples(GisWaterQualityMetricEnum metric, List<Double> sorted,
-                                                 GisWaterQualityStatSupport.ModeWindow mode,
+                                                 double lowerMode, double upperMode,
                                                  double upperAbnormal,
                                                  GisWaterQualityAlgorithmParams params) {
         List<Double> samples = new ArrayList<>();
@@ -148,7 +181,7 @@ public final class GisWaterQualityThresholdCalculator {
                 if (value > params.bottomUpper(metric.getCode()) && value <= upperAbnormal) {
                     samples.add(value);
                 }
-            } else if (value >= mode.lower() && value <= mode.upper()) {
+            } else if (value >= lowerMode && value <= upperMode) {
                 samples.add(value);
             }
         }

@@ -21,6 +21,14 @@ public final class GisWaterQualityWarningConstants {
     public static final int THRESHOLD_WINDOW_MAX_POINTS = 20000;
 
     /**
+     * 阈值派生各输出量保留的小数位数。
+     *
+     * <p>取整在派生器内完成（而不是只在页面或导出时格式化），使「判定用的 T2」
+     * 与「核查页看到的 T2」是同一个值——否则运维按页面上的数复核报警时会得到不一致的结论。</p>
+     */
+    public static final int THRESHOLD_VALUE_SCALE = 2;
+
+    /**
      * 评估时在游标之前额外加载的上下文分钟数。
      *
      * <p>设备异常需要最近 8 点、持续上涨需要 5 点、窗口型报警需要 4 点，

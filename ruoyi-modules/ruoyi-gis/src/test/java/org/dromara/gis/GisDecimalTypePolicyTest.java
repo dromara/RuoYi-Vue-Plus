@@ -26,7 +26,13 @@ class GisDecimalTypePolicyTest {
         "domain/vo/GisLayerVo.java",
         "service/impl/GisLayerServiceImpl.java",
         "service/support/GisMetricValueConvertService.java",
-        "service/support/GisMonitorDataTimeAggregationSupport.java"
+        "service/support/GisMonitorDataTimeAggregationSupport.java",
+        // 阈值派生值要按十进制口径四舍五入到两位小数，供运维拿计算器复算：
+        // BigDecimal.valueOf(v) 按 v 的十进制呈现值取整，而 Math.round(v * 100) / 100
+        // 在 .xx5 平局点上会因二进制表示的方向问题得出相反的 0.01（实测约 5% 的平局点分歧，
+        // 例如 1.005 → 1.00，十进制四舍五入应为 1.01）。此处 BigDecimal 只做取整运算，
+        // 不作为字段类型承载业务数值，与本规则的立意一致。
+        "service/support/GisWaterQualityThresholdCalculator.java"
     );
 
     @Test
