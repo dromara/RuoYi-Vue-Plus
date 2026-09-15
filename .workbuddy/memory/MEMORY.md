@@ -28,7 +28,8 @@
     ① 菜单 `perms` ↔ 控制器 `@SaCheckPermission`；
     ② 菜单 `component` ↔ `src/views/<component>.vue` 真实存在；
     ③ **前端请求的「HTTP 方法 + 路径」↔ 后端 `@XxxMapping`**——⚠️ 只校验路径不够：路径存在但方法不匹配会回 405（实测踩过：前端参数列表打成控制器根路径，根路径只映射了 PUT → 「不支持 GET 请求」）。
-    三条都有策略测试守住（`GisWaterQualityApiContractPolicyTest` / `GisWaterQualityWarningSeedSqlPolicyTest`）。菜单 `menu_id` 先查占用再定（实测 `…530/…540` 段已被视频通道/远程控制指令占用）。
+    ④ **列表端点的「分页返回形态」↔ 前端表格绑定方式**——后端一律 `R<PageResult<Vo>> list(Bo bo, PageQuery pageQuery)`，前端一律 `pagerConfig: {}` + `proxyConfig.ajax.query` + `useTableQuery`。⚠️ 返回裸 `List` 而前端写 `:data="rows"` 时，**分页器照样渲染**（全局 vxe 配置默认注入）却只对本地数组切分，翻页无效且页面看不出异常（实测踩过：算法参数页）。判据只有一条：**列表端点返回 `PageResult` 才叫分页**。另：分页查询**排序必须显式写死且唯一定序**，否则翻页会重复/漏读。
+    四条都有策略测试守住（`GisWaterQualityApiContractPolicyTest` / `GisWaterQualityWarningSeedSqlPolicyTest` / 前端 `water-quality-pages-contract.test.ts`）。菜单 `menu_id` 先查占用再定（实测 `…530/…540` 段已被视频通道/远程控制指令占用）。
 16. **数据权限只在 4 个方法上**：`GisDeptDataPermissionMapper` 只给 `selectVoPage` / `selectVoList` / `selectById` / `selectByIds` 加 `@DataPermission`。**面向用户的查询页 Mapper 要继承它**（继承 `BaseMapperPlus` 会跨园区可见）；**定时任务/判定链**走 `selectOne` / `selectList`（不带权限，任务里没有登录上下文，带权限会静默漏设备）。`selectVoById` 内部调 `selectById`，因此**带**权限。
 
 ## 架构

@@ -159,18 +159,30 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 
 - **接口路径对照**（前端 `src/api/gis/<模块>/index.ts` ↔ 后端控制器）：
 
-| 前端调用 | 后端映射 |
-|---|---|
-| `GET /gis/water-quality-threshold/list` | `@GetMapping("/list")` |
-| `GET /gis/water-quality-threshold/{thresholdId}` | `@GetMapping("/{thresholdId}")` |
-| `POST /gis/water-quality-threshold/export` | `@PostMapping("/export")` |
-| `GET /gis/water-quality-warning-param/list` | `@GetMapping("/list")` |
-| `PUT /gis/water-quality-warning-param` | 裸 `@PutMapping`（改值） |
-| `PUT /gis/water-quality-warning-param/reset/{paramId}` | `@PutMapping("/reset/{paramId}")` |
+| 前端调用 | 后端映射 | 返回 |
+|---|---|---|
+| `GET /gis/water-quality-threshold/list` | `@GetMapping("/list")` | `R<PageResult<Vo>>`（服务端分页） |
+| `GET /gis/water-quality-threshold/{thresholdId}` | `@GetMapping("/{thresholdId}")` | 详情 |
+| `POST /gis/water-quality-threshold/export` | `@PostMapping("/export")` | 导出 |
+| `GET /gis/water-quality-warning-param/list` | `@GetMapping("/list")` | `R<PageResult<Vo>>`（服务端分页） |
+| `PUT /gis/water-quality-warning-param` | 裸 `@PutMapping`（改值） | — |
+| `PUT /gis/water-quality-warning-param/reset/{paramId}` | `@PutMapping("/reset/{paramId}")` | — |
 
 ⚠️ **参数列表端点带 `/list` 后缀**——它和「改值」共用同一个根路径，根路径只映射了 PUT，
 所以把列表打到根路径会回 405「不支持 GET 请求」。这一条由
 `GisWaterQualityApiContractPolicyTest` 双向守住（前端漏了哪个请求、后端多出哪个端点都会报）。
+
+⚠️ **列表端点一律分页**：本模块（乃至整个 gis 模块）的列表端点统一是
+`R<PageResult<Vo>> list(Bo bo, PageQuery pageQuery)`，前端统一用
+`pagerConfig: {}` + `proxyConfig.ajax.query` + `useTableQuery` 对接。
+**反面教材**：参数页最初返回裸 `List<Vo>`、前端用 `:data="rows"` 直铺——分页器是全局 vxe 配置
+默认注入的，照样渲染出来，但只对一个本地数组做客户端切分，**翻页毫无效果**（且页面上看不出异常，
+需要点一下才会发现）。判断方法就一条：**列表端点返回 `PageResult` 才叫分页**。
+前端合同测试已加「参数页必须走分页契约」一项守住（断言含 `pageNum: page.currentPage`、
+且不得出现 `:data="rows"`）。
+
+⚠️ 分页查询的**排序必须显式写死且能唯一定序**（参数页用 `metricCode, paramId`）：
+没有确定排序时数据库可任意切分同一批行，翻页会出现记录重复或漏读。
 
 - 规则管理页新增 `confirmPoints` / `recoverPoints` / `thresholdMultiplier` 三字段，并按条件类型联动；
   6 个新条件类型各有一段说明文案（`WATER_QUALITY_CONDITION_HINTS`）。
