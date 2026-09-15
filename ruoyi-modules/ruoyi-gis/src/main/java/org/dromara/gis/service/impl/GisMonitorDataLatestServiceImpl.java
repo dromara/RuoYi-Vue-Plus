@@ -455,8 +455,15 @@ public class GisMonitorDataLatestServiceImpl implements IGisMonitorDataLatestSer
         Map<String, Object> params = query.getParams() == null ? Map.of() : query.getParams();
         Object beginTime = params.get("beginTime");
         Object endTime = params.get("endTime");
+        String deviceType = StringUtils.isBlank(query.getDeviceType()) ? null : query.getDeviceType().trim();
         return Wrappers.lambdaQuery(GisMonitorDataLatest.class)
             .eq(query.getDeviceId() != null, GisMonitorDataLatest::getDeviceId, query.getDeviceId())
+            // 设备类型是逗号分隔的多值列，用 find_in_set 匹配包含关系；
+            // {0} 由 MyBatis-Plus 换成绑定参数占位符，不能在这里拼字符串。
+            .apply(deviceType != null,
+                "device_id in (select d.device_id from gis_monitor_device d"
+                    + " where d.del_flag = '0' and find_in_set({0}, d.device_type))",
+                deviceType)
             .eq(query.getDeptId() != null, GisMonitorDataLatest::getDeptId, query.getDeptId())
             .eq(query.getEnterpriseId() != null, GisMonitorDataLatest::getEnterpriseId, query.getEnterpriseId())
             .eq(StringUtils.isNotBlank(query.getTargetType()), GisMonitorDataLatest::getTargetType, query.getTargetType())

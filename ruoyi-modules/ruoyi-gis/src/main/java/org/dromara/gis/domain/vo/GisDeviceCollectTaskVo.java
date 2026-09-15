@@ -28,8 +28,21 @@ public class GisDeviceCollectTaskVo implements Serializable {
     private String taskName;
     /** 设备ID。 */
     private Long deviceId;
+    /**
+     * 设备名称。
+     *
+     * <p>不是表字段，由 Service 按 {@code deviceId} 批量补全：
+     * 列表里直接展示「设备ID」对运维没有可读性。</p>
+     */
+    private String deviceName;
     /** 接入配置ID。 */
     private Long accessConfigId;
+    /**
+     * 接入配置名称。
+     *
+     * <p>同样不是表字段，由 Service 批量补全。</p>
+     */
+    private String accessConfigName;
     /** 采集模式。 */
     private String collectMode;
     /** 采集间隔，单位秒。 */

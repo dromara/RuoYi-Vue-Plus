@@ -146,13 +146,15 @@ class GisTdengineSqlPolicyTest {
         query.getParams().put("beginTime", LocalDateTime.of(2026, 8, 20, 0, 0));
         Map<String, Object> historyParams = new HashMap<>();
         historyParams.put("query", query);
-        historyParams.put("deviceCode", "DEV-001");
+        // 设备维度改为按编码集合过滤（设备类型筛选需先解析出多个设备编码），
+        // 这里用两个编码同时守住 in 的多值形态。
+        historyParams.put("deviceCodes", List.of("DEV-001", "DEV-002"));
         historyParams.put("offset", 20);
         historyParams.put("limit", 10);
         BoundSql historySql = configuration.getMappedStatement(namespace + "selectHistory")
             .getBoundSql(historyParams);
         assertThat(normalizeSql(historySql.getSql()))
-            .contains("from gis.gis_monitor_history", "device_code = ?", "dept_id = ?", "collect_time >= ?")
+            .contains("from gis.gis_monitor_history", "device_code in ( ? , ? )", "dept_id = ?", "collect_time >= ?")
             .endsWith("limit ? offset ?");
 
         Map<String, Object> averageParams = new HashMap<>();

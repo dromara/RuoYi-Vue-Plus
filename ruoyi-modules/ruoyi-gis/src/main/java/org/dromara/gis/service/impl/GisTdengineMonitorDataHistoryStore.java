@@ -60,15 +60,15 @@ public class GisTdengineMonitorDataHistoryStore implements GisMonitorDataHistory
 
     @Override
     public List<GisMonitorDataHistoryVo> queryHistory(
-        GisMonitorDataHistoryBo bo, String deviceCode, int offset, Integer limit) {
+        GisMonitorDataHistoryBo bo, List<String> deviceCodes, int offset, Integer limit) {
         normalizeTimeParams(bo);
-        return historyMapper.selectHistory(bo, deviceCode, offset, limit);
+        return historyMapper.selectHistory(bo, deviceCodes, offset, limit);
     }
 
     @Override
-    public long countHistory(GisMonitorDataHistoryBo bo, String deviceCode) {
+    public long countHistory(GisMonitorDataHistoryBo bo, List<String> deviceCodes) {
         normalizeTimeParams(bo);
-        return historyMapper.countHistory(bo, deviceCode);
+        return historyMapper.countHistory(bo, deviceCodes);
     }
 
     /**

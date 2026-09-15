@@ -19,22 +19,22 @@ public interface GisMonitorDataHistoryStore {
      * 按后台查询条件查询历史数据。
      *
      * @param bo 查询条件
-     * @param deviceCode 设备编号，为空表示不限制设备
+     * @param deviceCodes 设备编号列表，为空表示不限制设备
      * @param offset 偏移量
      * @param limit 返回数量，为空表示不分页
      * @return 历史数据
      */
     List<GisMonitorDataHistoryVo> queryHistory(
-        GisMonitorDataHistoryBo bo, String deviceCode, int offset, Integer limit);
+        GisMonitorDataHistoryBo bo, List<String> deviceCodes, int offset, Integer limit);
 
     /**
      * 按后台查询条件统计历史数据。
      *
      * @param bo 查询条件
-     * @param deviceCode 设备编号，为空表示不限制设备
+     * @param deviceCodes 设备编号列表，为空表示不限制设备
      * @return 历史数据数量
      */
-    long countHistory(GisMonitorDataHistoryBo bo, String deviceCode);
+    long countHistory(GisMonitorDataHistoryBo bo, List<String> deviceCodes);
 
     /**
      * 查询设备历史数据。

@@ -1,8 +1,10 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.GisTestMyBatisPlusUtils;
 import org.dromara.gis.domain.GisDeviceBind;
@@ -350,6 +352,28 @@ class GisMonitorDeviceServiceImplTest {
         assertThat(changedCount).isEqualTo(2);
         verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(21L, "ONLINE");
         verify(monitorDeviceMapper).updateHealthStatusByIdWithoutDataPermission(22L, "OFFLINE");
+    }
+
+    @Test
+    void devicePageOrdersOnlineStationsFirstAndUnknownStatusLast() {
+        when(monitorDeviceMapper.selectVoPage(any(), any())).thenReturn(new Page<>(1, 10));
+        PageQuery pageQuery = new PageQuery();
+        pageQuery.setPageNum(1);
+        pageQuery.setPageSize(10);
+
+        service.queryPageList(new GisMonitorDeviceBo(), pageQuery);
+
+        var wrapperCaptor = forClass(LambdaQueryWrapper.class);
+        verify(monitorDeviceMapper).selectVoPage(any(), wrapperCaptor.capture());
+        LambdaQueryWrapper<GisMonitorDevice> wrapper = wrapperCaptor.getValue();
+        assertThat(wrapper.getSqlSegment())
+            .as("健康状态应「在线优先」，且不能依赖 FIELD()（空值会排到最前）")
+            .contains("case health_status")
+            .contains("when 'ONLINE' then 1")
+            .contains("when 'OFFLINE' then 2")
+            .contains("else 5 end asc")
+            .contains("device_id asc")
+            .doesNotContain("field(");
     }
 
     private GisDeviceBindVo buildBindVo(Long deviceId, String targetType, Long targetId, String targetName,

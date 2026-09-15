@@ -26,6 +26,8 @@ public class GisMonitorDataLatestBo implements Serializable {
     private Long latestId;
     /** 设备ID。 */
     private Long deviceId;
+    /** 设备类型，对应 gis_monitor_device.device_type 中以英文逗号分隔的取值之一。 */
+    private String deviceType;
     /** 所属园区ID。 */
     private Long deptId;
     /** 所属企业ID。 */

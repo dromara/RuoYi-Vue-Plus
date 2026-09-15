@@ -24,14 +24,14 @@ public interface GisMonitorDataHistoryTaosMapper extends BaseTaosMapper<GisMonit
      * 按后台条件查询历史监测数据。
      *
      * @param query 查询条件
-     * @param deviceCode 设备编号
+     * @param deviceCodes 设备编号列表，为空表示不限制设备
      * @param offset 偏移量
      * @param limit 返回数量
      * @return 历史监测数据
      */
     List<GisMonitorDataHistoryVo> selectHistory(
         @Param("query") GisMonitorDataHistoryBo query,
-        @Param("deviceCode") String deviceCode,
+        @Param("deviceCodes") List<String> deviceCodes,
         @Param("offset") int offset,
         @Param("limit") Integer limit);
 
@@ -39,12 +39,12 @@ public interface GisMonitorDataHistoryTaosMapper extends BaseTaosMapper<GisMonit
      * 按后台条件统计历史监测数据。
      *
      * @param query 查询条件
-     * @param deviceCode 设备编号
+     * @param deviceCodes 设备编号列表，为空表示不限制设备
      * @return 历史监测数据数量
      */
     long countHistory(
         @Param("query") GisMonitorDataHistoryBo query,
-        @Param("deviceCode") String deviceCode);
+        @Param("deviceCodes") List<String> deviceCodes);
 
     /**
      * 查询设备原始历史监测数据。

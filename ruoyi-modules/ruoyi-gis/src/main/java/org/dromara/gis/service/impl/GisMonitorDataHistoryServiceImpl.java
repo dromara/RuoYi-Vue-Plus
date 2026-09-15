@@ -18,6 +18,7 @@ import org.dromara.gis.service.support.GisMonitorHistoryTimeRangeSupport;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -49,16 +50,16 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     @Override
     public PageResult<GisMonitorDataHistoryVo> queryPageList(GisMonitorDataHistoryBo bo, PageQuery pageQuery) {
         GisMonitorHistoryTimeRangeSupport.applyDefaultYearRange(bo);
-        String deviceCode = resolveTdengineDeviceCode(bo);
-        if (bo != null && bo.getDeviceId() != null && StringUtils.isBlank(deviceCode)) {
+        List<String> deviceCodes = resolveDeviceCodes(bo);
+        if (deviceCodes != null && deviceCodes.isEmpty()) {
             return PageResult.build(List.of(), 0L);
         }
         int offset = pageQuery.getFirstNum();
         int limit = pageQuery.getPageSize() == null ? PageQuery.DEFAULT_PAGE_SIZE : pageQuery.getPageSize();
-        List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCode, offset, limit);
+        List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCodes, offset, limit);
         fillDevice(records);
         fillEnterprise(records);
-        return PageResult.build(records, tdengineStore.countHistory(bo, deviceCode));
+        return PageResult.build(records, tdengineStore.countHistory(bo, deviceCodes));
     }
 
     /**
@@ -72,28 +73,68 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     @Override
     public List<GisMonitorDataHistoryVo> queryList(GisMonitorDataHistoryBo bo) {
         GisMonitorHistoryTimeRangeSupport.applyDefaultYearRange(bo);
-        String deviceCode = resolveTdengineDeviceCode(bo);
-        if (bo != null && bo.getDeviceId() != null && StringUtils.isBlank(deviceCode)) {
+        List<String> deviceCodes = resolveDeviceCodes(bo);
+        if (deviceCodes != null && deviceCodes.isEmpty()) {
             return List.of();
         }
-        List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCode, 0, null);
+        List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCodes, 0, null);
         fillDevice(records);
         fillEnterprise(records);
         return records;
     }
 
     /**
-     * 解析后台历史查询使用的设备编码。
+     * 解析历史查询的设备编号范围。
+     *
+     * <p>历史数据存放在 TDengine，不能与主库的 {@code gis_monitor_device} 关联过滤，
+     * 因此这里先在主库把条件解析成设备编号列表：指定 {@code deviceId} 时收窄到该设备，
+     * 否则指定 {@code deviceType} 时取该类型下的全部设备。两者都没有则返回 {@code null}，
+     * 表示不限制设备。</p>
+     *
+     * <p>返回空列表与返回 {@code null} 语义不同：空列表表示「条件成立但没有任何匹配设备」，
+     * 调用方必须直接返回空结果；若把它当成不限制设备，会静默返回全部设备的全量历史，
+     * 这类错误在页面上看不出异常。</p>
      *
      * @param bo 查询条件
-     * @return 设备编码，无设备条件或设备不存在时返回null
+     * @return 设备编号列表；{@code null} 表示不限制设备
      */
-    private String resolveTdengineDeviceCode(GisMonitorDataHistoryBo bo) {
-        if (bo == null || bo.getDeviceId() == null) {
+    private List<String> resolveDeviceCodes(GisMonitorDataHistoryBo bo) {
+        if (bo == null) {
             return null;
         }
-        GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
-        return device == null ? null : device.getDeviceCode();
+        if (bo.getDeviceId() != null) {
+            GisMonitorDeviceVo device = monitorDeviceMapper.selectVoById(bo.getDeviceId());
+            if (device == null || StringUtils.isBlank(device.getDeviceCode())
+                || !matchesDeviceType(device, bo.getDeviceType())) {
+                return List.of();
+            }
+            return List.of(device.getDeviceCode());
+        }
+        if (StringUtils.isNotBlank(bo.getDeviceType())) {
+            List<String> codes = monitorDeviceMapper.selectDeviceCodesByDeviceType(bo.getDeviceType().trim());
+            return codes == null ? List.of() : codes.stream()
+                .filter(StringUtils::isNotBlank)
+                .distinct()
+                .toList();
+        }
+        return null;
+    }
+
+    /**
+     * 判断设备是否属于指定类型。
+     *
+     * @param device     监测设备
+     * @param deviceType 查询的设备类型，为空时视为不过滤
+     * @return true 表示匹配
+     */
+    private boolean matchesDeviceType(GisMonitorDeviceVo device, String deviceType) {
+        if (StringUtils.isBlank(deviceType) || device == null || StringUtils.isBlank(device.getDeviceType())) {
+            return true;
+        }
+        String target = deviceType.trim();
+        return Arrays.stream(device.getDeviceType().split(","))
+            .map(String::trim)
+            .anyMatch(target::equals);
     }
 
     /**

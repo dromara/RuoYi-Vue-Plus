@@ -53,6 +53,28 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
     Long countAll();
 
     /**
+     * 按设备类型查询设备编号。
+     *
+     * <p>历史数据存放在 TDengine，无法与 MySQL 的 {@code gis_monitor_device} 关联查询，
+     * 因此设备类型过滤先在主库解析成设备编号列表，再带到 TDengine 查询里做 {@code in} 匹配。</p>
+     *
+     * @param deviceType 设备类型，对应 {@code device_type} 中以英文逗号分隔的取值之一
+     * @return 设备编号列表，按设备ID升序
+     */
+    @DataPermission({
+        @DataColumn(key = "deptName", value = "dept_id")
+    })
+    @Select("""
+        select device_code
+        from gis_monitor_device
+        where del_flag = '0'
+          and device_code is not null
+          and find_in_set(#{deviceType}, device_type)
+        order by device_id
+        """)
+    List<String> selectDeviceCodesByDeviceType(@Param("deviceType") String deviceType);
+
+    /**
      * 判断设备编号是否存在。
      *
      * @param deviceCode 设备编号

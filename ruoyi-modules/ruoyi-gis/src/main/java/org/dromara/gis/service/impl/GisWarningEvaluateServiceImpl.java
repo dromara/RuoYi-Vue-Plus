@@ -10,7 +10,6 @@ import org.dromara.gis.enums.GisNotificationChannelEnum;
 import org.dromara.gis.enums.GisNotificationSendStatusEnum;
 import org.dromara.gis.enums.GisWarningConditionTypeEnum;
 import org.dromara.gis.enums.GisWarningStatusEnum;
-import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.IGisWarningEvaluateService;
@@ -46,7 +45,19 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
     private final GisWarningRecordMapper recordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisWarningContentTemplateRenderer templateRenderer;
-    private final GisMonitorDataHistoryTaosMapper historyTaosMapper;
+
+    /**
+     * TDengine历史数据存储。
+     *
+     * <p>必须经由本存储访问 TDengine，不能直接注入 {@code GisMonitorDataHistoryTaosMapper}：
+     * 预警评估跑在 {@code IGisMonitorDataWriteService#write} 的 MySQL 事务里，
+     * 事务已把主库连接绑定到当前线程，此时一个没有 {@code @DS("tdengine")}
+     * 且未挂起事务的 Mapper 会继续走主库，表现为
+     * {@code Unknown database 'gis'}（TDengine 的库名被当成 MySQL 库名）。
+     * 本存储类上同时声明了 {@code @DS("tdengine")} 与
+     * {@code @Transactional(propagation = NOT_SUPPORTED)}，才会真正切库。</p>
+     */
+    private final GisTdengineMonitorDataHistoryStore historyStore;
 
     /**
      * 根据监测数据计算预警。
@@ -127,6 +138,8 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
     /**
      * 查询连续上升评估窗口内的历史采样点。
      *
+     * <p>窗口取原始采样点（不做时间聚合），因此时间粒度传 {@code null}。</p>
+     *
      * @param history 当前监测数据
      * @param beginTime 窗口开始时间
      * @param endTime 窗口结束时间
@@ -137,8 +150,8 @@ public class GisWarningEvaluateServiceImpl implements IGisWarningEvaluateService
         if (StringUtils.isBlank(deviceCode)) {
             return null;
         }
-        return historyTaosMapper.selectDeviceHistory(
-            deviceCode, history.getMetricCode(), beginTime, endTime, 0, RISING_WINDOW_MAX_POINTS);
+        return historyStore.queryDeviceHistory(
+            deviceCode, history.getMetricCode(), null, beginTime, endTime, 0, RISING_WINDOW_MAX_POINTS);
     }
 
     /**

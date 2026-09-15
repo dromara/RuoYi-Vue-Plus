@@ -59,6 +59,23 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
      */
     private static final long DEVICE_OFFLINE_THRESHOLD_SECONDS = 60 * 60L;
 
+    /**
+     * 监测设备列表的排序片段：健康状态「在线优先」，同级再按设备 ID。
+     *
+     * <p>运维打开列表的第一诉求是「哪些站点没在线」，因此在线排最前；
+     * 其余按字典顺序（在线 / 离线 / 异常 / 故障）依次靠后，同级保持设备 ID 顺序。</p>
+     *
+     * <p>这里刻意不用 MySQL 的 {@code FIELD(health_status, ...)}：
+     * {@code FIELD(null, 'ONLINE', ...)} 返回 0，会把健康状态为空的行排到最前面，
+     * 与本意正好相反。用 CASE 的 {@code else} 兜底才能让空值与未知取值排到最后。</p>
+     */
+    private static final String DEVICE_HEALTH_FIRST_ORDER_BY = "order by case health_status"
+        + " when 'ONLINE' then 1"
+        + " when 'OFFLINE' then 2"
+        + " when 'ABNORMAL' then 3"
+        + " when 'FAULT' then 4"
+        + " else 5 end asc, device_id asc";
+
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisDeviceBindMapper deviceBindMapper;
     private final GisDeviceAccessConfigMapper accessConfigMapper;
@@ -154,7 +171,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
             .eq(bo.getDeptId() != null, GisMonitorDevice::getDeptId, bo.getDeptId())
             .eq(StringUtils.isNotBlank(bo.getHealthStatus()), GisMonitorDevice::getHealthStatus, bo.getHealthStatus())
             .eq(StringUtils.isNotBlank(bo.getStatus()), GisMonitorDevice::getStatus, bo.getStatus())
-            .orderByAsc(GisMonitorDevice::getDeviceId);
+            .last(DEVICE_HEALTH_FIRST_ORDER_BY);
     }
 
     /**

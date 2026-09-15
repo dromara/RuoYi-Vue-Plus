@@ -51,8 +51,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </sql>
 
     <sql id="historyWhere">
-        <if test="deviceCode != null and deviceCode.trim() != ''">
-            and device_code = #{deviceCode}
+        <if test="deviceCodes != null and deviceCodes.size() > 0">
+            and device_code in
+            <foreach collection="deviceCodes" item="code" open="(" separator="," close=")">#{code}</foreach>
         </if>
         <if test="query != null and query.deptId != null">
             and dept_id = #{query.deptId}

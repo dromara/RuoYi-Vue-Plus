@@ -111,8 +111,8 @@ class GisMonitorDataQueryServiceImplTest {
         PageQuery pageQuery = new PageQuery(20, 2);
         GisMonitorDataHistoryVo row = history(1L, 10L, "PH", "7.0", LocalDateTime.of(2026, 8, 20, 9, 0));
         when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
-        when(tdengineStore.queryHistory(bo, "DEV-010", 20, 20)).thenReturn(List.of(row));
-        when(tdengineStore.countHistory(bo, "DEV-010")).thenReturn(41L);
+        when(tdengineStore.queryHistory(bo, List.of("DEV-010"), 20, 20)).thenReturn(List.of(row));
+        when(tdengineStore.countHistory(bo, List.of("DEV-010"))).thenReturn(41L);
         when(monitorDeviceMapper.selectVoByIds(List.of(10L))).thenReturn(List.of(device));
 
         PageResult<GisMonitorDataHistoryVo> result = historyService.queryPageList(bo, pageQuery);
@@ -120,7 +120,7 @@ class GisMonitorDataQueryServiceImplTest {
         assertThat(result.getTotal()).isEqualTo(41L);
         assertThat(result.getRows()).singleElement().satisfies(item ->
             assertThat(item.getDevice().getDeviceCode()).isEqualTo("DEV-010"));
-        verify(tdengineStore).queryHistory(bo, "DEV-010", 20, 20);
+        verify(tdengineStore).queryHistory(bo, List.of("DEV-010"), 20, 20);
     }
 
     /**
@@ -135,7 +135,7 @@ class GisMonitorDataQueryServiceImplTest {
         GisEnterpriseVo enterprise = enterprise(40L, "一号企业");
         GisMonitorDataHistoryVo row = history(1L, 11L, "PH", "7.0", LocalDateTime.of(2026, 9, 9, 9, 0));
         when(monitorDeviceMapper.selectVoById(11L)).thenReturn(device);
-        when(tdengineStore.queryHistory(bo, "DEV-011", 0, null)).thenReturn(List.of(row));
+        when(tdengineStore.queryHistory(bo, List.of("DEV-011"), 0, null)).thenReturn(List.of(row));
         when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
         when(enterpriseMapper.selectVoByIds(List.of(40L))).thenReturn(List.of(enterprise));
 
@@ -146,7 +146,7 @@ class GisMonitorDataQueryServiceImplTest {
             assertThat(item.getDeviceName()).isEqualTo("一号监测设备");
             assertThat(item.getEnterpriseName()).isEqualTo("一号企业");
         });
-        verify(tdengineStore).queryHistory(bo, "DEV-011", 0, null);
+        verify(tdengineStore).queryHistory(bo, List.of("DEV-011"), 0, null);
     }
 
     /**

@@ -2,22 +2,28 @@ package org.dromara.gis.service.impl;
 
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.GisTestConverterFactory;
 import org.dromara.gis.domain.GisDeviceCollectTask;
 import org.dromara.gis.domain.GisDeviceMetricConfig;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBoToGisDeviceAccessConfigMapper;
 import org.dromara.gis.domain.bo.GisDeviceAccessConfigBoToGisDeviceAccessConfigMapperImpl;
+import org.dromara.gis.domain.bo.GisDeviceCollectTaskBo;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBoToGisDeviceCollectTaskMapper;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBoToGisDeviceCollectTaskMapperImpl;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBo;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBoToGisDeviceMetricConfigMapper;
 import org.dromara.gis.domain.bo.GisDeviceMetricConfigBoToGisDeviceMetricConfigMapperImpl;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
+import org.dromara.gis.domain.vo.GisDeviceCollectTaskVo;
 import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.pull.GisDevicePullExecutor;
 import org.dromara.gis.service.cache.GisDeviceAccessConfigCacheService;
 import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.support.GisMetricValueConvertService;
@@ -40,6 +46,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -75,12 +82,15 @@ class GisDeviceConfigServiceImplTest {
     @Autowired
     private GisDeviceCollectTaskServiceImpl collectTaskService;
 
+    @Autowired
+    private GisDevicePullExecutor pullExecutor;
+
     /**
      * 重置Mock。
      */
     @BeforeEach
     void resetMock() {
-        reset(accessConfigMapper, metricConfigMapper, monitorDeviceMapper, collectTaskMapper);
+        reset(accessConfigMapper, metricConfigMapper, monitorDeviceMapper, collectTaskMapper, pullExecutor);
     }
 
     /**
@@ -197,7 +207,7 @@ class GisDeviceConfigServiceImplTest {
         page.setTotal(1);
         when(metricConfigMapper.selectVoPage(any(), any())).thenReturn(page);
 
-        Collection<GisDeviceMetricConfigVo> rows = metricConfigService.queryPageList(new GisDeviceMetricConfigBo(), new org.dromara.common.mybatis.core.page.PageQuery()).getRows();
+        Collection<GisDeviceMetricConfigVo> rows = metricConfigService.queryPageList(new GisDeviceMetricConfigBo(), new PageQuery()).getRows();
 
         assertThat(rows).singleElement().satisfies(item -> {
             assertThat(item.getDeviceBrand()).isEqualTo("SCJ");
@@ -206,29 +216,179 @@ class GisDeviceConfigServiceImplTest {
     }
 
     /**
-     * 无真实设备阶段手动执行采集任务只记录未执行结果。
+     * 手动执行主动拉取任务时委托给执行器，并透传任务ID。
      */
     @Test
-    void collectTaskRunOnceRecordsNotExecutedWhenRealDeviceIsUnavailable() {
+    void collectTaskRunOnceDelegatesToPullExecutorForPullTask() {
         GisDeviceCollectTask task = new GisDeviceCollectTask();
         task.setTaskId(10L);
         task.setTaskCode("TASK-001");
         task.setDeviceId(20L);
         task.setAccessConfigId(30L);
+        task.setCollectMode("PULL");
         task.setEnabled("0");
         task.setStatus("0");
-
         when(collectTaskMapper.selectById(10L)).thenReturn(task);
-        when(collectTaskMapper.updateById(ArgumentMatchers.<GisDeviceCollectTask>any())).thenReturn(1);
+        when(pullExecutor.executeTask(10L)).thenReturn(null);
 
         Boolean result = collectTaskService.runOnce(10L);
 
         assertThat(result).isTrue();
-        verify(collectTaskMapper).updateById(ArgumentMatchers.<GisDeviceCollectTask>argThat(update ->
-            "NOT_EXECUTED".equals(update.getLastResultStatus())
-                && update.getLastCollectTime() != null
-                && update.getNextCollectTime() != null
-        ));
+        verify(pullExecutor).executeTask(10L);
+        verify(collectTaskMapper, never()).updateById(ArgumentMatchers.<GisDeviceCollectTask>any());
+    }
+
+    /**
+     * 非主动拉取任务没有可调用的执行器，直接拒绝且不触发抓取。
+     */
+    @Test
+    void collectTaskRunOnceRejectsNonPullTask() {
+        GisDeviceCollectTask task = new GisDeviceCollectTask();
+        task.setTaskId(11L);
+        task.setTaskCode("TASK-002");
+        task.setDeviceId(20L);
+        task.setCollectMode("MANUAL");
+        when(collectTaskMapper.selectById(11L)).thenReturn(task);
+
+        assertThatThrownBy(() -> collectTaskService.runOnce(11L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("仅主动拉取采集任务支持手动执行");
+        verify(pullExecutor, never()).executeTask(any());
+    }
+
+    /**
+     * 任务不存在时保留既有异常语义。
+     */
+    @Test
+    void collectTaskRunOnceRejectsMissingTask() {
+        when(collectTaskMapper.selectById(12L)).thenReturn(null);
+
+        assertThatThrownBy(() -> collectTaskService.runOnce(12L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备采集任务不存在");
+        verify(pullExecutor, never()).executeTask(any());
+    }
+
+    /**
+     * 执行器的异常原样抛出，由调用方感知采集失败。
+     */
+    @Test
+    void collectTaskRunOncePropagatesExecutorFailure() {
+        GisDeviceCollectTask task = new GisDeviceCollectTask();
+        task.setTaskId(13L);
+        task.setTaskCode("TASK-003");
+        task.setDeviceId(20L);
+        task.setCollectMode("PULL");
+        when(collectTaskMapper.selectById(13L)).thenReturn(task);
+        when(pullExecutor.executeTask(13L)).thenThrow(new ServiceException("设备采集任务不存在"));
+
+        assertThatThrownBy(() -> collectTaskService.runOnce(13L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("设备采集任务不存在");
+    }
+
+    /**
+     * 采集任务列表把设备ID、接入配置ID换成可读名称。
+     *
+     * <p>运维在列表里要看到的是「这个任务采的是哪个站点」；
+     * 裸 ID 需要再去别处查一次才能对上号。</p>
+     */
+    @Test
+    void collectTaskPageReplacesDeviceAndAccessConfigIdsWithNames() {
+        GisDeviceCollectTaskVo task = new GisDeviceCollectTaskVo();
+        task.setTaskId(14L);
+        task.setTaskCode("PULL_341124001");
+        task.setDeviceId(20L);
+        task.setAccessConfigId(30L);
+        Page<GisDeviceCollectTaskVo> page = new Page<>();
+        page.setRecords(List.of(task));
+        page.setTotal(1);
+        when(collectTaskMapper.selectVoPage(any(), any())).thenReturn(page);
+        when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of(buildDeviceVo(20L, "全椒县开源水务有限公司-污水总排口")));
+        when(accessConfigMapper.selectVoByIds(any())).thenReturn(List.of(buildAccessConfigVo(30L, "全椒县污染源在线监测平台-污水实时数据")));
+
+        Collection<GisDeviceCollectTaskVo> rows = collectTaskService
+            .queryPageList(new GisDeviceCollectTaskBo(),
+                new PageQuery())
+            .getRows();
+
+        assertThat(rows).singleElement().satisfies(item -> {
+            assertThat(item.getDeviceName()).isEqualTo("全椒县开源水务有限公司-污水总排口");
+            assertThat(item.getAccessConfigName()).isEqualTo("全椒县污染源在线监测平台-污水实时数据");
+        });
+    }
+
+    /**
+     * 详情同样替换为名称，避免列表可读、详情又变回 ID。
+     */
+    @Test
+    void collectTaskDetailReplacesDeviceAndAccessConfigIdsWithNames() {
+        GisDeviceCollectTaskVo task = new GisDeviceCollectTaskVo();
+        task.setTaskId(15L);
+        task.setDeviceId(20L);
+        task.setAccessConfigId(30L);
+        when(collectTaskMapper.selectVoById(15L)).thenReturn(task);
+        when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of(buildDeviceVo(20L, "全椒县清源水务有限公司-污水总排口")));
+        when(accessConfigMapper.selectVoByIds(any())).thenReturn(List.of(buildAccessConfigVo(30L, "全椒县污染源在线监测平台-污水实时数据")));
+
+        GisDeviceCollectTaskVo detail = collectTaskService.queryById(15L);
+
+        assertThat(detail.getDeviceName()).isEqualTo("全椒县清源水务有限公司-污水总排口");
+        assertThat(detail.getAccessConfigName()).isEqualTo("全椒县污染源在线监测平台-污水实时数据");
+    }
+
+    /**
+     * 设备或接入配置已被删除时名称补不上，不能因此把整个查询拖挂。
+     */
+    @Test
+    void collectTaskListToleratesMissingDeviceAndAccessConfig() {
+        GisDeviceCollectTaskVo task = new GisDeviceCollectTaskVo();
+        task.setTaskId(16L);
+        task.setDeviceId(20L);
+        task.setAccessConfigId(30L);
+        Page<GisDeviceCollectTaskVo> page = new Page<>();
+        page.setRecords(List.of(task));
+        when(collectTaskMapper.selectVoPage(any(), any())).thenReturn(page);
+        when(monitorDeviceMapper.selectVoByIds(any())).thenReturn(List.of());
+        when(accessConfigMapper.selectVoByIds(any())).thenReturn(null);
+
+        Collection<GisDeviceCollectTaskVo> rows = collectTaskService
+            .queryPageList(new GisDeviceCollectTaskBo(),
+                new PageQuery())
+            .getRows();
+
+        assertThat(rows).singleElement().satisfies(item -> {
+            assertThat(item.getDeviceName()).isNull();
+            assertThat(item.getAccessConfigName()).isNull();
+        });
+    }
+
+    /**
+     * 构建设备视图对象。
+     *
+     * @param deviceId   设备ID
+     * @param deviceName 设备名称
+     * @return 设备视图对象
+     */
+    private static GisMonitorDeviceVo buildDeviceVo(Long deviceId, String deviceName) {
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceId(deviceId);
+        device.setDeviceName(deviceName);
+        return device;
+    }
+
+    /**
+     * 构建接入配置视图对象。
+     *
+     * @param configId   配置ID
+     * @param configName 配置名称
+     * @return 接入配置视图对象
+     */
+    private static GisDeviceAccessConfigVo buildAccessConfigVo(Long configId, String configName) {
+        GisDeviceAccessConfigVo config = new GisDeviceAccessConfigVo();
+        config.setConfigId(configId);
+        config.setConfigName(configName);
+        return config;
     }
 
     /**
@@ -341,14 +501,31 @@ class GisDeviceConfigServiceImplTest {
         }
 
         /**
+         * 主动拉取执行器。
+         *
+         * @return 执行器Mock
+         */
+        @Bean
+        GisDevicePullExecutor pullExecutor() {
+            return mock(GisDevicePullExecutor.class);
+        }
+
+        /**
          * 采集任务服务。
          *
-         * @param collectTaskMapper 采集任务Mapper
+         * @param collectTaskMapper   采集任务Mapper
+         * @param pullExecutor        主动拉取执行器
+         * @param monitorDeviceMapper 监测设备Mapper（补全设备名称）
+         * @param accessConfigMapper  接入配置Mapper（补全接入配置名称）
          * @return 采集任务服务
          */
         @Bean
-        GisDeviceCollectTaskServiceImpl collectTaskService(GisDeviceCollectTaskMapper collectTaskMapper) {
-            return new GisDeviceCollectTaskServiceImpl(collectTaskMapper);
+        GisDeviceCollectTaskServiceImpl collectTaskService(GisDeviceCollectTaskMapper collectTaskMapper,
+                                                           GisDevicePullExecutor pullExecutor,
+                                                           GisMonitorDeviceMapper monitorDeviceMapper,
+                                                           GisDeviceAccessConfigMapper accessConfigMapper) {
+            return new GisDeviceCollectTaskServiceImpl(collectTaskMapper, pullExecutor,
+                monitorDeviceMapper, accessConfigMapper);
         }
 
         /**

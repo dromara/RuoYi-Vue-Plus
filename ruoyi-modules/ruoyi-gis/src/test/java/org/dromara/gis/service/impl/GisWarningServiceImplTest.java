@@ -16,7 +16,6 @@ import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
-import org.dromara.gis.mapper.GisMonitorDataHistoryTaosMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
@@ -70,7 +69,7 @@ class GisWarningServiceImplTest {
     private GisNotificationLogMapper notificationLogMapper;
 
     @Autowired
-    private GisMonitorDataHistoryTaosMapper historyTaosMapper;
+    private GisTdengineMonitorDataHistoryStore historyStore;
 
     @Autowired
     private GisWarningEvaluateServiceImpl service;
@@ -84,7 +83,7 @@ class GisWarningServiceImplTest {
     @BeforeEach
     void resetMock() {
         GisTestMyBatisPlusUtils.initTableInfo(GisWarningRecord.class);
-        reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper, historyTaosMapper);
+        reset(ruleMapper, recordMapper, processRecordMapper, notificationLogMapper, historyStore);
     }
 
     /**
@@ -363,8 +362,8 @@ class GisWarningServiceImplTest {
         when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
         GisMonitorDataHistoryVo history = history("WATER_LEVEL", "5.2", "NORMAL");
         history.setDevice(deviceBrief("DEV-001"));
-        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
-            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), org.mockito.ArgumentMatchers.eq(0),
+        when(historyStore.queryDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), any(), org.mockito.ArgumentMatchers.eq(0),
             org.mockito.ArgumentMatchers.eq(1000)))
             .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "4.8"), point(180, "5.2")));
 
@@ -390,8 +389,8 @@ class GisWarningServiceImplTest {
         when(ruleMapper.selectEnabledMetricRules("WATER_LEVEL")).thenReturn(List.of(rule));
         GisMonitorDataHistoryVo history = history("WATER_LEVEL", "4.8", "NORMAL");
         history.setDevice(deviceBrief("DEV-001"));
-        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
-            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+        when(historyStore.queryDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), any(), anyInt(), anyInt()))
             .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "3.2"), point(180, "4.8")));
 
         service.evaluateMonitorData(history);
@@ -411,8 +410,8 @@ class GisWarningServiceImplTest {
         when(ruleMapper.selectEnabledMetricRules("WATER_LEVEL")).thenReturn(List.of(rule));
         GisMonitorDataHistoryVo history = history("WATER_LEVEL", "3.6", "NORMAL");
         history.setDevice(deviceBrief("DEV-001"));
-        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
-            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+        when(historyStore.queryDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), any(), anyInt(), anyInt()))
             .thenReturn(List.of(point(60, "3.0"), point(90, "3.4"), point(120, "3.6")));
 
         service.evaluateMonitorData(history);
@@ -438,8 +437,8 @@ class GisWarningServiceImplTest {
         when(notificationLogMapper.insert(org.mockito.ArgumentMatchers.<GisNotificationLog>any())).thenReturn(1);
         GisMonitorDataHistoryVo history = history("WATER_LEVEL", "4.8", "NORMAL");
         history.setDevice(deviceBrief("DEV-001"));
-        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
-            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+        when(historyStore.queryDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), any(), anyInt(), anyInt()))
             .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "4.8")));
 
         service.evaluateMonitorData(history);
@@ -462,8 +461,8 @@ class GisWarningServiceImplTest {
         when(recordMapper.selectOpenByRuleAndDeviceMetric(1L, 10L, "WATER_LEVEL", null, null)).thenReturn(open);
         GisMonitorDataHistoryVo history = history("WATER_LEVEL", "5.2", "NORMAL");
         history.setDevice(deviceBrief("DEV-001"));
-        when(historyTaosMapper.selectDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
-            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), anyInt(), anyInt()))
+        when(historyStore.queryDeviceHistory(org.mockito.ArgumentMatchers.eq("DEV-001"),
+            org.mockito.ArgumentMatchers.eq("WATER_LEVEL"), any(), any(), any(), anyInt(), anyInt()))
             .thenReturn(List.of(point(60, "3.0"), point(90, "3.5"), point(120, "5.2")));
 
         service.evaluateMonitorData(history);
@@ -569,21 +568,21 @@ class GisWarningServiceImplTest {
         }
 
         @Bean
-        GisMonitorDataHistoryTaosMapper historyTaosMapper() {
-            return mock(GisMonitorDataHistoryTaosMapper.class);
+        GisTdengineMonitorDataHistoryStore historyStore() {
+            return mock(GisTdengineMonitorDataHistoryStore.class);
         }
 
         @Bean
         GisWarningEvaluateServiceImpl warningEvaluateService(GisWarningRuleMapper ruleMapper,
                                                              GisWarningRecordMapper recordMapper,
                                                              GisNotificationLogMapper notificationLogMapper,
-                                                             GisMonitorDataHistoryTaosMapper historyTaosMapper) {
+                                                             GisTdengineMonitorDataHistoryStore historyStore) {
             return new GisWarningEvaluateServiceImpl(
                 new GisWarningRuleCacheService(ruleMapper),
                 recordMapper,
                 notificationLogMapper,
                 new GisWarningContentTemplateRenderer(),
-                historyTaosMapper
+                historyStore
             );
         }
 

@@ -11,16 +11,23 @@ import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisDeviceCollectTask;
 import org.dromara.gis.domain.bo.GisDeviceCollectTaskBo;
+import org.dromara.gis.domain.vo.GisDeviceAccessConfigVo;
 import org.dromara.gis.domain.vo.GisDeviceCollectTaskVo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisDeviceCollectModeEnum;
 import org.dromara.gis.enums.GisDeviceCollectResultStatusEnum;
+import org.dromara.gis.mapper.GisDeviceAccessConfigMapper;
 import org.dromara.gis.mapper.GisDeviceCollectTaskMapper;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.pull.GisDevicePullExecutor;
 import org.dromara.gis.service.IGisDeviceCollectTaskService;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * GIS设备采集任务Service业务层处理。
@@ -34,6 +41,25 @@ public class GisDeviceCollectTaskServiceImpl implements IGisDeviceCollectTaskSer
     private final GisDeviceCollectTaskMapper collectTaskMapper;
 
     /**
+     * 主动拉取执行器。
+     */
+    private final GisDevicePullExecutor pullExecutor;
+
+    /**
+     * 监测设备 Mapper：仅用于把列表里的设备ID、接入配置ID换成可读名称。
+     *
+     * <p>用 {@code selectVoByIds} 而非 {@code selectById}/{@code selectVoList}：
+     * 前者没有加部门数据权限，补名称时不会因为权限范围把名字补丢，
+     * 出现「任务看得见、设备名却是空的」这种半截数据。</p>
+     */
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
+
+    /**
+     * 设备接入配置 Mapper：用于把接入配置ID换成可读名称。
+     */
+    private final GisDeviceAccessConfigMapper accessConfigMapper;
+
+    /**
      * 查询设备采集任务。
      *
      * @param taskId 任务ID
@@ -41,7 +67,9 @@ public class GisDeviceCollectTaskServiceImpl implements IGisDeviceCollectTaskSer
      */
     @Override
     public GisDeviceCollectTaskVo queryById(Long taskId) {
-        return collectTaskMapper.selectVoById(taskId);
+        GisDeviceCollectTaskVo vo = collectTaskMapper.selectVoById(taskId);
+        enrichDisplayNames(vo == null ? List.of() : List.of(vo));
+        return vo;
     }
 
     /**
@@ -54,6 +82,7 @@ public class GisDeviceCollectTaskServiceImpl implements IGisDeviceCollectTaskSer
     @Override
     public PageResult<GisDeviceCollectTaskVo> queryPageList(GisDeviceCollectTaskBo bo, PageQuery pageQuery) {
         Page<GisDeviceCollectTaskVo> result = collectTaskMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        enrichDisplayNames(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -65,7 +94,75 @@ public class GisDeviceCollectTaskServiceImpl implements IGisDeviceCollectTaskSer
      */
     @Override
     public List<GisDeviceCollectTaskVo> queryList(GisDeviceCollectTaskBo bo) {
-        return collectTaskMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisDeviceCollectTaskVo> records = collectTaskMapper.selectVoList(buildQueryWrapper(bo));
+        enrichDisplayNames(records);
+        return records;
+    }
+
+    /**
+     * 批量补全设备名称与接入配置名称。
+     *
+     * <p>列表与详情都只展示名称，不展示裸 ID：任务ID 对运维没有可读性，
+     * 「这个任务采的是哪个站点」才是他要在列表里一眼看到的信息。</p>
+     *
+     * @param records 采集任务响应列表
+     */
+    private void enrichDisplayNames(List<GisDeviceCollectTaskVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        enrichDeviceNames(records);
+        enrichAccessConfigNames(records);
+    }
+
+    /**
+     * 补全监测设备名称。
+     *
+     * @param records 采集任务响应列表
+     */
+    private void enrichDeviceNames(List<GisDeviceCollectTaskVo> records) {
+        List<Long> deviceIds = records.stream()
+            .map(GisDeviceCollectTaskVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (deviceIds.isEmpty()) {
+            return;
+        }
+        List<GisMonitorDeviceVo> devices = monitorDeviceMapper.selectVoByIds(deviceIds);
+        if (devices == null || devices.isEmpty()) {
+            return;
+        }
+        Map<Long, String> deviceNameMap = devices.stream()
+            .filter(device -> device != null && device.getDeviceId() != null)
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId, GisMonitorDeviceVo::getDeviceName,
+                (left, right) -> left));
+        records.forEach(item -> item.setDeviceName(deviceNameMap.get(item.getDeviceId())));
+    }
+
+    /**
+     * 补全接入配置名称。
+     *
+     * @param records 采集任务响应列表
+     */
+    private void enrichAccessConfigNames(List<GisDeviceCollectTaskVo> records) {
+        List<Long> accessConfigIds = records.stream()
+            .map(GisDeviceCollectTaskVo::getAccessConfigId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (accessConfigIds.isEmpty()) {
+            return;
+        }
+        List<GisDeviceAccessConfigVo> accessConfigs = accessConfigMapper.selectVoByIds(accessConfigIds);
+        if (accessConfigs == null || accessConfigs.isEmpty()) {
+            return;
+        }
+        Map<Long, String> accessConfigNameMap = accessConfigs.stream()
+            .filter(config -> config != null && config.getConfigId() != null)
+            .collect(Collectors.toMap(GisDeviceAccessConfigVo::getConfigId, GisDeviceAccessConfigVo::getConfigName,
+                (left, right) -> left));
+        records.forEach(item -> item.setAccessConfigName(accessConfigNameMap.get(item.getAccessConfigId())));
     }
 
     /**
@@ -131,8 +228,11 @@ public class GisDeviceCollectTaskServiceImpl implements IGisDeviceCollectTaskSer
     /**
      * 手动执行一次采集任务。
      *
+     * <p>只有主动拉取（{@code PULL}）任务支持手动执行：其余模式的采集由设备侧
+     * 或人工录入驱动，没有可调用的执行器。任务不存在时保持原有的异常语义。</p>
+     *
      * @param taskId 任务ID
-     * @return 是否记录成功
+     * @return 是否执行完成
      */
     @Override
     public Boolean runOnce(Long taskId) {
@@ -140,13 +240,11 @@ public class GisDeviceCollectTaskServiceImpl implements IGisDeviceCollectTaskSer
         if (task == null) {
             throw new ServiceException("设备采集任务不存在");
         }
-        LocalDateTime now = LocalDateTime.now();
-        GisDeviceCollectTask update = new GisDeviceCollectTask();
-        update.setTaskId(taskId);
-        update.setLastCollectTime(now);
-        update.setNextCollectTime(now.plusSeconds(task.getCollectInterval() == null ? 0L : task.getCollectInterval()));
-        update.setLastResultStatus(GisDeviceCollectResultStatusEnum.NOT_EXECUTED.getCode());
-        return collectTaskMapper.updateById(update) > 0;
+        if (!GisDeviceCollectModeEnum.PULL.getCode().equals(task.getCollectMode())) {
+            throw new ServiceException("仅主动拉取采集任务支持手动执行");
+        }
+        pullExecutor.executeTask(taskId);
+        return true;
     }
 
     /**
