@@ -45,6 +45,13 @@
 - vxe-table + `withDefaultVxeGridOptions`（返回 `reactive()`）：动态列需**赋新数组**才触发 `watch(()=>props.columns)` → `loadColumn`，原地 push 无效；`VxeGridProps['columns']` 为可选类型需 `NonNullable<>` 收窄；`proxyConfig.ajax.query` 返回 `{rows,total}` 即走全局 response 映射。
 - 图表用 `@/components/echarts`（已按需注册），无现成共享图表组件，需自建薄封装。
 - 时间串 `yyyy-MM-dd HH:mm:ss` **禁止 `new Date(x).toISOString()`**（会转 UTC 造成 8 小时偏移），保留原字符串。
+- ⛔ **`largeScreen/content/main/tables/index.tsx` 的地图打点/定位（`flyToPoint`）是禁改区**（用户明确要求）。改该文件前先问，别自作主张加「无坐标就不打点」之类的防御；同文件各面板（PFK/LLJC/YWJC/SZJC/BZJC/SZWZ…）须保持一致的调用模式。
+  - `flyToPoint(list, type, idField, subType)` 数组分支：2D 自己会跳过 `lat/lng == null`，3D 不跳。
+  - 单对象分支：只 `layer.getGraphicById(info_T[idField])` 查找并飞行，**不新建点位**；但 `info_map.value = info_T` 会被右侧详情面板消费 → **必须传字段完整的设备原对象，不能传精简行**。
+
+## 提交约定
+- 两个仓库、两个分支：主仓库 `gis-v1.0.0`（`nanda-gis`），前端 `gis-v2.0.0`（`nanda-gis-web`）。
+- 提交信息中文 + Conventional Commits（`feat(gis): …`），主变更与工具脚本分两个 commit。
 
 ## openspec 流程
 - `openspec/changes/<change-id>/`：`proposal.md` / `design.md` / `tasks.md` / `specs/<capability>/spec.md`。
