@@ -114,6 +114,49 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
     }
 
     /**
+     * 按设备名称 / 设备编码模糊匹配设备，用于把非表字段的筛选条件解析成设备ID集合。
+     *
+     * <p>两个条件都给出时为「与」关系。返回值可能为空——调用方必须把空集合
+     * 当作「无命中」处理，<b>不能</b>退化成不加条件，否则筛选会静默失效并返回全量数据。</p>
+     *
+     * @param deviceName 设备名称，模糊匹配
+     * @param deviceCode 设备编码，模糊匹配
+     * @return 命中的监测设备列表
+     */
+    default List<GisMonitorDeviceVo> selectByDeviceNameOrCode(String deviceName, String deviceCode) {
+        return selectVoList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .like(StringUtils.isNotBlank(deviceName), GisMonitorDevice::getDeviceName, deviceName)
+            .like(StringUtils.isNotBlank(deviceCode), GisMonitorDevice::getDeviceCode, deviceCode)
+            .orderByAsc(GisMonitorDevice::getDeviceId));
+    }
+
+    /**
+     * 按设备ID批量查询监测设备的评估必需字段，且不应用数据权限。
+     *
+     * <p>刻意用 {@code selectList} 而非 {@code selectByIds}／{@code selectVoList}：
+     * 后两者在 {@code GisDeptDataPermissionMapper} 上声明了 {@code @DataPermission}，
+     * 会按当前登录用户的部门过滤。水质评估跑在定时任务里，没有登录用户，
+     * 一旦走数据权限就会以「无上下文」的形态静默漏掉设备。</p>
+     *
+     * @param deviceIds 设备ID集合
+     * @return 监测设备列表
+     */
+    default List<GisMonitorDevice> selectMonitorDevicesByIds(Collection<Long> deviceIds) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return List.of();
+        }
+        return selectList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .select(
+                GisMonitorDevice::getDeviceId,
+                GisMonitorDevice::getDeviceCode,
+                GisMonitorDevice::getDeviceName,
+                GisMonitorDevice::getDeptId
+            )
+            .in(GisMonitorDevice::getDeviceId, deviceIds)
+            .orderByAsc(GisMonitorDevice::getDeviceId));
+    }
+
+    /**
      * 采集时间不早于当前记录时更新设备最新采集时间。
      *
      * @param deviceId 设备ID

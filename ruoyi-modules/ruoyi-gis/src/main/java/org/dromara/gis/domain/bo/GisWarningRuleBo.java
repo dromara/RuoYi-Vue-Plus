@@ -46,6 +46,12 @@ public class GisWarningRuleBo implements Serializable {
     private Integer durationMinutes;
     /** 最小总升幅，连续上升窗口末值减首值需达到该值。 */
     private Double riseValue;
+    /** 确认所需连续点数；为空时按条件类型的默认值取。 */
+    private Integer confirmPoints;
+    /** 恢复所需连续点数；为空时按条件类型的默认值取。 */
+    private Integer recoverPoints;
+    /** 倍数型阈值；为空时按条件类型的默认倍数取。 */
+    private Double thresholdMultiplier;
     /** 预警等级。 */
     private String warningLevel;
     /** 预警类型。 */

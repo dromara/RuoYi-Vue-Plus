@@ -83,6 +83,25 @@ gis:
     fixed-delay: 30000
     # 启动后的首次扫描延迟，单位毫秒
     initial-delay: 30000
+  water-quality-warning:
+    # 阈值重算：默认关闭。开启后会为「尚无阈值」或「已到 next_calc_time」的
+    # (设备, 指标) 组合计算阈值；30 天内不会重复计算。
+    threshold-refresh-enabled: false
+    # 重算扫描间隔，单位毫秒。默认 1 天一次；真正决定是否重算的是每行的 next_calc_time。
+    threshold-refresh-fixed-delay: 86400000
+    threshold-refresh-initial-delay: 60000
+    # 单轮最多重算的组合数
+    threshold-refresh-batch-size: 200
+    # 报警评估：默认关闭。开启后按 scan-interval 增量评估新到达的水质采样点。
+    evaluation-enabled: false
+    # 评估扫描间隔，单位毫秒（默认 5 分钟）。采样间隔本身是 10 分钟，
+    # 扫描频率高于采样频率是安全的：评估按游标增量推进，且会跳过序列末尾缺少后继点的采样点。
+    scan-interval: 300000
+    scan-initial-delay: 60000
+    # 某设备某指标首次评估时向前回溯的分钟数（不做历史回算）
+    initial-lookback-minutes: 1440
+    # 水位异常跨指标对齐的容忍秒数，0 表示按采样时刻精确相等
+    water-level-align-tolerance-seconds: 0
   mqtt:
     # GIS MQTT业务默认关闭；实际Broker连接和可选凭据统一配置在mqtt.client
     enabled: true
