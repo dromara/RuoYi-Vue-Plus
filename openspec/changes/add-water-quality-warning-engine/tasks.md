@@ -166,6 +166,14 @@
       —— **修法**：按模块统一口径改为 `R<PageResult<Vo>> list(Bo bo, PageQuery pageQuery)`（`bo` 新增 `metricCode` 查询字段，不参与修改）；Service 由 `queryList(String)` 换成 `queryPageList(bo, pageQuery)`，用 `selectPage` + `PageResult.build`；**排序显式给出 `metricCode, paramId`**——分页语句没有确定排序时数据库可任意切分同一批行，翻页会重复或漏读，且该顺序与 `selectAllParams` 一致以免分页前后相对次序变化。前端改用 `pagerConfig` + `proxyConfig.ajax.query` + `useTableQuery`：改值/恢复默认留在**当前页**刷新，筛选条件变化回到**第一页**。
       —— **防复发**：前端合同测试新增一项「参数页必须走分页契约」——断言接口返回 `PageResult<...>`（且不是 `PageResult<...[]>`）、`model.d.ts` 的查询对象 `extends PageQuery`、页面含 `pagerConfig`/`proxyConfig`/`pageNum: page.currentPage`，并断言**不再出现** `:data="rows"`。
       —— **回归**：后端 `1105 项 / 7 失败 + 1 错误`，失败清单与基线**逐条一致**（总数相对 1112 的漂移属已知现象，只比清单）；前端 `vitest run --dom` `465 项 / 462 通过 / 3 失败`（3 项均为无关的既有失败：global-search、enterprise schema、map-popup-simulator）；`vue-tsc` **209**（与基线一致）。
+- [x] 9.16 交付后修正：缓存值对象是 `final` 类，导致阈值重算与报警评估**全线失败**
+      —— **现象**：`水质阈值重算失败，设备=0032006008 指标=COD`，异常为 `need Array value to contain As.WRAPPER_ARRAY type information for class java.lang.Object`（`sys-console.log` 共出现 **110 次**）。评估首轮产出 6 条预警 / 12 行状态后即不再成功。日志只报业务侧「重算失败」，**看不出与缓存有关**。
+      —— **原因**：`@Cacheable` 缓存的值对象 `GisWaterQualityAlgorithmParams` 声明为 `final class`。RuoYi 缓存用 Redisson `TypedJsonJackson3Codec`（`RedisConfig`：`activateDefaultTyping(ptv, NON_FINAL)` + `new TypedJsonJackson3Codec(Object.class, mapper)`）：**写入**按运行时类序列化，`NON_FINAL` 下 final 类**不写类型信息**；**读取**固定按 `Object` 反序列化并要求必须带类型信息 → 两端不对称，值一旦落库就再也读不回来。Redis 实测对照：其它缓存根部是 `["com.xxx.Type",{...}]`，本缓存根部是裸 `{...}`。⚠️ 指纹是「**首次读（未命中）正常、第二次读必炸**」，表现为「刚启动好好的、过几分钟全错」。
+      —— **修法**：① 去掉 `final`；② 构造器显式标注 `@JsonCreator` + `@JsonProperty("values")`（单参构造器有被 Jackson 推断成**委托构造器**、静默产出错误参数值的风险）；③ 缓存名 `_v1` → `_v2` 并清掉 Redis 旧键——仓库惯例：**改缓存值类型必须换键名**，否则 Redis 里的旧格式值仍会被读到；④ 顺带把 dev.yml 中「只开评估、没开阈值刷新」的过期注释改为与实际开关一致。
+      —— **防复发**：`GisCachePolicyTest` 新增两条——「真实 Redisson mapper 往返」用例（红时抛出的异常与线上**一字不差**）+「扫描全模块 `@Cacheable` 返回类型、拦截 final 类与 record」。已做红绿验证：把 `final` 加回去 → 2 条失败；去掉 → **6/6 通过**。
+      —— **回归**：后端 `1107 项 / 7 失败 + 1 错误`，失败清单与基线**逐条一致**，无回归（总数 +2 为本次新增用例）。
+      —— ⏸ **遗留待复核**：模拟序列的离线预检预期 7 次触发、实测 6 条，缺 `wq_cod_direct_breach`（怀疑引擎按**确认点**落库，其确认点 21:30 与 LEVEL_3 撞在同一时刻、被互斥门压掉），详见 `.workbuddy/memory/reference/warning-engine.md`。
+      —— ⏸ 两个开关 `threshold-refresh-enabled` / `evaluation-enabled` 在 dev 仍为 `true`（复验用），**复验完应改回 `false`**。
 
 ## 10. 运维交接
 
