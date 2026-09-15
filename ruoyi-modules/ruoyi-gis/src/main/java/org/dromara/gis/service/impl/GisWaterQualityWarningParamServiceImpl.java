@@ -1,9 +1,14 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisWaterQualityWarningParam;
 import org.dromara.gis.domain.bo.GisWaterQualityWarningParamBo;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
@@ -43,16 +48,34 @@ public class GisWaterQualityWarningParamServiceImpl implements IGisWaterQualityW
     }
 
     @Override
-    public List<GisWaterQualityWarningParamVo> queryList(String metricCode) {
+    public PageResult<GisWaterQualityWarningParamVo> queryPageList(GisWaterQualityWarningParamBo bo,
+                                                                   PageQuery pageQuery) {
         Map<String, Double> defaults = GisWaterQualityAlgorithmParams.defaultValues();
-        List<GisWaterQualityWarningParamVo> result = new ArrayList<>();
-        for (GisWaterQualityWarningParam param : paramMapper.selectAllParams()) {
-            if (StringUtils.isNotBlank(metricCode) && !metricCode.equals(param.getMetricCode())) {
-                continue;
-            }
-            result.add(toVo(param, defaults));
+        IPage<GisWaterQualityWarningParam> page = paramMapper.selectPage(pageQuery.build(), buildWrapper(bo));
+        List<GisWaterQualityWarningParamVo> records = new ArrayList<>(page.getRecords().size());
+        for (GisWaterQualityWarningParam param : page.getRecords()) {
+            records.add(toVo(param, defaults));
         }
-        return result;
+        return PageResult.build(records, page.getTotal());
+    }
+
+    /**
+     * 构建列表查询条件。
+     *
+     * <p>排序必须显式给出且能唯一定序：分页语句若没有确定的排序，数据库可以任意返回
+     * 同一批行的不同切分，翻页会出现记录重复或漏读。这里的顺序刻意与
+     * {@link GisWaterQualityWarningParamMapper#selectAllParams()} 保持一致，
+     * 让分页前后看到的相对次序不变（{@code *} 全局参数排在最前）。</p>
+     *
+     * @param bo 查询条件
+     * @return 查询条件
+     */
+    private LambdaQueryWrapper<GisWaterQualityWarningParam> buildWrapper(GisWaterQualityWarningParamBo bo) {
+        String metricCode = bo == null ? null : bo.getMetricCode();
+        return Wrappers.lambdaQuery(GisWaterQualityWarningParam.class)
+            .eq(StringUtils.isNotBlank(metricCode), GisWaterQualityWarningParam::getMetricCode, metricCode)
+            .orderByAsc(GisWaterQualityWarningParam::getMetricCode)
+            .orderByAsc(GisWaterQualityWarningParam::getParamId);
     }
 
     @Override

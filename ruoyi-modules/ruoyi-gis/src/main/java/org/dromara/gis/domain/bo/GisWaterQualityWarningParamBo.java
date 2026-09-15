@@ -33,4 +33,11 @@ public class GisWaterQualityWarningParamBo implements Serializable {
     private String paramValue;
     /** 备注。 */
     private String remark;
+    /**
+     * 指标编码，{@code *} 表示全局参数。
+     *
+     * <p>只作列表查询条件使用，不参与修改：指标作用域是参数的主键组成部分，
+     * 改它等于把参数换到另一套作用域下，不在运维可改范围内。</p>
+     */
+    private String metricCode;
 }

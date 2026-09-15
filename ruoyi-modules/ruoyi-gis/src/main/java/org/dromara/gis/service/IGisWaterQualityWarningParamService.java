@@ -1,10 +1,10 @@
 package org.dromara.gis.service;
 
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisWaterQualityWarningParamBo;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
 import org.dromara.gis.domain.vo.GisWaterQualityWarningParamVo;
-
-import java.util.List;
 
 /**
  * 水质报警规则算法参数Service接口。
@@ -21,12 +21,16 @@ public interface IGisWaterQualityWarningParamService {
     GisWaterQualityAlgorithmParams effectiveParams();
 
     /**
-     * 查询参数列表。
+     * 分页查询参数列表。
      *
-     * @param metricCode 指标编码筛选，{@code *} 表示全局；为空时返回全部
-     * @return 参数列表，含出厂默认值与「是否已改」标记
+     * <p>与其余管理页一致走服务端分页，避免参数条数增长后整表铺到前端。</p>
+     *
+     * @param bo 查询条件，仅使用 {@code metricCode}
+     * @param pageQuery 分页参数
+     * @return 分页结果，含出厂默认值与「是否已改」标记
      */
-    List<GisWaterQualityWarningParamVo> queryList(String metricCode);
+    PageResult<GisWaterQualityWarningParamVo> queryPageList(GisWaterQualityWarningParamBo bo,
+                                                            PageQuery pageQuery);
 
     /**
      * 修改参数值。

@@ -3,10 +3,12 @@ package org.dromara.gis.controller;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisWaterQualityWarningParamBo;
@@ -18,10 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /**
  * 水质报警规则算法参数控制器。
@@ -40,16 +39,20 @@ public class GisWaterQualityWarningParamController extends BaseController {
     private final IGisWaterQualityWarningParamService paramService;
 
     /**
-     * 查询算法参数列表。
+     * 分页查询算法参数列表。
      *
-     * @param metricCode 指标编码筛选，{@code *} 为全局
-     * @return 参数列表
+     * <p>与其余管理页一致走服务端分页，返回 {@code PageResult}（{@code rows} + {@code total}），
+     * 前端以 {@code proxyConfig} 对接。</p>
+     *
+     * @param bo 查询条件，仅使用 {@code metricCode}，{@code *} 为全局
+     * @param pageQuery 分页参数
+     * @return 分页结果
      */
     @SaCheckPermission("gis:waterQualityWarningParam:list")
     @GetMapping("/list")
-    public R<List<GisWaterQualityWarningParamVo>> list(
-        @RequestParam(required = false) String metricCode) {
-        return R.ok(paramService.queryList(metricCode));
+    public R<PageResult<GisWaterQualityWarningParamVo>> list(GisWaterQualityWarningParamBo bo,
+                                                             PageQuery pageQuery) {
+        return R.ok(paramService.queryPageList(bo, pageQuery));
     }
 
     /**
