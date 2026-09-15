@@ -36,6 +36,13 @@ public class GisWarningRecordVo implements Serializable {
     private Long ruleId;
     /** 设备ID。 */
     private Long deviceId;
+    /**
+     * 设备名称。
+     *
+     * <p>不是表字段，由 Service 按 {@code deviceId} 批量补全：
+     * 列表里直接展示「设备ID」对运维没有可读性。</p>
+     */
+    private String deviceName;
     /** 业务对象类型。 */
     private String targetType;
     /** 业务对象ID。 */

@@ -12,9 +12,11 @@ import org.dromara.gis.domain.GisWarningProcessRecord;
 import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.bo.GisWarningBatchProcessBo;
 import org.dromara.gis.domain.bo.GisWarningRecordBo;
+import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.enums.GisWarningProcessActionEnum;
 import org.dromara.gis.enums.GisWarningStatusEnum;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.IGisWarningRecordService;
@@ -24,6 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * GIS预警记录Service业务层处理。
@@ -36,21 +40,71 @@ public class GisWarningRecordServiceImpl implements IGisWarningRecordService {
 
     private final GisWarningRecordMapper recordMapper;
     private final GisWarningProcessRecordMapper processRecordMapper;
+    private final GisMonitorDeviceMapper monitorDeviceMapper;
 
     @Override
     public GisWarningRecordVo queryById(Long warningId) {
-        return recordMapper.selectVoById(warningId);
+        return enrichDeviceName(recordMapper.selectVoById(warningId));
     }
 
     @Override
     public PageResult<GisWarningRecordVo> queryPageList(GisWarningRecordBo bo, PageQuery pageQuery) {
         Page<GisWarningRecordVo> result = recordMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        enrichDeviceNames(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
     @Override
     public List<GisWarningRecordVo> queryList(GisWarningRecordBo bo) {
-        return recordMapper.selectVoList(buildQueryWrapper(bo));
+        List<GisWarningRecordVo> records = recordMapper.selectVoList(buildQueryWrapper(bo));
+        enrichDeviceNames(records);
+        return records;
+    }
+
+    /**
+     * 补全单条预警记录关联的设备名称。
+     *
+     * @param record 预警记录
+     * @return 补全后的预警记录，入参为空时返回空
+     */
+    private GisWarningRecordVo enrichDeviceName(GisWarningRecordVo record) {
+        if (record == null) {
+            return null;
+        }
+        enrichDeviceNames(List.of(record));
+        return record;
+    }
+
+    /**
+     * 批量补全预警记录关联的设备名称。
+     *
+     * <p>设备名称不是 {@code gis_warning_record} 的表字段，按 {@code deviceId} 批量回填，
+     * 避免列表逐行查询设备表。</p>
+     *
+     * @param records 预警记录列表
+     */
+    private void enrichDeviceNames(List<GisWarningRecordVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> deviceIds = records.stream()
+            .map(GisWarningRecordVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (deviceIds.isEmpty()) {
+            return;
+        }
+        List<GisMonitorDeviceVo> devices = monitorDeviceMapper.selectVoByIds(deviceIds);
+        if (devices == null || devices.isEmpty()) {
+            return;
+        }
+        Map<Long, String> deviceNameMap = devices.stream()
+            .filter(device -> device != null && device.getDeviceId() != null)
+            .collect(Collectors.toMap(GisMonitorDeviceVo::getDeviceId,
+                device -> StringUtils.blankToDefault(device.getDeviceName(), ""),
+                (left, right) -> left));
+        records.forEach(item -> item.setDeviceName(deviceNameMap.get(item.getDeviceId())));
     }
 
     private LambdaQueryWrapper<GisWarningRecord> buildQueryWrapper(GisWarningRecordBo bo) {

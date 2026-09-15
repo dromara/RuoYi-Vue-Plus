@@ -16,6 +16,7 @@ import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
+import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningProcessRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
@@ -589,7 +590,8 @@ class GisWarningServiceImplTest {
         @Bean
         IGisWarningRecordService warningRecordService(GisWarningRecordMapper recordMapper,
                                                       GisWarningProcessRecordMapper processRecordMapper) {
-            return new GisWarningRecordServiceImpl(recordMapper, processRecordMapper);
+            return new GisWarningRecordServiceImpl(recordMapper, processRecordMapper,
+                mock(GisMonitorDeviceMapper.class));
         }
     }
 }
