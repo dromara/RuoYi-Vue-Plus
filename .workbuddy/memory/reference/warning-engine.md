@@ -53,10 +53,13 @@
 判定顺序固化为 `GisWaterQualityWarningServiceImpl.RULE_ORDER` 常量，**不依赖数据库返回顺序**：
 水位异常 → 设备异常 → 三级 → 持续上涨 → 二级破阈 → 超阈值。
 
-**两处互斥门**（命中即终止本轮，不是并列产出多条）：
+**四道互斥门**（命中即终止本轮，不是并列产出多条）：
 - 水位异常命中 → 该时刻其他规则一律不参与；
-- 设备异常命中 → 该指标的阈值驱动规则（三级/持续上涨/二级破阈/超阈值）不参与。
-- 被门挡住时确认与恢复计数**一并清零**（`RuleGround.NEITHER`）。
+- 设备异常命中 → 该指标的阈值驱动规则（三级/持续上涨/二级破阈/超阈值）不参与；
+- **设备异常静默窗口**（2026-09-16 新增）命中 → 该指标除设备异常自身与水位异常外的规则不参与，
+  **含点位级门刻意放过的 `RISING_RISK`**（这是本门相对第二道门的唯一增量）；
+- 无可用 T2 → 见下方「门控」小节。
+- 被门挡住时确认与恢复计数**一并清零**（`RuleGround.NEITHER`），**且不自动闭环**（静默期数据不可信，不作恢复证据）。
 
 **游标推进**：游标存在状态表的 `last_eval_time`（取该设备该指标下所有状态行的最大值）。
 - 加载范围 = `游标 - 240 分钟`（上下文），只评估游标之后的点；
@@ -124,16 +127,20 @@
 
 ⚠️ **规则文档里的标定值不再硬编码**，改由该表承载 + 内存缓存，**改值不重启即生效**。
 
-- 载体 `domain/param/GisWaterQualityAlgorithmParams`：`DEFAULT_VALUES` 是 21 个出厂默认值清单；
+- 载体 `domain/param/GisWaterQualityAlgorithmParams`：`DEFAULT_VALUES` 是 22 个出厂默认值清单；
   `of(Map)` 用表值覆盖。**表里缺键回落默认值、多出未声明脏键被忽略并告警**。
 - 作用域：`metric_code = '*'` 全局；否则按指标，键拼成 `指标编码.参数键`（如 `COD.tolerance_floor`）。
   ⚠️ **刻意用字面量 `*` 而非 NULL**——MySQL 唯一索引把多个 NULL 视为互不相同，
   用 NULL 会让全局作用域失去唯一约束、能插出重复全局参数。
-- 缓存 `GisCacheNames.GIS_WATER_QUALITY_PARAM`（**当前 `_v2`**）；`GisWaterQualityParamCacheService#clearAll()` 清缓存。
+- 缓存 `GisCacheNames.GIS_WATER_QUALITY_PARAM`（**当前 `_v3`**）；`GisWaterQualityParamCacheService#clearAll()` 清缓存。
   ⚠️ **缓存的根值类型绝不能是 `final` 类**——2026-09-15 实测踩过：`GisWaterQualityAlgorithmParams` 原是
   `final class`，值写进 Redis 不带类型信息、读时按 `Object` 反序列化又强制要求类型信息，**每读必炸**
   （首次未命中正常、第二次必炸），阈值重算与报警评估全线失败。详见 `MEMORY.md` 铁律 17。
   修完顺手把缓存名升到 `_v2`，让 Redis 里的旧格式值不再被读到（这正是各缓存名带版本号的用途）。
+  ⚠️ **`_v2` → `_v3`（2026-09-16）**：缓存的值是整个 `GisWaterQualityAlgorithmParams` 对象，
+  新增参数键后旧对象里没有该键，新代码读出来会走 `value()` 兜底返回 `0`——例如
+  `device_abnormal_silence_minutes` 被读成 0 = 静默窗口当成「关闭」，**不报任何错**。
+  ⇒ **凡新增/重命名算法参数键，都要同时升缓存版本号**（见 `MEMORY.md` 铁律 17）。
 - 接口 `/gis/water-quality-warning-param`（只读列表 + 改值 + 恢复默认值，**不提供增删**）。
 - ⚠️ **纯函数刻意不保留「不传参数」的重载**——那会让新增调用点静默绕过表值，
   编译器现在强制每个调用点显式给出参数来源。改签名时别图方便加回无参重载。
@@ -143,12 +150,13 @@
   不一致会让界面「是否已改」的标记在刚初始化完就全是「已改」，运维再也分不清哪些参数被动过。
 - ⚠️ 参数**暂无管理端界面**（阶段三补），目前只能用 SQL 或接口改。
 
-**已参数化的 21 个值**：
-全局 14 个 —— `mode_window_ratio`(0.85)、`mad_to_sigma`(1.4826)、`sigma_multiplier`(3)、
+**已参数化的 22 个值**：
+全局 15 个 —— `mode_window_ratio`(0.85)、`mad_to_sigma`(1.4826)、`sigma_multiplier`(3)、
 `tolerance_ratio`(0.05)、`abnormal_upper_multiplier`(2)、`min_threshold_sample_count`(20)、
 `threshold_refresh_period_days`(30)、`threshold_sample_window_days`(30)、`device_abnormal_lookback`(8)、
 `device_abnormal_bottom_ratio`(0.75)、`spike_multiplier`(3)、`spike_neighbor_diff_ratio`(0.3)、
-`continuity_min_minutes`(5)、`continuity_max_minutes`(25)；
+`continuity_min_minutes`(5)、`continuity_max_minutes`(25)、
+`device_abnormal_silence_minutes`(30，**置 0 关闭窗口**)；
 COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499)、`t2_lower_bound`(0.1)、`t2_upper_bound`(499)；
 电导率 2 个 —— `tolerance_floor`(1.0)、`bottom_value`(0)。
 
@@ -205,15 +213,35 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 
 ### 门控（`GisWaterQualityGateSupport`，改判定顺序前必读）
 
-三道**互斥门**，优先级 水位异常 > 设备异常 > 阈值缺失，由 `blocked(...)` 统一判定（调用方不要自己写 if）：
+四道**互斥门**，优先级 水位异常 > 设备异常 > **设备异常静默窗口** > 阈值缺失，
+由 `blocked(...)` 统一判定（调用方不要自己写 if；签名含 `silenced`，**刻意不保留旧重载**）：
 
 1. 水位异常命中 → 除水位异常自身外**全部**规则本点既不确认也不恢复。
 2. 设备异常命中 → 只挡 `SEVERE_EXCEED` / `LEVEL2_BREACH` / `DIRECT_BREACH`。
    ⚠️ **不挡**设备异常自身（否则永远无法自动恢复）与 `RISING_RISK`（纯趋势信号）。
-3. 无 T2 → 挡 `LEVEL2_BREACH` / `DIRECT_BREACH` 与**电导率**的 `SEVERE_EXCEED`；
+3. **设备异常静默窗口**命中 → 除 `WATER_LEVEL_ABNORMAL` 与 `DEVICE_VALUE_ABNORMAL` 外**全挡**。
+   豁免清单写成「不挡谁」而非「挡谁」，将来新增规则默认落在静默范围内。
+4. 无 T2 → 挡 `LEVEL2_BREACH` / `DIRECT_BREACH` 与**电导率**的 `SEVERE_EXCEED`；
    ⚠️ COD 三级用固定阈值 40，**不挡**；`RISING_RISK` 与 T2 无关，**不挡**。
 
-「门挡住」= 计数清零后跳过，不是「顺延到下一条」。由 `GisWaterQualityGateSupportTest`（11 项）守住。
+**静默窗口（`GisWaterQualityDeviceSilenceSupport#silencedTimes`）的口径**——2026-09-16 与使用方逐条确认：
+
+| 项 | 口径 |
+|---|---|
+| 触发认定 | **逐点判定为设备异常**即触发，不依赖 `DEVICE_VALUE_ABNORMAL` 规则是否启用、是否开单 |
+| 窗口 | `[触发点, 触发点 + `device_abnormal_silence_minutes` 分钟)`，**含触发点**，默认 30 分钟（≈3 个采样点） |
+| 续期 | **固定不续期**：生效期内后续的设备异常点不挪锚点；**到期时该点仍判为设备异常则开新窗口** |
+| 解除 | 窗口内出现「数值分类为 `VALID`、未被判为设备异常、且 `x <= U_normal`」的**单点**即立刻解除，解除点自身正常参与 |
+| 不可解除 | 贴底 / 无效 / 超量程值，以及「8 点连续同值」型的设备异常点——**不能只按数值大小判**（COD 贴底 0 天然 ≤ `U_normal`，会让干涸传感器把静默关掉） |
+| 无阈值 | 拿不到 `U_normal`（冷启动）时**不提前解除**，按窗口自然到期 |
+| 作用面 | **按指标**：只挡同指标其余规则；另一指标与水位异常照常 |
+
+⚠️ **推导必须「一次性扫过全部已加载点」**，不要在评估循环里维护可变窗口：评估是增量的（只评估游标之后的点），
+上一轮已发生、窗口尚未结束的设备异常会被漏掉。⚠️ 前提是 `EVALUATION_CONTEXT_MINUTES`(240) 大于窗口长度，
+写入校验与参数策略测试双重守住。⚠️ 「编排层有没有把结果用上」由 `GisWaterQualityDeviceSilenceWiringPolicyTest`
+源码契约守住（删掉调用时全部行为单测照样全绿）。
+
+「门挡住」= 计数清零后跳过，不是「顺延到下一条」。由 `GisWaterQualityGateSupportTest`（15 项）守住。
 
 ### 一个 `condition_type` 在后端的 5 个分叉点（改判定逻辑前先看这张图）
 
@@ -223,7 +251,8 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 | # | 位置 | 按类型分叉的内容 |
 |---|---|---|
 | ① | `GisWaterQualityWarningServiceImpl#resolveWaterQualityRules` | `GisWarningConditionTypeEnum.isWaterQualityRule` 只挑 6 个新类型；再按 `RULE_ORDER` 常量排序（水位异常 → 设备异常 → 三级 → 持续上涨 → 二级破阈 → 超阈值） |
-| ② | `GisWaterQualityGateSupport#blockedByDeviceAbnormal` | 只挡 `SEVERE_EXCEED` / `LEVEL2_BREACH` / `DIRECT_BREACH` |
+| ② | `GisWaterQualityGateSupport#blockedByDeviceAbnormal` | 只挡 `SEVERE_EXCEED` / `LEVEL2_BREACH` / `DIRECT_BREACH`（**点位级**，已被静态的第三道门在行为上覆盖，靠参数置 0 关闭窗口时单独生效） |
+| ②' | `GisWaterQualityGateSupport#blockedByDeviceSilence` | 不按 `condition_type` 分叉，按**豁免清单**：除水位异常与设备异常自身外全挡 |
 | ③ | `GisWaterQualityGateSupport#blockedByMissingThreshold` | 挡 `LEVEL2_BREACH` / `DIRECT_BREACH` + **电导率的** `SEVERE_EXCEED` |
 | ④ | `GisWaterQualityWarningServiceImpl#resolveGround` | **核心**：6 个类型 → 5 个 `case`，决定「什么算满足 / 什么算恢复」 |
 | ⑤ | `GisWaterQualityRuleSupport` 的 `defaultConfirmPoints` / `defaultRecoverPoints` | `RISING_RISK` 5/2、`LEVEL2_BREACH` 4/4、`DIRECT_BREACH` 3/4、其余 1/1（仅当规则表列为 NULL 时生效） |
@@ -247,6 +276,23 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 
 **前端也有一处联动**：`warning-rule/index.vue` 的字段显隐与「条件说明」文案按 `conditionType` 分支
 （`confirmPointsDependencies` / `thresholdMultiplierDependencies` / `WATER_QUALITY_CONDITION_HINTS`）。
+
+### 设备异常静默窗口（openspec: `add-device-abnormal-silence-window`，2026-09-16 下午）
+
+> **状态**：代码/脚本/测试/文档全部完成（`validate --all --strict` 7/7），回归与基线一致。
+> ⏸ **待运行期验证**：参数类与门控类是编译期常量，需重启 dev 后端后复演设备异常场景
+> （确认窗口内的三级被压掉、窗口外不受影响、数据回到 `U_normal` 后立刻恢复判定）。
+
+口径与实现细节见下方「门控」小节的静默窗口表。要点：
+
+- 新增参数 `device_abnormal_silence_minutes`（默认 30，置 0 关闭窗口），参数行 `param_id = …022`。
+- 新增 `service/support/GisWaterQualityDeviceSilenceSupport`（纯函数，一次性扫过全部已加载点）。
+- ⚠️ **已知行为收窄（唯一一处）**：`RISING_RISK`（持续上涨风险）在静默期内**不再放行**，
+  与点位级门刻意放过它的既有语义相反；由 `GisWaterQualityGateSupportTest` 两侧同时断言钉住。
+- 测试：`GisWaterQualityDeviceSilenceSupportTest`(10) / `GisWaterQualityGateSupportTest`(15) /
+  `GisWaterQualityDeviceSilenceWiringPolicyTest`(5，源码契约)。
+  红检查注入 8 处缺陷全部被拦（含「去掉提前解除」「到期边界右开变右闭」「门未接入 `blocked`」
+  「编排层去掉推导调用」「豁免清单写错」「贴底守卫被删」）。
 
 ### 已知待办 / 风险
 
