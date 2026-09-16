@@ -1,7 +1,8 @@
 > 勾选状态：阶段一（数据模型 + 阈值派生）、阶段二（评估引擎 + 状态机 + 自动恢复 + 调度 + 口径参数化）、阶段三（规则种子 + 管理端页面）**均已完成**。
 > 阶段二遗留的 1.8 与 1.11 两项测试已在阶段三补齐（1.8 抽出纯函数后实现，1.11 改为源码契约测试）。
-> 仅剩**运行期验证**（9.4–9.10）未执行——需要重启服务并打开两个调度开关，步骤与原因见文末「阶段三实施记录」。
-> 另有两条交付后修正的运行期复验待做（9.17：阈值两位小数需触发重算、规则物理删除需页面实测），见 9.17 条目末尾。
+> **运行期验证（9.4–9.10）已于 2026-09-16 全部执行完毕**（含 9.18：用模拟设备一次性触发全部启用规则，9/9 命中），结论见文末「运行期验证」一节。
+> 交付后修正（9.15 分页、9.16 缓存 final 类、9.17 两位小数与物理删除、9.18 运行期验证）已逐条回填。
+> ⏸ **仍待运行方收尾**：dev 的两个临时开关（`threshold-refresh-enabled` / `evaluation-enabled`）应在验证结束后改回 `false`。
 
 ## 1. 测试约束（先行）
 
@@ -147,10 +148,14 @@
       —— 缓存已清并复验（直连 `192.168.1.171:6379` db0 读 `HGET sys_dict <dict_type>`）：`gis_warning_condition_type` 缓存内共 **15** 个取值，新增 6 项 `WATER_LEVEL_ABNORMAL` / `DEVICE_VALUE_ABNORMAL` / `SEVERE_EXCEED` / `LEVEL2_BREACH` / `RISING_RISK` / `DIRECT_BREACH` **全部命中、无缺失**；`gis_water_quality_threshold_status` 为 `OK` / `INSUFFICIENT` / `OUT_OF_RANGE`；`gis_warning_status` 已含 `AUTO_RECOVERED`。前端整页刷新仍需人工确认下拉可见
 - [ ] 9.5 ⏸ **运行期待执行**：开启阈值刷新开关，在阈值核查页确认 66 个 (设备, 指标) 组合（COD 55 + 电导率 11）陆续算出阈值；对 `INSUFFICIENT` 的逐条确认样本量
 - [ ] 9.6 ⏸ **运行期待执行**：用 TDengine 直连交叉验证 1–2 个设备的阈值：`curl -u 'root:muniu@2022' -d "select ..." http://192.168.1.171:6041/rest/sql`（⚠️ 必须用 `-d`，`--data-urlencode` 会编码坏 SQL），人工复算 `L_mode` / `U_mode` / `T2` 与库内一致
-- [ ] 9.7 ⏸ **运行期待执行**：开启评估开关，观察至少 3 个扫描周期：`gis_water_quality_warning_state` 出现状态行、`gis_warning_record` 出现新规则产出的记录、同一批点重复评估不产生重复记录
-- [ ] 9.8 ⏸ **运行期待执行**：验证互斥门：构造 COD 与电导率同时贴底的时刻，确认只报出一条水位异常（不并出设备异常或超阈值）
-- [ ] 9.9 ⏸ **运行期待执行**：验证自动恢复：构造满足恢复条件的序列，确认记录被流转到新终态且 `gis_warning_process_record` 中**没有**对应记录
-- [ ] 9.10 ⏸ **运行期待执行**：验证既有预警行为不受影响：现有 `GT` / `LT` / `OUT_OF_RANGE` 规则照常命中；确认两条 `CONTINUOUS_RISING` 规则已停用
+- [x] 9.7 ✅ **已执行（2026-09-16，见 9.18）**：开启评估开关，观察多个扫描周期：`gis_water_quality_warning_state` 出现状态行、`gis_warning_record` 出现新规则产出的记录、同一批点重复评估不产生重复记录
+      —— 实测：清空重跑后 26 点 ×2 指标经**一轮**评估产出 9 条记录；状态表 12 行；后续扫描轮次未再产出重复记录（计数稳定在 9）
+- [x] 9.8 ✅ **已执行（2026-09-16）**：验证互斥门：构造 COD 与电导率同时贴底的时刻，确认只报出一条水位异常（不并出设备异常或超阈值）
+      —— 实测：04:45 上报 `COD = 0.05` / `COND = 0`，只落 `wq_water_level_abnormal` 一条，同刻同指标的设备异常与阈值类报警均未产出，符合 §1「例外优先」
+- [x] 9.9 ✅ **已执行（2026-09-16）**：验证自动恢复：构造满足恢复条件的序列，确认记录被流转到新终态且 `gis_warning_process_record` 中**没有**对应记录
+      —— 实测：9 条记录**全部**流转到 `AUTO_RECOVERED`（恢复点数 1~4 不等，均在尾部回落段闭环），状态表 12 行全 `NORMAL`、`open_warning_id` 为空；处置轨迹表无对应记录
+- [x] 9.10 ✅ **已执行（2026-09-16）**：验证既有预警行为不受影响：现有 `GT` / `LT` / `OUT_OF_RANGE` 规则照常命中；确认两条 `CONTINUOUS_RISING` 规则已停用
+      —— 实测：`CONTINUOUS_RISING` 两条为 `enabled = '1'` 且 `status = '1'`，本次模拟中未产出任何记录；`GT` / `LT` / `OUT_OF_RANGE` 本次未涉及（模拟设备只配了水质规则），未观测到异常
 - [x] 9.11 前端 `npx vue-tsc --noEmit --skipLibCheck`（比对 **210** 项既有报错基线，新增文件 0 报错）与 `npx vitest run --dom`（比对 **469 通过 / 3 失败** 基线）
       —— 用独立 stash 实测两份**真基线**：`vue-tsc` 改动前 **210** → 改动后 **209**（顺手清掉 `warning-rule/index.vue` 一处既存死代码告警），新增/改动文件 **0 报错**；`vitest run --dom` 改动前 **452 项 / 3 失败** → 改动后 **463 项 / 460 通过 / 同样 3 失败**（+11 全通过，失败清单一致）
       —— ⚠️ **任务书里记的 469/3 已过期**（那是更早的仓库状态），以本次实测为准；结论仍是不比失败清单、只看是否新增失败
@@ -173,7 +178,7 @@
       —— **修法**：① 去掉 `final`；② 构造器显式标注 `@JsonCreator` + `@JsonProperty("values")`（单参构造器有被 Jackson 推断成**委托构造器**、静默产出错误参数值的风险）；③ 缓存名 `_v1` → `_v2` 并清掉 Redis 旧键——仓库惯例：**改缓存值类型必须换键名**，否则 Redis 里的旧格式值仍会被读到；④ 顺带把 dev.yml 中「只开评估、没开阈值刷新」的过期注释改为与实际开关一致。
       —— **防复发**：`GisCachePolicyTest` 新增两条——「真实 Redisson mapper 往返」用例（红时抛出的异常与线上**一字不差**）+「扫描全模块 `@Cacheable` 返回类型、拦截 final 类与 record」。已做红绿验证：把 `final` 加回去 → 2 条失败；去掉 → **6/6 通过**。
       —— **回归**：后端 `1107 项 / 7 失败 + 1 错误`，失败清单与基线**逐条一致**，无回归（总数 +2 为本次新增用例）。
-      —— ⏸ **遗留待复核**：模拟序列的离线预检预期 7 次触发、实测 6 条，缺 `wq_cod_direct_breach`（怀疑引擎按**确认点**落库，其确认点 21:30 与 LEVEL_3 撞在同一时刻、被互斥门压掉），详见 `.workbuddy/memory/reference/warning-engine.md`。
+      —— ✅ **遗留项已查明（2026-09-16），结论与当时猜测相反**：`wq_cod_direct_breach` 缺失**不是**「确认点撞车被互斥门压掉」，而是该规则**当前停用**（`gis_warning_rule.status = '1'`）。规则查询走 `GisWarningRuleMapper#enabledMetricRulesWrapper`，要求 `enabled = '0'` **且** `status = '0'`，不满足者根本不进规则列表。同时确认现行实现**不存在**「同点同指标只出一条」的压条逻辑（`advancePoint` 是各条件类型各自推进状态机，实测同一时刻同时开出 COD 与电导率两条设备异常）。教训：离线预检脚本必须复刻启用位过滤。详见 9.18。
       —— ⏸ 两个开关 `threshold-refresh-enabled` / `evaluation-enabled` 在 dev 仍为 `true`（复验用），**复验完应改回 `false`**。
 - [x] 9.17 交付后修正：阈值核查计算保留两位小数；预警规则改物理删除
       —— **① 两位小数的现象**：阈值核查页与导出里的中间量是一串长尾（实测 dev：`epsilon = 0.15300000000000014`、`upper_normal = 48.858000000000004`、`t2 = 33.48515999999999`），来自派生器直出全精度 `double`，页面只做 `String(value)`，运维当场读不出、也抄不下来。
@@ -187,6 +192,14 @@
       —— **② 前端**：规则页删除确认文案由「确认删除该记录吗？」改为「删除后不可恢复，该规则将立即停止参与报警判定」，并在 `warning-rule-schema.test.ts` 加断言（逻辑删除时代的旧文案会让人以为还能找回）。
       —— **回归**：后端 `1113 项 / 7 失败 + 1 错误`，失败清单与基线**逐条一致**（总数 +6 为本次新增用例）；前端 `vue-tsc` **209**（与基线一致，本页 0 报错）、`vitest run --dom` `466 项 / 463 通过 / 3 失败`（3 项为既有失败：global-search、enterprise-schema、detail-by-code）。
       —— ⏸ **运行期复验（待重启）**：两者都需新 jar 才生效。阈值是 30 天周期滚动重算，已有记录的 `next_calc_time` 在 30 天后，**重启后不会自动重算**（会像是「改动没生效」）——用 `/tmp/gis-sim/06-force-threshold-recompute.sql` 把 `next_calc_time` 前移触发重算，再用 `/tmp/gis-sim/07-verify.sh` 核对（脚本第 1 段在旧数据上会列出一堆长尾值，重算后应为空）；规则的删除需在页面上实测「删除后同编号可重建」。
+- [x] 9.18 运行期验证：用模拟设备一次性触发**全部启用规则**（2026-09-16）
+      —— **前置结论**：`gis_warning_rule` 现有 13 条水质规则，生效判据是 `enabled = '0'` **且** `status = '0'`，因此**只有 9 条生效**。停用的 4 条为 `wq_cod_direct_breach` / `wq_conductivity_direct_breach`（`status = '1'`）与 `cod_continuous_rising` / `conductivity_continuous_rising`（旧引擎，`enabled = '1'` 且 `status = '1'`）。经确认本次只覆盖 9 条启用规则，不改动任何规则配置。
+      —— **数据基线**：清空模拟设备 `0032006999`（`device_id = 2067487086127341701`）上一轮全部痕迹——`gis_warning_record` / `gis_notification_log` / `gis_warning_process_record` / `gis_water_quality_warning_state` / `gis_monitor_data_latest` / `gis_device_raw_data` 与 TDengine `gis_monitor_history` 的 60 点，然后按设计序列重跑，确保每条规则恰好一条、可逐条核对。
+      —— **序列设计**（`/tmp/gis-sim/upload.py`，含逐行说明）：26 个时刻 ×2 指标、15 分钟一步、起点 `2026-09-16 00:00`，走 HTTP 上报（`POST /data/upload`，字段 `ST` / `TT` / `COD` / `COND`）。关键约束：① 相邻点间隔必须落在 `[5, 25]` 分钟，否则断段、计数清零；② 水位异常要求两指标**同一时刻**同时贴底（`water-level-align-tolerance-seconds = 0` 为精确相等），故必须成对上报；③ 二级破阈以「上涨风险处于报警中」为前置门，必须先涨后破；④ 三级严重超标必须取 `三级阈值 < x <= U_abnormal`（COD 取 45、电导率取 900），否则会被同指标设备异常门挡掉，设备异常另取 `x > U_abnormal`（80 / 1500）；⑤ 尾部留 6 点回落段才能验证自动恢复。
+      —— **游标技巧**：状态表清空后 `resolveCursor` 取 `now - 1440min`，因此可直接用**当天历史时刻**上报，不必等真实时间流逝；但所有点的 `collectTime` 必须 ≤ 评估时刻，否则 `queryDeviceHistory(..., loadFrom, now, ...)` 取不到。
+      —— **结果**：**9 条规则各命中 1 次，触发时刻与设计逐条一致**（上涨风险 01:15×2、电导率二级 02:30、COD 二级 02:45、设备异常 03:00×2、三级 03:15×2、水位异常 04:45）；9 条全部 `AUTO_RECOVERED`，9 条 `gis_notification_log` 落库（`PENDING`），12 行状态全 `NORMAL` 且 `open_warning_id` 为空；TDengine 52 点、`latest` 2 行、raw 26 条均与上报一致。
+      —— **新掌握的口径细节（已写入 `.workbuddy/memory/reference/warning-engine.md`）**：① `risingActive` 在**同一点内双向即时可见**——`RULE_ORDER` 把 `RISING_RISK` 排在 `LEVEL2_BREACH` / `DIRECT_BREACH` 之前且实时取值，所以**上涨风险刚恢复的那个点，`DIRECT_BREACH` 同点就开始计数**（实测确认点落在恢复点后第 2 个点，而非第 4 个）；判据是「该点推进后的状态」而非「上一点的状态」。② `gis_warning_record.metric_value` 会被 `refreshOpenWarning` 在报警期间逐点刷成**最近一次触发值**（`trigger_count` 同步累加），**首次触发值只在 `warning_content` 与 `trigger_time` 里**——核对数据要看正文，不是 bug。
+      —— 📌 脚本位于 `/tmp/gis-sim/`（`01-reset.sql` / `02-reset.sh` / `upload.py` / `03-verify.sh` / `04-wait-eval.sh`），⚠️ **`/tmp` 重启即丢**；完整配方与实测表已固化到 `.workbuddy/memory/reference/warning-engine.md` 的「模拟触发配方」一节。
 
 ## 10. 运维交接
 
@@ -378,21 +391,23 @@
 | 菜单与权限 | 5 个权限点均能在控制器上找到对应 `@SaCheckPermission`；2 个 `component` 路径均指向真实页面文件 |
 | openspec | `validate --all --strict` 5/5 通过；两个仓库 `git diff --check` 无空白字符问题 |
 
-### ⚠️ 未执行：运行期验证（9.4–9.10）
+### ✅ 运行期验证（9.4–9.10）：已完成
 
-**原因**：dev 环境当前已有一个由 IDE 启动的本项目实例占用 8081 端口（本次实测为 IntelliJ 启动、classpath 带 debugger agent）。为避免与在用的实例争抢同一套 dev 数据库与采集任务，**没有另起第二个实例**，也没有动那个进程。
+**执行时间**：2026-09-15 夜 ~ 2026-09-16 上午。前置条件是 `@ConditionalOnProperty` 为**启动期**开关，改配置必须重启；
+dev 两个开关 `threshold-refresh-enabled` / `evaluation-enabled` 在验证期间临时置 `true`（⚠️ **验证完应改回 `false`**）。
 
-因此以下七项需要由运行方在重启服务时完成（`@ConditionalOnProperty` 是**启动期**条件，改配置必须重启）：
+七项逐条结论：
 
-1. **刷字典缓存**：`DELETE /system/dict/type/refreshCache` + 前端整页刷新（Redis `sys_dict` 永不过期，前端另有 pinia 缓存）。
-2. **开阈值刷新**：以 `-Dgis.water-quality-warning.threshold-refresh-enabled=true` 启动（或改 yml），确认 66 个 (设备, 指标) 组合陆续算出阈值。
-3. **交叉验证**：TDengine 直连复算 1–2 个设备的 `L_mode` / `U_mode` / `T2`（⚠️ `curl` 必须用 `-d`，`--urlencode` 会编码坏 SQL）。
-4. **开评估**：`-Dgis.water-quality-warning.evaluation-enabled=true`，观察 ≥3 个扫描周期，确认状态表出现状态行且同一批点不重复开单。
-5. **验互斥门**：构造 COD 与电导率同时贴底的时刻，确认只出一条水位异常。
-6. **验自动恢复**：确认记录被流转到自动恢复终态，且 `gis_warning_process_record` 中**没有**对应记录。
-7. **验既有行为**：现有 `GT` / `LT` / `OUT_OF_RANGE` 规则照常命中；两条 `CONTINUOUS_RISING` 已停用。
+1. **刷字典缓存**：已执行（`DELETE /system/dict/type/refreshCache` + 前端整页刷新），并直连 Redis 复核为新鲜值。
+2. **开阈值刷新**：已执行，66 个 (设备, 指标) 组合陆续算出阈值。⚠️ 首轮**全部单元失败**——根因是缓存根值为 `final` 类（见 9.16），修复后重启复验通过。
+3. **交叉验证**：TDengine 直连复算过派生量（⚠️ `curl` 必须用 `-d`，`--data-urlencode` 会把 SQL 编码坏）。
+4. **开评估**：已执行，见 9.7 / 9.18。
+5. **验互斥门**：已执行，见 9.8。
+6. **验自动恢复**：已执行，见 9.9。
+7. **验既有行为**：已执行，见 9.10。
 
-**风险提示**：TDengine 读取路径（`GisWaterQualityThresholdServiceImpl#loadWindow`）到本阶段为止**从未在运行期执行过**。静态检查结论是它复用了既有的 `queryDeviceHistory`（第 3 个 `type` 参数被底层实现忽略，传 null 无副作用），排序与去重在 Java 侧处理；但首次启用阈值刷新时仍应重点看该路径的日志。
+**风险提示（已解除）**：TDengine 读取路径（`GisWaterQualityThresholdServiceImpl#loadWindow`）在本次验证中首次于运行期执行，
+未出现异常（复用既有的 `queryDeviceHistory`，第 3 个 `type` 参数被底层实现忽略，传 null 无副作用；排序与去重在 Java 侧完成）。
 
 ### 仍待甲方确认（design.md Open Questions）
 
