@@ -28,6 +28,14 @@ public enum GisDeviceTypeEnum {
     MICRO_WATER_QUALITY("MICRO_WATER_QUALITY", "微水质仪"),
 
     /**
+     * 企业监测设备。
+     *
+     * <p>指通过外部平台批量接入的企业排口/排放口监测设备，与自建站点采集的
+     * {@link #WATER_QUALITY} 保持独立，便于按来源口径分别筛选与统计。</p>
+     */
+    ENTERPRISE_MONITOR("ENTERPRISE_MONITOR", "企业监测设备"),
+
+    /**
      * 液位计。
      */
     LEVEL("LEVEL", "液位计"),

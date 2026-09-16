@@ -1672,6 +1672,7 @@ insert into sys_dict_data values(1762520000000000722, 2, '不满水', 'NOT_FULL'
 insert into sys_dict_data values(1762520000000000091, 1, '流量仪', 'FLOW', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '流量仪');
 insert into sys_dict_data values(1762520000000000092, 2, '水质仪', 'WATER_QUALITY', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '水质仪');
 insert into sys_dict_data values(1762520000000000100, 10, '微水质仪', 'MICRO_WATER_QUALITY', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '微水质仪');
+insert into sys_dict_data values(1762520000000000109, 11, '企业监测设备', 'ENTERPRISE_MONITOR', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '企业监测设备');
 insert into sys_dict_data values(1762520000000000093, 3, '液位计', 'LEVEL', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '液位计');
 insert into sys_dict_data values(1762520000000000094, 4, '雨量计', 'RAINFALL', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '雨量计');
 insert into sys_dict_data values(1762520000000000095, 5, '视频', 'VIDEO', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '视频设备');

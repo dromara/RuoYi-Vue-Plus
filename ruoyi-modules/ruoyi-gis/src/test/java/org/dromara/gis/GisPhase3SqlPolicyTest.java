@@ -14,6 +14,7 @@ import org.dromara.gis.controller.GisMqttTopicRuleController;
 import org.dromara.gis.controller.GisVideoChannelController;
 import org.dromara.gis.controller.GisWarningRecordController;
 import org.dromara.gis.controller.GisWarningRuleController;
+import org.dromara.gis.enums.GisDeviceTypeEnum;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -26,6 +27,7 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -364,6 +366,64 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验设备类型枚举的每个取值都在全量SQL字典里有对应行。
+     *
+     * <p>枚举决定后端校验是否接受该值（{@code GisDeviceTypeEnum#isValid}），
+     * 字典决定前端下拉能否选到、列表能否渲染出中文标签。两处缺任意一处都是
+     * 「编译期无感、运行期才炸」：只有枚举没字典 → 保存报「设备类型不合法」，
+     * 只有字典没枚举 → 下拉能选但保存被拒。因此用枚举反查字典做交叉校验。</p>
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void everyDeviceTypeEnumHasMatchingDictionaryEntry() throws Exception {
+        // 必须先剥行注释：把字典行整行注释掉时，注释文本同样能被 contains 命中，
+        // 断言会假绿（本测试的红检查实测踩到过，注释掉那一行后仍然全绿）。
+        String gisSql = stripLineComments(
+            Files.readString(repositoryRoot().resolve("script/sql/gis.sql")));
+
+        for (GisDeviceTypeEnum deviceType : GisDeviceTypeEnum.values()) {
+            assertThat(gisSql)
+                .as("全量脚本缺少设备类型 %s（%s）的字典行", deviceType.getCode(), deviceType.getInfo())
+                .contains("'" + deviceType.getInfo() + "', '" + deviceType.getCode() + "', 'gis_device_type'");
+        }
+    }
+
+    /**
+     * 校验企业监测设备类型同步到全量SQL和增量SQL，且增量脚本把平台接入的企业设备迁移过来。
+     *
+     * <p>迁移语句的判据必须是协议（{@code protocol_type = 'PMC'}）而不是设备编号清单，
+     * 也不得只对 {@code WATER_QUALITY} 生效 —— 前者会在平台新增企业后漏迁移，
+     * 后者语义上等价但更脆。重复执行命中 0 行由 {@code <> 'ENTERPRISE_MONITOR'} 保证。</p>
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void enterpriseMonitorDeviceTypeIsDefinedInAllSqlScripts() throws Exception {
+        String baseSql = stripLineComments(
+            Files.readString(repositoryRoot().resolve("script/sql/gis.sql")));
+        String updateSql = stripLineComments(Files.readString(repositoryRoot().resolve(
+            "script/sql/update/2026-09-16-gis-enterprise-monitor-device-type.sql")));
+
+        assertThat(baseSql).contains("'企业监测设备', 'ENTERPRISE_MONITOR', 'gis_device_type'");
+        assertThat(updateSql).contains("'企业监测设备', 'ENTERPRISE_MONITOR', 'gis_device_type'");
+        assertThat(updateSql).contains("where dict_type = 'gis_device_type'");
+        assertThat(updateSql).contains("and dict_value = 'ENTERPRISE_MONITOR'");
+        assertThat(updateSql).contains("where not exists");
+
+        // 断言前已剥掉行注释：注释里出现的字面量会让 contains/doesNotContain 假绿
+        // （该陷阱此前实测踩过：注释掉的语句同样能被静态扫描命中）。
+        assertThat(countOccurrences(updateSql, "update gis_monitor_device")).isEqualTo(1);
+        String migration = updateSql.substring(updateSql.indexOf("update gis_monitor_device"));
+        assertThat(migration)
+            .as("迁移语句必须按协议判定且幂等")
+            .contains("set device_type = 'ENTERPRISE_MONITOR'")
+            .contains("where protocol_type = 'PMC'")
+            .contains("device_type <> 'ENTERPRISE_MONITOR'")
+            .doesNotContain("'WATER_QUALITY'");
+    }
+
+    /**
      * 校验指标换算表达式字段同步到全量SQL和增量SQL，并回填老FBOX配置。
      *
      * @throws Exception 读取SQL失败时抛出
@@ -515,6 +575,25 @@ class GisPhase3SqlPolicyTest {
             index += fragment.length();
         }
         return count;
+    }
+
+    /**
+     * 剥掉 SQL 的行注释（{@code --} 起至行尾），只保留可执行语句文本。
+     *
+     * <p>静态扫描 SQL 断言前必须调用本方法：注释里出现的字面量同样能被
+     * {@code contains} / {@code doesNotContain} 命中，会让断言假绿
+     * （实测踩过：把字典行整行注释掉后断言仍然通过）。</p>
+     *
+     * @param sql 原始SQL
+     * @return 去掉行注释后的SQL
+     */
+    private String stripLineComments(String sql) {
+        return sql.lines()
+            .map(line -> {
+                int index = line.indexOf("--");
+                return index >= 0 ? line.substring(0, index) : line;
+            })
+            .collect(Collectors.joining("\n"));
     }
 
     /**

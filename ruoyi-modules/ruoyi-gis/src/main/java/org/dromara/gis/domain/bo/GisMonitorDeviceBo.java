@@ -54,8 +54,9 @@ public class GisMonitorDeviceBo implements Serializable {
 
     /**
      * 设备类型。
-     * 枚举值：FLOW=流量仪，WATER_QUALITY=水质仪，MICRO_WATER_QUALITY=微水质仪，LEVEL=液位计，RAINFALL=雨量计，
-     * VIDEO=视频，PUMP_STATION=泵站设备，GATE=闸门设备，OTHER=其他。
+     * 枚举值：FLOW=流量仪，WATER_QUALITY=水质仪，MICRO_WATER_QUALITY=微水质仪，
+     * ENTERPRISE_MONITOR=企业监测设备，LEVEL=液位计，RAINFALL=雨量计，
+     * VIDEO=视频，PUMP_STATION=泵站设备，GATE=闸门设备，ELECTRIC_CABINET=电柜设备，OTHER=其他。
      */
     @ExcelProperty(value = "设备类型")
     private String deviceType;
