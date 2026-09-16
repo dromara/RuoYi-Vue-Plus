@@ -280,8 +280,26 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 ### 设备异常静默窗口（openspec: `add-device-abnormal-silence-window`，2026-09-16 下午）
 
 > **状态**：代码/脚本/测试/文档全部完成（`validate --all --strict` 7/7），回归与基线一致。
-> ⏸ **待运行期验证**：参数类与门控类是编译期常量，需重启 dev 后端后复演设备异常场景
-> （确认窗口内的三级被压掉、窗口外不受影响、数据回到 `U_normal` 后立刻恢复判定）。
+> ✅ **运行期验证已完成**（2026-09-16 15:03 调度轮次，任务 4.5）。
+
+**运行期验证结果（三项验收标准全过）**。方法：把该设备的**评估游标 + 预警记录清空**，让引擎
+按 `initial-lookback-minutes`(1440) 整条重跑（见文末「运行期 A/B 验证配方」）。
+
+- **窗口内压掉**：`03:15` 两条三级严重超标（COD 45 / 电导率 900）**不再产生**。
+  `03:00` 设备异常（80 / 1500）照常开出——静默豁免设备异常自身。
+- **窗口外不受影响**：`01:15` 持续上涨风险、`02:30`/`02:45` 二级破阈、`04:45` 水位异常 **逐字段一致**。
+- **提前解除**：追加场景 `07:05` 触发设备异常 → `07:10`（COD 45 / 电导率 900，本该三级）**被压掉**
+  → `07:15` 出现 ≤`U_normal` 合格点（22 / 580）→ `07:20` **仍在原窗口 `07:05–07:35` 之内**
+  却恢复判定并产出两条三级（48 / 950）。
+  ⚠️ **`07:20` 落在窗口内是这条证据的关键**：若未解除必然被压掉，它出了记录即证明解除生效。
+
+⚠️ **实测复现的行为收窄，勿误判为缺陷**：「持续上涨风险」在静默期内不放行，导致该记录
+**最后一次刷新由 `03:15` 移到 `03:30`**（`trigger_count` 9→10、`metric_value` 45→30）。
+两版字段值差异**完全由「记录的是哪个点的读数」解释**。
+⚠️ **细节**：`applyDecision` 里只要 `phase == FIRING` 就调 `refreshOpenWarning`，
+**被静默挡下的点也会刷新**（`RuleGround.NEITHER` 只表示「不触发、不计入恢复」，不表示停止刷新）。
+所以 `trigger_count` 会因被挡而保持不变，但 `latest_trigger_time` 仍前移；
+而**恢复计数会被推迟**（`03:15` 不计入恢复 → 恢复从 `03:30` 挪到 `03:45`），这才是位移的成因。
 
 口径与实现细节见下方「门控」小节的静默窗口表。要点：
 
@@ -296,6 +314,14 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 
 ### 已知待办 / 风险
 
+- ⚠️ **dev 的两个验证开关仍是 `true` 且已提交**：`ruoyi-admin/.../application-dev.yml` 的
+  `evaluation-enabled: true` 与 `threshold-refresh-enabled: true`（`ad53655d5` 留下，文件注释自己写着
+  「验证完应改回 false」）。**是否改回需用户决定**：改回后引擎不再评估、需重启生效；
+  且 `threshold-refresh-enabled=true` 会顺带重算全部水质设备的阈值。
+- ⚠️ **模拟设备 `0032006999` 里留有验证用数据**：原有 `00:00–06:15`（15 分钟一步）之外，
+  又追加了 `07:00–07:30`（5 分钟一步，`remark = '静默窗口验证-追加'`，`history_id ≥ 2100240000000000001`）
+  以及它产出的 4 条记录（`07:05` 设备异常 ×2、`07:20` 三级 ×2）。清理时这几项要一起删。
+  改动前那 9 条记录已按运行期验证的需要清空（备份在 `/tmp/nanda-verify-4.5/`，⚠️ **`/tmp` 重启即丢**）。
 - ✅ **运行期验证已完成**（2026-09-16 上午，两个开关临时打开）：阈值刷新、评估、互斥门、自动恢复全部实机跑通。
   模拟设备 `0032006999` 的清空重跑产出 **9 条预警**，覆盖**全部 9 条启用规则，每条恰好 1 次**，
   且 9 条全部 `AUTO_RECOVERED`、12 行状态全 `NORMAL`、`open_warning_id` 为空。
@@ -392,3 +418,40 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 **规则启用位（13 条中只有 9 条生效）**：`enabled='0'` **且** `status='0'` 才算启用。
 当前停用：`DIRECT_BREACH`×2（`status='1'`）、`CONTINUOUS_RISING`×2（`enabled='1'` 且 `status='1'`，旧引擎）。
 若要一并模拟这两类，需先改启用位（跑完复原）。
+
+### 运行期 A/B 验证配方（验证「引擎改动」用，2026-09-16 实测）
+
+**目的**：证明某次引擎改动的效果，而不是重造一套场景。**不要新造数据**——把目标设备的
+**评估游标清掉 + 清掉它的预警记录**，让引擎按 `initial-lookback-minutes`(1440) 整条重跑。
+这样「改动前 N 条」与「改动后」是**同一份数据上新旧两版代码的对照**，对照才干净。
+
+1. **备份再动**：先把该设备的 `gis_warning_record` 与 `gis_water_quality_warning_state` 全量
+   `select *` 存成 tsv（含表头）。删记录不可逆，留档是唯一退路。
+2. **清游标**：`gis_water_quality_warning_state` 里**只有 `last_eval_time` 影响游标**
+   （`resolveCursor` 取 `max(last_eval_time)`，为空时回落 `now - initial-lookback-minutes`）。
+   但**建议 12 行整体 UPDATE 回干净基线**（`state='NORMAL'`、计数 0、`open_warning_id=NULL`、
+   `last_eval_time=NULL`）——否则「写入过程中夹进一轮调度」会污染结果。
+3. **等一轮**（`scan-interval` 默认 5 分钟）。判据：状态行 `last_eval_time` 前移
+   （等于 `points.size()-2` 那个点的时刻，**末尾点按设计被跳过**）。
+4. **对照**：逐条比 `rule_id + trigger_time + latest_trigger_time + trigger_count`。
+   ⚠️ 不要只比条数——条数相同也可能内容不同。
+
+**造数的三个坑（实测）**：
+
+1. ⚠️ **TDengine 服务端时区是 `Etc/UTC`**（`select timezone()` 可确认，实测 `Etc/UTC (UTC, +0000)`）。
+   写入字面量要用 **`北京时间 - 8h`**；驱动读出来会转成 JVM 时区（CST）。
+   **映射对不对必须回读确认**，别凭推断（本次 `07:00 CST` 写入 `2026-09-15 23:00:00` 后回读确认无误）。
+2. ⚠️ **`history_id` 无唯一约束，但去重依赖它**（`GisWaterQualityPointDedup` 同刻多点取最后写入的一条）。
+   造数前先查 `max(history_id)`，取**严格大于 max** 的段。直接写子表 `gis_mh_<hash>`
+   （子表名用 `select distinct tbname ... where device_code='...'` 取）比写超表省心。
+3. ⚠️ `GisWaterQualitySamplePoint.parse` 读的是 **`metric_value_raw`（文本）**，不是 `metric_value_num`；
+   `data_status` **不参与解析**。所以 `metric_value_raw` 必须写成数值文本，否则该点被当成「无有效值」。
+
+**挑规则看证据时记住确认点数**（`gis_warning_rule.confirm_points`）：
+**`SEVERE_EXCEED`（三级严重超标）是唯一的 `confirm_points=1` 瞬时规则**——想在运行期看到
+「单点触发 / 单点被压掉」的证据**只能用它**。`DEVICE_VALUE_ABNORMAL` / `WATER_LEVEL_ABNORMAL` 也是 1；
+但 `LEVEL2_BREACH` 要 4 点、`RISING_RISK` 要 5 点（换算成 4 次上涨）、`DIRECT_BREACH` 要 3 点，
+单点造数看不见它们。
+⚠️ 推论：**静默窗口的「压制」与「提前解除」在同一指标上是互斥的观测**——
+30 分钟窗口配 15 分钟采样时窗口内**只有一个点**，不可能既让它「本该报警被压掉」又让它「正常值解除」。
+要在一轮里同时看到两侧，得把窗口内加密到 5 分钟采样（本次做法）。
