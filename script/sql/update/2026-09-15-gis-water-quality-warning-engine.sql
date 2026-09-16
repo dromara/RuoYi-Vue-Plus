@@ -388,6 +388,15 @@ select 2089535733654783014, '*', 'continuity_max_minutes', '时间连续性上�
 from dual where not exists (
     select 1 from gis_water_quality_warning_param where metric_code = '*' and param_key = 'continuity_max_minutes');
 
+-- 追加于全局组末尾：param_id 取该组下一个空位，避免为保持文件内顺序而重编号
+-- （param_id 是主键，重编号会让既有环境的「是否已改」标记失据）。
+insert into gis_water_quality_warning_param
+    (param_id, metric_code, param_key, param_name, param_value, value_type, remark)
+select 2089535733654783022, '*', 'device_abnormal_silence_minutes', '设备异常静默窗口（分钟）', '30', 'INT',
+       '判为设备异常的时刻起算，窗口内该指标其余报警一律不参与；窗口内出现不超日常上界且非设备异常的点即刻解除。不得超过评估上下文窗口'
+from dual where not exists (
+    select 1 from gis_water_quality_warning_param where metric_code = '*' and param_key = 'device_abnormal_silence_minutes');
+
 -- 6.2 COD 参数
 insert into gis_water_quality_warning_param
     (param_id, metric_code, param_key, param_name, param_value, value_type, remark)

@@ -39,7 +39,7 @@ class GisCachePolicyTest {
         assertThat(GisCacheNames.GIS_DEVICE_ACCESS_CONFIG).isEqualTo("gis:device_access_config#30m#10m#200");
         assertThat(GisCacheNames.GIS_DEVICE_METRIC_CONFIG).isEqualTo("gis:device_metric_config_v2#30m#10m#1000");
         assertThat(GisCacheNames.GIS_WARNING_RULE).isEqualTo("gis:warning_rule_v2#10m#5m#1000");
-        assertThat(GisCacheNames.GIS_WATER_QUALITY_PARAM).isEqualTo("gis:water_quality_warning_param_v2#30m#10m#100");
+        assertThat(GisCacheNames.GIS_WATER_QUALITY_PARAM).isEqualTo("gis:water_quality_warning_param_v3#30m#10m#100");
         assertThat(GisCacheNames.GIS_MQTT_TOPIC_RULE).isEqualTo("gis:mqtt_topic_rule_v1#10m#0#100#1");
         assertThat(GisCacheNames.GIS_LAYER_BASE).isEqualTo("gis:layer_base_v2#10m#5m#100");
         assertThat(GisCacheNames.GIS_DASHBOARD_SHORT).isEqualTo("gis:dashboard_short_v2#30s#0#500#0");

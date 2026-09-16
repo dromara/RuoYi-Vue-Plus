@@ -33,6 +33,7 @@ import org.dromara.gis.service.IGisWaterQualityWarningService;
 import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
 import org.dromara.gis.service.support.GisWaterQualityDeviceAbnormalSupport;
+import org.dromara.gis.service.support.GisWaterQualityDeviceSilenceSupport;
 import org.dromara.gis.service.support.GisWaterQualityGateSupport;
 import org.dromara.gis.service.support.GisWaterQualityPointDedup;
 import org.dromara.gis.service.support.GisWaterQualityRuleDecision;
@@ -61,11 +62,14 @@ import java.util.TreeSet;
  * 不依赖数据库返回顺序，因为其中有两处是<b>互斥门</b>而非并列产出：</p>
  *
  * <pre>
- * 去重 → 时间连续性 → 有效值 → 水位异常 → 设备异常 → 阈值取值 → 三级 → 持续上涨 → 二级破阈 → 超阈值
+ * 去重 → 时间连续性 → 有效值 → 水位异常 → 设备异常 → 设备异常静默窗口 → 阈值取值
+ *      → 三级 → 持续上涨 → 二级破阈 → 超阈值
  * </pre>
  *
- * <p>「水位异常」命中时本轮所有其他规则都不参与；「设备异常」命中时该指标的水质报警都不参与。
- * 被门挡住时对应规则的确认与恢复计数<b>一并清零</b>，这样空窗与设备异常都不会被误当成恢复证据。</p>
+ * <p>「水位异常」命中时本轮所有其他规则都不参与；「设备异常」命中时该指标的水质报警都不参与；
+ * 判为设备异常之后的静默窗口内（默认 30 分钟，见 {@link GisWaterQualityDeviceSilenceSupport}）
+ * 该指标的其余报警同样不参与。被门挡住时对应规则的确认与恢复计数<b>一并清零</b>，
+ * 这样空窗、设备异常与静默期都不会被误当成恢复证据。</p>
  *
  * @author Liu Hao
  */
@@ -183,8 +187,16 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         GisWaterQualityThreshold threshold = thresholdService
             .getUsableThreshold(device.getDeviceId(), metric.getCode());
         Map<String, GisWaterQualityWarningState> states = loadStates(device.getDeviceId(), metric.getCode());
+        // 静默窗口一次性推导：它依赖窗口起点之前的上下文点，逐点累积会漏掉上一轮已发生、
+        // 但窗口尚未结束的设备异常（详见 GisWaterQualityDeviceSilenceSupport 的说明）
+        Set<LocalDateTime> silencedTimes = GisWaterQualityDeviceSilenceSupport.silencedTimes(
+            metric.getCode(), points,
+            threshold == null ? null : threshold.getUpperAbnormal(),
+            threshold == null ? null : threshold.getUpperNormal(),
+            params);
         for (int index = startIndex; index <= endIndex; index++) {
-            advancePoint(device, metric, points, index, rules, states, threshold, waterLevelTimes, params);
+            advancePoint(device, metric, points, index, rules, states, threshold, waterLevelTimes,
+                silencedTimes, params);
         }
         LocalDateTime evaluatedThrough = points.get(endIndex).collectTime();
         for (GisWaterQualityWarningState state : states.values()) {
@@ -204,6 +216,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
      * @param states 状态键到状态的映射
      * @param threshold 当前有效阈值，可为null
      * @param waterLevelTimes 水位异常成立的采样时刻集合
+     * @param silencedTimes 因设备异常而无效的采样时刻集合
      */
     private void advancePoint(GisMonitorDevice device, GisWaterQualityMetricEnum metric,
                               List<GisWaterQualitySamplePoint> points, int index,
@@ -211,6 +224,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
                               Map<String, GisWaterQualityWarningState> states,
                               GisWaterQualityThreshold threshold,
                               Set<LocalDateTime> waterLevelTimes,
+                              Set<LocalDateTime> silencedTimes,
                               GisWaterQualityAlgorithmParams params) {
         GisWaterQualitySamplePoint point = points.get(index);
         double value = point.value();
@@ -219,6 +233,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         boolean sameSegment = previous != null && previous.collectTime() != null && point.collectTime() != null
             && GisWaterQualitySegmentSupport.isContinuous(previous.collectTime(), point.collectTime(), params);
         boolean waterLevelTime = waterLevelTimes.contains(point.collectTime());
+        boolean silenced = silencedTimes.contains(point.collectTime());
         GisWaterQualityDeviceAbnormalSupport.Result deviceAbnormal = GisWaterQualityDeviceAbnormalSupport.check(
             metric.getCode(), points, index, threshold == null ? null : threshold.getUpperAbnormal(), params);
         Double t2 = threshold == null ? null : threshold.getT2();
@@ -232,7 +247,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
             boolean risingActive = isRisingActive(states.get(
                 GisWarningConditionTypeEnum.RISING_RISK.getCode()));
             RuleGround ground = resolveGround(rule, metric, kind, value, previous, sameSegment,
-                waterLevelTime, deviceAbnormal.abnormal(), threshold, risingActive, t2, params);
+                waterLevelTime, deviceAbnormal.abnormal(), silenced, threshold, risingActive, t2, params);
             int confirm = GisWaterQualityRuleSupport.confirmPoints(rule.getConfirmPoints(), rule.getConditionType());
             if (GisWarningConditionTypeEnum.RISING_RISK.getCode().equals(rule.getConditionType())) {
                 confirm = GisWaterQualityRuleSupport.requiredRiseCount(rule.getConfirmPoints());
@@ -259,6 +274,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
      * @param sameSegment 本点与前一点是否同一连续段
      * @param waterLevelTime 本点是否为水位异常时刻
      * @param deviceAbnormal 本点是否设备异常
+     * @param silenced 本点是否落在设备异常静默窗口内
      * @param threshold 当前有效阈值
      * @param risingActive 持续上涨风险是否处于报警中
      * @param t2 当前有效 T2
@@ -267,14 +283,15 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
     private RuleGround resolveGround(GisWarningRuleVo rule, GisWaterQualityMetricEnum metric,
                                      GisWaterQualityPointKindEnum kind, double value,
                                      GisWaterQualitySamplePoint previous, boolean sameSegment,
-                                     boolean waterLevelTime, boolean deviceAbnormal,
+                                     boolean waterLevelTime, boolean deviceAbnormal, boolean silenced,
                                      GisWaterQualityThreshold threshold, boolean risingActive, Double t2,
                                      GisWaterQualityAlgorithmParams params) {
         String conditionType = rule.getConditionType();
         boolean participable = kind == GisWaterQualityPointKindEnum.VALID;
-        // 三道互斥门（水位异常 > 设备异常 > 阈值缺失）由纯函数统一判定，顺序与语义集中在那里维护
+        // 四道互斥门（水位异常 > 设备异常 > 设备异常静默窗口 > 阈值缺失）由纯函数统一判定，
+        // 顺序与语义集中在那里维护
         if (GisWaterQualityGateSupport.blocked(conditionType, metric,
-            waterLevelTime, deviceAbnormal, t2)) {
+            waterLevelTime, deviceAbnormal, silenced, t2)) {
             return RuleGround.NEITHER;
         }
         return switch (conditionType) {

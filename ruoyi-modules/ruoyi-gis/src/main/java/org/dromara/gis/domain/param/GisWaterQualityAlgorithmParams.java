@@ -59,6 +59,8 @@ public class GisWaterQualityAlgorithmParams {
     public static final String KEY_DEVICE_ABNORMAL_LOOKBACK = "device_abnormal_lookback";
     /** 设备异常贴底率阈值。 */
     public static final String KEY_DEVICE_ABNORMAL_BOTTOM_RATIO = "device_abnormal_bottom_ratio";
+    /** 设备异常静默窗口（分钟）。 */
+    public static final String KEY_DEVICE_ABNORMAL_SILENCE_MINUTES = "device_abnormal_silence_minutes";
     /** 尖峰判据的倍数。 */
     public static final String KEY_SPIKE_MULTIPLIER = "spike_multiplier";
     /** 尖峰判据的邻点差异比例。 */
@@ -100,6 +102,7 @@ public class GisWaterQualityAlgorithmParams {
         defaults.put(KEY_THRESHOLD_SAMPLE_WINDOW_DAYS, 30D);
         defaults.put(KEY_DEVICE_ABNORMAL_LOOKBACK, 8D);
         defaults.put(KEY_DEVICE_ABNORMAL_BOTTOM_RATIO, 0.75D);
+        defaults.put(KEY_DEVICE_ABNORMAL_SILENCE_MINUTES, 30D);
         defaults.put(KEY_SPIKE_MULTIPLIER, 3D);
         defaults.put(KEY_SPIKE_NEIGHBOR_DIFF_RATIO, 0.3D);
         defaults.put(KEY_CONTINUITY_MIN_MINUTES, 5D);
@@ -252,6 +255,13 @@ public class GisWaterQualityAlgorithmParams {
     /** @return 设备异常贴底率阈值。 */
     public double deviceAbnormalBottomRatio() {
         return value(KEY_DEVICE_ABNORMAL_BOTTOM_RATIO);
+    }
+
+    /**
+     * @return 设备异常静默窗口（分钟）；取 0 表示关闭该窗口，只保留点位级的设备异常门。
+     */
+    public int deviceAbnormalSilenceMinutes() {
+        return intValue(KEY_DEVICE_ABNORMAL_SILENCE_MINUTES);
     }
 
     /** @return 尖峰判据倍数。 */

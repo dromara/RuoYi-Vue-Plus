@@ -43,7 +43,7 @@ class GisWaterQualityWarningSqlPolicyTest {
 
         int inserts = count(sql, "(?i)insert into ");
         int guarded = count(sql, "(?i)where not exists");
-        assertThat(inserts).as("脚本应写入 7 条字典取值 + 21 条算法参数").isEqualTo(28);
+        assertThat(inserts).as("脚本应写入 7 条字典取值 + 22 条算法参数").isEqualTo(29);
         assertThat(guarded)
             .as("每条 insert 都必须带 where not exists 判重")
             .isEqualTo(inserts);

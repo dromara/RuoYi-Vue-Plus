@@ -9,6 +9,7 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.constant.GisWaterQualityWarningConstants;
 import org.dromara.gis.domain.GisWaterQualityWarningParam;
 import org.dromara.gis.domain.bo.GisWaterQualityWarningParamBo;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
@@ -219,6 +220,11 @@ public class GisWaterQualityWarningParamServiceImpl implements IGisWaterQualityW
         } else if (GisWaterQualityAlgorithmParams.KEY_CONTINUITY_MAX_MINUTES.equals(current.getParamKey())) {
             ensureAgainstSibling(current, GisWaterQualityAlgorithmParams.KEY_CONTINUITY_MIN_MINUTES,
                 parsed, false, "时间连续性上界不能小于下界");
+        } else if (GisWaterQualityAlgorithmParams.KEY_DEVICE_ABNORMAL_SILENCE_MINUTES.equals(current.getParamKey())
+            && parsed > GisWaterQualityWarningConstants.EVALUATION_CONTEXT_MINUTES) {
+            throw new ServiceException("设备异常静默窗口不能超过评估上下文窗口 "
+                + GisWaterQualityWarningConstants.EVALUATION_CONTEXT_MINUTES
+                + " 分钟：窗口比上下文还长时，开启窗口的设备异常点落在加载范围之外，静默状态会丢失");
         }
     }
 

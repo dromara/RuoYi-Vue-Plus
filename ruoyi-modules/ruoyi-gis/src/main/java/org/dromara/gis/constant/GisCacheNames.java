@@ -35,8 +35,13 @@ public class GisCacheNames {
      * <p>⚠️ 版本号从 v1 升到 v2：v1 时期缓存的值对象是 final 类，写进去不带类型信息、
      * 读不回来（阈值重算与报警评估全线失败）。改类型后必须换键名，否则 Redis 里的旧值
      * 仍会被读到——这也是本仓库各缓存名带版本号的用途。</p>
+     *
+     * <p>⚠️ 从 v2 升到 v3（新增 {@code device_abnormal_silence_minutes} 时）：缓存的值是整个
+     * {@code GisWaterQualityAlgorithmParams} 对象，v2 时期写进去的那份<b>不含新键</b>；
+     * 新代码把它读出来后，取值会走 {@code value()} 的兜底分支返回 0，于是静默窗口被当成
+     * 「关闭」，新规则静默失效且不报任何错。凡「新增/重命名参数键」都必须同时升版本号。</p>
      */
-    public static final String GIS_WATER_QUALITY_PARAM = "gis:water_quality_warning_param_v2#30m#10m#100";
+    public static final String GIS_WATER_QUALITY_PARAM = "gis:water_quality_warning_param_v3#30m#10m#100";
 
     /**
      * MQTT Topic规则缓存。

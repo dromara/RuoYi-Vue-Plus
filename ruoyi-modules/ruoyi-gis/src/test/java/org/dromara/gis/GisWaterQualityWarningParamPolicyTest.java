@@ -1,5 +1,6 @@
 package org.dromara.gis;
 
+import org.dromara.gis.constant.GisWaterQualityWarningConstants;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
 import org.dromara.gis.enums.GisWaterQualityMetricEnum;
 import org.junit.jupiter.api.Tag;
@@ -100,7 +101,7 @@ class GisWaterQualityWarningParamPolicyTest {
                 .matches(".*[\\u4e00-\\u9fa5].*");
             types.put(paramKey, valueType);
         }
-        assertThat(matched).as("应能定位到全部参数初始化行").isEqualTo(21);
+        assertThat(matched).as("应能定位到全部参数初始化行").isEqualTo(22);
         assertThat(types.values()).as("值类型只允许 DOUBLE / INT").containsOnly("DOUBLE", "INT");
     }
 
@@ -141,10 +142,32 @@ class GisWaterQualityWarningParamPolicyTest {
      */
     @Test
     void defaultValuesAreImmutable() {
-        assertThat(GisWaterQualityAlgorithmParams.defaultValues().size()).isEqualTo(21);
+        assertThat(GisWaterQualityAlgorithmParams.defaultValues().size()).isEqualTo(22);
         assertThat(GisWaterQualityAlgorithmParams.isKnownKey("mode_window_ratio")).isTrue();
         assertThat(GisWaterQualityAlgorithmParams.isKnownKey("nope")).isFalse();
         assertThat(GisWaterQualityAlgorithmParams.isKnownKey(null)).isFalse();
+    }
+
+    /**
+     * 设备异常静默窗口不得超过评估上下文窗口。
+     *
+     * <p>静默窗口的推导要在候选点之前的上下文里重新走一遍，上下文长度是
+     * {@link GisWaterQualityWarningConstants#EVALUATION_CONTEXT_MINUTES}。窗口比它还长时，
+     * 开启窗口的那个设备异常点落在加载范围之外，静默状态<i>丢失</i>——该被静默的点会照常参与
+     * 水质报警，且不会有任何报错。写入校验（{@code GisWaterQualityWarningParamServiceImpl}）在运行期拦同一件事，
+     * 这里在构建期再拦一次，避免默认值被直接改大。</p>
+     */
+    @Test
+    void silenceWindowFitsInsideEvaluationContext() {
+        int silence = GisWaterQualityAlgorithmParams.defaults().deviceAbnormalSilenceMinutes();
+
+        assertThat(silence)
+            .as("默认静默窗口应为 30 分钟")
+            .isEqualTo(30);
+        assertThat(silence)
+            .as("静默窗口不得超过评估上下文窗口 %s 分钟，否则游标之前的静默状态会丢失",
+                GisWaterQualityWarningConstants.EVALUATION_CONTEXT_MINUTES)
+            .isLessThan(GisWaterQualityWarningConstants.EVALUATION_CONTEXT_MINUTES);
     }
 
     /**

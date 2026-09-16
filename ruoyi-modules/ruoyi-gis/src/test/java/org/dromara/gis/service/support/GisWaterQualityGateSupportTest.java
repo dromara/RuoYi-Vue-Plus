@@ -148,7 +148,7 @@ class GisWaterQualityGateSupportTest {
 
         for (String conditionType : expectedActive) {
             assertThat(GisWaterQualityGateSupport.blocked(conditionType, GisWaterQualityMetricEnum.COD,
-                false, false, null))
+                false, false, false, null))
                 .as("冷启动期间 %s 应照常参与判定", conditionType)
                 .isFalse();
         }
@@ -156,7 +156,7 @@ class GisWaterQualityGateSupportTest {
             GisWarningConditionTypeEnum.LEVEL2_BREACH.getCode(),
             GisWarningConditionTypeEnum.DIRECT_BREACH.getCode())) {
             assertThat(GisWaterQualityGateSupport.blocked(conditionType, GisWaterQualityMetricEnum.COD,
-                false, false, null))
+                false, false, false, null))
                 .as("冷启动期间 %s 应被停用", conditionType)
                 .isTrue();
         }
@@ -172,7 +172,7 @@ class GisWaterQualityGateSupportTest {
     void waterLevelTakesPrecedenceOverDeviceAbnormal() {
         assertThat(GisWaterQualityGateSupport.blocked(
             GisWarningConditionTypeEnum.SEVERE_EXCEED.getCode(), GisWaterQualityMetricEnum.COD,
-            true, true, null))
+            true, true, false, null))
             .as("两个门同时命中时仍应被挡住")
             .isTrue();
         assertThat(GisWaterQualityGateSupport.blockedByWaterLevel(
@@ -182,8 +182,75 @@ class GisWaterQualityGateSupportTest {
         // 水位异常命中时，设备异常自身也被挡（与「水位异常覆盖设备异常」的文档要求一致）
         assertThat(GisWaterQualityGateSupport.blocked(
             GisWarningConditionTypeEnum.DEVICE_VALUE_ABNORMAL.getCode(), GisWaterQualityMetricEnum.COD,
-            true, true, null))
+            true, true, false, null))
             .as("水位异常命中时应由它覆盖设备异常")
+            .isTrue();
+    }
+
+    /**
+     * 第四道门：设备异常静默窗口挡住该指标的其余全部规则。
+     */
+    @Test
+    void deviceSilenceGateBlocksEveryOtherRuleInTheSameMetric() {
+        assertThat(List.of(
+            GisWarningConditionTypeEnum.SEVERE_EXCEED.getCode(),
+            GisWarningConditionTypeEnum.RISING_RISK.getCode(),
+            GisWarningConditionTypeEnum.LEVEL2_BREACH.getCode(),
+            GisWarningConditionTypeEnum.DIRECT_BREACH.getCode()))
+            .allSatisfy(conditionType -> assertThat(
+                GisWaterQualityGateSupport.blockedByDeviceSilence(conditionType, true))
+                .as("静默期内 %s 必须被门挡住", conditionType)
+                .isTrue());
+    }
+
+    /**
+     * 静默窗口放过设备异常自身与水位异常。
+     */
+    @Test
+    void deviceSilenceGateSparesDeviceAbnormalAndWaterLevel() {
+        assertThat(GisWaterQualityGateSupport.blockedByDeviceSilence(
+            GisWarningConditionTypeEnum.DEVICE_VALUE_ABNORMAL.getCode(), true))
+            .as("挡住设备异常自身会让报警永远无法自动恢复")
+            .isFalse();
+        assertThat(GisWaterQualityGateSupport.blockedByDeviceSilence(
+            GisWarningConditionTypeEnum.WATER_LEVEL_ABNORMAL.getCode(), true))
+            .as("水位异常是跨指标的第一道门，不能被后面的门挡住")
+            .isFalse();
+    }
+
+    /**
+     * 窗口外不受影响。
+     */
+    @Test
+    void deviceSilenceGateIsInactiveOutsideTheWindow() {
+        assertThat(List.of(
+            GisWarningConditionTypeEnum.SEVERE_EXCEED.getCode(),
+            GisWarningConditionTypeEnum.RISING_RISK.getCode(),
+            GisWarningConditionTypeEnum.LEVEL2_BREACH.getCode(),
+            GisWarningConditionTypeEnum.DIRECT_BREACH.getCode()))
+            .allSatisfy(conditionType -> assertThat(
+                GisWaterQualityGateSupport.blockedByDeviceSilence(conditionType, false))
+                .as("不在静默期内时 %s 不应被门挡住", conditionType)
+                .isFalse());
+    }
+
+    /**
+     * 静默窗口改变了「设备异常不挡持续上涨」这一既有例外。
+     *
+     * <p>点位级的第二道门刻意放过持续上涨风险（趋势信号与单点读数形态无关）；
+     * 但静默期数据的语义是「设备未修好，先别报」，此时连趋势信号也不成立——
+     * 一路贴底回升的假趋势正是最容易被误报成上涨风险的情形。</p>
+     */
+    @Test
+    void deviceSilenceBlocksRisingRiskThatThePointLevelGateSpares() {
+        String risingRisk = GisWarningConditionTypeEnum.RISING_RISK.getCode();
+
+        assertThat(GisWaterQualityGateSupport.blockedByDeviceAbnormal(risingRisk, true))
+            .as("点位级门仍放过持续上涨")
+            .isFalse();
+        assertThat(GisWaterQualityGateSupport.blocked(risingRisk, GisWaterQualityMetricEnum.COD,
+            false, true, true, 120D))
+            .as("静默期内持续上涨必须被挡住，这是本门相对第二道门的唯一增量")
             .isTrue();
     }
 }
