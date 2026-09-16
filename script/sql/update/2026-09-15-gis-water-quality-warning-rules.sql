@@ -88,7 +88,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001001, 'wq_water_level_abnormal', '水位异常报警', 'METRIC_DATA', 'COD', 'WATER_LEVEL_ABNORMAL',
+select 2080202600000001001, 'wq_water_level_abnormal', '水位较低', 'METRIC_DATA', 'COD', 'WATER_LEVEL_ABNORMAL',
        null, null, 1, 1,
        'LEVEL_1', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}出现水位异常（COD 与电导率同时贴底），监测值：{metricValue}',
@@ -104,7 +104,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001002, 'wq_cod_device_abnormal', 'COD设备异常报警', 'METRIC_DATA', 'COD', 'DEVICE_VALUE_ABNORMAL',
+select 2080202600000001002, 'wq_cod_device_abnormal', '【重视】COD设备健康情况', 'METRIC_DATA', 'COD', 'DEVICE_VALUE_ABNORMAL',
        null, null, 1, 1,
        'LEVEL_1', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}判定为检测设备异常，监测值：{metricValue}',
@@ -120,7 +120,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001003, 'wq_conductivity_device_abnormal', '电导率设备异常报警', 'METRIC_DATA', 'CONDUCTIVITY', 'DEVICE_VALUE_ABNORMAL',
+select 2080202600000001003, 'wq_conductivity_device_abnormal', '【重视】电导率设备健康情况', 'METRIC_DATA', 'CONDUCTIVITY', 'DEVICE_VALUE_ABNORMAL',
        null, null, 1, 1,
        'LEVEL_1', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}判定为检测设备异常，监测值：{metricValue}',
@@ -136,7 +136,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001004, 'wq_cod_severe_exceed', 'COD三级严重超标报警', 'METRIC_DATA', 'COD', 'SEVERE_EXCEED',
+select 2080202600000001004, 'wq_cod_severe_exceed', '【三级风险】COD超标', 'METRIC_DATA', 'COD', 'SEVERE_EXCEED',
        40, null, 1, 1,
        'LEVEL_3', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}三级严重超标，监测值：{metricValue}{thresholdDesc}',
@@ -152,7 +152,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001005, 'wq_conductivity_severe_exceed', '电导率三级严重超标报警', 'METRIC_DATA', 'CONDUCTIVITY', 'SEVERE_EXCEED',
+select 2080202600000001005, 'wq_conductivity_severe_exceed', '【三级风险】电导率超标', 'METRIC_DATA', 'CONDUCTIVITY', 'SEVERE_EXCEED',
        null, 1.3, 1, 1,
        'LEVEL_3', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}三级严重超标，监测值：{metricValue}{thresholdDesc}',
@@ -168,7 +168,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001006, 'wq_cod_level2_breach', 'COD二级破阈报警', 'METRIC_DATA', 'COD', 'LEVEL2_BREACH',
+select 2080202600000001006, 'wq_cod_level2_breach', '【二级风险】COD破阈', 'METRIC_DATA', 'COD', 'LEVEL2_BREACH',
        null, null, 4, 4,
        'LEVEL_2', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}在持续上涨风险下突破二级阈值，监测值：{metricValue}{thresholdDesc}',
@@ -184,7 +184,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001007, 'wq_conductivity_level2_breach', '电导率二级破阈报警', 'METRIC_DATA', 'CONDUCTIVITY', 'LEVEL2_BREACH',
+select 2080202600000001007, 'wq_conductivity_level2_breach', '【二级风险】电导率破阈', 'METRIC_DATA', 'CONDUCTIVITY', 'LEVEL2_BREACH',
        null, null, 4, 4,
        'LEVEL_2', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}在持续上涨风险下突破二级阈值，监测值：{metricValue}{thresholdDesc}',
@@ -200,7 +200,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001008, 'wq_cod_rising_risk', 'COD持续上涨风险报警', 'METRIC_DATA', 'COD', 'RISING_RISK',
+select 2080202600000001008, 'wq_cod_rising_risk', '【一级风险】COD持续上涨', 'METRIC_DATA', 'COD', 'RISING_RISK',
        null, null, 5, 2,
        'LEVEL_1', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}连续 4 次上涨，已形成持续上涨风险，监测值：{metricValue}',
@@ -216,7 +216,7 @@ insert into gis_warning_rule
      threshold_value, threshold_multiplier, confirm_points, recover_points,
      warning_level, warning_type, enabled, status, content_template, remark,
      create_dept, create_by, create_time)
-select 2080202600000001009, 'wq_conductivity_rising_risk', '电导率持续上涨风险报警', 'METRIC_DATA', 'CONDUCTIVITY', 'RISING_RISK',
+select 2080202600000001009, 'wq_conductivity_rising_risk', '【一级风险】电导率持续上涨', 'METRIC_DATA', 'CONDUCTIVITY', 'RISING_RISK',
        null, null, 5, 2,
        'LEVEL_1', 'WATER_QUALITY', '0', '0',
        '{deviceName}({deviceCode})【{metricName}】于{triggerTime}连续 4 次上涨，已形成持续上涨风险，监测值：{metricValue}',

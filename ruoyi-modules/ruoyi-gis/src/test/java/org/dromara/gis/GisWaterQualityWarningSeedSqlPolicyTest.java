@@ -280,26 +280,26 @@ class GisWaterQualityWarningSeedSqlPolicyTest {
         Map<String, ExpectedRule> expected = new LinkedHashMap<>();
         // 水位异常：跨指标判定，规则行的 metric_code 取 COD（该判定的左值指标）
         expected.put("wq_water_level_abnormal",
-            new ExpectedRule("WATER_LEVEL_ABNORMAL", "COD", 1, 1, null, null, "水位异常报警"));
+            new ExpectedRule("WATER_LEVEL_ABNORMAL", "COD", 1, 1, null, null, "水位较低"));
         expected.put("wq_cod_device_abnormal",
-            new ExpectedRule("DEVICE_VALUE_ABNORMAL", "COD", 1, 1, null, null, "COD设备异常报警"));
+            new ExpectedRule("DEVICE_VALUE_ABNORMAL", "COD", 1, 1, null, null, "【重视】COD设备健康情况"));
         expected.put("wq_conductivity_device_abnormal",
-            new ExpectedRule("DEVICE_VALUE_ABNORMAL", "CONDUCTIVITY", 1, 1, null, null, "电导率设备异常报警"));
+            new ExpectedRule("DEVICE_VALUE_ABNORMAL", "CONDUCTIVITY", 1, 1, null, null, "【重视】电导率设备健康情况"));
         // 三级：COD 用固定阈值 40，电导率用 1.3 × T2
         expected.put("wq_cod_severe_exceed",
-            new ExpectedRule("SEVERE_EXCEED", "COD", 1, 1, 40D, null, "COD三级严重超标报警"));
+            new ExpectedRule("SEVERE_EXCEED", "COD", 1, 1, 40D, null, "【三级风险】COD超标"));
         expected.put("wq_conductivity_severe_exceed",
-            new ExpectedRule("SEVERE_EXCEED", "CONDUCTIVITY", 1, 1, null, 1.3D, "电导率三级严重超标报警"));
+            new ExpectedRule("SEVERE_EXCEED", "CONDUCTIVITY", 1, 1, null, 1.3D, "【三级风险】电导率超标"));
         // 二级破阈：4 点确认、4 点恢复
         expected.put("wq_cod_level2_breach",
-            new ExpectedRule("LEVEL2_BREACH", "COD", 4, 4, null, null, "COD二级破阈报警"));
+            new ExpectedRule("LEVEL2_BREACH", "COD", 4, 4, null, null, "【二级风险】COD破阈"));
         expected.put("wq_conductivity_level2_breach",
-            new ExpectedRule("LEVEL2_BREACH", "CONDUCTIVITY", 4, 4, null, null, "电导率二级破阈报警"));
+            new ExpectedRule("LEVEL2_BREACH", "CONDUCTIVITY", 4, 4, null, null, "【二级风险】电导率破阈"));
         // 持续上涨风险：总表写「5 个点」确认、2 点恢复
         expected.put("wq_cod_rising_risk",
-            new ExpectedRule("RISING_RISK", "COD", 5, 2, null, null, "COD持续上涨风险报警"));
+            new ExpectedRule("RISING_RISK", "COD", 5, 2, null, null, "【一级风险】COD持续上涨"));
         expected.put("wq_conductivity_rising_risk",
-            new ExpectedRule("RISING_RISK", "CONDUCTIVITY", 5, 2, null, null, "电导率持续上涨风险报警"));
+            new ExpectedRule("RISING_RISK", "CONDUCTIVITY", 5, 2, null, null, "【一级风险】电导率持续上涨"));
         // 超阈值报警：3 点确认、4 点恢复
         expected.put("wq_cod_direct_breach",
             new ExpectedRule("DIRECT_BREACH", "COD", 3, 4, null, null, "COD超阈值报警"));
