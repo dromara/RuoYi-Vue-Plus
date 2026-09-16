@@ -13,7 +13,7 @@
 1. **切库**：`@DS("tdengine")` 必须配 `@Transactional(propagation = NOT_SUPPORTED)`；TDengine Mapper 只允许 `GisTdengineMonitorDataHistoryStore` / `GisMonitorDataHistoryTaosService` 引用。
 2. **TDengine 排序**：`order by <ts> desc` 不要追加次级键（6.1s → 0.12s）。
 3. **TDengine 无关联**：`gis_monitor_history` tags 只有 `device_code`/`metric_code`，按其他维度筛历史须先在 MySQL 解析 `device_code` 集合。
-4. **反向语义列**：`report_log_enabled` / `history_enabled`，`0`=是，`1`=否。
+4. **反向语义列**：`report_log_enabled` / `history_enabled` / `gis_warning_rule.enabled`，`0`=是，`1`=否。⚠️ 预警规则的生效判据是 **`enabled='0'` 且 `status='0'` 两个条件同时成立**（`GisWarningRuleMapper#enabledMetricRulesWrapper`）；只看其中一个会把「没启用」误判成「判定互斥/引擎没跑」。当前 `gis_warning_rule` 13 条里只有 9 条生效。
 5. **采集间隔**：只有 `gis_device_collect_task.collect_interval`（秒）生效；改后**不要动 `next_collect_time`**，不用重启。
 6. **字典缓存**：Redis `sys_dict` 是 hash 且永不过期（`TTL=-1`），按 dict_type 为字段、**按需加载**；改字典 SQL 后必须使缓存失效 + 前端整页刷新（pinia `useDictStore` 另有一层），否则界面仍是旧下拉。**dev 无 `redis-cli`** → 用 Python 直连 RESP 查/清字段，片段见 `reference/dev-env.md`。`sys_dict_data` **无 `del_flag`、也无 `status` 列**。
 7. **协议字典两套**：`gis_device_protocol_type`（监测设备页/地图弹窗）与 `gis_device_access_protocol`（接入配置/原始数据页），新增协议两处都要加。新品牌/型号补 `gis_device_brand`/`gis_device_model`。

@@ -250,14 +250,16 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 
 ### 已知待办 / 风险
 
-- ✅ **运行期验证已部分完成**（2026-09-15 夜，两个开关临时打开）：阈值刷新与评估均跑过；模拟设备
-  `0032006999` 产出 **6 条预警**（RISING_RISK×2 / LEVEL2_BREACH×1 / SEVERE_EXCEED×2 / COND DEVICE_VALUE_ABNORMAL×1）
-  + **12 行状态**；字典缓存直连 Redis 复核为新鲜值。⚠️ 阈值刷新首轮**全部单元失败**——
-  根因是缓存根值 `final` 类（见铁律 17），修完待重启复验。仍未做：TDengine 结果交叉验证、互斥门与自动恢复的实机确认。
-- ⏸ **⚠️ 预警条数与离线预检差 1 条，待复核**：预检预期 `wq_cod_direct_breach`（`DIRECT_BREACH`，`confirm_points=3`）
-  在 21:00 触发，实际未落库。怀疑引擎按**确认点**落库（21:00 起连续 3 点破 T2 → 确认点在 21:30），
-  而 21:30 已被 LEVEL_3 的 `SEVERE_EXCEED` 占位、被「同点同指标只出一条」压掉。
-  需读 `GisWaterQualityWarningServiceImpl` 的触发时刻取值与互斥逻辑确认（别改成「起涨点」触发，那是改语义）。
+- ✅ **运行期验证已完成**（2026-09-16 上午，两个开关临时打开）：阈值刷新、评估、互斥门、自动恢复全部实机跑通。
+  模拟设备 `0032006999` 的清空重跑产出 **9 条预警**，覆盖**全部 9 条启用规则，每条恰好 1 次**，
+  且 9 条全部 `AUTO_RECOVERED`、12 行状态全 `NORMAL`、`open_warning_id` 为空。
+  复现配方见文末「模拟触发配方」。
+- ✅ **⚠️ 上一轮「预警条数与离线预检差 1 条」已查明，结论与原先猜测相反**：`wq_cod_direct_breach`
+  缺失**不是因为「同点同指标互斥压掉」**，而是该规则**当前是停用状态**（`gis_warning_rule.status = '1'`）。
+  引擎查规则走 `GisWarningRuleMapper#enabledMetricRulesWrapper`，同时要求 `enabled = '0'` **且** `status = '0'`，
+  不满足者根本不进规则列表。教训：**离线预检脚本必须复刻启用位过滤**，否则会把「规则没开」误判成「判定互斥」。
+  另：现行实现确实不存在「同点同指标只出一条」的压条逻辑——`advancePoint` 是每个条件类型各推进各的状态机，
+  同点可同时开出多条（实测 03:00 同点开出 COD 与 COND 两条设备异常）。
 - ⚠️ **TDengine 读取路径从未在运行期执行过**：`GisWaterQualityThresholdServiceImpl#loadWindow` 复用既有的
   `queryDeviceHistory`（第 3 个 `type` 参数被底层实现忽略，传 null 无副作用），排序与去重在 Java 侧完成。
   首次开启阈值刷新时重点看这条路径的日志。
@@ -271,12 +273,76 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
 - 📌 **连续性判断不依赖状态表**：`sameSegment` 由本轮重新加载的采样序列里相邻两点的 `collectTime` 判定
   （`GisWaterQualitySegmentSupport`），不是靠状态表的 `last_point_time` 跨轮记忆。
   因此状态表**不需要**保存上一个采样时刻就能保证「同一连续段」约束——这是增量扫描 + 回看窗口的直接结果。
-- 📌 **`risingActive` 在同一点内即时可见**：`RULE_ORDER` 把 `RISING_RISK` 排在 `LEVEL2_BREACH` / `DIRECT_BREACH`
-  **之前**，且 `risingActive` 是从 states map 里**实时**取的。因此某点刚开出的「上涨风险」，
-  在**同一个点**上就能让二级破阈通过前置门（允许同点连报上涨风险 + 二级破阈）。
-  改动 `RULE_ORDER` 会静默改变这个行为。
+- 📌 **`risingActive` 在同一点内即时可见，且双向**：`RULE_ORDER` 把 `RISING_RISK` 排在 `LEVEL2_BREACH` / `DIRECT_BREACH`
+  **之前**，且 `risingActive` 是在 per-rule 循环里**实时**从 states map 取的。因此：
+  ① 某点刚开出的「上涨风险」，在**同一个点**上就能让二级破阈通过前置门；
+  ② 反向也成立——**上涨风险在某个点刚恢复，同一个点上 `DIRECT_BREACH`（门是 `!risingActive`）就开始计数**。
+  实测（2026-09-16 序列）：COD 上涨风险在 03:30 恢复，`DIRECT_BREACH` 同点 confirm=1，
+  于是确认点落在 04:00 而非「恢复点 + 4 个点」的 04:15。改动 `RULE_ORDER` 会静默改变这个行为。
+  ⚠️ 判据是「该点推进后的状态」，不是「上一点的状态」——这条极易写错离线预检。
 - ⏸ 多实例并发保护：当前靠状态表唯一键（单实例安全）；多实例需分布式锁或把评估收敛到单节点。
 - ⚠️ **规则表建表语句不在 `script/sql/` 里**（`gis_warning_rule` / `gis_warning_record` 只见于需求文档），
   增量脚本对这两张表的改动不能假设基础脚本可重放。
 - 两份脚本的上线顺序（引擎脚本纯附加、可先跑；规则脚本停用旧规则、须与代码同上线）写在各自脚本头部注释里，
   由 `GisWaterQualityWarningSeedSqlPolicyTest` 守住。
+
+### 模拟触发配方（2026-09-16 实测跑通，9/9 命中）
+
+目标：用一台模拟设备的一条时间序列，**一次跑完全部启用规则**，供人工核对数据。
+设备：`0032006999`「全椒河道1号点位-模拟」（`device_id = 2067487086127341701`，品牌/型号 SCJ/RTU01 → 来源字段 `COD` / `COND`）。
+脚本目录 `/tmp/gis-sim/`（⚠️ **`/tmp` 重启即丢**，需要长期保留应另存）：`01-reset.sql` / `02-reset.sh` /
+`upload.py`（含设计说明）/ `03-verify.sh` / `04-wait-eval.sh`。
+
+**前置口径**（实测值，别照抄文档）：手工写入的阈值 COD `T2=25 / U_normal=30 / U_abnormal=60 / 三级=40`；
+电导率 `T2=600 / U_normal=700 / U_abnormal=1400 / 三级=1.3×T2=780`。`next_calc_time` 放到 30 天后，
+避免被阈值刷新任务覆盖。相邻点间隔统一 **15 分钟**（必须落在 `[5,25]` 内，否则断段、计数清零）。
+
+**序列设计原则**（每条都踩过才写下来）：
+
+1. **清空重跑**才有可读结果：预警记录 / 通知 / 状态 / `latest` / TDengine 历史 / raw 全清。
+   TDengine 用 `delete from gis.gis_monitor_history where device_code='...'`（实测可用）。
+2. **状态清空 = 游标归零**：`resolveCursor` 在无状态行时取 `now - 1440min`，于是可以直接用
+   **当天历史时刻**上报（不必等真实时间流逝）；但所有点的 `collectTime` 必须 **≤ 评估时刻**，
+   否则 `queryDeviceHistory(..., loadFrom, now, ...)` 取不到。
+3. **同一时刻成对上报**：水位异常要求 COD 与电导率**同刻同时贴底**（`water-level-align-tolerance-seconds=0` 为精确相等）。
+4. **先上涨后破阈**：二级破阈以「上涨风险处于报警中」为门，顺序反了永远不触发。
+5. **破除互斥要选对量级**：设备异常会挡住同指标的三级/二级/超阈值，所以三级必须取
+   `三级阈值 < x <= U_abnormal`（COD 取 45、电导率取 900）；设备异常取 `x > U_abnormal`。
+6. **尾部留回落段**才能验证自动恢复（恢复点数 1~4 不等，尾部至少 4 点低于 T2）。
+
+**实测序列**（起点 2026-09-16 00:00，15 分钟一步，`(COD, COND)`）：
+
+```
+(18,560) (18,560) (19,570) (20,580) (21,590) (22,595)   # 起涨 → 01:15 上涨风险 ×2
+(23,598) (24,610) (26,620) (27,640) (28,660) (29,680)   # → 02:30 电导率二级破阈 / 02:45 COD 二级破阈
+(80,1500) (45,900)                                        # → 03:00 设备异常 ×2 / 03:15 三级超标 ×2
+(30,700) ×5                                               # 03:30 上涨风险恢复 → 04:00 超阈值（如启用）
+(0.05,0)                                                  # 04:45 水位异常
+(20,550) ×6                                               # 回落，逐条自动恢复
+```
+
+**实测产出 9 条，触发时刻与设计完全一致**：
+
+| 规则 | 指标 | 触发时刻 | 首次触发值 | 级别 |
+|---|---|---|---|---|
+| `wq_cod_rising_risk` | COD | 01:15 | 22 | LEVEL_1 |
+| `wq_conductivity_rising_risk` | 电导率 | 01:15 | 595 | LEVEL_1 |
+| `wq_conductivity_level2_breach` | 电导率 | 02:30 | 660 | LEVEL_2 |
+| `wq_cod_level2_breach` | COD | 02:45 | 29 | LEVEL_2 |
+| `wq_cod_device_abnormal` | COD | 03:00 | 80 | LEVEL_1 |
+| `wq_conductivity_device_abnormal` | 电导率 | 03:00 | 1500 | LEVEL_1 |
+| `wq_cod_severe_exceed` | COD | 03:15 | 45 | LEVEL_3 |
+| `wq_conductivity_severe_exceed` | 电导率 | 03:15 | 900 | LEVEL_3 |
+| `wq_water_level_abnormal` | COD | 04:45 | 0.05 | LEVEL_1 |
+
+且 9 条全部 `AUTO_RECOVERED`、9 条 `gis_notification_log`（PENDING）、12 行状态全 `NORMAL`。
+
+**⚠️ 读数据时最容易被质疑的一点**：`gis_warning_record.metric_value` 会被
+`refreshOpenWarning` 在报警期间**逐点刷成「最近一次触发值」**，`trigger_count` 同步累加。
+所以列表里看到的值 ≠ 首次触发值（如二级破阈显示 20，而首次触发是 29）。
+**首次触发值只在 `warning_content`（建单时渲染一次，不再更新）与 `trigger_time` 里。**
+这不是 bug，是既有设计；核对时看正文，别只看列表列。
+
+**规则启用位（13 条中只有 9 条生效）**：`enabled='0'` **且** `status='0'` 才算启用。
+当前停用：`DIRECT_BREACH`×2（`status='1'`）、`CONTINUOUS_RISING`×2（`enabled='1'` 且 `status='1'`，旧引擎）。
+若要一并模拟这两类，需先改启用位（跑完复原）。
