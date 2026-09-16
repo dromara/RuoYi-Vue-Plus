@@ -107,6 +107,20 @@ public class GisWarningRecordServiceImpl implements IGisWarningRecordService {
         records.forEach(item -> item.setDeviceName(deviceNameMap.get(item.getDeviceId())));
     }
 
+    /**
+     * 构建预警记录列表查询条件。
+     *
+     * <p>⚠️ 这里必须与前端搜索表单（{@code warning-record-search.vue}）的 {@code FormItem name}
+     * 一一对应：表单上给出了输入框、这里却没有消费，查询会「点了没反应」——
+     * 既不报错也不生效，只在运行期被人当成「没有符合条件的数据」。由
+     * {@code GisWarningRecordQueryContractPolicyTest} 守住这条对应关系。</p>
+     *
+     * <p>编码/标题类条件用 {@code like}（与其它列表页一致）：前端给的是普通输入框，
+     * 要求运维输入完整编号才匹配得上是不合理的预期。</p>
+     *
+     * @param bo 查询条件
+     * @return 查询条件
+     */
     private LambdaQueryWrapper<GisWarningRecord> buildQueryWrapper(GisWarningRecordBo bo) {
         GisWarningRecordBo query = bo == null ? new GisWarningRecordBo() : bo;
         Map<String, Object> params = query.getParams() == null ? Map.of() : query.getParams();
@@ -114,6 +128,9 @@ public class GisWarningRecordServiceImpl implements IGisWarningRecordService {
         Object endTime = params.get("endTime");
         return Wrappers.lambdaQuery(GisWarningRecord.class)
             .eq(query.getDeviceId() != null, GisWarningRecord::getDeviceId, query.getDeviceId())
+            .like(StringUtils.isNotBlank(query.getWarningCode()), GisWarningRecord::getWarningCode, query.getWarningCode())
+            .like(StringUtils.isNotBlank(query.getWarningTitle()), GisWarningRecord::getWarningTitle, query.getWarningTitle())
+            .like(StringUtils.isNotBlank(query.getMetricCode()), GisWarningRecord::getMetricCode, query.getMetricCode())
             .eq(query.getDeptId() != null, GisWarningRecord::getDeptId, query.getDeptId())
             .eq(query.getEnterpriseId() != null, GisWarningRecord::getEnterpriseId, query.getEnterpriseId())
             .eq(StringUtils.isNotBlank(query.getTargetType()), GisWarningRecord::getTargetType, query.getTargetType())
