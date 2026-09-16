@@ -83,14 +83,18 @@ gis:
   water-quality-warning:
     # 阈值重算：默认关闭。开启后会为「尚无阈值」或「已到 next_calc_time」的
     # (设备, 指标) 组合计算阈值；30 天内不会重复计算。
-    threshold-refresh-enabled: false
+    # ⚠️ 临时置为 true：用于模拟设备(0032006999)端到端验证，验证完应改回 false。
+    # 开着会顺带重算全部水质设备的阈值（模拟设备的阈值已手工写好、next_calc_time
+    # 在 30 天后，isDue=false，不会被覆盖）。
+    threshold-refresh-enabled: true
     # 重算扫描间隔，单位毫秒。默认 1 天一次；真正决定是否重算的是每行的 next_calc_time。
     threshold-refresh-fixed-delay: 86400000
     threshold-refresh-initial-delay: 60000
     # 单轮最多重算的组合数
     threshold-refresh-batch-size: 200
     # 报警评估：默认关闭。开启后按 scan-interval 增量评估新到达的水质采样点。
-    evaluation-enabled: false
+    # ⚠️ 临时置为 true：用于模拟设备端到端验证，验证完应改回 false。
+    evaluation-enabled: true
     # 评估扫描间隔，单位毫秒（默认 5 分钟）。采样间隔本身是 10 分钟，
     # 扫描频率高于采样频率是安全的：评估按游标增量推进，且会跳过序列末尾缺少后继点的采样点。
     scan-interval: 300000
