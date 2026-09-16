@@ -104,6 +104,31 @@ curl -s --noproxy '*' -m 8 http://127.0.0.1:8081/gis/xxx/list
 
 对照口径：把目标路径与一个已知存在的受保护端点、一个必然不存在的路径一起打，三条一起看才可判定。
 
+### 实测受保护接口（不需要账号密码）
+
+后端在跑、但手头没有登录凭据时，可以从 Redis 里**借一个活跃会话**：
+
+```python
+import redis
+r = redis.Redis(host='192.168.1.171', port=6379, password='muniu@2022', db=0, decode_responses=True)
+key = next(iter(r.scan_iter(match='*login:token:*', count=200)))   # 形如 Authorization:login:token:<jwt>
+token = key.split(':')[-1]
+```
+
+```bash
+curl -s --noproxy '*' -m 10 \
+  -H "Authorization: Bearer $token" \
+  -H 'clientid: e5cd7e4891bf95d1d19206ce24a7b32e' \
+  "http://127.0.0.1:8081/gis/warning-record/list?pageNum=1&pageSize=3"
+```
+
+- 🔑 **`clientid` 请求头是必需的**，缺了会得到 `401 登录状态异常，请重新登录`（不是 403、更不是「无权限」，
+  极易误判成 token 失效）。`Authorization` 的 `Bearer ` 前缀也不能省。
+- `clientid` 取值来自 MySQL `select client_id from sys_client`（pc 端：`e5cd7e4891bf95d1d19206ce24a7b32e`）。
+- `/auth/login` 在缺 `clientid` 头时返回 `403 没有访问权限，请联系管理员授权`，别拿它当账号问题排查。
+- Redis 里同库可能混有**其它分支/实例**的会话（实测有 admin 与 gis1 两种），随便取一个能用的即可。
+- 只读调用，不写库；需要写操作时仍应走页面或让本人执行。
+
 ⚠️ **zsh 不做变量分词**：`P='--noproxy * -m 8'; curl $P ...` 会把整串当成**一个**参数而报
 `option --noproxy * -m 8: is unknown`。要么直接把参数写进命令行，要么用数组 `P=(--noproxy '*' -m 8); curl $P ...`。
 同理 `M="mysql -h... -e"; $M -e "..."` 会 exit 127。

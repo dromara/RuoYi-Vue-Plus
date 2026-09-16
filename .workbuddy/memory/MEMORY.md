@@ -36,6 +36,8 @@
 18. **别在业务代码里用 `BigDecimal`**：`GisDecimalTypePolicyTest` 会扫 `src/main/java/org/dromara/gis/**` 的源码文本，**出现 `BigDecimal` 即失败**，只放行一个例外清单（`GisLayer*` / `GisMetricValueConvertService` / `GisMonitorDataTimeAggregationSupport` / `GisWaterQualityThresholdCalculator`）。因此「按十进制四舍五入」这类需求要么用 `Math.round(v * 100D) / 100D`，要么**必须把该文件加进例外清单并写明理由**（后者用于阈值派生：`BigDecimal.valueOf(v).setScale(2, HALF_UP)` 按十进制呈现值取整，而整数法在 `.xx5` 平局点上实测约 5% 会差 0.01，两个方向都有）。⚠️ 该测试同时禁止 `script/sql/gis.sql` 出现 `decimal` 列（除 `opacity decimal(5,2)`）；**小数一律用 `double`**。
 19. **物理删除的既定写法**（`gis_river` / `gis_enterprise` / `gis_layer` / `gis_warning_rule`）：**注释掉**实体上的 `@TableLogic`（保留注释便于回退，`del_flag` 列保留、默认 `'0'`、不再参与语义），`deleteByIds` 自然退化为 DELETE，并用 `*PhysicalDeletePolicyTest` 钉住（源码 + 反射 + `TableInfoHelper.initTableInfo(...).isWithLogicDelete()` 三层一起断言，`TableInfo` 那层才是行为层判定）。⚠️ **改物理删除必须补一份增量脚本清掉历史 `del_flag = '1'` 行**：不清就会在列表与判定链里「复活」，且只在运行期暴露。触发场景：**唯一键不含 `del_flag`**（如 `uk_gis_warning_rule_code(rule_code)`）时逻辑删除会把编号永久占住、同编号再也建不出来。
 
+20. **列表页查询条件：前端表单每个 `FormItem name` 都必须被后端 `buildQueryWrapper` 消费**（`GisWarningRecordQueryContractPolicyTest` 守住，同属铁律 15 那类「运行期才暴露」）。前端有输入框、后端不消费 = **填了值点查询既不报错也不过滤**，浏览器里表现为「没有符合条件的数据」，最容易被误读成数据缺失/权限问题（实测踩过：预警记录的预警编号/预警标题/指标编码三个条件从未被消费）。⚠️ **静态扫描源码前必须先剥掉注释**——否则把 `query.getXxx()` 注释掉（正是要拦的场景）反而不会变红，测试形同虚设（红检查时踩到）。行为层断言用反射调私有 `buildQueryWrapper` 再取 `getSqlSegment()`，需先 `TableInfoHelper.initTableInfo(...)` 才有列缓存。编码/标题类条件一律 `like`（前端是普通输入框，要求输入完整编号不合理）；`deviceId` 等值。**雪花 ID 返回的是字符串**（`BigNumberSerializer` 超 JS 安全整数转字符串，与 `Long` 反序列化无碍），前端选择器原样回传即可，别自己转 Number。
+
 ## 架构
 
 - `ruoyi-gis` / `ruoyi-system` 互不依赖，都只依赖 `ruoyi-api`。**跨模块 SPI / 共享契约放 `ruoyi-api`**，通用枚举与工具放 `ruoyi-common-core`。
