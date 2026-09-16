@@ -172,6 +172,52 @@ COD 5 个 —— `tolerance_floor`(0.1)、`bottom_upper`(0.1)、`over_range`(499
   `median=116.5`、`MAD=8.5`、`σ=12.6`、`P95=132` → `T2=132`（P95 胜出）。
 - ⚠️ 这些值都带两位小数取整，改动取整口径时以上全部数字都要一起改（测试期望同源）。
 
+### 规则命名规范（2026-09-16 改名，openspec: `rename-water-quality-warning-rules`）
+
+规则名会作为 `gis_warning_record.warning_title` 直接落入报警列表（列表既不展示规则编码、
+也不展示条件类型），是运维区分触发源的唯一信息。规范为「**【级别】+ 指标 + 类型**」，
+级别前置以便按处置优先级扫读。
+
+| rule_code | 规则名 | level | 指标 |
+|---|---|---|---|
+| `wq_water_level_abnormal` | 水位较低 | LEVEL_1 | COD（跨指标） |
+| `wq_cod_device_abnormal` | 【重视】COD设备健康情况 | LEVEL_1 | COD |
+| `wq_conductivity_device_abnormal` | 【重视】电导率设备健康情况 | LEVEL_1 | CONDUCTIVITY |
+| `wq_cod_severe_exceed` | 【三级风险】COD超标 | LEVEL_3 | COD |
+| `wq_conductivity_severe_exceed` | 【三级风险】电导率超标 | LEVEL_3 | CONDUCTIVITY |
+| `wq_cod_level2_breach` | 【二级风险】COD破阈 | LEVEL_2 | COD |
+| `wq_conductivity_level2_breach` | 【二级风险】电导率破阈 | LEVEL_2 | CONDUCTIVITY |
+| `wq_cod_rising_risk` | 【一级风险】COD持续上涨 | LEVEL_1 | COD |
+| `wq_conductivity_rising_risk` | 【一级风险】电导率持续上涨 | LEVEL_1 | CONDUCTIVITY |
+| `wq_cod_direct_breach` | COD超阈值报警（停用，未改名） | LEVEL_1 | COD |
+| `wq_conductivity_direct_breach` | 电导率超阈值报警（停用，未改名） | LEVEL_1 | CONDUCTIVITY |
+
+三个例外：
+
+- **设备异常类用【重视】而非风险前缀**：它表达检测设备本身不可信，不是水质超标；
+  冠以风险级别会让现场误判成「水质出问题了」，而实际要做的是去看设备。
+- **水位较低不带任何前缀也不带指标名**：它跨指标判定（COD 与电导率同时贴底），
+  冠指标名会误导现场只去看一个指标。
+- **超阈值规则保持旧形态**：停用中，改名未涉及，由 `legacyNamedRulesKeepOldForm` 显式守住。
+
+**两个载体必须同步**（改名时最容易漏，且只在运行期看列表时暴露）：
+种子脚本 `script/sql/update/2026-09-15-gis-water-quality-warning-rules.sql`（面向新装环境）
+与增量改名脚本（面向已落库环境），由 `renameScriptAgreesWithSeedScript` 静态对齐。
+
+⚠️ **用 SQL 直接改规则后必须清 Redis 规则缓存**：引擎经
+`GisWarningRuleCacheService.selectEnabledMetricRules` 读规则，缓存名
+`gis:warning_rule_v2#10m#5m#1000`（条目 TTL 10 分钟），而 `clearAll()` 只在
+`GisWarningRuleServiceImpl` 的增删改路径上触发。不清则最长 10 分钟引擎仍读旧名。
+清法：RESP 删 `*warning_rule_v2*`（实测 6 个 key，见 `reference/dev-env.md`）。
+
+⚠️ **改名后要重建测试数据，必须「清游标 + 清记录」**，只删记录不会重建——评估是增量的，
+游标（`last_eval_time`）不回退就不会重新评估已过的点。清游标后引擎按
+`initial-lookback-minutes`(1440) 整条重跑。
+
+守住规范的测试：`GisWaterQualityWarningNamePolicyTest`（前缀 = `warning_level`、指标名、
+唯一性、跨指标无前缀、停用规则旧形态、种子脚本 ↔ 增量脚本一致）、
+`GisWaterQualityWarningSeedSqlPolicyTest`（规则字段全量期望值）。
+
 ### 管理端页面（阶段三新增）
 
 | 页面 | 路径 | 权限点 |
