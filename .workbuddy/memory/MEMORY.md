@@ -18,7 +18,7 @@
 6. **字典缓存**：Redis `sys_dict` 是 hash 且永不过期（`TTL=-1`），按 dict_type 为字段、**按需加载**；改字典 SQL 后必须使缓存失效 + 前端整页刷新（pinia `useDictStore` 另有一层），否则界面仍是旧下拉。**dev 无 `redis-cli`** → 用 Python 直连 RESP 查/清字段，片段见 `reference/dev-env.md`。`sys_dict_data` **无 `del_flag`、也无 `status` 列**。
 7. **协议字典两套**：`gis_device_protocol_type`（监测设备页/地图弹窗）与 `gis_device_access_protocol`（接入配置/原始数据页），新增协议两处都要加。新品牌/型号补 `gis_device_brand`/`gis_device_model`。
 8. **OSS 引用**：新增保存 ossId 的列必须同步 `OssReferenceContributor`，否则文件被误判无引用而误删。
-9. **⛔ 禁改区**：`largeScreen/content/main/tables/index.tsx` 的 `flyToPoint`，改前先问。
+9. **⛔ 禁改区**：`largeScreen/content/main/tables/index.tsx` 的 `flyToPoint`，改前先问。⚠️ 该文件里每个面板都是 `monitorDeviceList({ deviceType: '<类型码>' })` + `flyToPoint(rows, '<图层键>', 'deviceId')`（水质监测=`WATER_QUALITY` + `SZJC`、微水质仪=`MICRO_WATER_QUALITY` + `SZWZ`、流量=`FLOW`、液位=`LEVEL`），因此**改了设备的 `device_type` 就会让该设备从大屏对应面板和地图定位里消失**——改类型前必须问用户是否要把新类型纳入该面板。
 10. **测试**：必须 `-Dmaven.test.skip=false`；单模块跑 `-Dtest=` 还要加 `-Dsurefire.failIfNoSpecifiedTests=false`（否则 `ruoyi-common-core` 先因无匹配测试中断）；新测试打 `@Tag("local")` + `@Tag("dev")`；单模块带 `-am`。
 11. **前缀注入风险已核**：改 `GisMonitorDataHistoryTaosMapper.xml` 的 where/order 要同步看 `GisTdengineSqlPolicyTest`。
 12. **展示名补全**：VO 里的 `deviceName` 等展示名不是表字段，由 Service 用 `selectVoByIds` 批量回填（**别用 `selectVoList`**，它带部门数据权限，会把非本园区设备名补空）；列表一律不展示 `deviceId`。
@@ -36,7 +36,18 @@
 18. **别在业务代码里用 `BigDecimal`**：`GisDecimalTypePolicyTest` 会扫 `src/main/java/org/dromara/gis/**` 的源码文本，**出现 `BigDecimal` 即失败**，只放行一个例外清单（`GisLayer*` / `GisMetricValueConvertService` / `GisMonitorDataTimeAggregationSupport` / `GisWaterQualityThresholdCalculator`）。因此「按十进制四舍五入」这类需求要么用 `Math.round(v * 100D) / 100D`，要么**必须把该文件加进例外清单并写明理由**（后者用于阈值派生：`BigDecimal.valueOf(v).setScale(2, HALF_UP)` 按十进制呈现值取整，而整数法在 `.xx5` 平局点上实测约 5% 会差 0.01，两个方向都有）。⚠️ 该测试同时禁止 `script/sql/gis.sql` 出现 `decimal` 列（除 `opacity decimal(5,2)`）；**小数一律用 `double`**。
 19. **物理删除的既定写法**（`gis_river` / `gis_enterprise` / `gis_layer` / `gis_warning_rule`）：**注释掉**实体上的 `@TableLogic`（保留注释便于回退，`del_flag` 列保留、默认 `'0'`、不再参与语义），`deleteByIds` 自然退化为 DELETE，并用 `*PhysicalDeletePolicyTest` 钉住（源码 + 反射 + `TableInfoHelper.initTableInfo(...).isWithLogicDelete()` 三层一起断言，`TableInfo` 那层才是行为层判定）。⚠️ **改物理删除必须补一份增量脚本清掉历史 `del_flag = '1'` 行**：不清就会在列表与判定链里「复活」，且只在运行期暴露。触发场景：**唯一键不含 `del_flag`**（如 `uk_gis_warning_rule_code(rule_code)`）时逻辑删除会把编号永久占住、同编号再也建不出来。
 
-20. **列表页查询条件：前端表单每个 `FormItem name` 都必须被后端 `buildQueryWrapper` 消费**（`GisWarningRecordQueryContractPolicyTest` 守住，同属铁律 15 那类「运行期才暴露」）。前端有输入框、后端不消费 = **填了值点查询既不报错也不过滤**，浏览器里表现为「没有符合条件的数据」，最容易被误读成数据缺失/权限问题（实测踩过：预警记录的预警编号/预警标题/指标编码三个条件从未被消费）。⚠️ **静态扫描源码前必须先剥掉注释**——否则把 `query.getXxx()` 注释掉（正是要拦的场景）反而不会变红，测试形同虚设（红检查时踩到）。行为层断言用反射调私有 `buildQueryWrapper` 再取 `getSqlSegment()`，需先 `TableInfoHelper.initTableInfo(...)` 才有列缓存。编码/标题类条件一律 `like`（前端是普通输入框，要求输入完整编号不合理）；`deviceId` 等值。**雪花 ID 返回的是字符串**（`BigNumberSerializer` 超 JS 安全整数转字符串，与 `Long` 反序列化无碍），前端选择器原样回传即可，别自己转 Number。
+20. **列表页查询条件：前端表单每个 `FormItem name` 都必须被后端 `buildQueryWrapper` 消费**（`GisWarningRecordQueryContractPolicyTest` 守住，同属铁律 15 那类「运行期才暴露」）。前端有输入框、后端不消费 = **填了值点查询既不报错也不过滤**，浏览器里表现为「没有符合条件的数据」，最容易被误读成数据缺失/权限问题（实测踩过：预警记录的预警编号/预警标题/指标编码三个条件从未被消费）。⚠️ **静态扫描源码前必须先剥掉注释**——否则把 `query.getXxx()` 注释掉（正是要拦的场景）反而不会变红，测试形同虚设（红检查时踩到）。**⚠️ 该陷阱对 SQL 脚本扫描同样成立**（2026-09-16 再次踩到）：把 `gis.sql` 里某行字典整行 `--` 注释掉，「枚举反查字典行」的 `contains` 断言**照样命中注释文本而全绿**。凡按文本扫源码/SQL，断言前统一过一道「按行砍掉 `--` 之后内容」的剥注释 helper。行为层断言用反射调私有 `buildQueryWrapper` 再取 `getSqlSegment()`，需先 `TableInfoHelper.initTableInfo(...)` 才有列缓存。编码/标题类条件一律 `like`（前端是普通输入框，要求输入完整编号不合理）；`deviceId` 等值。**雪花 ID 返回的是字符串**（`BigNumberSerializer` 超 JS 安全整数转字符串，与 `Long` 反序列化无碍），前端选择器原样回传即可，别自己转 Number。
+
+21. **设备类型 / 字典项的既定加法（照着做，别自创）**——「后端枚举 + 数据库字典」双份定义，缺一份就是运行期才炸：只有枚举没字典 → 保存报「设备类型不合法」；只有字典没枚举 → 下拉能选但保存被拒。四步：
+    ① 加 `GisDeviceTypeEnum` 常量（`GisDeviceTypeEnum#isValid` 是 `GisMonitorDeviceServiceImpl#validDeviceTypes` 的校验依据，按逗号拆分逐项校验）；
+    ② 同步 `GisMonitorDeviceBo#deviceType` 的枚举值 JavaDoc；
+    ③ 加 `script/sql/gis.sql` 的字典行；
+    ④ 加 `script/sql/update/YYYY-MM-DD-*.sql` 幂等增量脚本（`insert ... select ... where not exists`），存量数据迁移用**业务判据**（如 `protocol_type='PMC'`）、条件带 `<> 目标值` 以保证重复执行命中 0 行、**不要用编号清单**。
+    守卫：`GisPhase3SqlPolicyTest#everyDeviceTypeEnumHasMatchingDictionaryEntry` **用枚举反查 `gis.sql` 的 `'标签', '编码', '字典类型'` 三元组**（标签必须与枚举 `getInfo()` 逐字一致），新增枚举项自动纳入；`#enterpriseMonitorDeviceTypeIsDefinedInAllSqlScripts` 是逐变更的脚本+迁移断言。
+    ⚠️ **字典 ID 编号规则 `1762520000000000<分组><组内序号>`**：`gis_device_type` 占 `…091`-`…100`（sort 1-10，**下一个空位 `…109`**）；`…101`-`…108` = `gis_device_protocol_type`；`…111`-`…114` = `gis_device_health_status`。**定 ID 前查三处**：`sys_dict_data.dict_code`、`sys_dict_type.dict_id`、`script/sql/` 全文（`…251`-`…261` 已被 `gis_pipeline_node_type` 占用）。
+    ⚠️ 协议在项目里是**两套字典**（铁律 7），设备品牌/型号也要同步（`gis_device_brand` / `gis_device_model`）。
+    ⚠️ **改完必须清 Redis `sys_dict` 对应字段**（该 hash 不过期、按需加载），且**枚举是编译期常量、要重启后端**；字典项本身不需重启。前端零改动（`_shared/options.ts` 的 `*Options` 由字典懒加载）。
+    ⚠️ **别按 `device_type` 猜业务语义**：水质预警引擎候选设备是按「存在水质指标最新数据」取的（`GisWaterQualityWarningServiceImpl#loadCandidateDevices`），**不按 `device_type` 过滤**；`GisWaterQualityPointKindEnum` 是「值有效性」分类，也与设备类型无关。
 
 ## 架构
 
