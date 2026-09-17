@@ -77,7 +77,7 @@ gis:
   device-pull-scheduler:
     # 是否启用设备主动拉取（PULL 采集任务）调度器
     # 默认关闭：需先导入种子数据、录入平台凭据并确认数据正确后再打开
-    enabled: false
+    enabled: true
     # 扫描到期任务的间隔，单位毫秒。真正的采集间隔由每个任务的 collect_interval 控制，
     # 扫描频率高于采集频率是安全的（每轮扫描都会推进 next_collect_time）
     fixed-delay: 30000
@@ -86,14 +86,14 @@ gis:
   water-quality-warning:
     # 阈值重算：默认关闭。开启后会为「尚无阈值」或「已到 next_calc_time」的
     # (设备, 指标) 组合计算阈值；30 天内不会重复计算。
-    threshold-refresh-enabled: false
+    threshold-refresh-enabled: true
     # 重算扫描间隔，单位毫秒。默认 1 天一次；真正决定是否重算的是每行的 next_calc_time。
     threshold-refresh-fixed-delay: 86400000
     threshold-refresh-initial-delay: 60000
     # 单轮最多重算的组合数
     threshold-refresh-batch-size: 200
     # 报警评估：默认关闭。开启后按 scan-interval 增量评估新到达的水质采样点。
-    evaluation-enabled: false
+    evaluation-enabled: true
     # 评估扫描间隔，单位毫秒（默认 5 分钟）。采样间隔本身是 10 分钟，
     # 扫描频率高于采样频率是安全的：评估按游标增量推进，且会跳过序列末尾缺少后继点的采样点。
     scan-interval: 300000
