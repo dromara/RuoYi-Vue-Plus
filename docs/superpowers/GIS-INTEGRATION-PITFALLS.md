@@ -1163,3 +1163,72 @@
 **相关文件**：`GisWaterQualityWarningServiceImpl.java`、`GisWarningRecord.java`、`GisWarningRecordVo.java`、`GisWarningRecordBo.java`、`script/sql/gis.sql`、`script/sql/update/2026-09-22-gis-warning-record-first-trigger-value.sql`、`GisWarningRecordTriggerValuePolicyTest.java`、前端 `warning-record/index.vue`、`warning-record/model.d.ts`、`warning-record-schema.test.ts`。
 
 **预防**：① 「首次值」与「滚动值」不得共用一列——一旦某字段会被反复刷新，就不该同时承担「触发时刻的快照」这个语义；② 页面列名必须与它绑定的字段语义严格对齐，「最近触发时间」这类含混措辞会把末次刷新时刻读成触发时刻；③ 离线回填脚本的幂等护栏要与线上真实状态对齐——本次护栏若写成 `latest_metric_value is null`，在旧版本进程未重启、持续覆盖 PENDING 行的情况下会漏修（实测 17 条被写回），改用「与正文文本比对」后才自愈；**重启新版本后需再跑一遍脚本做最终对齐**。
+
+## 2026-09-22 契约测试在测试内重建被测对象，导致假绿
+
+**现象**：为「跨周期关闭未闭环报警」新增的契约测试，把实现里的目标状态从 `EXPIRED` 注入改成 `CLOSED`（明显错误的注入），测试**依然全绿**。也就是说这条测试对实现是否被改坏毫无感知。
+
+**根因**：测试为了断言 MyBatis-Plus 生成的 SQL 片段，在测试方法内**自行 `new LambdaUpdateWrapper(...)` 并照抄了一遍条件与写入值**，然后断言这个自己构造的对象。它验证的是「我在测试里写的这份条件是对的」，而不是「实现里的那份条件是对的」——两者只在测试作者抄写的那一刻相同。首轮还误以为通过了红绿校验（当时注入的是另一处缺陷、恰好被别的断言抓到），直到单独针对这一处注入才暴露。
+
+**解决方案**：把条件从实现中抽成可被测试直接调用的静态方法，测试断言的必须是**真实实现产出的对象**：
+
+```java
+// 实现
+default int expireOpenWarningsBefore(LocalDateTime cutoff) {
+    if (cutoff == null) { return 0; }
+    return update(null, expireOpenWarningsWrapper(cutoff));
+}
+
+static LambdaUpdateWrapper<GisWarningRecord> expireOpenWarningsWrapper(LocalDateTime cutoff) { ... }
+
+// 测试：调用真实实现，而不是重建一份
+LambdaUpdateWrapper<GisWarningRecord> wrapper =
+    GisWarningRecordMapper.expireOpenWarningsWrapper(cutoff);
+assertThat(wrapper.getParamNameValuePairs().values())
+    .contains(GisWarningStatusEnum.EXPIRED.getCode())
+    .doesNotContain(GisWarningStatusEnum.CLOSED.getCode());
+```
+
+这与仓库既有手法一致（`GisWarningRuleMapper#enabledMetricRulesWrapper` 就是 static 抽取）。改完后三处注入全部变红：目标状态写成 `CLOSED`、条件里混入 `AUTO_RECOVERED`（会覆盖终态）、漏掉 `PROCESSED`（已处置未关闭的会漏关）。
+
+**相关文件**：`GisWarningRecordMapper.java`、`GisWarningExpiredStatusPolicyTest.java`。
+
+**预防**：① 契约测试**禁止复制被测逻辑**——断言的对象必须来自实现（static 抽取、或直接调用 default 方法）；② 红绿校验必须**逐条缺陷单独注入**，批量注入会让「恰好被别的断言抓到」掩盖掉某条断言的无效；③ 看到「注入明显错误却依然全绿」时，第一反应应是「断言测的不是实现」，而不是「这个缺陷不重要」。
+
+## 2026-09-22 字典 dict_code 取「类型内递增」位置的段位已被别的字典类型占用
+
+**现象**：新增预警状态字典「已过期」时，按读到的最大值取 `dict_code = 2089535733654782008`（紧邻 `AUTO_RECOVERED` 的 `...007`），脚本执行后**不报任何错**，但 `sys_dict_data` 的行数没有增加，列表上该状态仍显示原始码 `EXPIRED`。
+
+**根因**：该 ID 段**不是某个字典类型独占**的。`2089535733654782001~...2010` 这一段被同时分配给两类字典：`...001~...006` 是 `gis_warning_condition_type`、`...007` 是 `gis_warning_status`、而 `...008~...010` 已属于 `gis_water_quality_threshold_status`。用 `dict_code = ...008` 插入时主键与既有行冲突，`insert ... select ... where not exists` 的判重条件只看 `(dict_type, dict_value)` 是否已存在、并不拦主键冲突，于是语句失败却不影响脚本继续执行——从执行器输出看只是少一行 `affected 1`。
+
+**解决方案**：取号前先**按 `dict_code` 精确查占用**，而不是按本字典类型的最大值 +1：
+
+```sql
+select '011~020 占用情况' q, dict_code from sys_dict_data
+where dict_code between 2089535733654782011 and 2089535733654782020 order by dict_code;
+```
+
+实测 `...011` 起空闲，改用 `...011` 并在脚本注释里写明「该 ID 段非本类型独占，`...008~...010` 已被 `gis_water_quality_threshold_status` 占用」，避免后人再把号取回去。
+
+**相关文件**：`script/sql/update/2026-09-15-gis-water-quality-warning-engine.sql`（5.3 节）。
+
+**预防**：① 新增字典取号要按「**全表该 ID 段**」查占用，不能只按本 `dict_type` 的 `max(dict_code)+1`；② 幂等插入脚本的判重条件要与主键约束一起看——只判业务键不能防止主键冲突，执行后应**核对行数变化**而不是只看「没报错」；③ 脚本执行器逐条打印 `affected` 值，出现「预期应影响 1 行却全是 0」时必须追查，本次正是靠这个信号发现的。
+
+## 2026-09-22 用固定基准日展开等间隔周期时，非整日倍数的边界会逐周期轮转
+
+**现象**：为「5 小时重置周期」写测试时，预期边界落在 `00:00 / 05:00 / 10:00 / 15:00 / 20:00 / 次日 01:00`，实测 `2026-09-22` 当天的边界却是 `04:00 / 09:00 / 14:00 / 19:00 / 次日 00:00`，测试首轮直接失败。
+
+**根因**：周期网格从**固定基准日** `2026-01-01 00:00` 起算（`基准日 + k × 周期小时`）。当周期不是 24 的因数或倍数时，每天 24 小时与周期长度不可整除，边界必然相对钟点逐周期漂移：5 小时周期经过若干天后，边界从 `00:00` 漂到 `04:00`、`09:00`……这不是实现缺陷，而是等间隔网格的固有结果。
+
+**解决方案**：保留实现（固定基准日是刻意的，见 design D3——若改用「参数生效日」做基准，运维每改一次参数重置日就整体平移，历史重放对不上同一条边界），**修正测试断言为实测行为**，并在用例里写明这是设计已记录的风险形态：
+
+```java
+assertThat(cutoffBeforeReset(at(2026, 9, 22, 4, 59), 5)).isEqualTo(at(2026, 9, 22, 4, 0));
+assertThat(cutoffBeforeReset(at(2026, 9, 22, 9, 0), 5)).isEqualTo(at(2026, 9, 22, 9, 0));
+```
+
+同时确认常客取值（`12`/`24`/`48`）全部落在整点或半天边界，且 `48` 小时跨月时边界稳定（`09-20/22/24/26/28/30`、`10-02/04`）——已由专门用例钉住。
+
+**相关文件**：`GisWarningResetPeriodSupport.java`、`GisWarningResetPeriodSupportTest.java`、`openspec/changes/add-warning-reset-interval/design.md`（D1、Risks）。
+
+**预防**：① 用「固定锚点 + 等间隔」表达周期时，**不要假设边界会落在整日钟点上**——只有周期能整除 24 才成立；② 参数备注必须向运维写明该行为，否则现场会按「每天零点」的直觉去等重置；③ 写这类时间网格的测试时，**先用脚本把边界序列实算出来再写断言**，不要凭直觉写预期值（本次若凭直觉写，会误把正确实现判成缺陷）。
