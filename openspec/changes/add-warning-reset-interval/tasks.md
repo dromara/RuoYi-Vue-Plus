@@ -17,7 +17,7 @@
 
 ## 3. 核心判定
 
-- [ ] 3.1 新增 `service/support/GisWarningResetPeriodSupport`（纯函数）：`isResetCrossed(previousTime, currentTime, intervalHours)` 与 `cutoffBeforeReset(currentTime, intervalHours)`，用「周期序号比较」实现（基准日常量 `2026-01-01 00:00`），无 Spring 依赖、重复调用结果一致
+- [ ] 3.1 新增 `service/support/GisWarningResetPeriodSupport`（纯函数）：`isResetCrossed(previousTime, currentTime, intervalHours)` 与 `cutoffBeforeReset(currentTime, intervalHours)`，用「周期序号比较」实现（基准日常量 `2026-01-01 00:00`），无 Spring 依赖、重复调用结果一致。**不得引入 cron 解析**——边界必须由采样点纯函数算出，才能保证重放可复现与停机不丢重置（见 design D1）
 - [ ] 3.2 `GisWaterQualityWarningServiceImpl#advancePoint`：状态机推进之前判跨界，命中则清零该指标全部状态行计数、阶段回 `NORMAL`、清空 `open_warning_id`、并把本次视为断段（`sameSegment = false`）
 - [ ] 3.3 `GisWaterQualityWarningServiceImpl#evaluateOnce`：每轮开始执行一次全局清扫（不按设备重复）
 - [ ] 3.4 `GisWarningRecordMapper` 新增按时间关闭未闭环记录的默认方法：条件为 `warning_type = 'WATER_QUALITY'` + 未闭环三条 + `trigger_time <` 截止边界，写入 `CLOSED` + `close_time = 边界时刻`；**不**写 `gis_warning_process_record`、**不**走 `transition`
