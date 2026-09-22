@@ -1128,3 +1128,15 @@
 **解决方案**：双层修复——1）算法防御：`GisPipelineNodeMapper.selectExistingNodeCodes`（不带数据权限，避免跨园区节点被误判不存在截断追溯），BFS 每层候选起点经节点表存在性过滤后才进入下一层（`expandExistingNodes`），幽灵编号就地拦截；2）数据治理：增量脚本 `2026-09-09-gis-pipeline-empty-node-cleanup.sql` 把占位符节点字段置 NULL（管线编号不动），开发库已执行（753 行备份于本地 /tmp）。**注意**：导入链路未做占位符过滤，后续批量导入同样源数据会再次写入 `<空>`，需在源头修数据或导入时清洗；固化结果是旧算法产物，部署新代码后必须勾选"同时重算已分析成功的排口"做一次全量重算。
 
 **相关文件**：`GisOutfallTopologyAnalysisService.java`、`GisPipelineNodeMapper.java`、`2026-09-09-gis-pipeline-empty-node-cleanup.sql`、`GisOutfallTopologyAnalysisServiceTest.java`。
+
+## 2026-09-22 预警记录 deviceName 回填只有静态契约测试、没有行为测试，坏了不会红
+
+**现象**：需求「预警记录列表显示设备名称而不是设备ID + 增加设备查询」的代码早已落地（后端 `enrichDeviceNames` 批量回填、前端 `deviceName` 列与 `deviceId` 选择器），契约测试 3/3、前端 schema 测试 7/7 全绿。但没有任何测试真正执行过「给一条 `deviceId=101` 的预警记录 + 一台 `deviceId=101` 名称叫 X 的设备 → 列表 `deviceName` 等于 X」这条链路：既有 `GisWarningServiceImplTest` 注入的是 `mock(GisMonitorDeviceMapper.class)`，mock 默认返回空列表，回填分支从未被走到。
+
+**根因**：既有守卫生效在**文本层**——`GisWarningRecordQueryContractPolicyTest` 扫源码正则（前端 `FormItem name` ↔ 后端 `query.getXxx()`）、前端 schema 测试断言 `readFileSync` 出的字符串包含 `deviceName`。它们防的是「条件没写/没消费」，防不住「写了但没调用、调用了但映射错、取数被短路」——这些只在运行期暴露，浏览器表现仅仅是「设备名称整列空白」，不报错、不告警。二次回填类逻辑（VO 里非表字段，查询后再补）天生落在这类测试的盲区里。
+
+**解决方案**：新增 `GisWarningRecordDeviceNameEnrichTest`（8 项）做行为断言，覆盖列表/不分页列表/详情三条出口、同设备只查一次并按 ID 去重、deviceId 为空不查设备表、设备不存在留空、设备名为空回落空串、deviceId 以等值条件真正传到 Mapper。**必须做红检查验证测试有效**：① 去掉 `queryPageList` 里的 `enrichDeviceNames` 调用 → 3 项失败；② 去掉 `buildQueryWrapper` 里的 deviceId 等值条件 → 1 项失败。两次变异后均从备份 `/tmp` 恢复源码，生产代码零改动。
+
+**相关文件**：`GisWarningRecordServiceImpl.java`、`GisWarningRecordDeviceNameEnrichTest.java`、`GisWarningRecordQueryContractPolicyTest.java`、`GisWarningServiceImplTest.java`。
+
+**可复用教训**：VO 里「非表字段、由 Service 二次回填」的展示字段（设备名、企业名、园区名等），契约测试与 schema 测试都不算守住——必须有一条假的 mapper 返回真实桩数据、断言回填结果的行为测试，并用变异（删掉回填调用 / 删掉查询条件）验证它真的会红。看到测试注入 `mock(...)` 却从不 stub 其返回值时，要警惕那条分支根本没被执行。
