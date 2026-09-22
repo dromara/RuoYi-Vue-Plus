@@ -142,12 +142,40 @@ SHALL NOT 参与同一次窗口判定。
 - **WHEN** 上一轮评估与本次评估落在同一个重置周期内
 - **THEN** 全部状态行的计数 SHALL 保持不变
 
+### Requirement: 新增「已过期」终态
+
+系统 SHALL 新增预警处置状态 `EXPIRED`（字典文案「已过期」），作为**周期重置关闭的专用终态**。
+该状态 SHALL 为终态：记录一旦置为 `EXPIRED`，后续任何评估 SHALL NOT 再改动它。
+
+与既有终态的关系 SHALL 保持可区分：人工关闭用 `CLOSED`（写处置轨迹、写操作人），
+自动恢复用 `AUTO_RECOVERED`（引擎判定结果），周期重置用 `EXPIRED`（系统时间行为）。
+
+`EXPIRED` SHALL 落在既有「未闭环」硬编码集合 `('PENDING','PROCESSING','PROCESSED')` 之外，
+因此列表默认筛选、看板未处置统计、单条操作按钮的状态白名单 SHALL NOT 需要修改。
+字典取值 SHALL 通过幂等脚本写入，SHALL NOT 依赖人工配置。
+
+#### Scenario: 新状态落在未闭环集合之外
+
+- **WHEN** 某记录被置为 `EXPIRED`
+- **THEN** 它 SHALL NOT 被计入未处置统计，SHALL NOT 出现在以未闭环集合过滤的查询结果中
+
+#### Scenario: 已过期是终态
+
+- **WHEN** 某记录已为 `EXPIRED`，其后同一设备同一指标的数据继续上报或满足恢复条件
+- **THEN** 该记录的状态与关闭时间 SHALL 保持不变
+
+#### Scenario: 与人工关闭、自动恢复可区分
+
+- **WHEN** 查看一条 `EXPIRED` 记录
+- **THEN** 其状态 SHALL 与 `CLOSED`（人工关闭）、`AUTO_RECOVERED`（自动恢复）区分开，
+  运维无需依赖 `close_time` 猜测关单来源
+
 ### Requirement: 跨重置边界时关闭未闭环报警
 
-认定跨过一次重置时，系统 SHALL 关闭该重置边界之前产生、且仍处于未闭环状态的预警记录。
-关闭范围 SHALL 为预警类型 `WATER_QUALITY` 且处置状态属于未闭环集合
-`('PENDING','PROCESSING','PROCESSED')` 的记录；**终态记录 SHALL NOT 被覆盖**——
-`CLOSED`、`FALSE_POSITIVE`、`AUTO_RECOVERED` 三类 SHALL 保持原状态。
+认定跨过一次重置时，系统 SHALL 将关闭该重置边界之前产生、且仍处于未闭环状态的预警记录置为
+`EXPIRED`。关闭范围 SHALL 为预警类型 `WATER_QUALITY` 且处置状态属于未闭环集合
+`('PENDING','PROCESSING','PROCESSED')` 的记录；**既有终态记录 SHALL NOT 被覆盖**——
+`CLOSED`、`FALSE_POSITIVE`、`AUTO_RECOVERED` 三类以及已为 `EXPIRED` 的记录 SHALL 保持原状态。
 
 关闭 SHALL 以时间为判据（`trigger_time` 早于本次重置边界），SHALL NOT 依赖状态行的未闭环指针，
 使设备停报后遗留的未闭环报警同样被关闭。
@@ -157,33 +185,33 @@ SHALL NOT 参与同一次窗口判定。
 
 周期小于 24 小时时，每一次重置 SHALL 都执行该关闭动作，SHALL NOT 只在每日一次的重置上执行。
 
-该关闭 SHALL NOT 写入处置轨迹 `gis_warning_process_record`——它是系统行为，
-写进去会与人工处置无法区分。
+该关闭 SHALL NOT 写入处置轨迹 `gis_warning_process_record`——它是系统时间行为，
+写进去会与人工处置无法区分；关单来源由 `EXPIRED` 状态自身表达。
 
 #### Scenario: 关闭上一周期未闭环的报警
 
 - **WHEN** 某报警在 `2026-09-20 17:15` 触发且仍为 `PENDING`，评估在 `2026-09-21` 跨过重置边界
-- **THEN** 该记录 SHALL 变为 `CLOSED`，`close_time` SHALL 为 `2026-09-21 00:00`
+- **THEN** 该记录 SHALL 变为 `EXPIRED`，`close_time` SHALL 为 `2026-09-21 00:00`
 
 #### Scenario: 处理中与已处置一并关闭
 
 - **WHEN** 上一周期的报警状态为 `PROCESSING` 或 `PROCESSED`
-- **THEN** 该记录 SHALL 一并变为 `CLOSED`
+- **THEN** 该记录 SHALL 一并变为 `EXPIRED`
 
-#### Scenario: 终态记录不被覆盖
+#### Scenario: 既有终态记录不被覆盖
 
-- **WHEN** 上一周期的报警已处于 `CLOSED`、`FALSE_POSITIVE` 或 `AUTO_RECOVERED`
+- **WHEN** 上一周期的报警已处于 `CLOSED`、`FALSE_POSITIVE`、`AUTO_RECOVERED` 或 `EXPIRED`
 - **THEN** 该记录的状态与关闭时间 SHALL 保持不变
 
 #### Scenario: 周期 12 小时时中午也关单
 
 - **WHEN** 周期为 `12`，某报警在 `2026-09-21 08:00` 触发且仍为 `PENDING`，评估跨过 `12:00` 边界
-- **THEN** 该记录 SHALL 变为 `CLOSED`，`close_time` SHALL 为 `2026-09-21 12:00`
+- **THEN** 该记录 SHALL 变为 `EXPIRED`，`close_time` SHALL 为 `2026-09-21 12:00`
 
 #### Scenario: 周期 48 小时时每次边界都关单
 
 - **WHEN** 周期为 `48`，某报警在上一个 48 小时周期内触发且仍为 `PENDING`
-- **THEN** 该记录 SHALL 在跨过下一个边界时变为 `CLOSED`
+- **THEN** 该记录 SHALL 在跨过下一个边界时变为 `EXPIRED`
 
 #### Scenario: 不写处置轨迹
 
