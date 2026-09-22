@@ -1145,3 +1145,21 @@
 **解决方案**：状态更新改用 `LambdaUpdateWrapper` 显式 `set(GisDeviceBind::getUnbindTime, unbindTime)`，启用时 set null、解绑时 set 当前时间；断言用 `getSqlSet()`（SET 子句）+ `getParamNameValuePairs().containsValue(null)` 而不是 `getSqlSegment()`（只含 WHERE）。类级 Excel 排除字段不存在，字段级 `@ExcelIgnore` 只能标在字段上。
 
 **相关文件**：`GisDeviceBindServiceImpl.java`、`GisDeviceBindServiceImplTest.java`、`GisDeviceBindTargetVo.java`、`docs/superpowers/specs/2026-08-31-gis-device-bind-adjustment-design.md`。
+
+## 2026-09-22 预警记录的「触发值」在报警期间被覆盖成末次读数
+
+**现象**：预警记录列表出现自相矛盾的行——「【二级风险】电导率破阈」的触发值显示 678，而同列的阈值描述写着「二级阈值 T2=714」。678 < 714 不构成触发条件，运维按列表复核阈值时无法解释，进而怀疑预警误报。另有一条报警的「最近触发时间」显示 09-21 12:15，与其正文里的「于 2026-09-20 17:15…」相差近 19 小时，同样无法解释。
+
+**根因**：两处叠加，都是「同一字段承载了两个语义」。
+1. `GisWaterQualityWarningServiceImpl#refreshOpenWarning` 在每个仍处于 FIRING 的采样点上都执行 `update.setMetricValue(本点读数)`，把「首次触发值」滚动改写为「末次读数」。首次值此后只存在于 `warning_content` 正文里（开单时渲染的快照，不再改写）。全库 2963 条中 2864 条被这样覆盖过。
+2. 列表页只有「最近触发时间」列（对应 `latest_trigger_time`，即末次刷新时刻），没有「触发时间」列（对应 `trigger_time`，即首次触发时刻）。恢复条件未凑满前状态仍是 FIRING、仍会刷新，于是 `latest_trigger_time` 停在「最后一个仍在报警中的点」，而非闭环点，更不是触发点。
+
+**解决方案**：语义拆成两列，各司其职。
+1. 后端：`metric_value` 改为恒为首次触发值、写入后不再改写；`refreshOpenWarning` 改写成 `latestMetricValue`；新增 `latest_metric_value` 列（实体/VO/BO/建表脚本 + 增量脚本）。实测计数 77 与「17:15→12:15 的采样点数」严格吻合，可反证刷新是逐点发生的。
+2. 存量回填：从 `warning_content` 的「监测值：」之后解析首次值写回 `metric_value`，并把被覆盖的原值挪到 `latest_metric_value`（245 条二者确实不同，其余因读数恒定恰好相同）。
+3. 前端：列表补「触发时间」列、原「最近触发时间」正名为「末次刷新时间」、新增「最新值」列；详情同步成对呈现。用测试断言「最近触发时间」这个措辞不得再出现。
+4. 防复发：新增 `GisWarningRecordTriggerValuePolicyTest`（源码契约，断言 `refreshOpenWarning` 不得再出现 `setMetricValue`）+ 前端 schema 测试。已做红绿校验：注入覆盖缺陷与改回旧列名，两侧各自变红。
+
+**相关文件**：`GisWaterQualityWarningServiceImpl.java`、`GisWarningRecord.java`、`GisWarningRecordVo.java`、`GisWarningRecordBo.java`、`script/sql/gis.sql`、`script/sql/update/2026-09-22-gis-warning-record-first-trigger-value.sql`、`GisWarningRecordTriggerValuePolicyTest.java`、前端 `warning-record/index.vue`、`warning-record/model.d.ts`、`warning-record-schema.test.ts`。
+
+**预防**：① 「首次值」与「滚动值」不得共用一列——一旦某字段会被反复刷新，就不该同时承担「触发时刻的快照」这个语义；② 页面列名必须与它绑定的字段语义严格对齐，「最近触发时间」这类含混措辞会把末次刷新时刻读成触发时刻；③ 离线回填脚本的幂等护栏要与线上真实状态对齐——本次护栏若写成 `latest_metric_value is null`，在旧版本进程未重启、持续覆盖 PENDING 行的情况下会漏修（实测 17 条被写回），改用「与正文文本比对」后才自愈；**重启新版本后需再跑一遍脚本做最终对齐**。

@@ -423,6 +423,8 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         record.setEnterpriseId(point.enterpriseId());
         record.setMetricCode(metric.getCode());
         record.setMetricValue(String.valueOf(point.value()));
+        // 首次值同时也是此刻的最新值；后续点由 refreshOpenWarning 只更新 latestMetricValue
+        record.setLatestMetricValue(String.valueOf(point.value()));
         record.setThresholdDesc(thresholdDesc(rule, metric, t2));
         record.setWarningContent(warningContent(device, metric, rule, point, triggerTime, t2));
         record.setTriggerTime(triggerTime);
@@ -466,7 +468,11 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
     }
 
     /**
-     * 更新未闭环预警记录的最近触发时间与次数。
+     * 更新未闭环预警记录的最近触发时间、次数与最新读数。
+     *
+     * <p><b>刻意不改 {@code metric_value}</b>：它是首次触发时的读数，写入后即固定，
+     * 列表上的「触发值」必须能被阈值复核（例如二级破阈的触发值应 ≥ T2）。
+     * 报警期间的滚动读数写到 {@code latest_metric_value}。</p>
      *
      * @param state 状态
      * @param point 当前采样点
@@ -486,7 +492,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         update.setLatestTriggerTime(point.collectTime());
         update.setTriggerCount((current.getTriggerCount() == null ? 0 : current.getTriggerCount()) + 1);
         if (point.hasValue()) {
-            update.setMetricValue(String.valueOf(point.value()));
+            update.setLatestMetricValue(String.valueOf(point.value()));
         }
         recordMapper.updateById(update);
     }

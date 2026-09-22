@@ -53,8 +53,10 @@ public class GisWarningRecordVo implements Serializable {
     private Long enterpriseId;
     /** 指标编码。 */
     private String metricCode;
-    /** 触发值。 */
+    /** 触发值（首次触发时的读数，报警期间不再改写）。 */
     private String metricValue;
+    /** 最新值（报警期间最近一次的读数）。 */
+    private String latestMetricValue;
     /** 阈值描述。 */
     private String thresholdDesc;
     /** 触发时间。 */

@@ -50,8 +50,16 @@ public class GisWarningRecord extends BaseEntity {
     private Long enterpriseId;
     /** 指标编码。 */
     private String metricCode;
-    /** 触发值。 */
+    /**
+     * 触发值：首次触发时的读数，写入后不再改写。
+     *
+     * <p>报警期间「最近一次读数」由 {@code latestMetricValue} 承载，
+     * 两者不可合并——否则列表上的「触发值」会变成末次值，
+     * 出现低于阈值却显示为「触发」的矛盾。</p>
+     */
     private String metricValue;
+    /** 最新值：报警期间最近一次的读数。 */
+    private String latestMetricValue;
     /** 阈值描述。 */
     private String thresholdDesc;
     /** 触发时间。 */
