@@ -1,6 +1,7 @@
 package org.dromara.gis.mapper;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import org.apache.ibatis.annotations.Mapper;
 import org.dromara.common.core.utils.StringUtils;
@@ -11,8 +12,10 @@ import org.dromara.gis.domain.vo.GisDashboardChartItemVo;
 import org.dromara.gis.domain.vo.GisDashboardRealtimeEventVo;
 import org.dromara.gis.domain.vo.GisDashboardTrendPointVo;
 import org.dromara.gis.domain.vo.GisWarningRecordVo;
+import org.dromara.gis.enums.GisWarningStatusEnum;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +105,54 @@ public interface GisWarningRecordMapper extends BaseMapperPlus<GisWarningRecord,
         return selectCount(buildDashboardWrapper(bo)
             .ge(GisWarningRecord::getTriggerTime, today.atStartOfDay())
             .lt(GisWarningRecord::getTriggerTime, today.plusDays(1).atStartOfDay()));
+    }
+
+    /**
+     * 把指定时刻之前产生、且仍未闭环的水质预警批量置为「已过期」。
+     *
+     * <p><b>为什么按时间而不是按状态行的未闭环指针</b>：指针只在引擎评估到该设备时才会被处理，
+     * 设备停报后其名下的未闭环报警会永久滞留。以时间为判据做全局清扫，停报设备的欠账同样被清理。</p>
+     *
+     * <p><b>为什么不动既有终态</b>：条件限定在未闭环三条之内，{@code CLOSED}（人工关闭）、
+     * {@code FALSE_POSITIVE}（误报）、{@code AUTO_RECOVERED}（引擎判定恢复）与已是
+     * {@code EXPIRED} 的记录都不会被覆盖——自动恢复是引擎的判定结果，覆盖它会丢失判定痕迹。</p>
+     *
+     * <p><b>为什么不写处置轨迹</b>：周期重置是系统时间行为，写 {@code gis_warning_process_record}
+     * 会让运维在处置记录里看到没有操作人的「关闭」。关单来源由 {@code EXPIRED} 状态自身表达。</p>
+     *
+     * <p><b>幂等</b>：关闭后 {@code trigger_time < cutoff} 不再成立，第二轮影响 0 行。</p>
+     *
+     * @param cutoff 重置边界时刻，早于该时刻的记录被关闭
+     * @return 受影响行数
+     */
+    default int expireOpenWarningsBefore(LocalDateTime cutoff) {
+        if (cutoff == null) {
+            return 0;
+        }
+        return update(null, expireOpenWarningsWrapper(cutoff));
+    }
+
+    /**
+     * 构建「跨周期关闭未闭环报警」的更新条件。
+     *
+     * <p>刻意抽成 {@code static} 方法（与 {@code GisWarningRuleMapper#enabledMetricRulesWrapper}
+     * 同一手法）：条件与写入值都能被测试直接拿到真实对象断言，
+     * 而不是在测试里复制一份等价的 wrapper——后者验证的是复制品，实现被改坏也不会变红。</p>
+     *
+     * @param cutoff 重置边界时刻，早于该时刻的记录被关闭
+     * @return 更新条件
+     */
+    static LambdaUpdateWrapper<GisWarningRecord> expireOpenWarningsWrapper(LocalDateTime cutoff) {
+        return new LambdaUpdateWrapper<GisWarningRecord>()
+            .set(GisWarningRecord::getWarningStatus, GisWarningStatusEnum.EXPIRED.getCode())
+            .set(GisWarningRecord::getCloseTime, cutoff)
+            .set(GisWarningRecord::getRemark, "周期重置关闭")
+            .eq(GisWarningRecord::getWarningType, "WATER_QUALITY")
+            .in(GisWarningRecord::getWarningStatus,
+                GisWarningStatusEnum.PENDING.getCode(),
+                GisWarningStatusEnum.PROCESSING.getCode(),
+                GisWarningStatusEnum.PROCESSED.getCode())
+            .lt(GisWarningRecord::getTriggerTime, cutoff);
     }
 
     /**

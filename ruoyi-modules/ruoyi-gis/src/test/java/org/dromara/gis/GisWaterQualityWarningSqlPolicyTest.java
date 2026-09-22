@@ -43,7 +43,7 @@ class GisWaterQualityWarningSqlPolicyTest {
 
         int inserts = count(sql, "(?i)insert into ");
         int guarded = count(sql, "(?i)where not exists");
-        assertThat(inserts).as("脚本应写入 7 条字典取值 + 22 条算法参数").isEqualTo(29);
+        assertThat(inserts).as("脚本应写入 8 条字典取值 + 23 条算法参数").isEqualTo(31);
         assertThat(guarded)
             .as("每条 insert 都必须带 where not exists 判重")
             .isEqualTo(inserts);
@@ -149,6 +149,21 @@ class GisWaterQualityWarningSqlPolicyTest {
     }
 
     /**
+     * 「已过期」终态必须有字典条目。
+     *
+     * <p>与自动恢复同理：状态要能被人读懂，就必须有字典文案，否则列表上显示原始码。</p>
+     */
+    @Test
+    void expiredStatusHasADictionaryEntry() {
+        String sql = readCode();
+
+        String code = GisWarningStatusEnum.EXPIRED.getCode();
+        assertThat(sql)
+            .as("字典 gis_warning_status 缺少取值 %s", code)
+            .contains("'" + code + "', 'gis_warning_status'");
+    }
+
+    /**
      * 字典取值不得重复插入同一 (dict_type, dict_value)。
      */
     @Test
@@ -161,7 +176,8 @@ class GisWaterQualityWarningSqlPolicyTest {
         while (rows.find()) {
             keys.add(rows.group(2) + ":" + rows.group(1));
         }
-        assertThat(keys).hasSize(7).doesNotHaveDuplicates();
+        // 8 条预警状态（含本次新增的 EXPIRED）
+        assertThat(keys).hasSize(8).doesNotHaveDuplicates();
     }
 
     /**

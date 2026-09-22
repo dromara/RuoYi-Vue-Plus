@@ -32,6 +32,7 @@ import org.dromara.gis.service.IGisWaterQualityWarningParamService;
 import org.dromara.gis.service.IGisWaterQualityWarningService;
 import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
+import org.dromara.gis.service.support.GisWarningResetPeriodSupport;
 import org.dromara.gis.service.support.GisWaterQualityDeviceAbnormalSupport;
 import org.dromara.gis.service.support.GisWaterQualityDeviceSilenceSupport;
 import org.dromara.gis.service.support.GisWaterQualityGateSupport;
@@ -116,6 +117,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
     public int evaluateOnce(LocalDateTime now) {
         LocalDateTime moment = now == null ? LocalDateTime.now() : now;
         GisWaterQualityAlgorithmParams params = paramService.effectiveParams();
+        expireWarningsOfPreviousPeriod(moment, params);
         Map<Long, GisMonitorDevice> devices = loadCandidateDevices();
         if (devices.isEmpty()) {
             return 0;
@@ -130,6 +132,33 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
             }
         }
         return evaluated;
+    }
+
+    /**
+     * 把上一重置周期尚未闭环的水质预警批量置为「已过期」。
+     *
+     * <p>每轮评估开始执行至多一次，而非按设备重复——它是一次全局清扫，
+     * 与「哪些设备本轮被评估到」无关，设备停报后遗留的欠账也能被清掉。</p>
+     *
+     * <p>幂等：关闭后 {@code trigger_time < 边界} 不再成立，同一周期内的后续轮次影响 0 行。</p>
+     *
+     * @param now 当前评估时刻
+     * @param params 算法口径参数
+     */
+    private void expireWarningsOfPreviousPeriod(LocalDateTime now, GisWaterQualityAlgorithmParams params) {
+        try {
+            LocalDateTime cutoff = GisWarningResetPeriodSupport.cutoffBeforeReset(now, params.resetIntervalHours());
+            if (cutoff == null) {
+                return;
+            }
+            int expired = recordMapper.expireOpenWarningsBefore(cutoff);
+            if (expired > 0) {
+                log.info("周期重置关闭预警，边界={}，关闭条数={}", cutoff, expired);
+            }
+        } catch (Exception e) {
+            // 清扫失败不能拖垮本轮评估：报警产出比清理欠账更重要
+            log.warn("周期重置关闭预警失败", e);
+        }
     }
 
     /**
@@ -232,6 +261,14 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         GisWaterQualitySamplePoint previous = index > 0 ? points.get(index - 1) : null;
         boolean sameSegment = previous != null && previous.collectTime() != null && point.collectTime() != null
             && GisWaterQualitySegmentSupport.isContinuous(previous.collectTime(), point.collectTime(), params);
+        // 跨过重置边界即视为断段：截断语义的本意是「不许与上一周期的读数连着算」。
+        // 只清零计数而不断段，会让「本点较前一点上涨」这类判据仍借用上一周期的点。
+        boolean resetPeriod = previous != null
+            && GisWarningResetPeriodSupport.isResetCrossed(
+                previous.collectTime(), point.collectTime(), params.resetIntervalHours());
+        if (resetPeriod) {
+            sameSegment = false;
+        }
         boolean waterLevelTime = waterLevelTimes.contains(point.collectTime());
         boolean silenced = silencedTimes.contains(point.collectTime());
         GisWaterQualityDeviceAbnormalSupport.Result deviceAbnormal = GisWaterQualityDeviceAbnormalSupport.check(
@@ -241,7 +278,12 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         for (GisWarningRuleVo rule : rules) {
             String stateKey = GisWaterQualityRuleSupport.stateKey(rule.getConditionType());
             GisWaterQualityWarningState state = states.get(stateKey);
-            if (!sameSegment) {
+            if (resetPeriod) {
+                // 跨过重置边界：该指标全部状态行的计数清零、阶段回 NORMAL、未闭环指针清空。
+                // 不在这里关单——上一周期的记录已由全局清扫按时间关闭（见 expireWarningsOfPreviousPeriod），
+                // 两处各自关单会产生竞态。
+                resetForNewPeriod(state);
+            } else if (!sameSegment) {
                 GisWaterQualityRuleStateMachine.resetOnSegmentBreak(state);
             }
             boolean risingActive = isRisingActive(states.get(
@@ -444,6 +486,26 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
     }
 
     /**
+     * 跨过重置边界时重置某条状态行。
+     *
+     * <p>清零全部计数、阶段回到 {@code NORMAL}、清空未闭环指针。指针必须清空：上一周期的记录
+     * 已由全局清扫按时间关闭，若指针还留着，后续评估可能再次落到那条已终态的记录上。</p>
+     *
+     * <p>不在本方法内关单：记录侧由 {@code expireOpenWarningsBefore} 按时间统一处理，
+     * 状态侧只负责清指针。两处各自关单会产生「谁先谁后」的竞态。</p>
+     *
+     * @param state 状态行
+     */
+    private void resetForNewPeriod(GisWaterQualityWarningState state) {
+        state.setConfirmCount(0);
+        state.setRecoverCount(0);
+        state.setRiseCount(0);
+        state.setState(GisWaterQualityRulePhaseEnum.NORMAL.getCode());
+        state.setOpenWarningId(null);
+        state.setRemark("跨重置周期，计数清零");
+    }
+
+    /**
      * 自动闭环一条预警记录。
      *
      * <p>只更新状态、关闭时间与备注，<b>不写</b> {@code gis_warning_process_record}：
@@ -459,12 +521,43 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         if (warningId == null) {
             return;
         }
+        if (!isOpenWarning(warningId)) {
+            // 记录已被周期重置关闭（或其他终态）：终态不可变，跳过写入
+            return;
+        }
         GisWarningRecord record = new GisWarningRecord();
         record.setWarningId(warningId);
         record.setWarningStatus(GisWarningStatusEnum.AUTO_RECOVERED.getCode());
         record.setCloseTime(point.collectTime() == null ? LocalDateTime.now() : point.collectTime());
         record.setRemark("自动恢复：" + reason);
         recordMapper.updateById(record);
+    }
+
+    /**
+     * 判断某条记录当前是否仍属未闭环状态。
+     *
+     * <p>用于「终态不可变」的写入侧兜底：{@code closeWarning} 与 {@code refreshOpenWarning}
+     * 原本只按状态行的指针定位记录、不检查记录自身状态，一旦上游漏清指针，已终态的记录
+     * 就会被改回 {@code AUTO_RECOVERED} 或被刷新计数，而运行期不报任何错。</p>
+     *
+     * @param warningId 预警记录ID
+     * @return true 表示仍可被引擎改动
+     */
+    private boolean isOpenWarning(Long warningId) {
+        GisWarningRecord record = recordMapper.selectById(warningId);
+        return record != null && isOpenStatus(record.getWarningStatus());
+    }
+
+    /**
+     * 判断处置状态是否属于「未闭环」。
+     *
+     * @param status 处置状态
+     * @return true 表示未闭环
+     */
+    private boolean isOpenStatus(String status) {
+        return GisWarningStatusEnum.PENDING.getCode().equals(status)
+            || GisWarningStatusEnum.PROCESSING.getCode().equals(status)
+            || GisWarningStatusEnum.PROCESSED.getCode().equals(status);
     }
 
     /**
@@ -484,6 +577,11 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         }
         GisWarningRecord current = recordMapper.selectById(warningId);
         if (current == null) {
+            state.setOpenWarningId(null);
+            return;
+        }
+        if (!isOpenStatus(current.getWarningStatus())) {
+            // 已是终态（如被周期重置关闭的 EXPIRED）：终态不可变，跳过刷新并清指针
             state.setOpenWarningId(null);
             return;
         }

@@ -256,6 +256,23 @@ from dual where not exists (
     select 1 from sys_dict_data where dict_type = 'gis_warning_status' and dict_value = 'AUTO_RECOVERED'
 );
 
+-- 5.3 预警状态新增「已过期」终态
+--     ⚠️ dict_code 取 ...011 而非紧邻的 ...008：该 ID 段不是本字典类型独占的，
+--        ...008 ~ ...010 已被 gis_water_quality_threshold_status 占用（实测踩到——
+--        取 ...008 会与已有字典主键冲突，语句静默不生效，字典数保持不变）。
+--     周期重置的专用终态：与人工关闭（CLOSED）、引擎自动恢复（AUTO_RECOVERED）并列，
+--     让关单来源一眼可辨，不必靠 close_time 猜测。
+--     它是系统时间行为，因此不写 gis_warning_process_record。
+insert into sys_dict_data
+    (dict_code, dict_sort, dict_label, dict_value, dict_type, css_class, list_class, is_default,
+     create_dept, create_by, create_time, remark)
+select 2089535733654782011, 7, '已过期', 'EXPIRED', 'gis_warning_status', '', 'info', 'N',
+       1761000000000000103, 1761100000000000001, sysdate(),
+       '系统按重置周期关闭的专用终态，非人工处置'
+from dual where not exists (
+    select 1 from sys_dict_data where dict_type = 'gis_warning_status' and dict_value = 'EXPIRED'
+);
+
 -- ----------------------------
 -- 6. 算法口径参数表
 --
@@ -396,6 +413,22 @@ select 2089535733654783022, '*', 'device_abnormal_silence_minutes', '设备异�
        '判为设备异常的时刻起算，窗口内该指标其余报警一律不参与；窗口内出现不超日常上界且非设备异常的点即刻解除。不得超过评估上下文窗口'
 from dual where not exists (
     select 1 from gis_water_quality_warning_param where metric_code = '*' and param_key = 'device_abnormal_silence_minutes');
+
+-- 6.1.1 重置周期（小时）
+--
+-- ⚠️ 语义是【周期长度】而非「每日时刻」：
+--     24 → 每日 00:00 重置；12 → 每日 00:00 与 12:00；48 → 隔日 00:00。
+--     边界锚定 00:00 的等间隔网格，按固定基准日 2026-01-01 展开（见 GisWarningResetPeriodSupport）。
+-- ⚠️ 48 及以上这类跨天周期，重置日由基准日唯一确定，不随本参数被修改而平移。
+-- ⚠️ 非 24 的因数或倍数（如 5、36）时，重置时刻会逐周期轮转出不同钟点
+--     （例：5 小时 → … 04:00、09:00、14:00、19:00、次日 00:00），属等间隔网格的固有结果。
+-- ⚠️ 周期越小，未闭环报警被「已过期」关闭得越频繁。
+insert into gis_water_quality_warning_param
+    (param_id, metric_code, param_key, param_name, param_value, value_type, remark)
+select 2089535733654783023, '*', 'reset_interval_hours', '重置周期（小时）', '24', 'INT',
+       '统计口径的重置周期：24=每日 00:00；12=每日 00:00 与 12:00；48=隔日 00:00。边界按固定基准日 2026-01-01 展开；非 24 的因数或倍数时重置时刻会逐周期轮转；周期越小未闭环报警被关闭越频繁'
+from dual where not exists (
+    select 1 from gis_water_quality_warning_param where metric_code = '*' and param_key = 'reset_interval_hours');
 
 -- 6.2 COD 参数
 insert into gis_water_quality_warning_param

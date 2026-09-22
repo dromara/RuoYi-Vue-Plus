@@ -48,7 +48,27 @@ public enum GisWarningStatusEnum {
      * 本取值不在 {@code GisWarningRecordMapper} 硬编码的未闭环集合
      * {@code ('PENDING','PROCESSING','PROCESSED')} 之内，因此不需要修改任何既有查询。</p>
      */
-    AUTO_RECOVERED("AUTO_RECOVERED", "自动恢复");
+    AUTO_RECOVERED("AUTO_RECOVERED", "自动恢复"),
+
+    /**
+     * 已过期（终态）。
+     *
+     * <p>由水质规则评估引擎在<b>跨过重置周期边界</b>时，把上一周期尚未闭环的记录统一流转到本状态。
+     * 它是<b>系统时间行为</b>，与人工处置无关，因此不写 {@code gis_warning_process_record}。</p>
+     *
+     * <p><b>为什么不复用 {@code CLOSED}</b>：三种关单来源必须可辨——人工关闭是 {@code CLOSED}、
+     * 引擎判定恢复是 {@code AUTO_RECOVERED}、系统周期重置是本状态。复用会让运维只能靠
+     * {@code close_time} 是否恰为边界时刻去猜，属脆弱的隐性知识。</p>
+     *
+     * <p><b>终态语义</b>：一旦置上，后续任何评估都不得再改动该记录。该约束由写入侧兜底
+     * （{@code closeWarning} / {@code refreshOpenWarning} 写库前校验记录状态），
+     * 而不仅仅依赖上游清空状态行的未闭环指针。</p>
+     *
+     * <p>本取值不在 {@code GisWarningRecordMapper} 硬编码的未闭环集合
+     * {@code ('PENDING','PROCESSING','PROCESSED')} 之内，因此列表默认筛选、看板未处置统计与
+     * 单条操作的状态白名单都不需要修改。</p>
+     */
+    EXPIRED("EXPIRED", "已过期");
 
     /**
      * 状态编码。

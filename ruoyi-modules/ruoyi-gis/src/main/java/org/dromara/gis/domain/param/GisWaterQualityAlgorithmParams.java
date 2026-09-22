@@ -69,6 +69,14 @@ public class GisWaterQualityAlgorithmParams {
     public static final String KEY_CONTINUITY_MIN_MINUTES = "continuity_min_minutes";
     /** 时间连续性上界（分钟）。 */
     public static final String KEY_CONTINUITY_MAX_MINUTES = "continuity_max_minutes";
+    /**
+     * 重置周期（小时）。
+     *
+     * <p>语义是<b>周期长度</b>而非「每日时刻」：24 表示每日 00:00 重置、12 表示每日 00:00 与 12:00、
+     * 48 表示隔日 00:00。边界锚定 00:00 的等间隔网格，由
+     * {@code GisWarningResetPeriodSupport} 计算。</p>
+     */
+    public static final String KEY_RESET_INTERVAL_HOURS = "reset_interval_hours";
     /** 容差下限（按指标）。 */
     public static final String KEY_TOLERANCE_FLOOR = "tolerance_floor";
     /** 贴底上界（按指标，COD 用）。 */
@@ -107,6 +115,7 @@ public class GisWaterQualityAlgorithmParams {
         defaults.put(KEY_SPIKE_NEIGHBOR_DIFF_RATIO, 0.3D);
         defaults.put(KEY_CONTINUITY_MIN_MINUTES, 5D);
         defaults.put(KEY_CONTINUITY_MAX_MINUTES, 25D);
+        defaults.put(KEY_RESET_INTERVAL_HOURS, 24D);
         for (GisWaterQualityMetricEnum metric : GisWaterQualityMetricEnum.values()) {
             defaults.put(metricKey(metric, KEY_TOLERANCE_FLOOR),
                 metric == GisWaterQualityMetricEnum.COD ? 0.1D : 1.0D);
@@ -282,6 +291,18 @@ public class GisWaterQualityAlgorithmParams {
     /** @return 时间连续性上界（分钟）。 */
     public int continuityMaxMinutes() {
         return intValue(KEY_CONTINUITY_MAX_MINUTES);
+    }
+
+    /**
+     * 取重置周期（小时）。
+     *
+     * <p>返回值即参数语义本身：周期长度。调用方不应把它当「每日几点」解释——
+     * 边界由 {@code GisWarningResetPeriodSupport} 依等间隔网格算出。</p>
+     *
+     * @return 重置周期（小时）
+     */
+    public int resetIntervalHours() {
+        return intValue(KEY_RESET_INTERVAL_HOURS);
     }
 
     /**

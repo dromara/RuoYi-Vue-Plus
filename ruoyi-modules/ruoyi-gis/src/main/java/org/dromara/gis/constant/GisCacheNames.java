@@ -41,7 +41,7 @@ public class GisCacheNames {
      * 新代码把它读出来后，取值会走 {@code value()} 的兜底分支返回 0，于是静默窗口被当成
      * 「关闭」，新规则静默失效且不报任何错。凡「新增/重命名参数键」都必须同时升版本号。</p>
      */
-    public static final String GIS_WATER_QUALITY_PARAM = "gis:water_quality_warning_param_v3#30m#10m#100";
+    public static final String GIS_WATER_QUALITY_PARAM = "gis:water_quality_warning_param_v4#30m#10m#100";
 
     /**
      * MQTT Topic规则缓存。

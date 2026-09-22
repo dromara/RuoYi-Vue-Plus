@@ -108,7 +108,10 @@ class GisWaterQualityAutoRecoverPolicyTest {
      */
     @Test
     void newTerminalStatusStaysOutOfTheHardcodedOpenSet() {
-        String mapper = read(RECORD_MAPPER);
+        // ⚠️ 必须剥掉注释再断言：Mapper 的 Javadoc 会顺带解释「哪些终态不被覆盖」，
+        // 朴素 contains 会把文档里的 AUTO_RECOVERED 误判成进入了查询条件
+        // （本变更新增 EXPIRED 时实测踩到）。
+        String mapper = stripComments(read(RECORD_MAPPER));
 
         assertThat(mapper).contains("\"PENDING\", \"PROCESSING\", \"PROCESSED\"");
         assertThat(mapper)
@@ -118,6 +121,16 @@ class GisWaterQualityAutoRecoverPolicyTest {
             .as("未处置统计同样不应计入自动恢复的记录")
             .contains("countUnhandled")
             .doesNotContain("\"AUTO_RECOVERED\"");
+    }
+
+    /**
+     * 剥掉行注释与块注释。
+     *
+     * @param source 源码
+     * @return 去注释后的源码
+     */
+    private static String stripComments(String source) {
+        return source.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("//[^\\n]*", "");
     }
 
     // ------------------------------------------------------------------ 辅助
