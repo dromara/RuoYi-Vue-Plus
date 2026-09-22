@@ -1140,3 +1140,31 @@
 **相关文件**：`GisWarningRecordServiceImpl.java`、`GisWarningRecordDeviceNameEnrichTest.java`、`GisWarningRecordQueryContractPolicyTest.java`、`GisWarningServiceImplTest.java`。
 
 **可复用教训**：VO 里「非表字段、由 Service 二次回填」的展示字段（设备名、企业名、园区名等），契约测试与 schema 测试都不算守住——必须有一条假的 mapper 返回真实桩数据、断言回填结果的行为测试，并用变异（删掉回填调用 / 删掉查询条件）验证它真的会红。看到测试注入 `mock(...)` 却从不 stub 其返回值时，要警惕那条分支根本没被执行。
+
+## 2026-09-22 「动作参数能配」不等于「参数能下发」：配置驱动链路上的三处代码缺口
+
+**现象**：水泵新增可写属性「延迟关闭时间」（`delayed_pump_stop_time`，分钟），在指标配置页已经能创建指标、字段、单位都齐全，但没有任何入口把设定值下发给设备。按「设备控制已是配置驱动、动作编码全部存表」的理解，直觉上只要在动作配置页加一条动作、把 `request_template` 写成带该字段的报文即可——实际配置完照样发不出去。
+
+**根因**：设备控制链路是配置驱动的，但**参数通道只有半截**，存在三处代码级硬缺口，且都不在任何配置项的可表达范围内：
+
+1. **`actionParams` 全链路只被校验、从不参与报文渲染**。`GisDeviceControlActionParameterValidator` 读它做必填/多余字段校验，`GisMqttDeviceControlAdapter#replaceVariables` 只替换 `{deviceCode}`/`{uuid}`/`{timestamp}` 三个占位符，随后按 JSON 反序列化成 `Map`。模板里**没有任何语法**能把用户填的分钟数写进 payload——配置表里写什么都无法表达「插一个变量」。
+2. **FBOX 适配器无条件拒绝写值报文**。`FboxJsonMqttProtocolAdapter#buildCommand` 强制 `actionCount == 1 && !invalidRemoteField`，即「有且仅有一个 `remote_*` 且值为 1」。这是开关类动作（`PUMP_START`/`PUMP_STOP`/闸门三动作）的契约，写一个数值参数的报文必被拒。
+3. **`parameter_schema` 只校验 `required` 与 `additionalProperties`**。类型（`type`）与数值范围（`minimum`/`maximum`）虽然能写进 Schema，但校验器根本不读，写了等于没写——「0–120 分钟」这类约束形同虚设。
+
+另有一处**数据前置**容易被漏掉：`POST /gis/control-command/execute` 在解析动作配置**之前**，就先按 `(device_id, action_code)` 查 `gis_control_command`，要求存在唯一一条且 `auth_status = 'PASSED'`。所以新增一个动作必须同时补动作配置**和执行指令**，否则接口连适配器都到不了，报「未配置设备SN与动作编码对应的执行指令」。
+
+**解决方案**：
+
+1. `GisMqttDeviceControlAdapter` 新增 `{param.<参数名>}` 占位符，**按 JSON 字面量语义**渲染：字符串经 `jsonMapper.writeValueAsString` 输出（自带引号与转义）、数值/布尔原样、对象/数组序列化、缺失输出 `null`。模板中占位符因此**不加引号**（`"field":{param.x}`），这样用户输入无法通过引号或反斜杠逃逸出 JSON 结构。既有三个占位符先替换、`{param.*}` 后替换，存量模板零回归。
+2. `FboxJsonMqttProtocolAdapter#buildCommand` 改为**条件校验**：报文完全不含 `remote_*` 时跳过开关类校验（写值动作）；一旦出现 `remote_*` 仍保持原严格规则。**不能直接删除**该校验——它是「一份报文同时触发多个远程动作」的安全底线。
+3. 校验器补 `type`（含 `integer` 拒绝小数）与 `minimum`/`maximum`；仍是轻量手写实现，未声明关键字（`pattern`/`enum` 等）一律忽略，不引第三方 schema 库。
+4. SQL 增量脚本同时写入动作配置、两台水泵的执行指令（`auth_status='PASSED'`）与延迟关闭时间指标。
+
+**可复用教训**：
+
+- 判断一个能力「能不能靠配置实现」时，**不能只看配置表有没有对应字段**，要顺着运行时链路读一遍该字段**有没有被消费**。`parameter_schema`/`actionParams` 这类「表里有列、代码里也有引用」却只做半件事的字段最容易骗过判断——引用了不等于用上了。
+- 配置驱动链路的**旁路校验**（FBOX 的 `remote_*`、schema 的类型范围）是隐藏的范围收口点。放开它们要**条件化**而非删除，并且必须为「放宽路径」和「原严格路径」各写一条测试，否则会静默丢掉安全底线。
+- 本次三处缺口都属于**只靠配置数据无法绕过**的类型，所以正确做法是先补代码能力、再落数据；反过来（先堆 SQL 配置）会得到一份看起来完整但发不出去的配置。
+- 用户输入进报文的地方，**一律按序列化器输出而非字符串拼接**，并为「注入引号/反斜杠能否改变报文结构」写一条专门的测试。
+
+**相关文件**：`GisMqttDeviceControlAdapter.java`、`FboxJsonMqttProtocolAdapter.java`、`GisDeviceControlActionParameterValidator.java`、`control-command-execute-modal.vue`、`execute-param-schema.ts`、`script/sql/update/2026-09-22-gis-pump-delayed-stop-control.sql`、`GisPumpDelayedStopControlSqlPolicyTest.java`、`GisMqttDeviceControlAdapterTest.java`、`FboxJsonMqttProtocolAdapterTest.java`、`GisDeviceControlActionParameterValidatorTest.java`、`execute-param-schema.test.ts`。
