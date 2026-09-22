@@ -116,15 +116,23 @@ public class FboxJsonMqttProtocolAdapter implements GisMqttProtocolAdapter {
     @Override
     public GisMqttCommandMessage buildCommand(GisMqttDeviceContext context, String messageId,
                                               Map<String, Object> command) {
-        long actionCount = command == null ? 0 : command.entrySet().stream()
-            .filter(entry -> entry.getKey().startsWith("remote_")
-                && entry.getValue() instanceof Number number && number.intValue() == 1)
-            .count();
-        boolean invalidRemoteField = command != null && command.entrySet().stream()
-            .anyMatch(entry -> entry.getKey().startsWith("remote_")
-                && (!(entry.getValue() instanceof Number number) || number.intValue() != 1));
-        if (messageId == null || messageId.isBlank() || command == null || actionCount != 1 || invalidRemoteField) {
+        if (messageId == null || messageId.isBlank() || command == null) {
             throw new IllegalArgumentException("FBOX控制报文必须包含且仅包含一个值为1的remote动作字段");
+        }
+        // 写值型控制动作（如设置水泵延迟关闭时间）不含remote_*字段，跳过开关类动作的严格校验；
+        // 一旦报文出现remote_*字段，仍要求有且仅有一个且值为1，防止一份报文同时触发多个远程动作。
+        boolean hasRemoteField = command.keySet().stream().anyMatch(key -> key.startsWith("remote_"));
+        if (hasRemoteField) {
+            long actionCount = command.entrySet().stream()
+                .filter(entry -> entry.getKey().startsWith("remote_")
+                    && entry.getValue() instanceof Number number && number.intValue() == 1)
+                .count();
+            boolean invalidRemoteField = command.entrySet().stream()
+                .anyMatch(entry -> entry.getKey().startsWith("remote_")
+                    && (!(entry.getValue() instanceof Number number) || number.intValue() != 1));
+            if (actionCount != 1 || invalidRemoteField) {
+                throw new IllegalArgumentException("FBOX控制报文必须包含且仅包含一个值为1的remote动作字段");
+            }
         }
         try {
             Map<String, Object> body = new LinkedHashMap<>(command);

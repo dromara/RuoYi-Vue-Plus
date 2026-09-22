@@ -8,7 +8,10 @@ import org.dromara.gis.mqtt.adapter.FboxJsonMqttProtocolAdapter;
 import org.dromara.gis.mqtt.config.GisMqttProperties;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
+
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -59,6 +62,117 @@ class GisMqttDeviceControlAdapterTest {
 
         assertThat(prepared.endpoint()).isEqualTo("custom/SN-2/command");
         assertThat(prepared.requestPayload()).isEqualTo("{\"remote_custom\":1}");
+    }
+
+    @Test
+    void rendersNumericActionParameterAsBareJsonLiteral() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-PUMP");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_SET_DELAYED_STOP");
+        action.setAdapterCode("FBOX_JSON");
+        action.setEndpointTemplate("device/{deviceCode}/server");
+        action.setRequestTemplate("{\"delayed_pump_stop_time\":{param.delayed_pump_stop_time},"
+            + "\"flexem_message_id\":\"{uuid}\",\"flexem_timestamp\":{timestamp}}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action,
+            "{\"delayed_pump_stop_time\":5}", "m-param"));
+
+        assertThat(prepared.requestPayload()).contains("\"delayed_pump_stop_time\":5");
+        assertThat(prepared.requestPayload()).doesNotContain("\"5\"");
+        assertThat(prepared.requestPayload()).isNotBlank();
+    }
+
+    @Test
+    void rendersStringActionParameterWithQuotesAndEscaping() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-TEXT");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("CUSTOM_TEXT");
+        action.setAdapterCode("FBOX_JSON");
+        action.setRequestTemplate("{\"label\":{param.label},\"remote_custom\":1}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action,
+            "{\"label\":\"a\\\\b\\\"c\"}", "m-text"));
+
+        // 渲染结果必须是合法JSON，且字符串值逐字保留
+        Map<String, Object> body = JsonMapper.builder().build().readValue(prepared.requestPayload(), new TypeReference<>() { });
+        assertThat(body).containsEntry("label", "a\\b\"c").containsEntry("remote_custom", 1);
+    }
+
+    @Test
+    void actionParameterValueCannotEscapeJsonStructure() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-INJECT");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("CUSTOM_INJECT");
+        action.setAdapterCode("FBOX_JSON");
+        action.setRequestTemplate("{\"name\":{param.name},\"remote_custom\":1}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action,
+            "{\"name\":\"a\\\",\\\"admin\\\":true,\\\"x\\\":\\\"b\"}", "m-inject"));
+
+        Map<String, Object> body = JsonMapper.builder().build().readValue(prepared.requestPayload(), new TypeReference<>() { });
+        // 注入的 admin 不能成为独立字段
+        assertThat(body).doesNotContainKey("admin");
+        assertThat(body).containsEntry("remote_custom", 1);
+        assertThat(String.valueOf(body.get("name"))).contains("admin");
+    }
+
+    @Test
+    void rendersMissingActionParameterAsNull() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-MISSING");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("CUSTOM_MISSING");
+        action.setAdapterCode("FBOX_JSON");
+        action.setRequestTemplate("{\"maybe\":{param.absent},\"remote_custom\":1}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action, "{}", "m-missing"));
+
+        assertThat(prepared.requestPayload()).contains("\"maybe\":null");
+    }
+
+    @Test
+    void keepsExistingTemplatesUnchangedWhenNoParameterPlaceholder() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-PLAIN");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setEndpointTemplate("device/{deviceCode}/server");
+        action.setRequestTemplate("{\"remote_open\":1}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action, null, "m-plain"));
+
+        assertThat(prepared.endpoint()).isEqualTo("device/SN-PLAIN/server");
+        assertThat(prepared.requestPayload()).isEqualTo("{\"remote_open\":1}");
+    }
+
+    @Test
+    void ignoresMalformedActionParamsWhenRenderingMissingParameter() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-BAD");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("CUSTOM_BAD");
+        action.setAdapterCode("FBOX_JSON");
+        action.setRequestTemplate("{\"maybe\":{param.any},\"remote_custom\":1}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action, "not-json", "m-bad"));
+
+        assertThat(prepared.requestPayload()).contains("\"maybe\":null");
+    }
+
+    private GisMqttDeviceControlAdapter adapter() {
+        GisMqttProperties properties = new GisMqttProperties();
+        FboxJsonMqttProtocolAdapter fbox = new FboxJsonMqttProtocolAdapter(JsonMapper.builder().build(), properties);
+        return new GisMqttDeviceControlAdapter(JsonMapper.builder().build(), fbox);
     }
 
     @Test

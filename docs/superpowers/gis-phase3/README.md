@@ -149,6 +149,8 @@
 
 | 2026-08-19 | FBOX 字典增量 SQL 修复 | `mvn -pl ruoyi-modules/ruoyi-gis -Dmaven.test.skip=false -Dtest=GisMqttSqlPolicyTest -Dsurefire.failIfNoSpecifiedTests=false test`；`git diff --check` | ✅ 通过 | 修正三段 `sys_dict_data` upsert，使用 `is_default` 替代不存在的 `status` 字段，回归测试覆盖 SQL 字段契约 |
 
+| 远程控制 | 水泵延迟关闭时间写值动作 | 水泵可写属性「延迟关闭时间」（`delayed_pump_stop_time`，分钟，0–120）集成进设备控制：补齐「动作参数可进入报文」的插值能力、放开 FBOX 写值报文校验、补参数类型与范围校验，并新增 `PUMP_SET_DELAYED_STOP` 动作与两台水泵的执行指令；前端执行弹窗按参数 Schema 渲染数字输入 | [需求变更](../GIS-DESIGN-CHANGES.md) / `openspec/changes/add-pump-delayed-stop-control` | 当前工作区 | 后端聚焦 58 项、SQL 契约 4 项、前端聚焦 17 项通过；4 处注入缺陷红绿校验全部被拦；`ruoyi-gis` 全量 1202 项 / 7 失败 + 1 错误与基线逐项一致；改动路径 ESLint/类型检查无新增诊断。⚠️ 增量脚本未做真机幂等执行（沙箱数据库不可达），需在可达环境验证 | 🔄 进行中（待真机验证） |
+
 ## 待确认事项
 
 | 编号 | 事项 | 影响 | 负责人 | 当前处理建议 | 状态 |

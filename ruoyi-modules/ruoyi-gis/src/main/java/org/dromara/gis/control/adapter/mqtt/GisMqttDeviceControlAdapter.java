@@ -13,7 +13,10 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * GIS MQTT设备控制适配器。
@@ -23,6 +26,11 @@ import java.util.Map;
 @Component
 @RequiredArgsConstructor
 public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
+
+    /**
+     * 动作参数占位符模式，形如 {param.delayed_pump_stop_time}。
+     */
+    private static final Pattern PARAM_PLACEHOLDER = Pattern.compile("\\{param\\.([A-Za-z0-9_]+)}");
 
     private final JsonMapper jsonMapper;
     private final FboxJsonMqttProtocolAdapter fboxAdapter;
@@ -55,15 +63,19 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
         }
         String correlationId = request.correlationId() == null ? "" : request.correlationId();
         String timestamp = String.valueOf(System.currentTimeMillis());
-        String payload = replaceVariables(request.requestPayload(), request.device().getDeviceCode(), correlationId, timestamp);
+        Map<String, Object> actionParams = parseActionParams(request.actionParams());
+        String payload = renderTemplate(request.requestPayload(), request.device().getDeviceCode(), correlationId,
+            timestamp, actionParams);
         try {
             Map<String, Object> body = jsonMapper.readValue(payload, new TypeReference<>() { });
             String endpointTemplate = request.endpoint() == null ? null
-                : replaceVariables(request.endpoint(), request.device().getDeviceCode(), correlationId, timestamp);
+                : renderTemplate(request.endpoint(), request.device().getDeviceCode(), correlationId, timestamp,
+                    actionParams);
             String endpoint = endpointTemplate == null
                 ? "device/" + request.device().getDeviceCode() + "/server" : endpointTemplate;
             String requestMeta = request.requestMeta() == null ? null
-                : replaceVariables(request.requestMeta(), request.device().getDeviceCode(), correlationId, timestamp);
+                : renderTemplate(request.requestMeta(), request.device().getDeviceCode(), correlationId, timestamp,
+                    actionParams);
             GisMqttDeviceContext context = new GisMqttDeviceContext(request.device().getDeviceCode(), "COMMAND",
                 "FBOX_JSON", endpoint);
             GisMqttCommandMessage command = fboxAdapter.buildCommand(context, request.correlationId(), body);
@@ -81,15 +93,71 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
     /**
      * 替换单次控制请求的动态模板变量。
      *
+     * <p>先替换既有的设备编号、UUID与时间戳占位符，再按JSON字面量语义渲染动作参数占位符
+     * {@code {param.<参数名>}}：字符串带引号并转义、数值与布尔原样输出、对象与数组序列化、
+     * 缺失参数输出{@code null}。因此模板中的参数占位符不得再手工加引号，否则会产出双重引号。</p>
+     *
      * @param value 模板内容
      * @param deviceCode 设备编号
      * @param uuid 本次请求UUID
      * @param timestamp 本次请求毫秒时间戳
+     * @param actionParams 动作参数键值集合
      * @return 替换后的模板内容
      */
-    private String replaceVariables(String value, String deviceCode, String uuid, String timestamp) {
-        return value.replace("{deviceCode}", deviceCode == null ? "" : deviceCode)
+    private String renderTemplate(String value, String deviceCode, String uuid, String timestamp,
+                                  Map<String, Object> actionParams) {
+        String replaced = value.replace("{deviceCode}", deviceCode == null ? "" : deviceCode)
             .replace("{uuid}", uuid)
             .replace("{timestamp}", timestamp);
+        if (replaced.indexOf("{param.") < 0) {
+            return replaced;
+        }
+        Matcher matcher = PARAM_PLACEHOLDER.matcher(replaced);
+        StringBuilder builder = new StringBuilder();
+        while (matcher.find()) {
+            String rendered = renderJsonLiteral(actionParams.get(matcher.group(1)));
+            matcher.appendReplacement(builder, Matcher.quoteReplacement(rendered));
+        }
+        matcher.appendTail(builder);
+        return builder.toString();
+    }
+
+    /**
+     * 把动作参数值渲染为JSON字面量。
+     *
+     * @param value 动作参数值
+     * @return JSON字面量文本，值为空时返回null字面量
+     */
+    private String renderJsonLiteral(Object value) {
+        if (value == null) {
+            return "null";
+        }
+        if (value instanceof Number || value instanceof Boolean) {
+            return String.valueOf(value);
+        }
+        try {
+            return jsonMapper.writeValueAsString(value);
+        } catch (RuntimeException ex) {
+            throw new ServiceException("MQTT控制请求动作参数渲染失败", ex);
+        }
+    }
+
+    /**
+     * 解析动作参数JSON；为空或非法时按空参数集合处理，保持无参数动作的既有行为。
+     *
+     * @param actionParams 动作参数JSON
+     * @return 动作参数键值集合
+     */
+    private Map<String, Object> parseActionParams(String actionParams) {
+        if (StringUtils.isBlank(actionParams)) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> parsed = jsonMapper.readValue(actionParams, new TypeReference<>() { });
+            return parsed == null ? Map.of() : new LinkedHashMap<>(parsed);
+        } catch (RuntimeException ex) {
+            // 动作参数本身由参数校验器负责拦截非法输入；此处仅避免模板渲染阶段因解析失败而中断
+            return Map.of();
+        }
     }
 }

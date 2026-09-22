@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * FBOX JSON MQTT协议适配器测试。
@@ -68,6 +69,44 @@ class FboxJsonMqttProtocolAdapterTest {
             "\"flexem_message_id\":\"configured-message\"",
             "\"flexem_timestamp\":1787112345678");
 
+    }
+
+    @Test
+    void acceptsValueWritingCommandWithoutRemoteField() {
+        GisMqttCommandMessage command = adapter.buildCommand(pumpContext,
+            "550e8400-e29b-41d4-a716-446655440000",
+            Map.of("delayed_pump_stop_time", 5,
+                "flexem_message_id", "m-delay",
+                "flexem_timestamp", 1787112345678L));
+
+        assertThat(command.payload()).contains("\"delayed_pump_stop_time\":5",
+            "\"flexem_message_id\":\"m-delay\"",
+            "\"flexem_timestamp\":1787112345678");
+    }
+
+    @Test
+    void rejectsMultipleRemoteFieldsEvenWhenValuesAreOne() {
+        assertThatThrownBy(() -> adapter.buildCommand(gateContext,
+            "550e8400-e29b-41d4-a716-446655440000",
+            Map.of("remote_open", 1, "remote_descent", 1)))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("remote");
+    }
+
+    @Test
+    void rejectsNonOneRemoteValue() {
+        assertThatThrownBy(() -> adapter.buildCommand(gateContext,
+            "550e8400-e29b-41d4-a716-446655440000", Map.of("remote_open", 0)))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("remote");
+    }
+
+    @Test
+    void stillAcceptsSingleRemoteActionField() {
+        GisMqttCommandMessage command = adapter.buildCommand(gateContext,
+            "550e8400-e29b-41d4-a716-446655440000", Map.of("remote_ascent", 1));
+
+        assertThat(command.payload()).isEqualTo("{\"remote_ascent\":1}");
     }
 
     @Test

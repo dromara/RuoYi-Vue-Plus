@@ -70,5 +70,65 @@ public class GisDeviceControlActionParameterValidator {
                 }
             }
         }
+        if (properties != null && properties.isObject()) {
+            for (String field : params.propertyNames()) {
+                JsonNode fieldSchema = properties.get(field);
+                if (fieldSchema != null && fieldSchema.isObject()) {
+                    validateField(field, params.get(field), fieldSchema);
+                }
+            }
+        }
+    }
+
+    /**
+     * 校验单个动作参数的类型与数值区间。
+     *
+     * <p>仅实现{@code type}与{@code minimum}/{@code maximum}两个关键字，其余未声明的关键字一律忽略，
+     * 保持既有轻量校验的边界，避免把运维的冗余配置变成故障。</p>
+     *
+     * @param field 参数名
+     * @param value 参数值
+     * @param fieldSchema 参数Schema
+     */
+    private void validateField(String field, JsonNode value, JsonNode fieldSchema) {
+        JsonNode typeNode = fieldSchema.get("type");
+        if (typeNode != null && typeNode.isString()) {
+            String type = typeNode.asString();
+            if (!matchesType(type, value)) {
+                throw new ServiceException("控制动作参数类型不匹配: " + field + "，期望" + type);
+            }
+        }
+        if (value != null && value.isNumber()) {
+            JsonNode minimum = fieldSchema.get("minimum");
+            if (minimum != null && minimum.isNumber() && value.decimalValue().compareTo(minimum.decimalValue()) < 0) {
+                throw new ServiceException("控制动作参数小于允许的最小值: " + field);
+            }
+            JsonNode maximum = fieldSchema.get("maximum");
+            if (maximum != null && maximum.isNumber() && value.decimalValue().compareTo(maximum.decimalValue()) > 0) {
+                throw new ServiceException("控制动作参数大于允许的最大值: " + field);
+            }
+        }
+    }
+
+    /**
+     * 判断参数值是否满足声明的JSON类型。
+     *
+     * @param type JSON类型名称
+     * @param value 参数值
+     * @return 匹配返回true，未实现的类型一律放过
+     */
+    private boolean matchesType(String type, JsonNode value) {
+        if (value == null || value.isNull()) {
+            return true;
+        }
+        return switch (type) {
+            case "string" -> value.isString();
+            case "integer" -> value.isIntegralNumber();
+            case "number" -> value.isNumber();
+            case "boolean" -> value.isBoolean();
+            case "object" -> value.isObject();
+            case "array" -> value.isArray();
+            default -> true;
+        };
     }
 }
