@@ -13,8 +13,8 @@
 
 - [ ] 2.1 `GisWaterQualityAlgorithmParams` 新增键 `reset_interval_hours`、默认值 `24`、accessor `resetIntervalHours()`；**不**扩展 `value_type` 枚举、**不**新增读取路径（正整数天然走既有数值链路）
 - [ ] 2.2 `GisCacheNames.GIS_WATER_QUALITY_PARAM` 由 `_v3` 升到 `_v4`
-- [ ] 2.3 初始化脚本：①`gis_water_quality_warning_param` 追加 1 行（`metric_code = '*'`、`param_key = reset_interval_hours`、`param_name = '重置周期（小时）'`、`param_value = '24'`、`value_type = 'INT'`）；②`sys_dict_data` 追加 `gis_warning_status` 的 `EXPIRED`/「已过期」。两条均带 `where not exists` 判重；脚本内注释写明「单位小时」「锚定 00:00 的等间隔网格」「48 及以上按固定基准日 `2026-01-01` 展开」「非 24 的因数或倍数时重置时刻会逐周期轮转」「`EXPIRED` 是周期重置专用终态」
-- [ ] 2.4 同步 `GisWaterQualityWarningSqlPolicyTest` 的脚本 insert 条数断言：新增 1 条算法参数 + 1 条状态字典，**当前 29 → 31**
+- [ ] 2.3 初始化脚本：两条 insert **追加到既有引擎脚本** `script/sql/update/2026-09-15-gis-water-quality-warning-engine.sql`（与 `device_abnormal_silence_minutes` 当时的落点一致）——①`gis_water_quality_warning_param` 追加 1 行（`metric_code = '*'`、`param_key = reset_interval_hours`、`param_name = '重置周期（小时）'`、`param_value = '24'`、`value_type = 'INT'`，**追加在全局组末尾**以免既有 `param_id` 重编号）；②`sys_dict_data` 追加 `gis_warning_status` 的 `EXPIRED`/「已过期」（`dict_sort = 7`）。两条均带 `where not exists` 判重；注释写明「单位小时」「锚定 00:00 的等间隔网格」「48 及以上按固定基准日 `2026-01-01` 展开」「非 24 的因数或倍数时重置时刻会逐周期轮转」「`EXPIRED` 是周期重置专用终态、不写处置轨迹」
+- [ ] 2.4 同步 `GisWaterQualityWarningSqlPolicyTest`：脚本 insert 条数断言由 **29 → 31**（7 条字典 + 22 条参数 → 8 条字典 + 23 条参数）；并为 `EXPIRED` 补一条「终态必须有字典条目」的用例（照 `autoRecoveredStatusHasADictionaryEntry` 的写法）
 
 ## 3. 核心判定
 
