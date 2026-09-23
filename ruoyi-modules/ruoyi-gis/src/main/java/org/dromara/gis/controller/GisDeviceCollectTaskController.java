@@ -77,6 +77,18 @@ public class GisDeviceCollectTaskController extends BaseController {
     }
 
     /**
+     * 修改设备采集任务状态。
+     *
+     * @param bo 设备采集任务（仅使用主键与状态）
+     */
+    @SaCheckPermission("gis:deviceCollectTask:edit")
+    @Log(title = "设备采集任务", businessType = BusinessType.UPDATE)
+    @PutMapping("/status")
+    public R<Void> status(@RequestBody GisDeviceCollectTaskBo bo) {
+        return toAjax(deviceCollectTaskService.updateStatus(bo.getTaskId(), bo.getStatus()));
+    }
+
+    /**
      * 删除设备采集任务。
      *
      * @param taskIds 任务ID数组

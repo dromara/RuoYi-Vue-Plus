@@ -30,6 +30,9 @@ public interface IGisDeviceAccessConfigService {
     /** 修改设备接入配置。 */
     Boolean updateByBo(GisDeviceAccessConfigBo bo);
 
+    /** 修改设备接入配置状态。 */
+    Boolean updateStatus(Long configId, String status);
+
     /** 删除设备接入配置。 */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 

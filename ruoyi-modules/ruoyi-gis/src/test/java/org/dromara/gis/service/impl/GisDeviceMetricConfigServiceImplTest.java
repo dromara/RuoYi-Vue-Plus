@@ -11,18 +11,23 @@ import org.dromara.gis.service.support.GisMetricValueConvertService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
@@ -39,11 +44,14 @@ class GisDeviceMetricConfigServiceImplTest {
     private GisDeviceMetricConfigMapper metricConfigMapper;
 
     @Autowired
+    private GisDeviceMetricConfigCacheService metricConfigCacheService;
+
+    @Autowired
     private GisDeviceMetricConfigServiceImpl service;
 
     @BeforeEach
     void resetMock() {
-        reset(metricConfigMapper);
+        reset(metricConfigMapper, metricConfigCacheService);
     }
 
     @Test
@@ -60,6 +68,40 @@ class GisDeviceMetricConfigServiceImplTest {
         assertThatThrownBy(() -> service.insertByBo(bo("value *")))
             .isInstanceOf(ServiceException.class)
             .hasMessageContaining("指标换算表达式不合法");
+    }
+
+    @Test
+    void updateStatusWritesOnlyStatusAndClearsCache() {
+        when(metricConfigMapper.updateById(any(GisDeviceMetricConfig.class))).thenReturn(1);
+
+        assertThat(service.updateStatus(9L, "1")).isTrue();
+
+        ArgumentCaptor<GisDeviceMetricConfig> captor = ArgumentCaptor.forClass(GisDeviceMetricConfig.class);
+        verify(metricConfigMapper).updateById(captor.capture());
+        GisDeviceMetricConfig update = captor.getValue();
+        assertThat(update.getMetricConfigId()).isEqualTo(9L);
+        assertThat(update.getStatus()).isEqualTo("1");
+        assertThat(update.getDeviceBrand()).isNull();
+        assertThat(update.getDeviceModel()).isNull();
+        assertThat(update.getMetricCode()).isNull();
+        assertThat(update.getMetricName()).isNull();
+        verify(metricConfigCacheService).clearAll();
+    }
+
+    @Test
+    void updateStatusSkipsCacheClearWhenNothingUpdated() {
+        when(metricConfigMapper.updateById(any(GisDeviceMetricConfig.class))).thenReturn(0);
+
+        assertThat(service.updateStatus(9L, "0")).isFalse();
+        verify(metricConfigCacheService, never()).clearAll();
+    }
+
+    @Test
+    void updateStatusRejectsIllegalStatus() {
+        assertThatThrownBy(() -> service.updateStatus(9L, "2"))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("状态值不合法");
+        verify(metricConfigMapper, never()).updateById(any(GisDeviceMetricConfig.class));
     }
 
     private GisDeviceMetricConfigBo bo(String convertExpr) {

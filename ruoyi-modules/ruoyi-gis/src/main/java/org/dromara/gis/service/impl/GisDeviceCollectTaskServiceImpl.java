@@ -214,6 +214,24 @@ public class GisDeviceCollectTaskServiceImpl implements IGisDeviceCollectTaskSer
     }
 
     /**
+     * 修改设备采集任务状态。
+     *
+     * <p>只更新状态列：列表开关切换只提交主键与状态，若走全量修改会因任务编号与名称必填校验失败。</p>
+     *
+     * @param taskId 任务ID
+     * @param status 新状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long taskId, String status) {
+        GisValidationSupport.validStatus(status);
+        GisDeviceCollectTask update = new GisDeviceCollectTask();
+        update.setTaskId(taskId);
+        update.setStatus(status);
+        return collectTaskMapper.updateById(update) > 0;
+    }
+
+    /**
      * 删除设备采集任务。
      *
      * @param ids 任务ID集合

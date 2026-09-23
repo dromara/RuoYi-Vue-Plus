@@ -1,5 +1,15 @@
 # GIS 集成问题复盘
 
+## 2026-09-23 列表状态开关复用全量修改接口：轻量操作撞上完整表单校验
+
+**现象**：设备指标配置列表「状态」列开关切换启用/禁用时报错「设备品牌/设备型号/指标编码/指标名称不能为空」，数据未发生任何变更。按同样条件排查后发现 device-access-config、device-collect-task、video-channel 三个模块的同一开关有完全相同的故障。
+
+**根因**：CRUD 模块存在两类写入，`PUT`（全量表单）与列表行开关（只提交主键+状态），但前端把后者直接委托给前者——`xxxChangeStatus` 的实现体就是 `xxxUpdate(data)`。而全量接口按「完整表单」建模：要么在 Bo 字段上标 `@NotBlank(groups={AddGroup, EditGroup})` 由 Bean Validation 拦（指标配置、接入配置、采集任务），要么在 Service `validEntityBeforeSave` 里兜同轴校验（视频通道）。只传两个字段时请求根本进不到 Service。项目里 warningRule、deviceControlAction、mqttTopicRule 等 12 个模块本来就有独立 `PUT /status`，属于「成熟形态已有，这 4 个模块漏做」，而不是设计缺失。
+
+**解决方案**：四个模块统一补 `PUT /gis/<module>/status` + Service `updateStatus(id, status)`，只写状态列。三个容易踩空的点：①接口**不能**加 `@Validated(EditGroup.class)`，否则把原问题原样搬过来；②权限复用既有 `:edit` 而不新增权限码，因此**不需要任何菜单/权限 SQL**（重蹈 GIS-CHANGE-0187「接口有权限码、SQL 未初始化」的反面教训）；③指标配置与接入配置的 `updateStatus` 成功后**必须清对应缓存**——两者分别按「品牌型号」和「配置编号+协议」缓存启用集合，不清则状态改禁用后监测数据写入与上报解析仍按旧的启用集合匹配，出现「页面已禁用、数据照收」的幽灵行为。视频通道的 `updateStatus` 刻意绕开 `validEntityBeforeSave`，只校验状态值；采集任务开关写的是 `status` 而不是 `enabled`，两个字段语义不同不可混用。
+
+**相关文件**：`GisDeviceMetricConfigController/ServiceImpl`、`GisDeviceAccessConfigController/ServiceImpl`、`GisDeviceCollectTaskController/ServiceImpl`、`GisVideoChannelController/ServiceImpl`、前端 `src/api/gis/{device-metric-config,device-access-config,device-collect-task,video-channel}/index.ts`
+
 ## 2026-09-09 经纬度精度收口：响应增强通道绕过字段级 Jackson 注解（第二层根因）
 
 **现象**：经纬度 `@JsonSerialize` 注解已切到 Jackson 3（`tools.jackson`）版本、单测用 `JsonMapper` 验证通过，但 `/gis/map/feature-detail` 等接口实测经纬度仍未截断（`118.28070747200002` 原样返回）。

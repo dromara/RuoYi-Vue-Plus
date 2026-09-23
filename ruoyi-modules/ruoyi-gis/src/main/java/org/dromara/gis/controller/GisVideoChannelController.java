@@ -66,6 +66,14 @@ public class GisVideoChannelController extends BaseController {
         return toAjax(videoChannelService.updateByBo(bo));
     }
 
+    /** 修改视频通道状态。 */
+    @SaCheckPermission("gis:videoChannel:edit")
+    @Log(title = "视频通道", businessType = BusinessType.UPDATE)
+    @PutMapping("/status")
+    public R<Void> status(@RequestBody GisVideoChannelBo bo) {
+        return toAjax(videoChannelService.updateStatus(bo.getChannelId(), bo.getStatus()));
+    }
+
     /** 删除视频通道。 */
     @SaCheckPermission("gis:videoChannel:remove")
     @Log(title = "视频通道", businessType = BusinessType.DELETE)

@@ -128,6 +128,29 @@ public class GisDeviceAccessConfigServiceImpl implements IGisDeviceAccessConfigS
     }
 
     /**
+     * 修改设备接入配置状态。
+     *
+     * <p>只更新状态列并清空缓存：列表开关切换只提交主键与状态，若走全量修改会因必填校验失败；
+     * 接入配置缓存按配置编号与协议缓存启用配置，状态变更后必须清缓存，否则上报解析仍按旧配置匹配。</p>
+     *
+     * @param configId 配置ID
+     * @param status 新状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long configId, String status) {
+        GisValidationSupport.validStatus(status);
+        GisDeviceAccessConfig update = new GisDeviceAccessConfig();
+        update.setConfigId(configId);
+        update.setStatus(status);
+        boolean flag = accessConfigMapper.updateById(update) > 0;
+        if (flag) {
+            accessConfigCacheService.clearAll();
+        }
+        return flag;
+    }
+
+    /**
      * 删除设备接入配置。
      *
      * @param ids 配置ID集合

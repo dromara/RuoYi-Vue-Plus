@@ -30,6 +30,9 @@ public interface IGisDeviceCollectTaskService {
     /** 修改设备采集任务。 */
     Boolean updateByBo(GisDeviceCollectTaskBo bo);
 
+    /** 修改设备采集任务状态。 */
+    Boolean updateStatus(Long taskId, String status);
+
     /** 删除设备采集任务。 */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 

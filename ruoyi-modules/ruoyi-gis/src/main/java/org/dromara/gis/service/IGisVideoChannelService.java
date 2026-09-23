@@ -25,6 +25,9 @@ public interface IGisVideoChannelService {
     Boolean insertByBo(GisVideoChannelBo bo);
     /** 修改视频通道。 */
     Boolean updateByBo(GisVideoChannelBo bo);
+    /** 修改视频通道状态。 */
+    Boolean updateStatus(Long channelId, String status);
+
     /** 删除视频通道。 */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
     /** 获取播放地址。 */

@@ -77,6 +77,18 @@ public class GisDeviceAccessConfigController extends BaseController {
     }
 
     /**
+     * 修改设备接入配置状态。
+     *
+     * @param bo 设备接入配置（仅使用主键与状态）
+     */
+    @SaCheckPermission("gis:deviceAccessConfig:edit")
+    @Log(title = "设备接入配置", businessType = BusinessType.UPDATE)
+    @PutMapping("/status")
+    public R<Void> status(@RequestBody GisDeviceAccessConfigBo bo) {
+        return toAjax(deviceAccessConfigService.updateStatus(bo.getConfigId(), bo.getStatus()));
+    }
+
+    /**
      * 删除设备接入配置。
      *
      * @param configIds 配置ID数组

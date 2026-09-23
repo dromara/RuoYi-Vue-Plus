@@ -125,6 +125,29 @@ public class GisDeviceMetricConfigServiceImpl implements IGisDeviceMetricConfigS
     }
 
     /**
+     * 修改设备指标配置状态。
+     *
+     * <p>只更新状态列并清空缓存：列表开关切换只提交主键与状态，若走全量修改会因必填校验失败；
+     * 指标配置缓存按品牌型号缓存启用集合，状态变更后必须清缓存，否则写入链路仍按旧启用集合过滤。</p>
+     *
+     * @param metricConfigId 指标配置ID
+     * @param status 新状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long metricConfigId, String status) {
+        GisValidationSupport.validStatus(status);
+        GisDeviceMetricConfig update = new GisDeviceMetricConfig();
+        update.setMetricConfigId(metricConfigId);
+        update.setStatus(status);
+        boolean flag = metricConfigMapper.updateById(update) > 0;
+        if (flag) {
+            metricConfigCacheService.clearAll();
+        }
+        return flag;
+    }
+
+    /**
      * 删除设备指标配置。
      *
      * @param ids 指标配置ID集合

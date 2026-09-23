@@ -77,6 +77,18 @@ public class GisDeviceMetricConfigController extends BaseController {
     }
 
     /**
+     * 修改设备指标配置状态。
+     *
+     * @param bo 设备指标配置（仅使用主键与状态）
+     */
+    @SaCheckPermission("gis:deviceMetricConfig:edit")
+    @Log(title = "设备指标配置", businessType = BusinessType.UPDATE)
+    @PutMapping("/status")
+    public R<Void> status(@RequestBody GisDeviceMetricConfigBo bo) {
+        return toAjax(deviceMetricConfigService.updateStatus(bo.getMetricConfigId(), bo.getStatus()));
+    }
+
+    /**
      * 删除设备指标配置。
      *
      * @param metricConfigIds 指标配置ID数组

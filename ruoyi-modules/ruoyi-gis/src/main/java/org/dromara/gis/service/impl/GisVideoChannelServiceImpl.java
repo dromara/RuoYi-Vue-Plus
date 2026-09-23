@@ -114,6 +114,25 @@ public class GisVideoChannelServiceImpl implements IGisVideoChannelService {
     }
 
     /**
+     * 修改视频通道状态。
+     *
+     * <p>只更新状态列：列表开关切换只提交主键与状态，若走全量修改会因通道编码与名称必填校验失败，
+     * 因此本方法不走保存前的完整实体校验，只校验状态值本身。</p>
+     *
+     * @param channelId 通道ID
+     * @param status 新状态
+     * @return 是否修改成功
+     */
+    @Override
+    public Boolean updateStatus(Long channelId, String status) {
+        GisValidationSupport.validStatus(status);
+        GisVideoChannel update = new GisVideoChannel();
+        update.setChannelId(channelId);
+        update.setStatus(status);
+        return videoChannelMapper.updateById(update) > 0;
+    }
+
+    /**
      * 删除视频通道。
      *
      * @param ids 通道ID集合

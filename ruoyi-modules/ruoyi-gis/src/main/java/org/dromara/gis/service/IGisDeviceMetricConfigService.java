@@ -30,6 +30,9 @@ public interface IGisDeviceMetricConfigService {
     /** 修改设备指标配置。 */
     Boolean updateByBo(GisDeviceMetricConfigBo bo);
 
+    /** 修改设备指标配置状态。 */
+    Boolean updateStatus(Long metricConfigId, String status);
+
     /** 删除设备指标配置。 */
     Boolean deleteWithValidByIds(Collection<Long> ids, Boolean isValid);
 }
