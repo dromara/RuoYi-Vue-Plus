@@ -98,6 +98,48 @@ class GisWarningPopupSqlPolicyTest {
     }
 
     /**
+     * 预警记录必须建立「记录 -> 提示窗」的反向链接，才能由提示窗查到本轮全部触发记录。
+     */
+    @Test
+    void recordTableCarriesPopupLink() {
+        String script = readCode(SCRIPT);
+        String full = readCode(FULL);
+
+        assertThat(script)
+            .as("增量脚本必须为 gis_warning_record 守卫式新增 popup_id 列")
+            .contains("add column popup_id bigint")
+            .contains("information_schema.columns");
+        assertThat(script)
+            .as("索引同样要守卫式新增")
+            .contains("information_schema.statistics")
+            .contains("add key idx_gis_warning_record_popup (popup_id)");
+        assertThat(full)
+            .as("全量脚本的预警记录表必须带 popup_id 列与索引")
+            .contains("popup_id")
+            .contains("key idx_gis_warning_record_popup (popup_id)");
+    }
+
+    /**
+     * 「提示窗列表」必须是监测预警菜单组下的独立页面菜单，且与前端组件路径一致。
+     */
+    @Test
+    void popupListMenuPageIsDeclared() {
+        String script = readCode(SCRIPT);
+        String full = readCode(FULL);
+
+        for (String text : List.of(script, full)) {
+            assertThat(text)
+                .as("提示窗列表页面菜单缺失或组件路径不对")
+                .contains("1762500000000000560")
+                .contains("'提示窗列表'")
+                .contains("gisControl/warning-popup/index");
+        }
+        assertThat(script)
+            .as("页面菜单的权限码应为 list，并紧跟预警记录排在 order_num=3")
+            .contains("'gis:warningPopup:list', 'mdi:bell-alert'");
+    }
+
+    /**
      * 建表列必须覆盖实体声明与 {@code BaseEntity} 的全部字段。
      */
     @Test

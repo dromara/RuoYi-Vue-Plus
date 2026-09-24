@@ -37,6 +37,7 @@
 
 - 标识：`popup_id`、`popup_code`、`device_id`、`device_code`、`device_name`、`dept_id`、`enterprise_id`
 - 轮次：`round_no`（同点位自增，从 1 开始）
+- 关联预警记录：`trigger_warning_id`（本轮开窗的那条预警记录）、`latest_warning_id`（本轮最近一次触发或升级的来源预警记录）
 - 窗口内容：`warning_level`（当前级别）、`max_level`（本轮最高级别）、`warning_name`（当前报警名称）、
   `metric_codes`（本轮涉及指标，逗号分隔）、`metric_details`（各指标明细 JSON）
 - 时间线：`first_trigger_time`（本轮首次触发）、`latest_update_time`（最后更新时间）
@@ -134,6 +135,19 @@
 无业务追溯价值，逻辑删除只会带来「删了还在列表里」的静默陷阱，且 `popup_id` 为自增代理键、
 不占用业务唯一键，物理删除没有副作用。该约定由 `GisWarningPopupPhysicalDeletePolicyTest` 从
 「源码无注解/无字段 → 反射无字段 → MyBatis-Plus `TableInfo` 不启用逻辑删除 → 两份建表脚本无该列」四层钉住。
+
+### D11 提示窗关联预警记录（单向：提示窗 → 预警记录）
+
+提示窗要能回答「本次是哪一条预警记录触发的」。因此提示窗上存两个预警记录ID：
+
+- `trigger_warning_id`：**本轮开窗**的那条记录，开窗时写入，本轮内不再改写；
+- `latest_warning_id`：本轮**最近一次**到达提示窗的触发/升级来源记录，每次 `onRiskAlarm` 改写。
+
+方向刻意是单向的（提示窗存记录ID），**不给 `gis_warning_record` 加 `popup_id`**：一轮提示窗可以被多条记录（不同规则、不同指标）触发，记录侧加一个外键会把「一条记录属于哪个窗」与「一个窗被哪些记录触发」两种语义混在一起；需要反查时按 `popup_id` 反查提示窗的这两个ID即可。
+
+编号与标题**不在提示窗表里冗余快照**，而是读取时按ID批量回填（`enrichWarning`），避免记录改名/换号后提示窗列表显示与预警记录不一致。
+
+**已知边界**：本级风险「持续不升级」时（引擎处于 `FIRING` 且不再产出新记录），提示窗不会收到刷新通知，`latest_update_time` 仍停在最近一次新记录产生时刻——这与需求 §3「同级别持续只刷新最后更新时间」尚有差距。修它需要引入「只刷新、不在确认后重开轮」的独立入口，已单列待办，不在本次（关联记录）范围内。
 
 ## 风险与权衡
 

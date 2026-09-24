@@ -14,10 +14,12 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisNotificationLog;
 import org.dromara.gis.domain.GisWarningPopup;
+import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.bo.GisWarningPopupBo;
 import org.dromara.gis.domain.param.GisWarningPopupMetric;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisWarningPopupVo;
+import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.enums.GisNotificationChannelEnum;
 import org.dromara.gis.enums.GisNotificationSendStatusEnum;
@@ -26,6 +28,7 @@ import org.dromara.gis.enums.GisWaterQualityMetricEnum;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningPopupMapper;
+import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.IGisWarningPopupService;
 import org.dromara.gis.service.support.GisWarningPopupAlarm;
 import org.dromara.gis.service.support.GisWarningPopupDecision;
@@ -40,6 +43,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 报警提示窗Service业务层处理。
@@ -60,21 +64,22 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
     private final GisWarningPopupMapper popupMapper;
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
+    private final GisWarningRecordMapper warningRecordMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void onRiskAlarm(GisMonitorDevice device, GisWarningRuleVo rule,
-                            String metricValue, LocalDateTime triggerTime) {
+    public Long onRiskAlarm(GisMonitorDevice device, GisWarningRuleVo rule,
+                            String metricValue, LocalDateTime triggerTime, Long warningId) {
         if (device == null || device.getDeviceId() == null || rule == null) {
-            return;
+            return null;
         }
         if (!GisWarningPopupStateMachine.isPopupAlarm(rule.getWarningLevel(), rule.getConditionType())) {
-            return;
+            return null;
         }
         LocalDateTime time = triggerTime == null ? LocalDateTime.now() : triggerTime;
         String metricCode = StringUtils.blankToDefault(rule.getMetricCode(), "UNKNOWN");
         GisWarningPopupAlarm alarm = new GisWarningPopupAlarm(
-            rule.getWarningLevel(), rule.getConditionType(), rule.getRuleName(),
+            warningId, rule.getWarningLevel(), rule.getConditionType(), rule.getRuleName(),
             metricCode, metricName(metricCode), metricValue, time);
 
         GisWarningPopup active = popupMapper.selectActiveByDeviceId(device.getDeviceId());
@@ -85,7 +90,7 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
         GisWarningPopupDecision decision =
             GisWarningPopupStateMachine.onRiskAlarm(active, metrics, alarm, nextRoundNo);
         if (decision.action() == GisWarningPopupDecision.Action.IGNORE) {
-            return;
+            return null;
         }
         GisWarningPopup popup = decision.popup();
         applyMetrics(popup, decision.metrics());
@@ -99,6 +104,18 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
         if (decision.push()) {
             writePush(popup);
         }
+        return popup.getPopupId();
+    }
+
+    @Override
+    public List<GisWarningRecordVo> listWarnings(Long popupId) {
+        if (popupId == null) {
+            return List.of();
+        }
+        return warningRecordMapper.selectVoList(Wrappers.lambdaQuery(GisWarningRecord.class)
+            .eq(GisWarningRecord::getPopupId, popupId)
+            .orderByAsc(GisWarningRecord::getTriggerTime)
+            .orderByAsc(GisWarningRecord::getWarningId));
     }
 
     @Override
@@ -135,6 +152,7 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
                 .orderByDesc(GisWarningPopup::getPopupId));
         fillDisplayInfo(list);
         enrichDevice(list);
+        enrichWarning(list);
         return list;
     }
 
@@ -143,6 +161,7 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
         Page<GisWarningPopupVo> result = popupMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
         fillDisplayInfo(result.getRecords());
         enrichDevice(result.getRecords());
+        enrichWarning(result.getRecords());
         return PageResult.build(result.getRecords(), result.getTotal());
     }
 
@@ -154,6 +173,7 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
         }
         fillDisplayInfo(List.of(vo));
         enrichDevice(List.of(vo));
+        enrichWarning(List.of(vo));
         return vo;
     }
 
@@ -299,6 +319,46 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
             vo.setDeviceCode(StringUtils.blankToDefault(vo.getDeviceCode(), device.getDeviceCode()));
             vo.setLongitude(device.getLongitude());
             vo.setLatitude(device.getLatitude());
+        });
+    }
+
+    /**
+     * 补全列表关联的「触发/最近来源」预警记录编号与标题。
+     *
+     * <p>提示窗只存预警记录ID，编号与标题在读取时按ID批量回填，
+     * 避免在提示窗表里冗余一份会与预警记录漂移的快照。</p>
+     *
+     * @param list 提示窗列表
+     */
+    private void enrichWarning(List<GisWarningPopupVo> list) {
+        if (list == null || list.isEmpty()) {
+            return;
+        }
+        List<Long> warningIds = list.stream()
+            .flatMap(vo -> Stream.of(vo.getTriggerWarningId(), vo.getLatestWarningId()))
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (warningIds.isEmpty()) {
+            return;
+        }
+        List<GisWarningRecordVo> records = warningRecordMapper.selectVoByIds(warningIds);
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        Map<Long, GisWarningRecordVo> recordMap = records.stream()
+            .filter(record -> record != null && record.getWarningId() != null)
+            .collect(Collectors.toMap(GisWarningRecordVo::getWarningId, record -> record, (left, right) -> left));
+        list.forEach(vo -> {
+            GisWarningRecordVo trigger = recordMap.get(vo.getTriggerWarningId());
+            if (trigger != null) {
+                vo.setTriggerWarningCode(trigger.getWarningCode());
+                vo.setTriggerWarningTitle(trigger.getWarningTitle());
+            }
+            GisWarningRecordVo latest = recordMap.get(vo.getLatestWarningId());
+            if (latest != null) {
+                vo.setLatestWarningCode(latest.getWarningCode());
+            }
         });
     }
 

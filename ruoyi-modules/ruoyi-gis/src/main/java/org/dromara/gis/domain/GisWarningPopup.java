@@ -49,6 +49,10 @@ public class GisWarningPopup extends BaseEntity {
     private Long enterpriseId;
     /** 轮次，同点位自增，从1开始。 */
     private Integer roundNo;
+    /** 触发预警记录ID：本轮开窗的那条预警记录的ID。 */
+    private Long triggerWarningId;
+    /** 最近关联预警记录ID：本轮最近一次触发或升级的来源预警记录ID。 */
+    private Long latestWarningId;
     /** 提示窗状态，取 {@code GisWarningPopupStatusEnum}。 */
     private String popupStatus;
     /** 当前报警级别，取 {@code GisWarningLevelEnum}。 */

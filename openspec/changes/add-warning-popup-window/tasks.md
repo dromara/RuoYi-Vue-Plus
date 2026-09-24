@@ -49,6 +49,22 @@
 - [x] 7.2 `openspec validate add-warning-popup-window --strict` 通过；主代码编译通过；`git diff --check` 通过
 - [x] 7.3 更新 `docs/superpowers/GIS-DESIGN-CHANGES.md`（GIS-CHANGE-0201）、`gis-phase3/README.md` 台账、`SKILL.md` 当前进度、`GIS-INTEGRATION-PITFALLS.md`
 
+## 8. 前端提示窗列表（2026-10-12 追加）
+
+- [x] 8.1 新增 API 模块 `src/api/gis/warning-popup`（model.d.ts + index.ts）：list / active / info / confirm
+- [x] 8.2 新增字典 `GIS_WARNING_POPUP_STATUS`、`GIS_WARNING_POINT_STATUS` 与对应 options
+- [x] 8.3 新增后台页 `src/views/gisControl/warning-popup/index.vue`（VXE 列表 + 详情 + 业务确认）与 `warning-popup-search.vue`
+- [x] 8.4 新增菜单：监测预警组下、紧跟「预警记录」的 C 型菜单「提示窗列表」（`gisControl/warning-popup/index`），同组后续菜单顺延
+- [x] 8.5 新增契约测试 `warning-popup-schema.test.ts`（7 项）并对 `GisWarningPopupSqlPolicyTest` 增加菜单页断言
+
+## 9. 提示窗关联预警记录（2026-10-12 追加）
+
+- [x] 9.1 `gis_warning_popup` 新增 `trigger_warning_id`（本轮开窗记录）与 `latest_warning_id`（最近来源记录），增量脚本与 `gis.sql` 同步，并加 `trigger_warning_id` 索引
+- [x] 9.2 状态机开窗写入两者、升级/刷新只改写 `latest_warning_id`；`onRiskAlarm` 增加 `warningId` 入参，引擎在产出记录后透传 `record.getWarningId()`
+- [x] 9.3 VO 增加 `triggerWarningId/Code/Title` 与 `latestWarningId/Code`，读取时按ID批量回填编号与标题（不冗余快照）
+- [x] 9.4 前端列表新增「触发预警记录」列，详情补充触发预警编号/标题与最近关联预警编号
+- [x] 9.5 新增 `GisWarningPopupStateMachineTest#popupLinksToTriggeringWarningRecord` 与前端 schema 断言
+
 ## 实施偏差记录
 
 1. **2.5 未做**：`gis_warning_record.popup_id` 不新增。提示窗一行即一个点位的活动轮次，报警明细仍在
@@ -58,4 +74,4 @@
 3. **1.4 改为源码契约**：`GisWarningPopupWiringPolicyTest` 用源码静态断言守住「引擎调用提示窗」，
    而不是起真库的行为测试；理由是编排层的调用缺失对纯函数单测不可见，静态契约是仓库既有做法。
 4. **追加 电导率三级定值**：需求 §1 的「超标改为定值 1000」已随本次一并落地（规则脚本 + 判定优先级 + 内容文案）。
-5. **不含前端（用户确认）**：需求方明确本次不做前端，大屏/地图上的提示窗渲染与点位着色不在范围；后端已提供活动窗查询与确认接口，供后续需要时直接消费。
+5. **前端随后补齐**：初版经需求方确认不做前端；2026-10-12 追加「提示窗列表」后台页面（见第 8 节），大屏/地图上的点位着色仍不在范围。

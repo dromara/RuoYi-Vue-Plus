@@ -42,6 +42,16 @@ public class GisWarningPopupVo implements Serializable {
     private Double latitude;
     /** 轮次。 */
     private Integer roundNo;
+    /** 触发预警记录ID（本轮开窗的那条）。 */
+    private Long triggerWarningId;
+    /** 触发预警记录编号。 */
+    private String triggerWarningCode;
+    /** 触发预警记录标题。 */
+    private String triggerWarningTitle;
+    /** 最近关联预警记录ID（本轮最近一次触发或升级的来源）。 */
+    private Long latestWarningId;
+    /** 最近关联预警记录编号。 */
+    private String latestWarningCode;
     /** 提示窗状态。 */
     private String popupStatus;
     /** 提示窗状态说明。 */

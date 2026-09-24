@@ -59,6 +59,8 @@ class GisWarningRecordQueryContractPolicyTest {
         "deptId", "enterpriseId",
         // 业务对象维度：设备绑定对象（河道/排口/排水户等）的通用条件
         "targetType", "targetId",
+        // 提示窗维度：由「提示窗本轮触发过的预警」查询使用，预警记录页不暴露入口
+        "popupId",
         // params 是 MyBatis-Plus 的扩展条件容器（承载 beginTime/endTime），不是表单字段
         "params");
 

@@ -201,6 +201,33 @@ class GisWarningPopupStateMachineTest {
     }
 
     @Test
+    void popupLinksToTriggeringWarningRecord() {
+        GisWarningPopupDecision opened = GisWarningPopupStateMachine.onRiskAlarm(
+            null, null, alarm(101L, "LEVEL_1", "RISING_RISK", "COD", T0), 1);
+        assertThat(opened.popup().getTriggerWarningId())
+            .as("开窗时记录触发预警记录")
+            .isEqualTo(101L);
+        assertThat(opened.popup().getLatestWarningId()).isEqualTo(101L);
+
+        GisWarningPopupDecision escalated = GisWarningPopupStateMachine.onRiskAlarm(
+            opened.popup(), opened.metrics(),
+            alarm(202L, "LEVEL_3", "SEVERE_EXCEED", "CONDUCTIVITY", T0.plusMinutes(20)), 1);
+        assertThat(escalated.popup().getTriggerWarningId())
+            .as("升级不改写触发记录，仍是开窗那条")
+            .isEqualTo(101L);
+        assertThat(escalated.popup().getLatestWarningId())
+            .as("升级刷新最近关联记录")
+            .isEqualTo(202L);
+
+        GisWarningPopupDecision refreshed = GisWarningPopupStateMachine.onRiskAlarm(
+            escalated.popup(), escalated.metrics(),
+            alarm(303L, "LEVEL_1", "RISING_RISK", "COD", T0.plusMinutes(30)), 1);
+        assertThat(refreshed.action()).isEqualTo(GisWarningPopupDecision.Action.REFRESH);
+        assertThat(refreshed.popup().getTriggerWarningId()).isEqualTo(101L);
+        assertThat(refreshed.popup().getLatestWarningId()).isEqualTo(303L);
+    }
+
+    @Test
     void resetBoundaryExpiresActivePopupWithoutPush() {
         GisWarningPopup active = active("LEVEL_3", "LEVEL_3", T0);
         GisWarningPopupDecision decision = GisWarningPopupStateMachine.onResetBoundary(
@@ -240,7 +267,12 @@ class GisWarningPopupStateMachineTest {
 
     private static GisWarningPopupAlarm alarm(String level, String conditionType,
                                               String metricCode, LocalDateTime time) {
-        return new GisWarningPopupAlarm(level, conditionType, "名称",
+        return alarm(1L, level, conditionType, metricCode, time);
+    }
+
+    private static GisWarningPopupAlarm alarm(Long warningId, String level, String conditionType,
+                                              String metricCode, LocalDateTime time) {
+        return new GisWarningPopupAlarm(warningId, level, conditionType, "名称",
             metricCode, metricCode, "10", time);
     }
 

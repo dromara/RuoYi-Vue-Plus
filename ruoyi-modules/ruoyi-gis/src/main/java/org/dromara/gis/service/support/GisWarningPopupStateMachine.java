@@ -108,6 +108,8 @@ public final class GisWarningPopupStateMachine {
         if (active == null || !GisWarningPopupStatusEnum.isActive(active.getPopupStatus())) {
             GisWarningPopup popup = new GisWarningPopup();
             popup.setRoundNo(Math.max(1, nextRoundNo));
+            popup.setTriggerWarningId(alarm.warningId());
+            popup.setLatestWarningId(alarm.warningId());
             popup.setPopupStatus(GisWarningPopupStatusEnum.ACTIVE.getCode());
             popup.setWarningLevel(alarm.warningLevel());
             popup.setMaxLevel(alarm.warningLevel());
@@ -124,6 +126,7 @@ public final class GisWarningPopupStateMachine {
         }
         active.setMetricCodes(joinCodes(metrics));
         active.setLatestUpdateTime(alarm.triggerTime());
+        active.setLatestWarningId(alarm.warningId());
         if (levelRank(alarm.warningLevel()) > levelRank(active.getMaxLevel())) {
             active.setWarningLevel(alarm.warningLevel());
             active.setMaxLevel(alarm.warningLevel());

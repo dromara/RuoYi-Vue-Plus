@@ -22,8 +22,6 @@ set @seed_dept = 1761000000000000103;
 set @seed_by = 1761100000000000001;
 -- 监测预警菜单组
 set @warning_group_menu = 1762500000000000500;
--- 预警记录菜单（提示窗权限按钮挂在其下）
-set @warning_record_menu = 1762500000000000520;
 
 -- 1. 报警提示窗表
 --    本表不做逻辑删除：不设 del_flag 列，删除一律物理 DELETE（新建表，无历史数据需清理）。
@@ -36,6 +34,8 @@ create table if not exists gis_warning_popup (
     dept_id            bigint                default null comment '所属园区ID（部门ID）',
     enterprise_id      bigint                default null comment '所属企业ID',
     round_no           int          not null comment '轮次，同点位自增，从1开始',
+    trigger_warning_id bigint                default null comment '触发预警记录ID（本轮开窗的那条预警记录）',
+    latest_warning_id  bigint                default null comment '最近关联预警记录ID（本轮最近一次触发或升级的来源）',
     popup_status       varchar(32)  not null comment '提示窗状态，ACTIVE/CONFIRMED/EXPIRED',
     warning_level      varchar(32)           default null comment '当前报警级别',
     max_level          varchar(32)           default null comment '本轮最高级别，只升不降',
@@ -59,8 +59,38 @@ create table if not exists gis_warning_popup (
     primary key (popup_id),
     unique key uk_gis_warning_popup_code (popup_code),
     key idx_gis_warning_popup_device_status (device_id, popup_status),
+    key idx_gis_warning_popup_trigger_warning (trigger_warning_id),
     key idx_gis_warning_popup_status_update (popup_status, latest_update_time)
 ) engine=innodb default charset=utf8mb4 collate=utf8mb4_general_ci comment='报警提示窗表';
+
+-- 1.1 预警记录增加「所属提示窗」列（反向链接：记录 -> 提示窗）
+--     有了它才能「由提示窗查到本轮触发过的全部预警记录」。
+--     建表语句只覆盖新装环境，已落库环境走这里的守卫式加列 + 加索引。
+set @col_exists = (
+    select count(*) from information_schema.columns
+    where table_schema = database()
+      and table_name = 'gis_warning_record'
+      and column_name = 'popup_id'
+);
+set @ddl = if(@col_exists = 0,
+    'alter table gis_warning_record add column popup_id bigint null comment ''所属报警提示窗ID（一/二/三级风险报警被提示窗接管时写入）'' after rule_id',
+    'select 1');
+prepare stmt from @ddl;
+execute stmt;
+deallocate prepare stmt;
+
+set @idx_exists = (
+    select count(*) from information_schema.statistics
+    where table_schema = database()
+      and table_name = 'gis_warning_record'
+      and index_name = 'idx_gis_warning_record_popup'
+);
+set @ddl = if(@idx_exists = 0,
+    'alter table gis_warning_record add key idx_gis_warning_record_popup (popup_id)',
+    'select 1');
+prepare stmt from @ddl;
+execute stmt;
+deallocate prepare stmt;
 
 -- 2. 电导率三级超标改为定值 1000
 update gis_warning_rule
@@ -151,46 +181,60 @@ from dual where not exists (
     select 1 from sys_dict_data where dict_type = 'gis_warning_point_status' and dict_value = 'LEVEL_3_CONFIRMED'
 );
 
--- 5. 菜单权限（挂在「预警记录」菜单下的隐藏按钮，供大屏确认动作与查询使用）
+-- 5. 菜单：在「监测预警」菜单组下、紧跟「预警记录」新增「提示窗列表」页面
+--    提示窗列表是一个独立页面（C 型菜单），其详情/确认是页内按钮（F 型菜单）。
+--    排序：预警规则 1 / 预警记录 2 / 提示窗列表 3 / 视频通道 4 / 阈值核查 5 / 算法参数 6 / 监测看板 7，
+--    因此把原本 order_num>=3 的同组菜单各顺延一位。
 insert into sys_menu
     (menu_id, menu_name, parent_id, order_num, path, component, query_param,
      is_frame, is_cache, menu_type, visible, status, perms, icon,
      create_dept, create_by, create_time, remark)
-select 1762500000000000561, '提示窗查询', @warning_record_menu, 10, '', '', '',
-       'N', 'Y', 'F', '0', '0', 'gis:warningPopup:list', '#',
-       @seed_dept, @seed_by, sysdate(), '报警提示窗列表与活动窗查询'
+select 1762500000000000560, '提示窗列表', @warning_group_menu, 3, 'warning-popup',
+       'gisControl/warning-popup/index', '',
+       'N', 'Y', 'C', '0', '0', 'gis:warningPopup:list', 'mdi:bell-alert',
+       @seed_dept, @seed_by, sysdate(), '报警提示窗列表'
 from dual where not exists (
-    select 1 from sys_menu where perms = 'gis:warningPopup:list'
+    select 1 from sys_menu where menu_id = 1762500000000000560
 );
 
 insert into sys_menu
     (menu_id, menu_name, parent_id, order_num, path, component, query_param,
      is_frame, is_cache, menu_type, visible, status, perms, icon,
      create_dept, create_by, create_time, remark)
-select 1762500000000000562, '提示窗详情', @warning_record_menu, 11, '', '', '',
+select 1762500000000000561, '提示窗详情', 1762500000000000560, 1, '', '', '',
        'N', 'Y', 'F', '0', '0', 'gis:warningPopup:query', '#',
        @seed_dept, @seed_by, sysdate(), '报警提示窗详情'
 from dual where not exists (
-    select 1 from sys_menu where perms = 'gis:warningPopup:query'
+    select 1 from sys_menu where menu_id = 1762500000000000561
 );
 
 insert into sys_menu
     (menu_id, menu_name, parent_id, order_num, path, component, query_param,
      is_frame, is_cache, menu_type, visible, status, perms, icon,
      create_dept, create_by, create_time, remark)
-select 1762500000000000563, '提示窗确认', @warning_record_menu, 12, '', '', '',
+select 1762500000000000562, '提示窗确认', 1762500000000000560, 2, '', '', '',
        'N', 'Y', 'F', '0', '0', 'gis:warningPopup:confirm', '#',
        @seed_dept, @seed_by, sysdate(), '报警提示窗业务确认'
 from dual where not exists (
-    select 1 from sys_menu where perms = 'gis:warningPopup:confirm'
+    select 1 from sys_menu where menu_id = 1762500000000000562
 );
+
+-- 同组菜单顺延（只在其 order_num 尚为旧值时更新，可重复执行）
+update sys_menu set order_num = 4, update_by = @seed_by, update_time = sysdate()
+where menu_id = 1762500000000000530 and order_num = 3;
+update sys_menu set order_num = 5, update_by = @seed_by, update_time = sysdate()
+where menu_id = 1762500000000002001 and order_num = 3;
+update sys_menu set order_num = 6, update_by = @seed_by, update_time = sysdate()
+where menu_id = 1762500000000002011 and order_num = 4;
+update sys_menu set order_num = 7, update_by = @seed_by, update_time = sysdate()
+where menu_id = 1762500000000000550 and order_num = 5;
 
 -- 6. 授权给已拥有「监测预警」菜单组的角色
 insert into sys_role_menu (role_id, menu_id)
 select distinct rm.role_id, m.menu_id
 from sys_role_menu rm
          join sys_menu m
-              on m.menu_id in (1762500000000000561, 1762500000000000562, 1762500000000000563)
+              on m.menu_id in (1762500000000000560, 1762500000000000561, 1762500000000000562)
 where rm.menu_id = @warning_group_menu
   and not exists (
     select 1 from sys_role_menu x where x.role_id = rm.role_id and x.menu_id = m.menu_id

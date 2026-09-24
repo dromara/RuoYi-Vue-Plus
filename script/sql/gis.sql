@@ -734,6 +734,7 @@ create table gis_warning_record
     warning_level    varchar(32)   not null comment '预警等级',
     warning_type     varchar(32)   not null comment '预警类型',
     rule_id          bigint        null comment '预警规则ID',
+    popup_id         bigint        null comment '所属报警提示窗ID（一/二/三级风险报警被提示窗接管时写入）',
     device_id        bigint        null comment '设备ID',
     target_type      varchar(32)   null comment '业务对象类型',
     target_id        bigint        null comment '业务对象ID',
@@ -759,6 +760,7 @@ create table gis_warning_record
     unique key uk_gis_warning_record_code (warning_code),
     key idx_gis_warning_record_status (warning_status),
     key idx_gis_warning_record_device_metric (rule_id, device_id, metric_code),
+    key idx_gis_warning_record_popup (popup_id),
     key idx_gis_warning_record_target (target_type, target_id)
 ) comment = 'GIS预警记录表';
 
@@ -776,6 +778,8 @@ create table gis_warning_popup
     dept_id            bigint                default null comment '所属园区ID（部门ID）',
     enterprise_id      bigint                default null comment '所属企业ID',
     round_no           int          not null comment '轮次，同点位自增，从1开始',
+    trigger_warning_id bigint                default null comment '触发预警记录ID（本轮开窗的那条预警记录）',
+    latest_warning_id  bigint                default null comment '最近关联预警记录ID（本轮最近一次触发或升级的来源）',
     popup_status       varchar(32)  not null comment '提示窗状态，ACTIVE/CONFIRMED/EXPIRED',
     warning_level      varchar(32)           default null comment '当前报警级别',
     max_level          varchar(32)           default null comment '本轮最高级别，只升不降',
@@ -799,6 +803,7 @@ create table gis_warning_popup
     primary key (popup_id),
     unique key uk_gis_warning_popup_code (popup_code),
     key idx_gis_warning_popup_device_status (device_id, popup_status),
+    key idx_gis_warning_popup_trigger_warning (trigger_warning_id),
     key idx_gis_warning_popup_status_update (popup_status, latest_update_time)
 ) comment = 'GIS报警提示窗表';
 
@@ -1300,8 +1305,8 @@ insert into sys_menu values(1762500000000000610, 'MQTT Topic路由', 17625000000
 insert into sys_menu values(1762500000000000500, '监测预警', 2065264435655626754, 6, 'monitor-warning', null, '', 'N', 'Y', 'M', '0', '0', '', 'eos-icons:monitoring', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测预警目录');
 insert into sys_menu values(1762500000000000510, '预警规则', 1762500000000000500, 1, 'warning-rule', 'gisControl/warning-rule/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warningRule:list', 'mdi:shield-alert-outline', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警规则菜单');
 insert into sys_menu values(1762500000000000520, '预警记录', 1762500000000000500, 2, 'warning-record', 'gisControl/warning-record/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warningRecord:list', 'mdi:bell-ring', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS预警记录菜单');
-insert into sys_menu values(1762500000000000530, '视频通道', 1762500000000000500, 3, 'video-channel', 'gisControl/video-channel/index', '', 'N', 'Y', 'C', '0', '0', 'gis:videoChannel:list', 'mdi:cctv', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频通道菜单');
-insert into sys_menu values(1762500000000000550, '监测看板', 1762500000000000500, 5, 'dashboard', 'gisControl/dashboard/index', '', 'N', 'Y', 'C', '0', '0', 'gis:dashboard:query', 'mdi:view-dashboard-outline', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测看板菜单');
+insert into sys_menu values(1762500000000000530, '视频通道', 1762500000000000500, 4, 'video-channel', 'gisControl/video-channel/index', '', 'N', 'Y', 'C', '0', '0', 'gis:videoChannel:list', 'mdi:cctv', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS视频通道菜单');
+insert into sys_menu values(1762500000000000550, '监测看板', 1762500000000000500, 7, 'dashboard', 'gisControl/dashboard/index', '', 'N', 'Y', 'C', '0', '0', 'gis:dashboard:query', 'mdi:view-dashboard-outline', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS监测看板菜单');
 
 insert into sys_menu values(1762500000000000410, '导入日志', 1762500000000000400, 1, 'import-log', 'gisControl/import-log/index', '', 'N', 'Y', 'C', '0', '0', 'gis:importLog:list', 'mdi:tray-arrow-up', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导入日志菜单');
 insert into sys_menu values(1762500000000000420, '导出日志', 1762500000000000400, 2, 'export-log', 'gisControl/export-log/index', '', 'N', 'Y', 'C', '0', '0', 'gis:exportLog:list', 'mdi:tray-arrow-down', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS导出日志菜单');
@@ -1448,9 +1453,9 @@ insert into sys_menu values(1762500000000000514, '预警规则状态', 176250000
 insert into sys_menu values(1762500000000000515, '预警规则删除', 1762500000000000510, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRule:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000521, '预警记录查询', 1762500000000000520, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRecord:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000522, '预警记录处置', 1762500000000000520, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRecord:process', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
-insert into sys_menu values(1762500000000000561, '提示窗查询', 1762500000000000520, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗列表与活动窗查询');
-insert into sys_menu values(1762500000000000562, '提示窗详情', 1762500000000000520, 11, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗详情');
-insert into sys_menu values(1762500000000000563, '提示窗确认', 1762500000000000520, 12, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:confirm', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗业务确认');
+insert into sys_menu values(1762500000000000560, '提示窗列表', 1762500000000000500, 3, 'warning-popup', 'gisControl/warning-popup/index', '', 'N', 'Y', 'C', '0', '0', 'gis:warningPopup:list', 'mdi:bell-alert', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗列表');
+insert into sys_menu values(1762500000000000561, '提示窗详情', 1762500000000000560, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗详情');
+insert into sys_menu values(1762500000000000562, '提示窗确认', 1762500000000000560, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:confirm', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗业务确认');
 insert into sys_menu values(1762500000000000531, '视频通道查询', 1762500000000000530, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000532, '视频通道新增', 1762500000000000530, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000533, '视频通道修改', 1762500000000000530, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');

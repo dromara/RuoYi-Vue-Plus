@@ -34,6 +34,8 @@ public class GisWarningRecordVo implements Serializable {
     private String warningType;
     /** 预警规则ID。 */
     private Long ruleId;
+    /** 所属报警提示窗ID。 */
+    private Long popupId;
     /** 设备ID。 */
     private Long deviceId;
     /**

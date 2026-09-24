@@ -5,6 +5,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.bo.GisWarningPopupBo;
 import org.dromara.gis.domain.vo.GisWarningPopupVo;
+import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 
 import java.time.LocalDateTime;
@@ -29,8 +30,11 @@ public interface IGisWarningPopupService {
      * @param rule 触发的规则
      * @param metricValue 触发读数
      * @param triggerTime 触发时刻，为空时取当前时间
+     * @param warningId 触发本条判定的预警记录ID，用于把提示窗关联到预警记录
+     * @return 本条报警归属的提示窗ID；非入窗报警或未开窗时返回null
      */
-    void onRiskAlarm(GisMonitorDevice device, GisWarningRuleVo rule, String metricValue, LocalDateTime triggerTime);
+    Long onRiskAlarm(GisMonitorDevice device, GisWarningRuleVo rule, String metricValue,
+                     LocalDateTime triggerTime, Long warningId);
 
     /**
      * 业务人员确认提示窗。
@@ -64,6 +68,14 @@ public interface IGisWarningPopupService {
      * @return 分页结果
      */
     PageResult<GisWarningPopupVo> queryPageList(GisWarningPopupBo bo, PageQuery pageQuery);
+
+    /**
+     * 查询某提示窗本轮触发过的全部预警记录。
+     *
+     * @param popupId 提示窗ID
+     * @return 本轮触发/刷新的预警记录列表，按触发时间升序
+     */
+    List<GisWarningRecordVo> listWarnings(Long popupId);
 
     /**
      * 查询提示窗详情。

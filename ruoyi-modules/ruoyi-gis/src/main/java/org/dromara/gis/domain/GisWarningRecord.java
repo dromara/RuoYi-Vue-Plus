@@ -38,6 +38,8 @@ public class GisWarningRecord extends BaseEntity {
     private String warningType;
     /** 预警规则ID。 */
     private Long ruleId;
+    /** 所属报警提示窗ID；一/二/三级风险报警由提示窗接管时写入，其余为空。 */
+    private Long popupId;
     /** 设备ID。 */
     private Long deviceId;
     /** 业务对象类型。 */

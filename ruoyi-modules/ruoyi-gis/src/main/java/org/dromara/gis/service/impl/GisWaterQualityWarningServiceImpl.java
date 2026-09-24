@@ -487,7 +487,16 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         if (GisWarningPopupStateMachine.isPopupAlarm(rule.getWarningLevel(), rule.getConditionType())) {
             // 一/二/三级风险并入点位提示窗：推送由提示窗统一承担「一轮一次」，
             // 不再按每条记录各自推送，避免同轮升级重复推送。
-            warningPopupService.onRiskAlarm(device, rule, record.getMetricValue(), triggerTime);
+            Long popupId = warningPopupService.onRiskAlarm(device, rule, record.getMetricValue(), triggerTime,
+                record.getWarningId());
+            if (popupId != null) {
+                // 反向链接：把记录挂到本轮提示窗下，供「提示窗本轮触发过的预警」查询
+                GisWarningRecord link = new GisWarningRecord();
+                link.setWarningId(record.getWarningId());
+                link.setPopupId(popupId);
+                recordMapper.updateById(link);
+                record.setPopupId(popupId);
+            }
         } else {
             GisNotificationLog log = new GisNotificationLog();
             log.setBizType("WARNING");

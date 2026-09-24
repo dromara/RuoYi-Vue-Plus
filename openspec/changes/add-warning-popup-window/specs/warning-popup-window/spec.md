@@ -182,3 +182,24 @@ SHALL NOT 追加推送。业务人员确认后再触发风险进入新的一轮�
 
 - **WHEN** 某三级规则未配置 `threshold_value` 且配置了 `threshold_multiplier`
 - **THEN** 系统 SHALL 回落为 `threshold_multiplier × T2` 判定
+
+### Requirement: 提示窗关联触发预警记录
+
+系统 SHALL 在提示窗上记录本轮触发它的预警记录：`trigger_warning_id` 为本轮**开窗**的那条记录，
+`latest_warning_id` 为本轮**最近一次**触发或升级的来源记录。查询提示窗时 SHALL 返回触发预警记录的
+编号与标题（读取时按ID回填，SHALL NOT 在提示窗表冗余快照）。
+
+#### Scenario: 开窗时记录触发记录
+
+- **WHEN** 某点位当前无活动窗，并因某条预警记录首次开窗
+- **THEN** 该提示窗的 `trigger_warning_id` 与 `latest_warning_id` SHALL 均指向这条记录
+
+#### Scenario: 升级或刷新更新最近来源
+
+- **WHEN** 活动窗因另一条预警记录升级或刷新
+- **THEN** `trigger_warning_id` SHALL 保持为开窗那条，`latest_warning_id` SHALL 更新为该条记录
+
+#### Scenario: 查询回填记录编号与标题
+
+- **WHEN** 查询提示窗列表或详情
+- **THEN** 响应 SHALL 包含触发预警记录的编号与标题
