@@ -169,6 +169,87 @@ class GisMqttDeviceControlAdapterTest {
         assertThat(prepared.requestPayload()).contains("\"maybe\":null");
     }
 
+    @Test
+    void rendersOptionalParamMemberOnSwitchActionWhenParameterPresent() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-START-DELAY");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setEndpointTemplate("device/{deviceCode}/server");
+        action.setRequestTemplate("{\"remote_open\":1,{#param.delayed_pump_stop_time}"
+            + "\"flexem_message_id\":\"{uuid}\",\"flexem_timestamp\":{timestamp}}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action,
+            "{\"delayed_pump_stop_time\":30}", "m-start-delay"));
+
+        Map<String, Object> body = JsonMapper.builder().build()
+            .readValue(prepared.requestPayload(), new TypeReference<>() { });
+        // 同一条报文既启泵又写延时，且 remote 开关校验仍然通过
+        assertThat(body).containsEntry("remote_open", 1).containsEntry("delayed_pump_stop_time", 30);
+        assertThat(prepared.requestPayload()).contains("\"remote_open\":1,\"delayed_pump_stop_time\":30,");
+    }
+
+    @Test
+    void omitsOptionalParamMemberWhenParameterAbsent() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-START-NODELAY");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setEndpointTemplate("device/{deviceCode}/server");
+        action.setRequestTemplate("{\"remote_open\":1,{#param.delayed_pump_stop_time}"
+            + "\"flexem_message_id\":\"{uuid}\",\"flexem_timestamp\":{timestamp}}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action, null, "m-start"));
+
+        Map<String, Object> body = JsonMapper.builder().build()
+            .readValue(prepared.requestPayload(), new TypeReference<>() { });
+        // 留空时整段省略：既不出现该字段，也不产生 null 占位
+        assertThat(body).doesNotContainKey("delayed_pump_stop_time").containsEntry("remote_open", 1);
+        assertThat(prepared.requestPayload()).doesNotContain("delayed_pump_stop_time").doesNotContain("null");
+    }
+
+    @Test
+    void keepsZeroOptionalParamMemberInsteadOfTreatingItAsAbsent() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-START-ZERO");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("PUMP_START");
+        action.setAdapterCode("FBOX_JSON");
+        action.setRequestTemplate("{\"remote_open\":1,{#param.delayed_pump_stop_time}"
+            + "\"flexem_message_id\":\"{uuid}\"}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action,
+            "{\"delayed_pump_stop_time\":0}", "m-zero"));
+
+        // 0 是合法下限，不能被当成「未填写」省略
+        Map<String, Object> body = JsonMapper.builder().build()
+            .readValue(prepared.requestPayload(), new TypeReference<>() { });
+        assertThat(body).containsEntry("delayed_pump_stop_time", 0);
+    }
+
+    @Test
+    void optionalParamMemberValueCannotEscapeJsonStructure() {
+        GisMqttDeviceControlAdapter adapter = adapter();
+        GisMonitorDeviceVo device = new GisMonitorDeviceVo();
+        device.setDeviceCode("SN-OPT-INJECT");
+        GisDeviceControlActionVo action = new GisDeviceControlActionVo();
+        action.setActionCode("CUSTOM_OPTIONAL");
+        action.setAdapterCode("FBOX_JSON");
+        action.setRequestTemplate("{\"remote_open\":1,{#param.note}\"flexem_message_id\":\"{uuid}\"}");
+
+        GisDeviceControlRequest prepared = adapter.prepare(GisDeviceControlRequest.of(device, action,
+            "{\"note\":\"a\\\",\\\"admin\\\":true,\\\"x\\\":\\\"b\"}", "m-opt-inject"));
+
+        Map<String, Object> body = JsonMapper.builder().build()
+            .readValue(prepared.requestPayload(), new TypeReference<>() { });
+        assertThat(body).doesNotContainKey("admin").containsEntry("remote_open", 1);
+    }
+
     private GisMqttDeviceControlAdapter adapter() {
         GisMqttProperties properties = new GisMqttProperties();
         FboxJsonMqttProtocolAdapter fbox = new FboxJsonMqttProtocolAdapter(JsonMapper.builder().build(), properties);

@@ -1,5 +1,31 @@
 # GIS 集成问题复盘
 
+## 2026-10-08 动作模板没引用参数：填了「自动关闭时间」只启泵、参数被静默丢弃
+
+**现象**：水泵「启动」入口提供「自动关闭时间（分）」输入，填 60 后点击启动，泵确实起来了，但设备侧延迟关闭时间没有任何变化；控制指令页「执行指令」弹窗选「水泵启动」时，连一个参数输入框都看不到。因为上一个需求里 `PUMP_SET_DELAYED_STOP` 用同样的 `actionParams` 是能下发的，直觉上以为 `PUMP_START` 也能带上参数。
+
+**根因**：`PUMP_START` 的动作配置只实现了「开关」语义，参数通道两端都没接上，而且是**两处静默**叠加：
+
+1. `request_template` 是 `{"remote_open":1,"flexem_message_id":"{uuid}","flexem_timestamp":{timestamp}}`，**没有任何 `{param.*}` 占位符**。`GisMqttDeviceControlAdapter#renderTemplate` 的插值能力再全，模板不引用就等于没接——`actionParams` 走到适配器后无人消费，直接消失。
+2. `parameter_schema` 为 `null`。`GisDeviceControlActionParameterValidator#validate` 的第一句就是 `if (action == null || StringUtils.isBlank(action.getParameterSchema())) return;`，**空 Schema 直接放行**，连「多传了一个未声明字段」都不会报错。于是前端传 `{"delayed_pump_stop_time":60}` 一路畅通，最后被丢掉，全程无异常、无日志。
+3. 前端 `control-command-execute-modal.vue` 是按 `parameter_schema` 决定要不要渲染参数控件的——Schema 为空 ⇒ 没有参数输入框，操作者连填的地方都没有。
+
+**解决方案**：需求方裁定不新增动作码，直接扩展既有 `PUMP_START`。
+
+1. `parameter_schema` 声明 `delayed_pump_stop_time`：可选 `integer`、`minimum=0`、不设 `maximum`、`additionalProperties=false`；前端弹窗据此自动渲染「延迟关闭时间（分钟）」数字输入（该弹窗本来就是 Schema 驱动的，生产代码零改动）。
+2. `request_template` 引入**可选参数成员**占位符 `{#param.<名>}`（本次为该占位符新增的形态）：有值展开为 `"名":<JSON字面量>,`，缺失/`null` 时整段省略。**不能直接复用 `{param.<名>}`**——它的既定语义是「缺失渲染为 `null`」，留空启动就会下发 `"delayed_pump_stop_time":null`，而设备对 `null` 的行为未确认，不能赌。
+3. 组合报文不需要动 FBOX 校验：`FboxJsonMqttProtocolAdapter#buildCommand` 是**条件触发**的，只要求报文含且仅含一个值为 1 的 `remote_*`；`remote_open:1` 已满足，多带一个 `delayed_pump_stop_time` 照常放行。
+
+**可复用教训**：
+
+- **「参数没生效」优先查动作模板有没有引用参数，而不是查参数有没有传到。** 配置驱动链路里，`actionParams` 能被拿到 ≠ 能被消费；模板不写 `{param.*}` 就等于静默丢弃，且不报错、不记日志。
+- **空 `parameter_schema` 是校验链路的静默旁路**：校验器对空 Schema 直接 return。给动作加参数时，**`parameter_schema` 与 `request_template` 必须同批加**，只加一个都是「看起来配好了但没用」。
+- **给既有动作加可选参数时，不要改既有占位符的语义。** `{param.x}` 的「缺失→`null`」已被规范和测试固化（`add-pump-delayed-stop-control` 的 Scenario 与 `rendersMissingActionParameterAsNull`），改它会让「模板引用了不存在的参数」从可观测的 `null` 变成静默消失。正确做法是新增一种显式语法（本次 `{#param.x}`），让「我要可选」成为模板作者的显式选择。同理，用「渲染后删掉 null 字段」也是隐式魔法——模板里任何字面量 `null` 也会被一并删除。
+- **留空与「显式填 0」必须是两种语义**：`0` 落在下限上，不能被当成空值吞掉。前端组装 `actionParams` 的空值判定要写 `value === undefined || value === null || value === ''`，**不能写 `!value`**——后者会把合法的 `0`/`false` 一起丢掉。
+- **测试要断言「报文里没有这个字段」，而不只是断言「有值的场景正确」。** 留空场景少一条断言，`null` 字段就会静默上线。
+
+**相关文件**：`GisMqttDeviceControlAdapter.java`（`{#param.*}` 可选成员渲染）、`GisDeviceControlActionParameterValidator.java`（空 Schema 快速返回）、`FboxJsonMqttProtocolAdapter.java`（条件校验）、`script/sql/update/2026-10-08-gis-pump-start-delayed-stop.sql`、`script/sql/update/2026-08-19-gis-fbox-mqtt-device-access.sql`（`PUMP_START` 原模板）、`control-command-execute-modal.vue`、`execute-param-schema.ts`（空 Schema ⇒ 不渲染参数区）、`GisMqttDeviceControlAdapterTest.java`、`GisPumpStartDelayedStopSqlPolicyTest.java`、`execute-param-schema.test.ts`。
+
 ## 2026-09-23 列表状态开关复用全量修改接口：轻量操作撞上完整表单校验
 
 **现象**：设备指标配置列表「状态」列开关切换启用/禁用时报错「设备品牌/设备型号/指标编码/指标名称不能为空」，数据未发生任何变更。按同样条件排查后发现 device-access-config、device-collect-task、video-channel 三个模块的同一开关有完全相同的故障。

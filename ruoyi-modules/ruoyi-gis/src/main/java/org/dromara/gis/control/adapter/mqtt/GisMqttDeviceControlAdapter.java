@@ -28,9 +28,14 @@ import java.util.regex.Pattern;
 public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
 
     /**
-     * 动作参数占位符模式，形如 {param.delayed_pump_stop_time}。
+     * 动作参数占位符模式，两种形态：
+     *
+     * <p>{@code {param.<参数名>}} 按JSON字面量替换；{@code {#param.<参数名>}} 为可选JSON成员，
+     * 参数存在时展开为 {@code "参数名":<JSON字面量>,}，缺失时整段省略（连分隔逗号一起省略）。
+     * 可选成员用于「参数可选、不填就不下发该字段」的动作，例如启动水泵时可选携带延迟关闭时间。</p>
      */
-    private static final Pattern PARAM_PLACEHOLDER = Pattern.compile("\\{param\\.([A-Za-z0-9_]+)}");
+    private static final Pattern PARAM_PLACEHOLDER = Pattern.compile(
+        "\\{#param\\.([A-Za-z0-9_]+)}|\\{param\\.([A-Za-z0-9_]+)}");
 
     private final JsonMapper jsonMapper;
     private final FboxJsonMqttProtocolAdapter fboxAdapter;
@@ -93,9 +98,10 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
     /**
      * 替换单次控制请求的动态模板变量。
      *
-     * <p>先替换既有的设备编号、UUID与时间戳占位符，再按JSON字面量语义渲染动作参数占位符
-     * {@code {param.<参数名>}}：字符串带引号并转义、数值与布尔原样输出、对象与数组序列化、
-     * 缺失参数输出{@code null}。因此模板中的参数占位符不得再手工加引号，否则会产出双重引号。</p>
+     * <p>先替换既有的设备编号、UUID与时间戳占位符，再按JSON字面量语义渲染动作参数占位符：
+     * {@code {param.<参数名>}} 中字符串带引号并转义、数值与布尔原样输出、对象与数组序列化、
+     * 缺失参数输出{@code null}；{@code {#param.<参数名>}} 为可选JSON成员，参数缺失时整段省略，
+     * 使「不填就不下发该字段」成为可能。因此模板中的参数占位符不得再手工加引号，否则会产出双重引号。</p>
      *
      * @param value 模板内容
      * @param deviceCode 设备编号
@@ -109,13 +115,22 @@ public class GisMqttDeviceControlAdapter implements IGisDeviceControlAdapter {
         String replaced = value.replace("{deviceCode}", deviceCode == null ? "" : deviceCode)
             .replace("{uuid}", uuid)
             .replace("{timestamp}", timestamp);
-        if (replaced.indexOf("{param.") < 0) {
+        if (!replaced.contains("{param.") && !replaced.contains("{#param.")) {
             return replaced;
         }
         Matcher matcher = PARAM_PLACEHOLDER.matcher(replaced);
         StringBuilder builder = new StringBuilder();
         while (matcher.find()) {
-            String rendered = renderJsonLiteral(actionParams.get(matcher.group(1)));
+            String optionalName = matcher.group(1);
+            String rendered;
+            if (optionalName == null) {
+                rendered = renderJsonLiteral(actionParams.get(matcher.group(2)));
+            } else {
+                Object paramValue = actionParams.get(optionalName);
+                // 可选成员必须放在对象内其他成员之前：缺失时连同分隔逗号一起省略
+                rendered = paramValue == null ? ""
+                    : "\"" + optionalName + "\":" + renderJsonLiteral(paramValue) + ",";
+            }
             matcher.appendReplacement(builder, Matcher.quoteReplacement(rendered));
         }
         matcher.appendTail(builder);
