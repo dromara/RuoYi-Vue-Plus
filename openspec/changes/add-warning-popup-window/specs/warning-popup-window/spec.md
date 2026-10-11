@@ -1,0 +1,184 @@
+# 报警提示窗
+
+## ADDED Requirements
+
+### Requirement: 一个点位一个活动提示窗
+
+系统 SHALL 按监测设备（点位）聚合一/二/三级风险报警为一个提示窗。同一设备同一时刻 SHALL 至多存在
+一个处于活动状态的提示窗。同一提示窗内 COD 与电导率 SHALL 分别显示判定指标，SHALL NOT 各自占窗、
+SHALL NOT 分别占用推送次数。
+
+#### Scenario: COD 与电导率合并进同一窗
+
+- **WHEN** 同一设备先触发 COD 一级风险，随后触发电导率一级风险
+- **THEN** 系统 SHALL 只有一个活动提示窗，且窗内 SHALL 同时体现 COD 与电导率两个判定指标
+
+#### Scenario: 同设备不重复开窗
+
+- **WHEN** 某设备已存在活动提示窗，其后同设备再次触发一/二/三级风险
+- **THEN** 系统 SHALL NOT 新增第二个活动提示窗
+
+### Requirement: 入窗级别白名单
+
+系统 SHALL 只把**同时满足**「预警级别为 `LEVEL_1` / `LEVEL_2` / `LEVEL_3`」与
+「条件类型为 `SEVERE_EXCEED` / `LEVEL2_BREACH` / `RISING_RISK`」的报警并入提示窗。
+`WATER_LEVEL_ABNORMAL`（水位较低）与 `DEVICE_VALUE_ABNORMAL`（设备健康状况，含需求表的
+「重视 / 留意」）报警 SHALL NOT 并入提示窗，只 SHALL 在预警历史记录中留存——
+它们的规则 `warning_level` 同样是 `LEVEL_1`，因此判据 SHALL NOT 只看级别。
+
+#### Scenario: 水位较低不入窗
+
+- **WHEN** 某点位触发一条 `WATER_LEVEL_ABNORMAL` 报警
+- **THEN** 系统 SHALL NOT 开启或刷新该点位的提示窗
+
+#### Scenario: 设备健康状况不入窗
+
+- **WHEN** 某点位触发一条 `DEVICE_VALUE_ABNORMAL` 报警
+- **THEN** 系统 SHALL NOT 开启或刷新该点位的提示窗
+
+#### Scenario: 三级风险入窗
+
+- **WHEN** 某点位触发一条 `LEVEL_3` 的 `SEVERE_EXCEED` 报警
+- **THEN** 系统 SHALL 开启或刷新该点位的提示窗
+
+### Requirement: 轮次与级别升级
+
+系统 SHALL 在点位无活动窗时以首次一/二/三级风险触发开启新的一轮，轮次自增。
+轮内风险升级时 SHALL 刷新原提示窗中的报警级别、报警名称、判定指标与最后更新时间，
+SHALL NOT 新建第二个提示窗。轮内风险回落时 SHALL 保留本轮的**最高级别**。
+
+#### Scenario: 首次触发开一轮
+
+- **WHEN** 某点位当前无活动提示窗，首次触发一级风险
+- **THEN** 系统 SHALL 新建一个活动提示窗，`round_no` 为上一轮加一，当前级别为一级
+
+#### Scenario: 一级持续只刷新时间
+
+- **WHEN** 活动窗已为一级风险，其后仍触发一级风险
+- **THEN** 系统 SHALL 只刷新最后更新时间，级别保持一级
+
+#### Scenario: 升级刷新为更高一级
+
+- **WHEN** 活动窗当前为一级风险，其后触发二级风险
+- **THEN** 系统 SHALL 把窗口级别刷新为二级，并刷新报警名称、判定指标与最后更新时间
+
+#### Scenario: 升级为三级风险
+
+- **WHEN** 活动窗当前为二级风险，其后触发三级风险
+- **THEN** 系统 SHALL 把窗口级别刷新为三级
+
+#### Scenario: 短时回落保留最高级
+
+- **WHEN** 本轮最高级别已达二级，其后只触发一级风险
+- **THEN** 窗口当前级别 SHALL 保持二级，最后更新时间 SHALL 刷新
+
+### Requirement: 开窗与升级至三级推送
+
+系统 SHALL 在**本轮首次开窗**时产生一次推送，写入通知日志。
+本轮风险升级到**三级**时，系统 SHALL 追加一次推送；升到二级、同级持续与风险回落 SHALL 只刷新提示窗内容，
+SHALL NOT 追加推送。业务人员确认后再触发风险进入新的一轮时，SHALL 重新推送一次。
+
+#### Scenario: 开窗推送一次
+
+- **WHEN** 某点位无活动窗并首次触发一级风险
+- **THEN** 系统 SHALL 产生一次推送并将窗口推送次数置为一
+
+#### Scenario: 升二级不追加推送
+
+- **WHEN** 活动窗已推送过一次，其后升级为二级风险
+- **THEN** 系统 SHALL NOT 追加新的推送
+
+#### Scenario: 升三级补推一次
+
+- **WHEN** 活动窗已推送过一次，其后升级为三级风险
+- **THEN** 系统 SHALL 追加一次推送，窗口推送次数 SHALL 加一
+
+#### Scenario: 同轮三级只补推一次
+
+- **WHEN** 本轮已达三级并补推过一次，其后仍触发三级风险
+- **THEN** 系统 SHALL NOT 再次追加推送
+
+#### Scenario: 确认后新轮重新推送
+
+- **WHEN** 某窗口被业务人员确认后，该点位再次触发一级风险
+- **THEN** 系统 SHALL 开启新的一轮并重新推送一次
+
+### Requirement: 业务人员确认
+
+业务人员 SHALL 能够确认一个活动提示窗。确认后系统 SHALL 把窗口置为已确认终态，记录确认人与确认时间，
+并刷新点位状态为当前确认级别；确认 SHALL NOT 产生推送。确认 SHALL 幂等。
+
+#### Scenario: 确认关闭本轮
+
+- **WHEN** 业务人员确认一个活动提示窗
+- **THEN** 该窗口 SHALL 变为已确认状态，且 SHALL 记录确认人与确认时间
+
+#### Scenario: 确认不推送
+
+- **WHEN** 业务人员确认一个活动提示窗
+- **THEN** 系统 SHALL NOT 产生新的推送
+
+#### Scenario: 条件仍在也不立即重推三级
+
+- **WHEN** 确认时三级风险的触发条件仍然存在
+- **THEN** 点位状态 SHALL 保留为当前确认级别，系统 SHALL NOT 立即重复推送三级报警
+
+#### Scenario: 重复确认幂等
+
+- **WHEN** 对同一提示窗重复确认
+- **THEN** 窗口状态与确认人、确认时间 SHALL 保持不变
+
+### Requirement: 24 小时刷新
+
+系统 SHALL 按既有口径参数 `reset_interval_hours`（默认 24 小时）对提示窗进行周期刷新。
+跨过重置边界时，系统 SHALL 把活动提示窗置为已过期终态并刷新点位状态，SHALL NOT 产生推送。
+
+#### Scenario: 跨重置边界刷新活动窗
+
+- **WHEN** 某活动提示窗跨过重置边界且尚未被确认
+- **THEN** 该窗口 SHALL 变为已过期终态，点位状态 SHALL 被刷新
+
+#### Scenario: 周期刷新不推送
+
+- **WHEN** 系统因跨重置边界刷新了一个活动提示窗
+- **THEN** 系统 SHALL NOT 产生新的推送
+
+#### Scenario: 刷新后重新从一级开始
+
+- **WHEN** 某窗口因 24 小时刷新结束，其后点位再次触发一级风险
+- **THEN** 系统 SHALL 开启新的一轮提示窗
+
+### Requirement: 点位状态
+
+系统 SHALL 在提示窗上维护点位状态，形如「当前级别 + 是否已确认」，供地图与大屏按点位消费。
+确认后点位状态 SHALL 保留在当前确认级别，直到下一轮风险再次触发。
+
+#### Scenario: 活动窗点位状态为未确认
+
+- **WHEN** 某点位存在活动提示窗且当前为二级风险
+- **THEN** 点位状态 SHALL 为「二级风险，未确认」
+
+#### Scenario: 确认后保留确认级别
+
+- **WHEN** 业务人员确认了当前为二级风险的提示窗
+- **THEN** 点位状态 SHALL 保持为「二级风险，已确认」
+
+#### Scenario: 新轮改写点位状态
+
+- **WHEN** 已确认的点位再次触发一级风险并开启新轮
+- **THEN** 点位状态 SHALL 改写为「一级风险，未确认」
+
+### Requirement: 电导率三级阈值改为定值
+
+系统 SHALL 把电导率三级超标（`SEVERE_EXCEED`）的阈值改为固定定值 1000。
+判定时 SHALL 优先使用规则表配置的 `threshold_value`，仅在未配置定值时才回落为 `threshold_multiplier × T2`。
+
+#### Scenario: 电导率按定值判定
+
+- **WHEN** 电导率三级规则的 `threshold_value` 配置为 1000
+- **THEN** 系统 SHALL 在电导率大于 1000 时判定为三级超标，SHALL NOT 再依赖 T2 倍数
+
+#### Scenario: 无定值时兼容旧口径
+
+- **WHEN** 某三级规则未配置 `threshold_value` 且配置了 `threshold_multiplier`
+- **THEN** 系统 SHALL 回落为 `threshold_multiplier × T2` 判定

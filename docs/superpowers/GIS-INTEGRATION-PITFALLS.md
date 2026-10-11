@@ -1,5 +1,29 @@
 # GIS 集成问题复盘
 
+## 2026-10-10 报警提示窗：入窗判据不能只看 warning_level，水位/设备健康的级别同样是 LEVEL_1
+
+**现象**：按《风险预警提示窗》的需求，只有「一级/二级/三级风险」进入提示窗，「水位较低」与「设备健康状况（含重视/留意）」只留在预警历史。若按「规则 `warning_level ∈ LEVEL_1/2/3`」做白名单，水位较低（`WATER_LEVEL_ABNORMAL`）与设备健康（`DEVICE_VALUE_ABNORMAL`）会被一并纳入——它们入库的 `warning_level` 同样是 `LEVEL_1`，且设备健康与水位按需求根本不入窗。
+
+**根因**：需求表里的「报警级别」是**业务展示级别**，与规则的 `warning_level` 不是一一对应：`gis_warning_rule` 里 `wq_water_level_abnormal` 与 `wq_cod_device_abnormal` 的 `warning_level` 都是 `LEVEL_1`。判据只取级别，就等于把「级别」当成了「是否入窗」的充要条件，而实际充要条件还要叠加条件类型。
+
+**解决方案**：入窗判据固定为「`warning_level ∈ {LEVEL_1, LEVEL_2, LEVEL_3}` **且** `condition_type ∈ {SEVERE_EXCEED, LEVEL2_BREACH, RISING_RISK}`」，实现在纯函数 `GisWarningPopupStateMachine#isPopupAlarm`；由 `GisWarningPopupStateMachineTest#onlyRiskConditionTypesEnterPopup` 与 `GisWaterQualityWarningServiceImpl` 里的接线断言共同守住。
+
+**相关文件**：`GisWarningPopupStateMachine.java`、`GisWaterQualityWarningServiceImpl.java`（`createWarning`）、`GisWarningPopupStateMachineTest.java`、`script/sql/update/2026-09-15-gis-water-quality-warning-rules.sql`（规则级别取值）。
+
+**预防**：凡「按级别筛选」的规则，先核对数据里该级别的实际分布，不要假设级别与业务分类一一对应；筛选条件优先写成「分类枚举的白名单」而不是「序数级别的大小比较」。
+
+## 2026-10-10 报警提示窗：推送口径需求文档自相矛盾，且入窗后不能再逐条推送
+
+**现象**：需求文档对「升级是否新增推送」有三处互相冲突的写法——§3 状态流（首次一级推、升二级不推、升三级推）、§4 操作表「是否新增推送」列（开窗不推、升二级推、升三级推）、§5 确认规则（未确认前同一轮只推一次、升级不追加）。若照某处实现，另两处就对不上；同时既有引擎对每条记录都写一条 `gis_notification_log`，同轮升级会产生多条推送。
+
+**根因**：文档把「提示窗内容刷新」与「对外的推送」混用同一个「推送」词；而引擎是「一条规则一条记录一条通知」，天然没有「本轮」这一层聚合。
+
+**解决方案**：取 §3 与 §4 的共同点——**开窗推送一次、升级到三级补推一次**；升二级、同级持续与回落只刷新内容；确认后再触发开新轮再推一次。实现上把「是否推送」收敛到状态机返回的 `push` 一个布尔，入窗的一/二/三级记录不再写逐条 `gis_notification_log`，改由提示窗统一写 `biz_type='WARNING_POPUP'` 的一轮一条；非入窗规则维持逐条通知。
+
+**相关文件**：`GisWarningPopupStateMachine.java`、`GisWarningPopupServiceImpl.java`、`GisWaterQualityWarningServiceImpl.java`（`createWarning` 的分支）、`openspec/changes/add-warning-popup-window/design.md`（D5）。
+
+**预防**：需求里同一个词（如「推送」）出现两种含义时，先把口径写成可判定的表并让需求方确认，再把判定收敛到**唯一一处**可切换的实现；聚合类能力落地时必须同时清理被聚合对象原有的「逐条副作用」。
+
 ## 2026-08-27 回执成功但未完成状态确认时不能直接置成功
 
 **现象**：设备回执 `flexem_error_code=200` 只代表设备已受理指令，不代表水泵已启动、闸门已到位；早期实现把回执成功直接映射为最终 `SUCCESS`，用户无法区分“指令受理”和“设备达到目标状态”，且回执后超时未顺延导致已受理指令被误判为超时。

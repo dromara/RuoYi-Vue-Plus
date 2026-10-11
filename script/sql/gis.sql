@@ -763,6 +763,47 @@ create table gis_warning_record
 ) comment = 'GIS预警记录表';
 
 -- ----------------------------
+-- GIS 报警提示窗表
+-- ----------------------------
+drop table if exists gis_warning_popup;
+create table gis_warning_popup
+(
+    popup_id           bigint       not null comment '提示窗ID',
+    popup_code         varchar(64)  not null comment '提示窗编号',
+    device_id          bigint       not null comment '设备ID（点位）',
+    device_code        varchar(64)           default null comment '设备编号',
+    device_name        varchar(255)          default null comment '设备名称',
+    dept_id            bigint                default null comment '所属园区ID（部门ID）',
+    enterprise_id      bigint                default null comment '所属企业ID',
+    round_no           int          not null comment '轮次，同点位自增，从1开始',
+    popup_status       varchar(32)  not null comment '提示窗状态，ACTIVE/CONFIRMED/EXPIRED',
+    warning_level      varchar(32)           default null comment '当前报警级别',
+    max_level          varchar(32)           default null comment '本轮最高级别，只升不降',
+    warning_name       varchar(255)          default null comment '当前报警名称',
+    metric_codes       varchar(128)          default null comment '本轮涉及指标编码，逗号分隔',
+    metric_details     varchar(2000)         default null comment '各指标明细JSON',
+    first_trigger_time datetime              default null comment '本轮首次触发时间',
+    latest_update_time datetime              default null comment '最后更新时间',
+    push_count         int                   default 0 comment '推送次数',
+    last_push_time     datetime              default null comment '最后推送时间',
+    confirmed          char(1)      not null default '0' comment '是否已确认，0否，1是',
+    confirm_user_id    bigint                default null comment '确认人ID',
+    confirm_time       datetime              default null comment '确认时间',
+    point_status       varchar(32)           default null comment '点位状态，形如 LEVEL_2_UNCONFIRMED',
+    remark             varchar(500)          default null comment '备注',
+    create_dept        bigint                default null comment '创建部门',
+    create_by          bigint                default null comment '创建者',
+    create_time        datetime              default null comment '创建时间',
+    update_by          bigint                default null comment '更新者',
+    update_time        datetime              default null comment '更新时间',
+    primary key (popup_id),
+    unique key uk_gis_warning_popup_code (popup_code),
+    key idx_gis_warning_popup_device_status (device_id, popup_status),
+    key idx_gis_warning_popup_status_update (popup_status, latest_update_time)
+) comment = 'GIS报警提示窗表';
+
+
+-- ----------------------------
 -- GIS 预警处置记录表
 -- ----------------------------
 drop table if exists gis_warning_process_record;
@@ -1407,6 +1448,9 @@ insert into sys_menu values(1762500000000000514, '预警规则状态', 176250000
 insert into sys_menu values(1762500000000000515, '预警规则删除', 1762500000000000510, 5, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRule:remove', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000521, '预警记录查询', 1762500000000000520, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRecord:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000522, '预警记录处置', 1762500000000000520, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningRecord:process', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
+insert into sys_menu values(1762500000000000561, '提示窗查询', 1762500000000000520, 10, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:list', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗列表与活动窗查询');
+insert into sys_menu values(1762500000000000562, '提示窗详情', 1762500000000000520, 11, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗详情');
+insert into sys_menu values(1762500000000000563, '提示窗确认', 1762500000000000520, 12, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:warningPopup:confirm', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '报警提示窗业务确认');
 insert into sys_menu values(1762500000000000531, '视频通道查询', 1762500000000000530, 1, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:query', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000532, '视频通道新增', 1762500000000000530, 2, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:add', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
 insert into sys_menu values(1762500000000000533, '视频通道修改', 1762500000000000530, 3, '', '', '', 'N', 'Y', 'F', '0', '0', 'gis:videoChannel:edit', '#', '', '', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '');
@@ -1871,3 +1915,18 @@ insert into sys_dict_data values(1762520000000000506, 8, '撤销', 'CANCELED', '
 insert into sys_dict_data values(1762520000000000808, 1, '分析中', 'ANALYZING', 'gis_topology_analyze_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口拓扑分析中');
 insert into sys_dict_data values(1762520000000000809, 2, '已完成', 'COMPLETED', 'gis_topology_analyze_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口拓扑分析已完成');
 insert into sys_dict_data values(1762520000000000810, 3, '失败', 'FAILED', 'gis_topology_analyze_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '排口拓扑分析失败');
+
+-- 报警提示窗状态
+insert into sys_dict_type values(1762510000000000161, 'GIS报警提示窗状态', 'gis_warning_popup_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS报警提示窗状态');
+insert into sys_dict_data values(1762510000000000162, 1, '活动中', 'ACTIVE', 'gis_warning_popup_status', '', 'warning', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '活动中');
+insert into sys_dict_data values(1762510000000000163, 2, '已确认', 'CONFIRMED', 'gis_warning_popup_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已确认');
+insert into sys_dict_data values(1762510000000000164, 3, '已过期', 'EXPIRED', 'gis_warning_popup_status', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '已过期');
+-- 点位报警状态
+insert into sys_dict_type values(1762510000000000171, 'GIS点位报警状态', 'gis_warning_point_status', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GIS点位当前报警级别与确认状态');
+insert into sys_dict_data values(1762510000000000172, 1, '无风险', 'NONE', 'gis_warning_point_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '无风险');
+insert into sys_dict_data values(1762510000000000173, 2, '一级风险，未确认', 'LEVEL_1_UNCONFIRMED', 'gis_warning_point_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '一级风险，未确认');
+insert into sys_dict_data values(1762510000000000174, 3, '二级风险，未确认', 'LEVEL_2_UNCONFIRMED', 'gis_warning_point_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '二级风险，未确认');
+insert into sys_dict_data values(1762510000000000175, 4, '三级风险，未确认', 'LEVEL_3_UNCONFIRMED', 'gis_warning_point_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三级风险，未确认');
+insert into sys_dict_data values(1762510000000000176, 5, '一级风险，已确认', 'LEVEL_1_CONFIRMED', 'gis_warning_point_status', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '一级风险，已确认');
+insert into sys_dict_data values(1762510000000000177, 6, '二级风险，已确认', 'LEVEL_2_CONFIRMED', 'gis_warning_point_status', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '二级风险，已确认');
+insert into sys_dict_data values(1762510000000000178, 7, '三级风险，已确认', 'LEVEL_3_CONFIRMED', 'gis_warning_point_status', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '三级风险，已确认');

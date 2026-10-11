@@ -27,6 +27,7 @@ import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.mapper.GisWaterQualityThresholdMapper;
 import org.dromara.gis.mapper.GisWaterQualityWarningStateMapper;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
+import org.dromara.gis.service.IGisWarningPopupService;
 import org.dromara.gis.service.IGisWaterQualityThresholdService;
 import org.dromara.gis.service.IGisWaterQualityWarningParamService;
 import org.dromara.gis.service.IGisWaterQualityWarningService;
@@ -39,6 +40,7 @@ import org.dromara.gis.service.support.GisWaterQualityGateSupport;
 import org.dromara.gis.service.support.GisWaterQualityPointDedup;
 import org.dromara.gis.service.support.GisWaterQualityRuleDecision;
 import org.dromara.gis.service.support.GisWaterQualityRuleStateMachine;
+import org.dromara.gis.service.support.GisWarningPopupStateMachine;
 import org.dromara.gis.service.support.GisWaterQualityRuleSupport;
 import org.dromara.gis.service.support.GisWaterQualitySegmentSupport;
 import org.dromara.gis.service.support.GisWaterQualityValiditySupport;
@@ -104,6 +106,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisTdengineMonitorDataHistoryStore historyStore;
     private final GisWarningContentTemplateRenderer templateRenderer;
+    private final IGisWarningPopupService warningPopupService;
 
     /** 首次评估的向前回溯分钟数。 */
     @Value("${gis.water-quality-warning.initial-lookback-minutes:1440}")
@@ -152,8 +155,9 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
                 return;
             }
             int expired = recordMapper.expireOpenWarningsBefore(cutoff);
-            if (expired > 0) {
-                log.info("周期重置关闭预警，边界={}，关闭条数={}", cutoff, expired);
+            int popupExpired = warningPopupService.expireBefore(cutoff);
+            if (expired > 0 || popupExpired > 0) {
+                log.info("周期重置关闭预警，边界={}，关闭记录数={}，刷新提示窗数={}", cutoff, expired, popupExpired);
             }
         } catch (Exception e) {
             // 清扫失败不能拖垮本轮评估：报警产出比清理欠账更重要
@@ -396,8 +400,13 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
      * @return 三级阈值；电导率尚无阈值时返回null
      */
     private Double severeThreshold(GisWarningRuleVo rule, GisWaterQualityMetricEnum metric, Double t2) {
+        Double configured = rule.getThresholdValue();
+        if (configured != null && configured > 0) {
+            // 定值优先：COD 用固定阈值，电导率按需求改为定值 1000
+            return configured;
+        }
         if (metric == GisWaterQualityMetricEnum.COD) {
-            return GisWaterQualityRuleSupport.severeAbsoluteThreshold(rule.getThresholdValue());
+            return GisWaterQualityRuleSupport.severeAbsoluteThreshold(null);
         }
         if (t2 == null) {
             return null;
@@ -475,13 +484,19 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         record.setWarningStatus(GisWarningStatusEnum.PENDING.getCode());
         recordMapper.insert(record);
 
-        GisNotificationLog log = new GisNotificationLog();
-        log.setBizType("WARNING");
-        log.setBizId(record.getWarningId());
-        log.setNotifyChannel(GisNotificationChannelEnum.SYSTEM.getCode());
-        log.setContent(StringUtils.blankToDefault(record.getWarningContent(), record.getWarningTitle()));
-        log.setSendStatus(GisNotificationSendStatusEnum.PENDING.getCode());
-        notificationLogMapper.insert(log);
+        if (GisWarningPopupStateMachine.isPopupAlarm(rule.getWarningLevel(), rule.getConditionType())) {
+            // 一/二/三级风险并入点位提示窗：推送由提示窗统一承担「一轮一次」，
+            // 不再按每条记录各自推送，避免同轮升级重复推送。
+            warningPopupService.onRiskAlarm(device, rule, record.getMetricValue(), triggerTime);
+        } else {
+            GisNotificationLog log = new GisNotificationLog();
+            log.setBizType("WARNING");
+            log.setBizId(record.getWarningId());
+            log.setNotifyChannel(GisNotificationChannelEnum.SYSTEM.getCode());
+            log.setContent(StringUtils.blankToDefault(record.getWarningContent(), record.getWarningTitle()));
+            log.setSendStatus(GisNotificationSendStatusEnum.PENDING.getCode());
+            notificationLogMapper.insert(log);
+        }
         return record;
     }
 
@@ -641,8 +656,12 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
     private String thresholdDesc(GisWarningRuleVo rule, GisWaterQualityMetricEnum metric, Double t2) {
         String conditionType = rule.getConditionType();
         if (GisWarningConditionTypeEnum.SEVERE_EXCEED.getCode().equals(conditionType)) {
+            Double configured = rule.getThresholdValue();
+            if (configured != null && configured > 0) {
+                return "，阈值>" + configured;
+            }
             if (metric == GisWaterQualityMetricEnum.COD) {
-                return "，阈值>" + GisWaterQualityRuleSupport.severeAbsoluteThreshold(rule.getThresholdValue());
+                return "，阈值>" + GisWaterQualityRuleSupport.severeAbsoluteThreshold(null);
             }
             return "，阈值>" + GisWaterQualityRuleSupport.thresholdMultiplier(rule.getThresholdMultiplier()) + "×T2";
         }

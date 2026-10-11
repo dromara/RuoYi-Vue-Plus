@@ -1,0 +1,75 @@
+package org.dromara.gis.service;
+
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.bo.GisWarningPopupBo;
+import org.dromara.gis.domain.vo.GisWarningPopupVo;
+import org.dromara.gis.domain.vo.GisWarningRuleVo;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 报警提示窗Service接口。
+ *
+ * <p>承载《风险预警提示窗》口径：把点位的一/二/三级风险报警聚合为唯一的提示窗，
+ * 负责开窗、升级刷新、一轮一次推送、业务确认与跨重置周期刷新。</p>
+ *
+ * @author Liu Hao
+ */
+public interface IGisWarningPopupService {
+
+    /**
+     * 按一条水质风险报警推进提示窗。
+     *
+     * <p>非入窗报警（水位较低、设备健康状况、超阈值）会被直接忽略。</p>
+     *
+     * @param device 监测设备（点位）
+     * @param rule 触发的规则
+     * @param metricValue 触发读数
+     * @param triggerTime 触发时刻，为空时取当前时间
+     */
+    void onRiskAlarm(GisMonitorDevice device, GisWarningRuleVo rule, String metricValue, LocalDateTime triggerTime);
+
+    /**
+     * 业务人员确认提示窗。
+     *
+     * @param popupId 提示窗ID
+     * @param remark 确认备注，可为空
+     * @return 操作结果
+     */
+    boolean confirm(Long popupId, String remark);
+
+    /**
+     * 跨重置边界批量刷新活动提示窗为已过期。
+     *
+     * @param cutoff 重置边界时刻
+     * @return 受影响的提示窗行数
+     */
+    int expireBefore(LocalDateTime cutoff);
+
+    /**
+     * 查询全部活动提示窗，供大屏/地图消费。
+     *
+     * @return 活动提示窗列表
+     */
+    List<GisWarningPopupVo> listActive();
+
+    /**
+     * 分页查询提示窗列表。
+     *
+     * @param bo 查询条件
+     * @param pageQuery 分页参数
+     * @return 分页结果
+     */
+    PageResult<GisWarningPopupVo> queryPageList(GisWarningPopupBo bo, PageQuery pageQuery);
+
+    /**
+     * 查询提示窗详情。
+     *
+     * @param popupId 提示窗ID
+     * @return 提示窗详情
+     */
+    GisWarningPopupVo queryById(Long popupId);
+}
