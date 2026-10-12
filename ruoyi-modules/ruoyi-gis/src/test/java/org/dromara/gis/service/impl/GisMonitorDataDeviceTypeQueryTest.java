@@ -12,6 +12,7 @@ import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisWaterQualityThresholdMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -55,6 +56,8 @@ class GisMonitorDataDeviceTypeQueryTest {
 
     private GisTdengineMonitorDataHistoryStore tdengineStore;
 
+    private GisWaterQualityThresholdMapper thresholdMapper;
+
     private GisMonitorDataLatestServiceImpl latestService;
 
     private GisMonitorDataHistoryServiceImpl historyService;
@@ -71,9 +74,10 @@ class GisMonitorDataDeviceTypeQueryTest {
         monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
         enterpriseMapper = mock(GisEnterpriseMapper.class);
         tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
+        thresholdMapper = mock(GisWaterQualityThresholdMapper.class);
         latestService = new GisMonitorDataLatestServiceImpl(
             latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper, tdengineStore);
-        historyService = new GisMonitorDataHistoryServiceImpl(monitorDeviceMapper, enterpriseMapper, tdengineStore);
+        historyService = new GisMonitorDataHistoryServiceImpl(monitorDeviceMapper, enterpriseMapper, tdengineStore, thresholdMapper);
         reset(latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper, tdengineStore);
     }
 

@@ -18,10 +18,12 @@ import org.dromara.gis.domain.vo.GisMonitorDataLatestVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceBriefVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceLatestGroupVo;
+import org.dromara.gis.domain.GisWaterQualityThreshold;
 import org.dromara.gis.mapper.GisDeviceMetricConfigMapper;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisWaterQualityThresholdMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -56,6 +58,7 @@ class GisMonitorDataQueryServiceImplTest {
     private GisMonitorDeviceMapper monitorDeviceMapper;
     private GisEnterpriseMapper enterpriseMapper;
     private GisTdengineMonitorDataHistoryStore tdengineStore;
+    private GisWaterQualityThresholdMapper thresholdMapper;
     private GisMonitorDataHistoryServiceImpl historyService;
     private GisMonitorDataLatestServiceImpl latestService;
 
@@ -71,10 +74,11 @@ class GisMonitorDataQueryServiceImplTest {
         monitorDeviceMapper = mock(GisMonitorDeviceMapper.class);
         enterpriseMapper = mock(GisEnterpriseMapper.class);
         tdengineStore = mock(GisTdengineMonitorDataHistoryStore.class);
-        historyService = new GisMonitorDataHistoryServiceImpl(monitorDeviceMapper, enterpriseMapper, tdengineStore);
+        thresholdMapper = mock(GisWaterQualityThresholdMapper.class);
+        historyService = new GisMonitorDataHistoryServiceImpl(monitorDeviceMapper, enterpriseMapper, tdengineStore, thresholdMapper);
         latestService = new GisMonitorDataLatestServiceImpl(
             latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper, tdengineStore);
-        reset(latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper, tdengineStore);
+        reset(latestMapper, metricConfigMapper, monitorDeviceMapper, enterpriseMapper, tdengineStore, thresholdMapper);
     }
 
     /**
@@ -147,6 +151,126 @@ class GisMonitorDataQueryServiceImplTest {
             assertThat(item.getEnterpriseName()).isEqualTo("一号企业");
         });
         verify(tdengineStore).queryHistory(bo, List.of("DEV-011"), 0, null);
+    }
+
+    /**
+     * 历史分页按「设备ID + 指标编码」回填二级阈值 T2。
+     *
+     * <p>T2 不在 TDengine 历史数据里，必须按组合对齐主库阈值；命中则回填、缺失保持 null，
+     * 用一次批量查询覆盖整页，不能退化成逐行查询。</p>
+     */
+    @Test
+    void historyPageFillsSecondaryThresholdT2ByDeviceAndMetric() {
+        GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(11L);
+        GisMonitorDataHistoryVo hit = history(1L, 11L, "COD", "30", LocalDateTime.of(2026, 9, 9, 9, 0));
+        GisMonitorDataHistoryVo miss = history(2L, 11L, "PH", "7.0", LocalDateTime.of(2026, 9, 9, 9, 5));
+        when(monitorDeviceMapper.selectVoById(11L)).thenReturn(device);
+        when(tdengineStore.queryHistory(bo, List.of("DEV-011"), 0, 10)).thenReturn(List.of(hit, miss));
+        when(tdengineStore.countHistory(bo, List.of("DEV-011"))).thenReturn(2L);
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        when(thresholdMapper.selectT2ByDeviceMetricPairs(List.of(11L), List.of("COD", "PH")))
+            .thenReturn(List.of(threshold(11L, "COD", 714.0)));
+
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryPageList(bo, new PageQuery(10, 1));
+
+        assertThat(result.getRows()).hasSize(2);
+        assertThat(result.getRows()).extracting(GisMonitorDataHistoryVo::getT2)
+            .containsExactlyInAnyOrder(714.0, null);
+        verify(thresholdMapper).selectT2ByDeviceMetricPairs(List.of(11L), List.of("COD", "PH"));
+    }
+
+    /**
+     * 历史导出同样回填二级阈值 T2。
+     */
+    @Test
+    void historyExportFillsSecondaryThresholdT2() {
+        GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(11L);
+        GisMonitorDataHistoryVo row = history(1L, 11L, "COD", "30", LocalDateTime.of(2026, 9, 9, 9, 0));
+        when(monitorDeviceMapper.selectVoById(11L)).thenReturn(device);
+        when(tdengineStore.queryHistory(bo, List.of("DEV-011"), 0, null)).thenReturn(List.of(row));
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        when(thresholdMapper.selectT2ByDeviceMetricPairs(List.of(11L), List.of("COD")))
+            .thenReturn(List.of(threshold(11L, "COD", 714.0)));
+
+        List<GisMonitorDataHistoryVo> result = historyService.queryList(bo);
+
+        assertThat(result).singleElement()
+            .satisfies(item -> assertThat(item.getT2()).isEqualTo(714.0));
+    }
+
+    /**
+     * 回填的 T2 必须规整为两位小数。
+     *
+     * <p>T2 虽然在阈值计算器里已按 2 位小数取整，但存的是 double，JSON 序列化可能出现
+     * 浮点长尾（例如 33.48515999999999）。这里守住「接口输出固定 2 位小数精度」的口径。</p>
+     */
+    @Test
+    void historyPageRoundsSecondaryThresholdToTwoDecimals() {
+        GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(11L);
+        GisMonitorDataHistoryVo row = history(1L, 11L, "COD", "30", LocalDateTime.of(2026, 9, 9, 9, 0));
+        when(monitorDeviceMapper.selectVoById(11L)).thenReturn(device);
+        when(tdengineStore.queryHistory(bo, List.of("DEV-011"), 0, 10)).thenReturn(List.of(row));
+        when(tdengineStore.countHistory(bo, List.of("DEV-011"))).thenReturn(1L);
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        when(thresholdMapper.selectT2ByDeviceMetricPairs(List.of(11L), List.of("COD")))
+            .thenReturn(List.of(threshold(11L, "COD", 33.48515999999999)));
+
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryPageList(bo, new PageQuery(10, 1));
+
+        assertThat(result.getRows()).singleElement()
+            .satisfies(item -> assertThat(item.getT2()).isEqualTo(33.49));
+    }
+
+    /**
+     * 阈值记录存在但 T2 未产出时保持 null，不得伪造成 0。
+     */
+    @Test
+    void historyPageKeepsT2NullWhenThresholdHasNoValue() {
+        GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
+        GisMonitorDataHistoryBo bo = new GisMonitorDataHistoryBo();
+        bo.setDeviceId(11L);
+        GisMonitorDataHistoryVo row = history(1L, 11L, "COD", "30", LocalDateTime.of(2026, 9, 9, 9, 0));
+        when(monitorDeviceMapper.selectVoById(11L)).thenReturn(device);
+        when(tdengineStore.queryHistory(bo, List.of("DEV-011"), 0, 10)).thenReturn(List.of(row));
+        when(tdengineStore.countHistory(bo, List.of("DEV-011"))).thenReturn(1L);
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        when(thresholdMapper.selectT2ByDeviceMetricPairs(List.of(11L), List.of("COD")))
+            .thenReturn(List.of(threshold(11L, "COD", null)));
+
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryPageList(bo, new PageQuery(10, 1));
+
+        assertThat(result.getRows()).singleElement()
+            .satisfies(item -> assertThat(item.getT2()).isNull());
+    }
+
+    /**
+     * 单设备历史查询（分钟值）也回填 T2。
+     */
+    @Test
+    void deviceHistoryMinuteFillsSecondaryThresholdT2() {
+        GisMonitorDeviceVo device = device(11L, "DEV-011", "一号监测设备");
+        GisMonitorDataHistoryVo row = history(1L, 11L, "COD", "30", LocalDateTime.of(2026, 9, 9, 9, 0));
+        when(monitorDeviceMapper.selectVoById(11L)).thenReturn(device);
+        when(tdengineStore.queryDeviceHistory(
+            "DEV-011", "COD", "MINUTE", null, null, 0, 10)).thenReturn(List.of(row));
+        when(tdengineStore.countDeviceHistory("DEV-011", "COD", null, null)).thenReturn(1L);
+        when(monitorDeviceMapper.selectVoByIds(List.of(11L))).thenReturn(List.of(device));
+        when(thresholdMapper.selectT2ByDeviceMetricPairs(List.of(11L), List.of("COD")))
+            .thenReturn(List.of(threshold(11L, "COD", 714.0)));
+
+        PageResult<GisMonitorDataHistoryVo> result = historyService.queryDeviceHistory(
+            11L, "COD", "MINUTE", null, null, new PageQuery(10, 1));
+
+        assertThat(result.getRows()).singleElement().satisfies(item -> {
+            assertThat(item.getDeviceId()).isEqualTo(11L);
+            assertThat(item.getT2()).isEqualTo(714.0);
+        });
     }
 
     /**
@@ -780,6 +904,22 @@ class GisMonitorDataQueryServiceImplTest {
         history.setSourceType("MANUAL");
         history.setRawDataId(60L);
         return history;
+    }
+
+    /**
+     * 构造水质阈值对象（只填定位与 T2）。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     * @param t2         二级阈值
+     * @return 阈值对象
+     */
+    private GisWaterQualityThreshold threshold(Long deviceId, String metricCode, Double t2) {
+        GisWaterQualityThreshold threshold = new GisWaterQualityThreshold();
+        threshold.setDeviceId(deviceId);
+        threshold.setMetricCode(metricCode);
+        threshold.setT2(t2);
+        return threshold;
     }
 
     /**

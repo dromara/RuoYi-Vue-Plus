@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.gis.domain.GisWaterQualityThreshold;
 import org.dromara.gis.domain.bo.GisMonitorDataHistoryBo;
 import org.dromara.gis.domain.vo.GisEnterpriseVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
@@ -12,13 +13,16 @@ import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
 import org.dromara.gis.enums.GisMonitorDataTimeTypeEnum;
 import org.dromara.gis.mapper.GisEnterpriseMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
+import org.dromara.gis.mapper.GisWaterQualityThresholdMapper;
 import org.dromara.gis.service.IGisMonitorDataHistoryService;
 import org.dromara.gis.service.support.GisMonitorDataTimeAggregationSupport;
 import org.dromara.gis.service.support.GisMonitorHistoryTimeRangeSupport;
+import org.dromara.gis.service.support.GisWaterQualityThresholdCalculator;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,6 +41,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisEnterpriseMapper enterpriseMapper;
     private final GisTdengineMonitorDataHistoryStore tdengineStore;
+    private final GisWaterQualityThresholdMapper thresholdMapper;
 
     /**
      * 分页查询历史监测数据。
@@ -59,6 +64,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCodes, offset, limit);
         fillDevice(records);
         fillEnterprise(records);
+        fillSecondaryThreshold(records);
         return PageResult.build(records, tdengineStore.countHistory(bo, deviceCodes));
     }
 
@@ -80,6 +86,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         List<GisMonitorDataHistoryVo> records = tdengineStore.queryHistory(bo, deviceCodes, 0, null);
         fillDevice(records);
         fillEnterprise(records);
+        fillSecondaryThreshold(records);
         return records;
     }
 
@@ -169,6 +176,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
             normalizeMetricValues(averages);
             PageResult<GisMonitorDataHistoryVo> result = GisMonitorDataTimeAggregationSupport.page(averages, pageQuery);
             fillEnterprise(result.getRows().stream().toList());
+            fillSecondaryThreshold(result.getRows().stream().toList());
             return result;
         }
         int offset = pageQuery.getFirstNum();
@@ -178,6 +186,7 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
         normalizeMetricValues(rows);
         fillDevice(rows);
         fillEnterprise(rows);
+        fillSecondaryThreshold(rows);
         return PageResult.build(rows, tdengineStore.countDeviceHistory(deviceCode, metricCode, beginTime, endTime));
     }
 
@@ -260,6 +269,81 @@ public class GisMonitorDataHistoryServiceImpl implements IGisMonitorDataHistoryS
                 item.setEnterpriseName(enterprise.getEnterpriseName());
             }
         });
+    }
+
+    /**
+     * 批量回填阈值核查的二级阈值 T2。
+     *
+     * <p>T2 不在历史数据（TDengine）里，只能按「设备ID + 指标编码」去主库
+     * {@code gis_water_quality_threshold} 对齐。这里一次性取回命中记录后在内存里按组合索引，
+     * 避免逐行查询造成 N+1。</p>
+     *
+     * <p>以下情形保持 {@code null}，表示「不存在可用 T2」，而不是 0：
+     * 该设备该指标没有阈值记录、阈值未产出 T2、或历史行缺少设备ID/指标编码。
+     * 同一组合出现多条异常数据时取第一条，与唯一键约定的语义保持一致。</p>
+     *
+     * @param records 历史监测数据列表
+     */
+    private void fillSecondaryThreshold(List<GisMonitorDataHistoryVo> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> deviceIds = records.stream()
+            .map(GisMonitorDataHistoryVo::getDeviceId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        List<String> metricCodes = records.stream()
+            .map(GisMonitorDataHistoryVo::getMetricCode)
+            .filter(StringUtils::isNotBlank)
+            .distinct()
+            .toList();
+        if (deviceIds.isEmpty() || metricCodes.isEmpty()) {
+            return;
+        }
+        List<GisWaterQualityThreshold> thresholds =
+            thresholdMapper.selectT2ByDeviceMetricPairs(deviceIds, metricCodes);
+        if (thresholds == null || thresholds.isEmpty()) {
+            return;
+        }
+        Map<DeviceMetricKey, Double> t2Map = new HashMap<>();
+        thresholds.forEach(threshold -> {
+            if (threshold == null || threshold.getT2() == null) {
+                return;
+            }
+            t2Map.putIfAbsent(new DeviceMetricKey(threshold.getDeviceId(), threshold.getMetricCode()),
+                roundToThresholdScale(threshold.getT2()));
+        });
+        if (t2Map.isEmpty()) {
+            return;
+        }
+        records.forEach(item -> {
+            if (item != null) {
+                item.setT2(t2Map.get(new DeviceMetricKey(item.getDeviceId(), item.getMetricCode())));
+            }
+        });
+    }
+
+    /**
+     * 按阈值派生口径把 T2 规整为两位小数。
+     *
+     * <p>复用 {@link GisWaterQualityThresholdCalculator#roundToThresholdScale(double)}，
+     * 让历史数据接口与阈值核查页的小数位口径保持单一来源。</p>
+     *
+     * @param value 原始数值
+     * @return 规整为两位小数的数值
+     */
+    private Double roundToThresholdScale(Double value) {
+        return value == null ? null : GisWaterQualityThresholdCalculator.roundToThresholdScale(value);
+    }
+
+    /**
+     * 「设备ID + 指标编码」组合键，用于在内存中对齐历史行与阈值行。
+     *
+     * @param deviceId   设备ID
+     * @param metricCode 指标编码
+     */
+    private record DeviceMetricKey(Long deviceId, String metricCode) {
     }
 
 }

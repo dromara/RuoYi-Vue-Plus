@@ -6,6 +6,8 @@ import org.dromara.gis.domain.GisWaterQualityThreshold;
 import org.dromara.gis.domain.vo.GisWaterQualityThresholdVo;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 
 /**
  * 水质自适应阈值Mapper接口。
@@ -42,6 +44,37 @@ public interface GisWaterQualityThresholdMapper
             .eq(GisWaterQualityThreshold::getDeviceId, deviceId)
             .eq(GisWaterQualityThreshold::getMetricCode, metricCode)
             .last("limit 1"));
+    }
+
+    /**
+     * 按「设备ID + 指标编码」批量查询当前有效阈值的二级阈值 T2。
+     *
+     * <p>历史监测数据落在 TDengine、阈值在主库，两者无法联表；历史列表与导出需要按行回填 T2，
+     * 逐行查询会产生 N+1 次查询，因此这里一次性按设备与指标取回后再在内存里对齐。</p>
+     *
+     * <p>用 {@code selectList} 而非 {@code selectVoList}：后者带部门数据权限，
+     * 而历史数据存放在 TDengine、不受数据权限过滤，若回填走带权限的查询，
+     * 同一条历史数据是否有 T2 会随登录用户的可见园区变化，语义不一致。</p>
+     *
+     * <p>只取设备ID、指标编码与 T2 三列；返回结果可能缺少某些组合，调用方应以「查不到」为 null。</p>
+     *
+     * @param deviceIds   设备ID集合
+     * @param metricCodes 指标编码集合
+     * @return 阈值记录列表
+     */
+    default List<GisWaterQualityThreshold> selectT2ByDeviceMetricPairs(Collection<Long> deviceIds,
+                                                                        Collection<String> metricCodes) {
+        if (deviceIds == null || deviceIds.isEmpty() || metricCodes == null || metricCodes.isEmpty()) {
+            return List.of();
+        }
+        return selectList(Wrappers.lambdaQuery(GisWaterQualityThreshold.class)
+            .select(
+                GisWaterQualityThreshold::getDeviceId,
+                GisWaterQualityThreshold::getMetricCode,
+                GisWaterQualityThreshold::getT2
+            )
+            .in(GisWaterQualityThreshold::getDeviceId, deviceIds)
+            .in(GisWaterQualityThreshold::getMetricCode, metricCodes));
     }
 
     /**

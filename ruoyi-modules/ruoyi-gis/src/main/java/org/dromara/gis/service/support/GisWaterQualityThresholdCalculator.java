@@ -129,6 +129,19 @@ public final class GisWaterQualityThresholdCalculator {
      * @return 取整后的值
      */
     private static double round(double value) {
+        return roundToThresholdScale(value);
+    }
+
+    /**
+     * 按核查口径把阈值类数值取整到 {@link GisWaterQualityWarningConstants#THRESHOLD_VALUE_SCALE} 位小数。
+     *
+     * <p>对外暴露给「按设备+指标回填阈值」等消费方，保证核查页之外的展示口径与派生器一致：
+     * 同一个 T2 无论出现在阈值核查页还是历史数据接口，小数位都相同。</p>
+     *
+     * @param value 原始值
+     * @return 取整后的值
+     */
+    public static double roundToThresholdScale(double value) {
         return BigDecimal.valueOf(value)
             .setScale(GisWaterQualityWarningConstants.THRESHOLD_VALUE_SCALE, RoundingMode.HALF_UP)
             .doubleValue();

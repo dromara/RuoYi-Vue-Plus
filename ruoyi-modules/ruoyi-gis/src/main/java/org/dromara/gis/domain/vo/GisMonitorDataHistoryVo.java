@@ -131,6 +131,16 @@ public class GisMonitorDataHistoryVo implements Serializable {
     private String metricUnit;
 
     /**
+     * 阈值核查的二级阈值 T2。
+     *
+     * <p>非表字段：历史数据落在 TDengine，阈值落在主库 {@code gis_water_quality_threshold}，
+     * 只能按「设备ID + 指标编码」对齐，由 Service 批量回填。该设备该指标不存在阈值（或未产出 T2）时为 {@code null}，
+     * 调用方据此区分「没有阈值」与「阈值为 0」。导出不包含该列。</p>
+     */
+    @ExcelIgnore
+    private Double t2;
+
+    /**
      * 采集时间。
      */
     @ExcelProperty(value = "采集时间")
