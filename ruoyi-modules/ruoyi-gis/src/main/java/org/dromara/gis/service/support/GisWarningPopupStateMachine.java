@@ -149,6 +149,38 @@ public final class GisWarningPopupStateMachine {
     }
 
     /**
+     * 「同级持续」刷新：本条风险的条件仍然成立、但没有产出新的预警记录时，只推进最后更新时间。
+     *
+     * <p>与 {@link #onRiskAlarm} 的区别是<b>不会开窗</b>：当前没有活动窗（例如业务人员已确认，
+     * 或已跨周期刷新）时直接忽略���这一点是硬约束——需求 §5.5「本轮确认结束后，风险必须重新满足
+     * 触发条件，才能开启下一轮」，因此「条件仍在持续」不得把已确认的本轮重新拉回活动态。</p>
+     *
+     * <p>同样不推送、不改 {@code latestWarningId}：没有新的预警记录产生，
+     * 「最近来源」不应被同一条记录反复改写。</p>
+     *
+     * @param active 当前活动提示窗，可为null
+     * @param activeMetrics 当前指标明细，可为null
+     * @param alarm 持续推进的报警
+     * @return 推进结果
+     */
+    public static GisWarningPopupDecision onRefresh(GisWarningPopup active,
+                                                    Map<String, GisWarningPopupMetric> activeMetrics,
+                                                    GisWarningPopupAlarm alarm) {
+        if (alarm == null || !isPopupAlarm(alarm.warningLevel(), alarm.conditionType())) {
+            return GisWarningPopupDecision.ignore(active, activeMetrics);
+        }
+        if (active == null || !GisWarningPopupStatusEnum.isActive(active.getPopupStatus())) {
+            // 无活动窗：不刷新、也不重开本轮（确认后必须重新满足触发条件才开新轮）
+            return GisWarningPopupDecision.ignore(active, activeMetrics);
+        }
+        Map<String, GisWarningPopupMetric> metrics = merge(activeMetrics, alarm);
+        active.setMetricCodes(joinCodes(metrics));
+        active.setLatestUpdateTime(alarm.triggerTime());
+        return new GisWarningPopupDecision(active, metrics,
+            GisWarningPopupDecision.Action.REFRESH, false);
+    }
+
+    /**
      * 业务人员确认活动提示窗。
      *
      * <p>确认是幂等的：已是终态时不做任何改动。确认刷新点位状态为当前确认级别，

@@ -61,7 +61,8 @@ class GisWarningPopupSqlPolicyTest {
         String sql = readCode(SCRIPT);
 
         assertThat(sql).contains("create table if not exists gis_warning_popup");
-        assertThat(count(sql, "(?i)create table ")).isEqualTo(1);
+        assertThat(sql).contains("create table if not exists gis_warning_popup_record");
+        assertThat(count(sql, "(?i)create table ")).isEqualTo(2);
     }
 
     /**
@@ -98,25 +99,59 @@ class GisWarningPopupSqlPolicyTest {
     }
 
     /**
-     * 预警记录必须建立「记录 -> 提示窗」的反向链接，才能由提示窗查到本轮全部触发记录。
+     * 提示窗表的后续新增列必须守卫式补列，不能只依赖 create table if not exists。
+     *
+     * <p>「提示窗表已由早前版本建立」的库里，{@code create table if not exists} 会整句跳过，
+     * 后加的列永远补不上，运行期直接报 Unknown column。这类问题只在已升级的存量环境暴露，
+     * 全新安装一切正常，因此必须用测试钉住。</p>
      */
     @Test
-    void recordTableCarriesPopupLink() {
+    void laterPopupColumnsAreAddedGuardedForExistingTables() {
+        String script = readCode(SCRIPT);
+
+        for (String column : List.of("trigger_warning_id", "latest_warning_id")) {
+            assertThat(script)
+                .as("提示窗表后续新增列 %s 必须守卫式补列", column)
+                .contains("'alter table gis_warning_popup add column " + column + " ");
+        }
+        assertThat(script)
+            .as("补列前必须查 information_schema.columns")
+            .contains("table_name = 'gis_warning_popup'")
+            .contains("column_name = 'trigger_warning_id'")
+            .contains("column_name = 'latest_warning_id'");
+        assertThat(script)
+            .as("新增列上的索引同样要守卫式补建")
+            .contains("'alter table gis_warning_popup add key idx_gis_warning_popup_trigger_warning");
+    }
+
+    /**
+     * 用中间表承载「提示窗本轮触发过哪些预警记录」，而不是给预警记录表加反向链接列。
+     */
+    @Test
+    void popupRecordLinkIsAMiddleTable() {
         String script = readCode(SCRIPT);
         String full = readCode(FULL);
 
+        for (String text : List.of(script, full)) {
+            assertThat(text)
+                .as("关联必须落在独立的中间表上")
+                .contains("gis_warning_popup_record")
+                .contains("unique key uk_gis_warning_popup_record (popup_id, warning_id)")
+                .contains("key idx_gis_warning_popup_record_warning (warning_id)");
+        }
         assertThat(script)
-            .as("增量脚本必须为 gis_warning_record 守卫式新增 popup_id 列")
-            .contains("add column popup_id bigint")
-            .contains("information_schema.columns");
+            .as("关联类型列用于区分触发/升级/刷新")
+            .contains("link_type");
         assertThat(script)
-            .as("索引同样要守卫式新增")
-            .contains("information_schema.statistics")
-            .contains("add key idx_gis_warning_record_popup (popup_id)");
+            .as("不得在既有预警记录表上加 popup_id 反向链接列")
+            .doesNotContain("add column popup_id");
+        assertThat(script)
+            .as("早期中间版本已落库的反向链接列应被守卫式清理")
+            .contains("drop column popup_id")
+            .contains("drop index idx_gis_warning_record_popup");
         assertThat(full)
-            .as("全量脚本的预警记录表必须带 popup_id 列与索引")
-            .contains("popup_id")
-            .contains("key idx_gis_warning_record_popup (popup_id)");
+            .as("gis_warning_record 建表不得带 popup_id 列")
+            .doesNotContain("key idx_gis_warning_record_popup");
     }
 
     /**

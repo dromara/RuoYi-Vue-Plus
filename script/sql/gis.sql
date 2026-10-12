@@ -734,7 +734,6 @@ create table gis_warning_record
     warning_level    varchar(32)   not null comment '预警等级',
     warning_type     varchar(32)   not null comment '预警类型',
     rule_id          bigint        null comment '预警规则ID',
-    popup_id         bigint        null comment '所属报警提示窗ID（一/二/三级风险报警被提示窗接管时写入）',
     device_id        bigint        null comment '设备ID',
     target_type      varchar(32)   null comment '业务对象类型',
     target_id        bigint        null comment '业务对象ID',
@@ -760,7 +759,6 @@ create table gis_warning_record
     unique key uk_gis_warning_record_code (warning_code),
     key idx_gis_warning_record_status (warning_status),
     key idx_gis_warning_record_device_metric (rule_id, device_id, metric_code),
-    key idx_gis_warning_record_popup (popup_id),
     key idx_gis_warning_record_target (target_type, target_id)
 ) comment = 'GIS预警记录表';
 
@@ -807,6 +805,27 @@ create table gis_warning_popup
     key idx_gis_warning_popup_status_update (popup_status, latest_update_time)
 ) comment = 'GIS报警提示窗表';
 
+
+-- ----------------------------
+-- GIS 报警提示窗-预警记录关联表
+-- ----------------------------
+drop table if exists gis_warning_popup_record;
+create table if not exists gis_warning_popup_record (
+    link_id      bigint      not null comment '关联ID',
+    popup_id     bigint      not null comment '提示窗ID',
+    warning_id   bigint      not null comment '预警记录ID',
+    link_type    varchar(16) not null comment '关联类型：TRIGGER触发开窗/ESCALATE升级/REFRESH刷新',
+    trigger_time datetime             default null comment '预警触发时刻，用于按触发顺序展示',
+    create_dept  bigint               default null comment '创建部门',
+    create_by    bigint               default null comment '创建者',
+    create_time  datetime             default null comment '创建时间',
+    update_by    bigint               default null comment '更新者',
+    update_time  datetime             default null comment '更新时间',
+    primary key (link_id),
+    unique key uk_gis_warning_popup_record (popup_id, warning_id),
+    key idx_gis_warning_popup_record_popup (popup_id, trigger_time),
+    key idx_gis_warning_popup_record_warning (warning_id)
+) engine=innodb default charset=utf8mb4 collate=utf8mb4_general_ci comment='报警提示窗-预警记录关联表';
 
 -- ----------------------------
 -- GIS 预警处置记录表

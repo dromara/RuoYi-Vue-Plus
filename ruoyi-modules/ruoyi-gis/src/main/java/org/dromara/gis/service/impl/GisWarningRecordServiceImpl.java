@@ -128,7 +128,6 @@ public class GisWarningRecordServiceImpl implements IGisWarningRecordService {
         Object endTime = params.get("endTime");
         return Wrappers.lambdaQuery(GisWarningRecord.class)
             .eq(query.getDeviceId() != null, GisWarningRecord::getDeviceId, query.getDeviceId())
-            .eq(query.getPopupId() != null, GisWarningRecord::getPopupId, query.getPopupId())
             .like(StringUtils.isNotBlank(query.getWarningCode()), GisWarningRecord::getWarningCode, query.getWarningCode())
             .like(StringUtils.isNotBlank(query.getWarningTitle()), GisWarningRecord::getWarningTitle, query.getWarningTitle())
             .like(StringUtils.isNotBlank(query.getMetricCode()), GisWarningRecord::getMetricCode, query.getMetricCode())

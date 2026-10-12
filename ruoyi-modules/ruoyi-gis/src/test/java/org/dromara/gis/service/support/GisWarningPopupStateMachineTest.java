@@ -228,6 +228,55 @@ class GisWarningPopupStateMachineTest {
     }
 
     @Test
+    void refreshAdvancesLastUpdateTimeWithoutPushOrRelink() {
+        GisWarningPopupDecision opened = GisWarningPopupStateMachine.onRiskAlarm(
+            null, null, alarm(101L, "LEVEL_1", "RISING_RISK", "COD", T0), 1);
+        GisWarningPopupDecision refreshed = GisWarningPopupStateMachine.onRefresh(
+            opened.popup(), opened.metrics(),
+            alarm(null, "LEVEL_1", "RISING_RISK", "COD", T0.plusMinutes(30)));
+
+        assertThat(refreshed.action()).isEqualTo(GisWarningPopupDecision.Action.REFRESH);
+        assertThat(refreshed.push()).as("同级持续不推送").isFalse();
+        assertThat(refreshed.popup().getLatestUpdateTime()).isEqualTo(T0.plusMinutes(30));
+        assertThat(refreshed.popup().getLatestWarningId())
+            .as("没有新记录，最近来源不应被改写")
+            .isEqualTo(101L);
+        assertThat(refreshed.popup().getPushCount()).isEqualTo(1);
+    }
+
+    @Test
+    void refreshDoesNotReopenConfirmedRound() {
+        GisWarningPopup active = active("LEVEL_3", "LEVEL_3", T0);
+        active.setPopupStatus(GisWarningPopupStatusEnum.CONFIRMED.getCode());
+        GisWarningPopupDecision decision = GisWarningPopupStateMachine.onRefresh(
+            active, null, alarm(null, "LEVEL_3", "SEVERE_EXCEED", "COD", T0.plusHours(1)));
+
+        assertThat(decision.action())
+            .as("确认后条件仍在持续也不得重开本轮（需求 §5.5）")
+            .isEqualTo(GisWarningPopupDecision.Action.IGNORE);
+        assertThat(decision.push()).isFalse();
+    }
+
+    @Test
+    void refreshIgnoresWhenNoActivePopup() {
+        GisWarningPopupDecision decision = GisWarningPopupStateMachine.onRefresh(
+            null, null, alarm(null, "LEVEL_1", "RISING_RISK", "COD", T0));
+
+        assertThat(decision.action()).isEqualTo(GisWarningPopupDecision.Action.IGNORE);
+    }
+
+    @Test
+    void refreshIgnoresNonPopupAlarm() {
+        GisWarningPopupDecision opened = GisWarningPopupStateMachine.onRiskAlarm(
+            null, null, alarm(101L, "LEVEL_1", "RISING_RISK", "COD", T0), 1);
+        GisWarningPopupDecision decision = GisWarningPopupStateMachine.onRefresh(
+            opened.popup(), opened.metrics(),
+            alarm(null, "LEVEL_1", "WATER_LEVEL_ABNORMAL", "COD", T0.plusMinutes(10)));
+
+        assertThat(decision.action()).isEqualTo(GisWarningPopupDecision.Action.IGNORE);
+    }
+
+    @Test
     void resetBoundaryExpiresActivePopupWithoutPush() {
         GisWarningPopup active = active("LEVEL_3", "LEVEL_3", T0);
         GisWarningPopupDecision decision = GisWarningPopupStateMachine.onResetBoundary(

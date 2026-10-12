@@ -14,20 +14,23 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisNotificationLog;
 import org.dromara.gis.domain.GisWarningPopup;
-import org.dromara.gis.domain.GisWarningRecord;
+import org.dromara.gis.domain.GisWarningPopupRecord;
 import org.dromara.gis.domain.bo.GisWarningPopupBo;
 import org.dromara.gis.domain.param.GisWarningPopupMetric;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisWarningPopupRecordVo;
 import org.dromara.gis.domain.vo.GisWarningPopupVo;
 import org.dromara.gis.domain.vo.GisWarningRecordVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.enums.GisNotificationChannelEnum;
 import org.dromara.gis.enums.GisNotificationSendStatusEnum;
+import org.dromara.gis.enums.GisWarningPopupLinkTypeEnum;
 import org.dromara.gis.enums.GisWarningPopupStatusEnum;
 import org.dromara.gis.enums.GisWaterQualityMetricEnum;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisNotificationLogMapper;
 import org.dromara.gis.mapper.GisWarningPopupMapper;
+import org.dromara.gis.mapper.GisWarningPopupRecordMapper;
 import org.dromara.gis.mapper.GisWarningRecordMapper;
 import org.dromara.gis.service.IGisWarningPopupService;
 import org.dromara.gis.service.support.GisWarningPopupAlarm;
@@ -62,19 +65,20 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
     private static final String BIZ_TYPE_POPUP = "WARNING_POPUP";
 
     private final GisWarningPopupMapper popupMapper;
+    private final GisWarningPopupRecordMapper popupRecordMapper;
     private final GisNotificationLogMapper notificationLogMapper;
     private final GisMonitorDeviceMapper monitorDeviceMapper;
     private final GisWarningRecordMapper warningRecordMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Long onRiskAlarm(GisMonitorDevice device, GisWarningRuleVo rule,
+    public void onRiskAlarm(GisMonitorDevice device, GisWarningRuleVo rule,
                             String metricValue, LocalDateTime triggerTime, Long warningId) {
         if (device == null || device.getDeviceId() == null || rule == null) {
-            return null;
+            return;
         }
         if (!GisWarningPopupStateMachine.isPopupAlarm(rule.getWarningLevel(), rule.getConditionType())) {
-            return null;
+            return;
         }
         LocalDateTime time = triggerTime == null ? LocalDateTime.now() : triggerTime;
         String metricCode = StringUtils.blankToDefault(rule.getMetricCode(), "UNKNOWN");
@@ -90,7 +94,7 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
         GisWarningPopupDecision decision =
             GisWarningPopupStateMachine.onRiskAlarm(active, metrics, alarm, nextRoundNo);
         if (decision.action() == GisWarningPopupDecision.Action.IGNORE) {
-            return null;
+            return;
         }
         GisWarningPopup popup = decision.popup();
         applyMetrics(popup, decision.metrics());
@@ -104,18 +108,136 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
         if (decision.push()) {
             writePush(popup);
         }
-        return popup.getPopupId();
+        linkRecord(popup.getPopupId(), warningId, decision.action(), time);
     }
 
     @Override
-    public List<GisWarningRecordVo> listWarnings(Long popupId) {
-        if (popupId == null) {
+    public List<GisWarningPopupRecordVo> listWarnings(Long popupId) {
+        List<GisWarningPopupRecord> links = popupRecordMapper.selectByPopupId(popupId);
+        if (links.isEmpty()) {
             return List.of();
         }
-        return warningRecordMapper.selectVoList(Wrappers.lambdaQuery(GisWarningRecord.class)
-            .eq(GisWarningRecord::getPopupId, popupId)
-            .orderByAsc(GisWarningRecord::getTriggerTime)
-            .orderByAsc(GisWarningRecord::getWarningId));
+        List<Long> warningIds = links.stream()
+            .map(GisWarningPopupRecord::getWarningId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        Map<Long, GisWarningRecordVo> recordMap = warningIds.isEmpty() ? Map.of()
+            : warningRecordMapper.selectVoByIds(warningIds).stream()
+                .filter(record -> record != null && record.getWarningId() != null)
+                .collect(Collectors.toMap(GisWarningRecordVo::getWarningId, record -> record, (l, r) -> l));
+        List<GisWarningPopupRecordVo> result = new ArrayList<>(links.size());
+        for (GisWarningPopupRecord link : links) {
+            GisWarningRecordVo record = recordMap.get(link.getWarningId());
+            result.add(toPopupRecord(link, record));
+        }
+        return result;
+    }
+
+    /**
+     * 写入一条「提示窗-预警记录」关联。
+     *
+     * <p>唯一键 {@code (popup_id, warning_id)} 兜底：同一条记录在同一提示窗下重复到达时忽略重复。</p>
+     *
+     * @param popupId 提示窗ID
+     * @param warningId 预警记录ID
+     * @param action 状态机动作
+     * @param triggerTime 报警触发时刻
+     */
+    private void linkRecord(Long popupId, Long warningId,
+                            GisWarningPopupDecision.Action action, LocalDateTime triggerTime) {
+        if (popupId == null || warningId == null) {
+            return;
+        }
+        boolean linked = popupRecordMapper.exists(Wrappers.lambdaQuery(GisWarningPopupRecord.class)
+            .eq(GisWarningPopupRecord::getPopupId, popupId)
+            .eq(GisWarningPopupRecord::getWarningId, warningId));
+        if (linked) {
+            // 唯一键 (popup_id, warning_id) 兜底：已关联过就跳过，避免重复���影响本轮明细
+            return;
+        }
+        GisWarningPopupRecord link = new GisWarningPopupRecord();
+        link.setPopupId(popupId);
+        link.setWarningId(warningId);
+        link.setLinkType(linkType(action));
+        link.setTriggerTime(triggerTime);
+        popupRecordMapper.insert(link);
+    }
+
+    /**
+     * 由状态机动作取关联类型。
+     *
+     * @param action 状态机动作
+     * @return 关联类型编码
+     */
+    private String linkType(GisWarningPopupDecision.Action action) {
+        return switch (action) {
+            case OPEN -> GisWarningPopupLinkTypeEnum.TRIGGER.getCode();
+            case ESCALATE -> GisWarningPopupLinkTypeEnum.ESCALATE.getCode();
+            default -> GisWarningPopupLinkTypeEnum.REFRESH.getCode();
+        };
+    }
+
+    /**
+     * 组装一条「本轮触发记录」视图对象。
+     *
+     * @param link 关联行
+     * @param record 预警记录视图，可为null
+     * @return 视图对象
+     */
+    private GisWarningPopupRecordVo toPopupRecord(GisWarningPopupRecord link, GisWarningRecordVo record) {
+        GisWarningPopupRecordVo vo = new GisWarningPopupRecordVo();
+        vo.setPopupId(link.getPopupId());
+        vo.setWarningId(link.getWarningId());
+        vo.setLinkType(link.getLinkType());
+        vo.setTriggerTime(link.getTriggerTime());
+        if (record != null) {
+            vo.setWarningCode(record.getWarningCode());
+            vo.setWarningTitle(record.getWarningTitle());
+            vo.setWarningLevel(record.getWarningLevel());
+            vo.setWarningType(record.getWarningType());
+            vo.setMetricCode(record.getMetricCode());
+            vo.setMetricValue(record.getMetricValue());
+            vo.setLatestMetricValue(record.getLatestMetricValue());
+            vo.setThresholdDesc(record.getThresholdDesc());
+            vo.setWarningStatus(record.getWarningStatus());
+            if (vo.getTriggerTime() == null) {
+                vo.setTriggerTime(record.getTriggerTime());
+            }
+        }
+        vo.fillDisplayInfo();
+        return vo;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void onRiskRefresh(GisMonitorDevice device, GisWarningRuleVo rule,
+                              String metricValue, LocalDateTime triggerTime) {
+        if (device == null || device.getDeviceId() == null || rule == null) {
+            return;
+        }
+        if (!GisWarningPopupStateMachine.isPopupAlarm(rule.getWarningLevel(), rule.getConditionType())) {
+            return;
+        }
+        GisWarningPopup active = popupMapper.selectActiveByDeviceId(device.getDeviceId());
+        if (active == null) {
+            // 没有活动窗就不刷新，更不重开本轮
+            return;
+        }
+        Map<String, GisWarningPopupMetric> metrics = parseMetrics(active.getMetricDetails());
+        String metricCode = StringUtils.blankToDefault(rule.getMetricCode(), "UNKNOWN");
+        LocalDateTime time = triggerTime == null ? LocalDateTime.now() : triggerTime;
+        GisWarningPopupAlarm alarm = new GisWarningPopupAlarm(
+            null, rule.getWarningLevel(), rule.getConditionType(), rule.getRuleName(),
+            metricCode, metricName(metricCode), metricValue, time);
+        GisWarningPopupDecision decision = GisWarningPopupStateMachine.onRefresh(active, metrics, alarm);
+        if (decision.action() == GisWarningPopupDecision.Action.IGNORE) {
+            return;
+        }
+        GisWarningPopup popup = decision.popup();
+        applyMetrics(popup, decision.metrics());
+        popupMapper.updateById(popup);
+        // 同级持续不产生新的预警记录，因此这里不写关联行、不推送
     }
 
     @Override

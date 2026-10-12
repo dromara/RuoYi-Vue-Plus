@@ -12,7 +12,7 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisWarningPopupBo;
 import org.dromara.gis.domain.vo.GisWarningPopupVo;
-import org.dromara.gis.domain.vo.GisWarningRecordVo;
+import org.dromara.gis.domain.vo.GisWarningPopupRecordVo;
 import org.dromara.gis.service.IGisWarningPopupService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -83,7 +83,7 @@ public class GisWarningPopupController extends BaseController {
      */
     @SaCheckPermission("gis:warningPopup:query")
     @GetMapping("/{popupId}/warnings")
-    public R<List<GisWarningRecordVo>> warnings(
+    public R<List<GisWarningPopupRecordVo>> warnings(
         @NotNull(message = "主键不能为空") @PathVariable Long popupId) {
         return R.ok(popupService.listWarnings(popupId));
     }

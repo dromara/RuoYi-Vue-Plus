@@ -63,17 +63,63 @@ create table if not exists gis_warning_popup (
     key idx_gis_warning_popup_status_update (popup_status, latest_update_time)
 ) engine=innodb default charset=utf8mb4 collate=utf8mb4_general_ci comment='报警提示窗表';
 
--- 1.1 预警记录增加「所属提示窗」列（反向链接：记录 -> 提示窗）
---     有了它才能「由提示窗查到本轮触发过的全部预警记录」。
---     建表语句只覆盖新装环境，已落库环境走这里的守卫式加列 + 加索引。
+-- 1.1 老库补齐：gis_warning_popup 的后续版本新增列
+--     ⚠️ 这是最容易漏的一步：`create table if not exists` 在「提示窗表已由早前版本建立」的库上
+--     会整句跳过，新增列永远补不上，运行期报 Unknown column。因此每个后加的列都要单独守卫式加列。
+--
+--     适用环境：先跑过「只有 popup_id/popup_code/... 基线列」版本、后升级到本脚本的环境；
+--     全新安装走上面的 create table，已经带这些列，这里为无操作。
+--     幂等：先查 information_schema，不存在才 alter。
+set @col_exists = (
+    select count(*) from information_schema.columns
+    where table_schema = database()
+      and table_name = 'gis_warning_popup'
+      and column_name = 'trigger_warning_id'
+);
+set @ddl = if(@col_exists = 0,
+    'alter table gis_warning_popup add column trigger_warning_id bigint null comment ''触发预警记录ID（本轮开窗的那条预警记录）'' after round_no',
+    'select 1');
+prepare stmt from @ddl;
+execute stmt;
+deallocate prepare stmt;
+
+set @col_exists = (
+    select count(*) from information_schema.columns
+    where table_schema = database()
+      and table_name = 'gis_warning_popup'
+      and column_name = 'latest_warning_id'
+);
+set @ddl = if(@col_exists = 0,
+    'alter table gis_warning_popup add column latest_warning_id bigint null comment ''最近关联预警记录ID（本轮最近一次触发或升级的来源）'' after trigger_warning_id',
+    'select 1');
+prepare stmt from @ddl;
+execute stmt;
+deallocate prepare stmt;
+
+set @idx_exists = (
+    select count(*) from information_schema.statistics
+    where table_schema = database()
+      and table_name = 'gis_warning_popup'
+      and index_name = 'idx_gis_warning_popup_trigger_warning'
+);
+set @ddl = if(@idx_exists = 0,
+    'alter table gis_warning_popup add key idx_gis_warning_popup_trigger_warning (trigger_warning_id)',
+    'select 1');
+prepare stmt from @ddl;
+execute stmt;
+deallocate prepare stmt;
+
+-- 1.2 清理早期中间版本可能已落在预警记录表上的 popup_id 反向链接列
+--     该列已被「中间表关联」方案取代（见 1.3）。若某个环境跑过带该列的早期脚本，
+--     这里守卫式删除，避免留下一条无人使用、且会误导后来人的反向外键；未加过的环境为无操作。
 set @col_exists = (
     select count(*) from information_schema.columns
     where table_schema = database()
       and table_name = 'gis_warning_record'
       and column_name = 'popup_id'
 );
-set @ddl = if(@col_exists = 0,
-    'alter table gis_warning_record add column popup_id bigint null comment ''所属报警提示窗ID（一/二/三级风险报警被提示窗接管时写入）'' after rule_id',
+set @ddl = if(@col_exists > 0,
+    'alter table gis_warning_record drop column popup_id',
     'select 1');
 prepare stmt from @ddl;
 execute stmt;
@@ -85,12 +131,33 @@ set @idx_exists = (
       and table_name = 'gis_warning_record'
       and index_name = 'idx_gis_warning_record_popup'
 );
-set @ddl = if(@idx_exists = 0,
-    'alter table gis_warning_record add key idx_gis_warning_record_popup (popup_id)',
+set @ddl = if(@idx_exists > 0,
+    'alter table gis_warning_record drop index idx_gis_warning_record_popup',
     'select 1');
 prepare stmt from @ddl;
 execute stmt;
 deallocate prepare stmt;
+
+-- 1.3 提示窗-预警记录关联表
+--     承载「提示窗本轮触发过哪些预警记录」：一轮窗对应本轮触发/升级/刷新的一条或多条记录。
+--     用中间表而不是在 gis_warning_record 上加 popup_id——记录表是既有核心表，加列会影响所有写入路径，
+--     且中间表能同时承载「关联类型」与「触发顺序」。
+create table if not exists gis_warning_popup_record (
+    link_id      bigint      not null comment '关联ID',
+    popup_id     bigint      not null comment '提示窗ID',
+    warning_id   bigint      not null comment '预警记录ID',
+    link_type    varchar(16) not null comment '关联类型：TRIGGER触发开窗/ESCALATE升级/REFRESH刷新',
+    trigger_time datetime             default null comment '预警触发时刻，用于按触发顺序展示',
+    create_dept  bigint               default null comment '创建部门',
+    create_by    bigint               default null comment '创建者',
+    create_time  datetime             default null comment '创建时间',
+    update_by    bigint               default null comment '更新者',
+    update_time  datetime             default null comment '更新时间',
+    primary key (link_id),
+    unique key uk_gis_warning_popup_record (popup_id, warning_id),
+    key idx_gis_warning_popup_record_popup (popup_id, trigger_time),
+    key idx_gis_warning_popup_record_warning (warning_id)
+) engine=innodb default charset=utf8mb4 collate=utf8mb4_general_ci comment='报警提示窗-预警记录关联表';
 
 -- 2. 电导率三级超标改为定值 1000
 update gis_warning_rule

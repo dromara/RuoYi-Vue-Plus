@@ -1,5 +1,17 @@
 # GIS 集成问题复盘
 
+## 2026-10-12 create table if not exists 不会补列，存量库要靠守卫式 alter
+
+**现象**：`gis_warning_popup` 表在早前版本已建立，后续版本才新增 `trigger_warning_id`、`latest_warning_id` 两列及其索引。在已经建过表的库上重跑增量脚本，两列没有出现，运行期查询/写入直接报 `Unknown column 'trigger_warning_id'`；而在全新环境执行同一个脚本一切正常。
+
+**根因**：脚本里该表只有 `create table if not exists gis_warning_popup (...)`。这条语句的语义是「表不存在才建」，**表已存在时整句跳过**，包括里面新加的列——它既不做列比对，也不做迁移。于是「建表语句升级」这件事在存量库上完全失效，且失败形态是运行期 SQL 报错而不是脚本报错，非常容易漏。
+
+**解决方案**：为每个后加的列单独写守卫式迁移语句：先查 `information_schema.columns` 判断列是否存在，不存在才 `alter table ... add column`；索引同理查 `information_schema.statistics` 再 `add key`；全部走既有的 `prepare stmt from @ddl / execute / deallocate` 幂等范式。本例已补上 `trigger_warning_id`、`latest_warning_id` 与 `idx_gis_warning_popup_trigger_warning`。
+
+**相关文件**：`script/sql/update/2026-10-10-gis-warning-popup-window.sql`、`script/sql/gis.sql`、`GisWarningPopupSqlPolicyTest.java`（`laterPopupColumnsAreAddedGuardedForExistingTables`）。
+
+**预防**：①**只要一张表可能已经存在，就不能靠 `create table if not exists` 来加列**——建表 DDL 只服务全新安装，存量库一律另写守卫式 `alter`；②把「每个后加列都要有守卫式补列」做成测试断言，而不是靠人记得；③改动既有表结构时，验证必须覆盖「旧库升级」路径，不能只在全新库上跑通。
+
 ## 2026-10-10 报警提示窗：入窗判据不能只看 warning_level，水位/设备健康的级别同样是 LEVEL_1
 
 **现象**：按《风险预警提示窗》的需求，只有「一级/二级/三级风险」进入提示窗，「水位较低」与「设备健康状况（含重视/留意）」只留在预警历史。若按「规则 `warning_level ∈ LEVEL_1/2/3`」做白名单，水位较低（`WATER_LEVEL_ABNORMAL`）与设备健康（`DEVICE_VALUE_ABNORMAL`）会被一并纳入——它们入库的 `warning_level` 同样是 `LEVEL_1`，且设备健康与水位按需求根本不入窗。

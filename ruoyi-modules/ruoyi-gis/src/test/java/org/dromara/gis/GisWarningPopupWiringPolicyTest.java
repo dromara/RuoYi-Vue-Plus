@@ -56,6 +56,21 @@ class GisWarningPopupWiringPolicyTest {
     }
 
     /**
+     * 同级持续（引擎处于 FIRING）必须刷新提示窗的最后更新时间。
+     */
+    @Test
+    void firingStateRefreshesPopupLatestUpdateTime() {
+        String apply = stripComments(method(read(IMPL), "private void applyDecision("));
+
+        assertThat(apply)
+            .as("同级持续必须刷新提示窗，否则最后更新时间永远停在本轮开窗时刻")
+            .contains("warningPopupService.onRiskRefresh(");
+        assertThat(apply)
+            .as("刷新必须发生在 FIRING 分支内")
+            .contains("GisWaterQualityRulePhaseEnum.FIRING");
+    }
+
+    /**
      * 三级超标阈值必须支持定值优先。
      */
     @Test

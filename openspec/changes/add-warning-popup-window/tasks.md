@@ -65,13 +65,42 @@
 - [x] 9.4 前端列表新增「触发预警记录」列，详情补充触发预警编号/标题与最近关联预警编号
 - [x] 9.5 新增 `GisWarningPopupStateMachineTest#popupLinksToTriggeringWarningRecord` 与前端 schema 断言
 
+## 10. 通过提示窗查询本轮触发过的预警（2026-10-12 追加，中间表方案）
+
+- [x] 10.1 新增中间表 `gis_warning_popup_record`（`popup_id` / `warning_id` / `link_type` / `trigger_time`，
+      唯一键 `(popup_id, warning_id)`，`popup_id`、`warning_id` 各建索引），增量脚本与 `gis.sql` 同步；
+      **不在 `gis_warning_record` 上加 `popup_id` 反向链接列**，并用守卫式 `drop column`/`drop index`
+      清理早期中间版本可能已落库的那一列与索引
+- [x] 10.2 新增 `GisWarningPopupRecord`、`GisWarningPopupRecordMapper`、`GisWarningPopupRecordVo`、`GisWarningPopupLinkTypeEnum`
+- [x] 10.3 `onRiskAlarm` 在开窗/升级/刷新后写入关联行（先 `exists` 去重，唯一键兜底）
+- [x] 10.4 新增 `IGisWarningPopupService#listWarnings` 与 `GET /gis/warning-popup/{popupId}/warnings`
+      （权限 `gis:warningPopup:query`），按触发顺序返回并带关联类型
+- [x] 10.5 前端新增 `warningPopupWarnings`，详情弹窗新增「本轮触发过的预警记录」表格
+- [x] 10.6 `GisWarningPopupSqlPolicyTest` 增加中间表断言，并断言预警记录表无 `popup_id` 反向链接列
+
+## 11. 同级持续刷新提示窗（2026-10-12 追加）
+
+- [x] 11.1 `GisWarningPopupStateMachine#onRefresh`：仅刷新活动窗的最后更新时间与指标明细，不推送、不改最近来源
+- [x] 11.2 无活动窗时直接忽略（不重开本轮），满足需求 §5.5「确认后必须重新满足条件才能开下一轮」
+- [x] 11.3 `IGisWarningPopupService#onRiskRefresh` + 实现；引擎挂在 `applyDecision` 的 `FIRING` 分支
+- [x] 11.4 新增状态机用例 4 条（持续刷新不推送 / 确认后不重开 / 无活动窗忽略 / 非入窗忽略）与接线契约断言
+
+## 12. 已建表环境的后加列补齐（2026-10-12 追加，缺陷修复）
+
+- [x] 12.1 增量脚本新增守卫式加列：`trigger_warning_id`、`latest_warning_id`（先查 `information_schema.columns`）
+- [x] 12.2 同步守卫式补建索引 `idx_gis_warning_popup_trigger_warning`（查 `information_schema.statistics`）
+- [x] 12.3 `GisWarningPopupSqlPolicyTest#laterPopupColumnsAreAddedGuardedForExistingTables` 钉住「每个后加列都要有守卫式补列」
+
 ## 实施偏差记录
 
-1. **2.5 未做**：`gis_warning_record.popup_id` 不新增。提示窗一行即一个点位的活动轮次，报警明细仍在
-   `gis_warning_record`，需要追溯时按 `device_id + trigger_time` 关联即可；新增列会牵动记录写入与既有测试，
-   收益不足以覆盖改动面。
+1. **2.5 未做（后续按中间表方案落地）**：不给 `gis_warning_record` 加 `popup_id` 反向链接列。
+   本轮全量关联改由中间表 `gis_warning_popup_record` 承载（见第 10 节），既避免改动既有核心表，
+   又能显式表达「一轮提示窗 1:N 多条预警记录」。
 2. **1.2 合并**：推送口径的断言并入 `GisWarningPopupStateMachineTest`，未单列 `GisWarningPopupPushPolicyTest`。
 3. **1.4 改为源码契约**：`GisWarningPopupWiringPolicyTest` 用源码静态断言守住「引擎调用提示窗」，
    而不是起真库的行为测试；理由是编排层的调用缺失对纯函数单测不可见，静态契约是仓库既有做法。
 4. **追加 电导率三级定值**：需求 §1 的「超标改为定值 1000」已随本次一并落地（规则脚本 + 判定优先级 + 内容文案）。
-5. **前端随后补齐**：初版经需求方确认不做前端；2026-10-12 追加「提示窗列表」后台页面（见第 8 节），大屏/地图上的点位着色仍不在范围。
+5. **同级持续刷新已补齐**：需求 §3「同级别持续只刷新最后更新时间」此前未实现（引擎 `FIRING`
+   阶段不产新记录，提示窗收不到通知），2026-10-12 通过独立的 `onRefresh` 入口补齐（见第 11 节）。
+
+6. **前端随后补齐**：初版经需求方确认不做前端；2026-10-12 追加「提示窗列表」后台页面（见第 8 节），大屏/地图上的点位着色仍不在范围。

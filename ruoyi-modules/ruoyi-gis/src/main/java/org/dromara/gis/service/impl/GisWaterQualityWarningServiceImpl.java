@@ -445,6 +445,11 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         }
         if (decision.phase() == GisWaterQualityRulePhaseEnum.FIRING) {
             refreshOpenWarning(state, point);
+            // 同级持续：同步刷新提示窗的最后更新时间（不推送、不重开轮）。
+            // 需求 §3 要求「同级别持续只刷新最后更新时间」，此前该分支只刷新了预警记录，
+            // 提示窗的时间会一直停在本轮开窗时刻。
+            warningPopupService.onRiskRefresh(device, rule,
+                point.hasValue() ? String.valueOf(point.value()) : null, point.collectTime());
         }
     }
 
@@ -487,16 +492,8 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
         if (GisWarningPopupStateMachine.isPopupAlarm(rule.getWarningLevel(), rule.getConditionType())) {
             // 一/二/三级风险并入点位提示窗：推送由提示窗统一承担「一轮一次」，
             // 不再按每条记录各自推送，避免同轮升级重复推送。
-            Long popupId = warningPopupService.onRiskAlarm(device, rule, record.getMetricValue(), triggerTime,
+            warningPopupService.onRiskAlarm(device, rule, record.getMetricValue(), triggerTime,
                 record.getWarningId());
-            if (popupId != null) {
-                // 反向链接：把记录挂到本轮提示窗下，供「提示窗本轮触发过的预警」查询
-                GisWarningRecord link = new GisWarningRecord();
-                link.setWarningId(record.getWarningId());
-                link.setPopupId(popupId);
-                recordMapper.updateById(link);
-                record.setPopupId(popupId);
-            }
         } else {
             GisNotificationLog log = new GisNotificationLog();
             log.setBizType("WARNING");

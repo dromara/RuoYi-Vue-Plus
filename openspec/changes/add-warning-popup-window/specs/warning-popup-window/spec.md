@@ -186,20 +186,91 @@ SHALL NOT 追加推送。业务人员确认后再触发风险进入新的一轮�
 ### Requirement: 提示窗关联触发预警记录
 
 系统 SHALL 在提示窗上记录本轮触发它的预警记录：`trigger_warning_id` 为本轮**开窗**的那条记录，
-`latest_warning_id` 为本轮**最近一次**触发或升级的来源记录。查询提示窗时 SHALL 返回触发预警记录的
-编号与标题（读取时按ID回填，SHALL NOT 在提示窗表冗余快照）。
+`latest_warning_id` 为本轮**最近一次**触发或升级的来源记录。
+
+系统 SHALL 另用中间表 `gis_warning_popup_record` 承载提示窗与本轮全部预警记录的关联，
+该表 SHALL 含 `popup_id`、`warning_id`、关联类型与触发时刻，并以 `(popup_id, warning_id)` 唯一。
+系统 SHALL 提供按提示窗查询本轮全部触发记录的接口，结果 SHALL 按触发顺序返回。
+系统 SHALL NOT 在预警记录表上新增指向提示窗的列。
 
 #### Scenario: 开窗时记录触发记录
 
 - **WHEN** 某点位当前无活动窗，并因某条预警记录首次开窗
-- **THEN** 该提示窗的 `trigger_warning_id` 与 `latest_warning_id` SHALL 均指向这条记录
+- **THEN** 该提示窗的 `trigger_warning_id` 与 `latest_warning_id` SHALL 均指向这条记录，
+  且中间表 SHALL 写入一条关联类型为「触发」的记录
 
-#### Scenario: 升级或刷新更新最近来源
+#### Scenario: 升级或刷新更新最近来源并追加关联
 
 - **WHEN** 活动窗因另一条预警记录升级或刷新
-- **THEN** `trigger_warning_id` SHALL 保持为开窗那条，`latest_warning_id` SHALL 更新为该条记录
+- **THEN** `trigger_warning_id` SHALL 保持为开窗那条，`latest_warning_id` SHALL 更新为该条记录，
+  且中间表 SHALL 追加一条关联类型为「升级」或「刷新」的记录
+
+#### Scenario: 同一记录不重复关联
+
+- **WHEN** 同一条预警记录在同一提示窗下再次到达
+- **THEN** 中间表 SHALL NOT 新增重复的 `(popup_id, warning_id)` 行
+
+#### Scenario: 按提示窗查询本轮全部触发记录
+
+- **WHEN** 按提示窗ID查询本轮触发记录
+- **THEN** 系统 SHALL 返回本轮关联的全部预警记录，并 SHALL 按触发顺序排列，
+  每条 SHALL 带有关联类型（触发 / 升级 / 刷新）
+
+#### Scenario: 预警记录表不加反向链接列
+
+- **WHEN** 检查预警记录表结构
+- **THEN** 其中 SHALL NOT 出现指向提示窗的列
 
 #### Scenario: 查询回填记录编号与标题
 
 - **WHEN** 查询提示窗列表或详情
 - **THEN** 响应 SHALL 包含触发预警记录的编号与标题
+
+### Requirement: 同级持续只刷新最后更新时间
+
+在同一轮报警内，当风险条件持续成立但引擎**未产出新的预警记录**时，系统 SHALL 刷新活动提示窗的
+最后更新时间与指标明细，SHALL NOT 追加推送、SHALL NOT 改写最近关联预警记录。
+
+当前没有活动提示窗时（已被业务人员确认或已跨周期刷新），系统 SHALL NOT 因条件持续而重新开启本轮，
+SHALL NOT 刷新任何提示窗。
+
+#### Scenario: 同级持续刷新时间且不推送
+
+- **WHEN** 活动窗当前为一级风险，其后采样点仍满足一级风险条件但没有产生新的预警记录
+- **THEN** 该活动窗的最后更新时间 SHALL 推进到当前采样时刻，推送次数 SHALL 保持不变
+
+#### Scenario: 持续不改写最近来源
+
+- **WHEN** 同级风险持续且未产生新的预警记录
+- **THEN** 活动窗的最近关联预警记录 SHALL 保持不变
+
+#### Scenario: 确认后持续不重开本轮
+
+- **WHEN** 某窗口已被业务人员确认，而风险条件仍然成立
+- **THEN** 系统 SHALL NOT 重新开启本轮，也 SHALL NOT 刷新该已终态的窗口
+
+#### Scenario: 跨周期刷新后持续不复活
+
+- **WHEN** 某窗口已因跨重置周期变为已过期，而风险条件仍然成立
+- **THEN** 系统 SHALL NOT 刷新该窗口
+
+### Requirement: 已建表环境的后加列必须能被补齐
+
+对已经建立过 `gis_warning_popup` 的环境，系统 SHALL 提供守卫式加列语句，使后续版本新增的列
+（`trigger_warning_id`、`latest_warning_id` 及其索引）能被补上；系统 SHALL NOT 仅依赖
+`create table if not exists`。该补列动作 SHALL 幂等，在全新安装且列已存在时 SHALL 为无操作。
+
+#### Scenario: 旧库升级后补齐新列
+
+- **WHEN** 某环境的 `gis_warning_popup` 由早前版本建立且不含 `trigger_warning_id`/`latest_warning_id`，随后执行本变更脚本
+- **THEN** 这两列 SHALL 被新增，相关索引 SHALL 被建立
+
+#### Scenario: 全新安装不受影响
+
+- **WHEN** 在全新环境执行本变更脚本
+- **THEN** 建表语句已包含这两列，补列语句 SHALL 判定为已存在并跳过
+
+#### Scenario: 重复执行不报错
+
+- **WHEN** 在同一环境重复执行本变更脚本
+- **THEN** 系统 SHALL NOT 因列或索引已存在而报错

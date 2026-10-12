@@ -37,7 +37,7 @@
 
 - 标识：`popup_id`、`popup_code`、`device_id`、`device_code`、`device_name`、`dept_id`、`enterprise_id`
 - 轮次：`round_no`（同点位自增，从 1 开始）
-- 关联预警记录：`trigger_warning_id`（本轮开窗的那条预警记录）、`latest_warning_id`（本轮最近一次触发或升级的来源预警记录）
+- 关联预警记录：`trigger_warning_id`（本轮开窗的那条）、`latest_warning_id`（最近来源）；本轮全量关联另存中间表 `gis_warning_popup_record`
 - 窗口内容：`warning_level`（当前级别）、`max_level`（本轮最高级别）、`warning_name`（当前报警名称）、
   `metric_codes`（本轮涉及指标，逗号分隔）、`metric_details`（各指标明细 JSON）
 - 时间线：`first_trigger_time`（本轮首次触发）、`latest_update_time`（最后更新时间）
@@ -136,18 +136,56 @@
 不占用业务唯一键，物理删除没有副作用。该约定由 `GisWarningPopupPhysicalDeletePolicyTest` 从
 「源码无注解/无字段 → 反射无字段 → MyBatis-Plus `TableInfo` 不启用逻辑删除 → 两份建表脚本无该列」四层钉住。
 
-### D11 提示窗关联预警记录（单向：提示窗 → 预警记录）
+### D11 提示窗与预警记录的关联：窗上两个指针 + 中间表存本轮全量
 
-提示窗要能回答「本次是哪一条预警记录触发的」。因此提示窗上存两个预警记录ID：
+需求要能回答两件事：(a)「本次是哪一条预警记录触发的」；(b)「本轮触发过哪些预警记录」。
 
-- `trigger_warning_id`：**本轮开窗**的那条记录，开窗时写入，本轮内不再改写；
-- `latest_warning_id`：本轮**最近一次**到达提示窗的触发/升级来源记录，每次 `onRiskAlarm` 改写。
+- **(a) 指针列**：提示窗上存 `trigger_warning_id`（本轮**开窗**那条，开窗写入后本轮不再改写）与
+  `latest_warning_id`（本轮**最近一次**触发/升级的来源，每次 `onRiskAlarm` 改写）。
+  列表页直接取用、零额外查询。
+- **(b) 中间表**：`gis_warning_popup_record`（`popup_id` + `warning_id` + `link_type` + `trigger_time`，
+  唯一键 `(popup_id, warning_id)`）承载本轮**全量**关联；`link_type` 取
+  `TRIGGER`/`ESCALATE`/`REFRESH`（见 `GisWarningPopupLinkTypeEnum`），`trigger_time` 保证按触发顺序展示。
+  查询入口：`GET /gis/warning-popup/{popupId}/warnings`。
 
-方向刻意是单向的（提示窗存记录ID），**不给 `gis_warning_record` 加 `popup_id`**：一轮提示窗可以被多条记录（不同规则、不同指标）触发，记录侧加一个外键会把「一条记录属于哪个窗」与「一个窗被哪些记录触发」两种语义混在一起；需要反查时按 `popup_id` 反查提示窗的这两个ID即可。
+**为什么不给 `gis_warning_record` 加 `popup_id`**：预警记录是既有核心表，加列会波及所有写入路径；
+且「一条记录属于哪个窗」是 1:1、「一个窗被哪些记录触发」是 1:N，两种语义挤在一列上，
+「本轮全量」就只能靠 `popup_id + 时间范围` 去猜。中间表把 1:N 显式建模，并且不动核心表。
 
-编号与标题**不在提示窗表里冗余快照**，而是读取时按ID批量回填（`enrichWarning`），避免记录改名/换号后提示窗列表显示与预警记录不一致。
+编号与标题**不在提示窗表里冗余快照**，而是读取时按 ID 批量回填（`enrichWarning`），
+避免记录改名/换号后提示窗列表与预警记录不一致。
 
-**已知边界**：本级风险「持续不升级」时（引擎处于 `FIRING` 且不再产出新记录），提示窗不会收到刷新通知，`latest_update_time` 仍停在最近一次新记录产生时刻——这与需求 §3「同级别持续只刷新最后更新时间」尚有差距。修它需要引入「只刷新、不在确认后重开轮」的独立入口，已单列待办，不在本次（关联记录）范围内。
+### D12 同级持续刷新：独立的 `onRefresh` 入口
+
+需求 §3 要求「同级别持续，只刷新最后更新时间」。但引擎在报警成立后进入 `FIRING` 阶段，
+**不再产出新的预警记录**（`GisWaterQualityRuleStateMachine` 只在 `NORMAL/ACCUMULATING` 时 fire），
+所以 `onRiskAlarm` 根本不会被调用，提示窗的时间会永远停在开窗那一刻。
+
+因此新增一条**只刷新、不开窗**的独立入口：
+
+- `GisWarningPopupStateMachine#onRefresh(active, metrics, alarm)`：仅当存在 `ACTIVE` 窗时
+  推进 `latest_update_time` 与指标明细；**不推送、不改 `push_count`、不改 `latest_warning_id`**
+  （没有新记录产生，「最近来源」不应被同一条记录反复改写）。
+- 当前无活动窗（业务人员已确认，或已跨周期刷新为 `EXPIRED`）时**直接忽略**。
+  这是硬约束：需求 §5.5 规定「本轮确认结束后，风险必须重新满足触发条件，才能开启下一轮」，
+  「条件仍在持续」不构成重新开轮的证据——若这里顺手开窗，确认后就会被持续条件立刻拉回活动态。
+- 引擎侧挂在 `applyDecision` 的 `FIRING` 分支（紧邻既有的 `refreshOpenWarning` 记录刷新），
+  由 `GisWarningPopupWiringPolicyTest` 做源码契约锁定。
+
+**为什么不做成「把 `onRiskAlarm` 放宽到同级也调用」**：`onRiskAlarm` 在无活动窗时会开新轮，
+与「确认后必须重新满足条件」冲突；两个入口的差别（是否允许开窗）正是语义本身，不能合并。
+
+### D13 已建表环境的后加列必须守卫式补列
+
+`create table if not exists` 只在**表不存在**时生效。提示窗表在更早的版本就已建立（当时没有
+`trigger_warning_id` / `latest_warning_id` / 关联表），因此在这些库上重跑脚本会整句跳过建表，
+**新列永远补不上**，运行期报 `Unknown column`——而全新安装的环境一切正常，问题只在存量环境暴露。
+
+约定：**提示窗表此后每新增一列，都要在该脚本里单独写一段守卫式加列**（先查
+`information_schema.columns`，不存在才 `alter table ... add column`），涉及索引的再补一段
+`information_schema.statistics` 判定。本次已为 `trigger_warning_id`、`latest_warning_id` 及
+`idx_gis_warning_popup_trigger_warning` 补齐；关联表用 `create table if not exists` 新建，不受影响。
+由 `GisWarningPopupSqlPolicyTest#laterPopupColumnsAreAddedGuardedForExistingTables` 钉住。
 
 ## 风险与权衡
 
