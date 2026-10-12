@@ -1,17 +1,23 @@
 package org.dromara.gis.service.support;
 
 import org.assertj.core.data.Offset;
-import org.dromara.gis.domain.param.GisWaterQualityThresholdResult;
-import org.dromara.gis.enums.GisWaterQualityThresholdStatusEnum;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
+import org.dromara.gis.domain.param.GisWaterQualitySampleDetail;
+import org.dromara.gis.domain.param.GisWaterQualitySamplePoint;
+import org.dromara.gis.domain.param.GisWaterQualityThresholdResult;
+import org.dromara.gis.enums.GisWaterQualitySampleExcludeReasonEnum;
+import org.dromara.gis.enums.GisWaterQualityThresholdStatusEnum;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.DoubleStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -322,6 +328,111 @@ class GisWaterQualityThresholdCalculatorTest {
         assertThat(result.getT2()).isCloseTo(
             roundTwoDecimals(result.getMedianValue() + PARAMS.sigmaMultiplier() * result.getSigmaValue()),
             TOLERANCE);
+    }
+
+    /**
+     * COD：低于剔除下界（0.1）的样本不纳入统计。
+     */
+    @Test
+    void codSamplesBelowExcludeLowerBoundAreExcluded() {
+        List<Double> values = new ArrayList<>(repeat(20D, 25));
+        values.addAll(repeat(0.05D, 15));
+
+        GisWaterQualityThresholdResult result = GisWaterQualityThresholdCalculator.calculate("COD", values, PARAMS);
+
+        assertThat(result.getStatus()).isEqualTo(GisWaterQualityThresholdStatusEnum.OK);
+        assertThat(result.getSampleCount()).isEqualTo(25);
+        assertThat(result.getT2()).isCloseTo(20D, TOLERANCE);
+        assertThat(result.getSampleDetails())
+            .filteredOn(detail -> detail.value() != null && detail.value() == 0.05D)
+            .hasSize(15)
+            .allMatch(detail -> !detail.participable()
+                && detail.excludeReason() == GisWaterQualitySampleExcludeReasonEnum.BOTTOM);
+    }
+
+    /**
+     * 电导率：低于剔除下界（100）的样本不纳入统计。
+     */
+    @Test
+    void conductivitySamplesBelowExcludeLowerBoundAreExcluded() {
+        List<Double> values = new ArrayList<>(repeat(120D, 25));
+        values.addAll(repeat(50D, 15));
+
+        GisWaterQualityThresholdResult result =
+            GisWaterQualityThresholdCalculator.calculate("CONDUCTIVITY", values, PARAMS);
+
+        assertThat(result.getStatus()).isEqualTo(GisWaterQualityThresholdStatusEnum.OK);
+        assertThat(result.getSampleCount()).isEqualTo(25);
+        assertThat(result.getT2()).isCloseTo(120D, TOLERANCE);
+        assertThat(result.getSampleDetails())
+            .filteredOn(detail -> detail.value() != null && detail.value() == 50D)
+            .hasSize(15)
+            .allMatch(detail -> !detail.participable()
+                && detail.excludeReason() == GisWaterQualitySampleExcludeReasonEnum.BELOW_EXCLUDE_LOWER_BOUND);
+    }
+
+    /**
+     * 剔除下界可被参数覆盖：提高 COD 的剔除下界后，更多低值样本被剔除。
+     */
+    @Test
+    void excludeLowerBoundIsConfigurable() {
+        Map<String, Double> stored = new HashMap<>();
+        stored.put(GisWaterQualityAlgorithmParams.metricKey("COD",
+            GisWaterQualityAlgorithmParams.KEY_THRESHOLD_EXCLUDE_LOWER_BOUND), 0.5D);
+        GisWaterQualityAlgorithmParams params = GisWaterQualityAlgorithmParams.of(stored);
+
+        List<Double> values = new ArrayList<>(repeat(20D, 25));
+        values.addAll(repeat(0.3D, 5));
+
+        GisWaterQualityThresholdResult result = GisWaterQualityThresholdCalculator.calculate("COD", values, params);
+
+        assertThat(result.getSampleCount()).isEqualTo(25);
+        assertThat(result.getSampleDetails())
+            .filteredOn(detail -> detail.value() != null && detail.value() == 0.3D)
+            .allMatch(detail -> !detail.participable()
+                && detail.excludeReason() == GisWaterQualitySampleExcludeReasonEnum.BELOW_EXCLUDE_LOWER_BOUND);
+    }
+
+    /**
+     * 样本明细区分「参与 T2 统计」与「落在众数区间外」。
+     */
+    @Test
+    void sampleDetailsMarkParticipatingAndExcludedSamples() {
+        List<Double> values = new ArrayList<>(repeat(100D, 34));
+        values.addAll(repeat(200D, 6));
+
+        GisWaterQualityThresholdResult result =
+            GisWaterQualityThresholdCalculator.calculate("CONDUCTIVITY", values, PARAMS);
+
+        assertThat(result.getSampleDetails()).hasSize(40);
+        long participating = result.getSampleDetails().stream()
+            .filter(GisWaterQualitySampleDetail::participable).count();
+        assertThat(participating).isEqualTo(result.getThresholdSampleCount());
+        assertThat(result.getSampleDetails())
+            .filteredOn(detail -> detail.value() != null && detail.value() == 200D)
+            .allMatch(detail -> !detail.participable()
+                && detail.excludeReason() == GisWaterQualitySampleExcludeReasonEnum.OUT_OF_MODE_WINDOW);
+    }
+
+    /**
+     * 带采样时刻的入口会把采样时刻带进明细，便于落库追溯。
+     */
+    @Test
+    void calculateWithSamplesKeepsSampleTimeInDetails() {
+        LocalDateTime base = LocalDateTime.of(2026, 1, 1, 0, 0);
+        List<GisWaterQualitySamplePoint> points = new ArrayList<>();
+        for (int i = 0; i < 25; i++) {
+            points.add(new GisWaterQualitySamplePoint(1L, "COD", (long) i,
+                base.plusMinutes(i), 20D, "20", null, null));
+        }
+
+        GisWaterQualityThresholdResult result =
+            GisWaterQualityThresholdCalculator.calculateWithSamples("COD", points, PARAMS);
+
+        assertThat(result.getStatus()).isEqualTo(GisWaterQualityThresholdStatusEnum.OK);
+        assertThat(result.getSampleDetails()).hasSize(25);
+        assertThat(result.getSampleDetails().get(0).sampleTime()).isEqualTo(base);
+        assertThat(result.getSampleDetails()).allMatch(GisWaterQualitySampleDetail::participable);
     }
 
     /**

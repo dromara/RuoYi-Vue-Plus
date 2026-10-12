@@ -101,7 +101,7 @@ class GisWaterQualityWarningParamPolicyTest {
                 .matches(".*[\\u4e00-\\u9fa5].*");
             types.put(paramKey, valueType);
         }
-        assertThat(matched).as("应能定位到全部参数初始化行").isEqualTo(23);
+        assertThat(matched).as("应能定位到全部参数初始化行").isEqualTo(27);
         assertThat(types.values()).as("值类型只允许 DOUBLE / INT").containsOnly("DOUBLE", "INT");
     }
 
@@ -142,7 +142,7 @@ class GisWaterQualityWarningParamPolicyTest {
      */
     @Test
     void defaultValuesAreImmutable() {
-        assertThat(GisWaterQualityAlgorithmParams.defaultValues().size()).isEqualTo(23);
+        assertThat(GisWaterQualityAlgorithmParams.defaultValues().size()).isEqualTo(27);
         assertThat(GisWaterQualityAlgorithmParams.isKnownKey("mode_window_ratio")).isTrue();
         assertThat(GisWaterQualityAlgorithmParams.isKnownKey("nope")).isFalse();
         assertThat(GisWaterQualityAlgorithmParams.isKnownKey(null)).isFalse();

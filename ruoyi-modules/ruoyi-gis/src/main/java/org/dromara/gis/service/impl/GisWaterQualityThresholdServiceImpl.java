@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -12,18 +13,27 @@ import org.dromara.gis.constant.GisWaterQualityWarningConstants;
 import org.dromara.gis.domain.GisMonitorDataLatest;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.GisWaterQualityThreshold;
+import org.dromara.gis.domain.GisWaterQualityThresholdSample;
 import org.dromara.gis.domain.bo.GisWaterQualityThresholdBo;
+import org.dromara.gis.domain.bo.GisWaterQualityThresholdManualCalcBo;
+import org.dromara.gis.domain.bo.GisWaterQualityThresholdSampleBo;
 import org.dromara.gis.domain.param.GisWaterQualityAlgorithmParams;
+import org.dromara.gis.domain.param.GisWaterQualitySampleDetail;
 import org.dromara.gis.domain.param.GisWaterQualitySamplePoint;
 import org.dromara.gis.domain.param.GisWaterQualityThresholdResult;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisMonitorDeviceVo;
+import org.dromara.gis.domain.vo.GisWaterQualityThresholdManualCalcResultVo;
+import org.dromara.gis.domain.vo.GisWaterQualityThresholdSampleVo;
 import org.dromara.gis.domain.vo.GisWaterQualityThresholdVo;
 import org.dromara.gis.enums.GisWaterQualityMetricEnum;
+import org.dromara.gis.enums.GisWaterQualitySampleExcludeReasonEnum;
+import org.dromara.gis.enums.GisWaterQualityThresholdCalcModeEnum;
 import org.dromara.gis.enums.GisWaterQualityThresholdStatusEnum;
 import org.dromara.gis.mapper.GisMonitorDataLatestMapper;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisWaterQualityThresholdMapper;
+import org.dromara.gis.mapper.GisWaterQualityThresholdSampleMapper;
 import org.dromara.gis.service.IGisWaterQualityThresholdService;
 import org.dromara.gis.service.IGisWaterQualityWarningParamService;
 import org.dromara.gis.service.support.GisWaterQualityPointDedup;
@@ -31,6 +41,7 @@ import org.dromara.gis.service.support.GisWaterQualityThresholdCalculator;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -50,7 +61,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class GisWaterQualityThresholdServiceImpl implements IGisWaterQualityThresholdService {
 
+    /** 失败摘要最多保留的条数。 */
+    private static final int MAX_FAILURE_DETAIL = 20;
+
     private final GisWaterQualityThresholdMapper thresholdMapper;
+    private final GisWaterQualityThresholdSampleMapper sampleMapper;
     private final GisMonitorDataLatestMapper latestMapper;
     private final GisMonitorDeviceMapper deviceMapper;
     private final GisTdengineMonitorDataHistoryStore historyStore;
@@ -124,6 +139,177 @@ public class GisWaterQualityThresholdServiceImpl implements IGisWaterQualityThre
         return records;
     }
 
+    @Override
+    public GisWaterQualityThresholdManualCalcResultVo manualCalculate(GisWaterQualityThresholdManualCalcBo bo) {
+        if (bo == null || bo.getBeginTime() == null || bo.getEndTime() == null) {
+            throw new ServiceException("手动计算必须指定开始时间与结束时间");
+        }
+        LocalDateTime beginTime = bo.getBeginTime();
+        LocalDateTime endTime = bo.getEndTime();
+        if (!beginTime.isBefore(endTime)) {
+            throw new ServiceException("手动计算的开始时间必须早于结束时间");
+        }
+        // 容量上限走算法参数表（与其它算法口径一致），可在参数页动态调整，无需重启
+        GisWaterQualityAlgorithmParams params = paramService.effectiveParams();
+        long spanDays = ChronoUnit.DAYS.between(beginTime, endTime);
+        if (spanDays > params.manualCalcMaxWindowDays()) {
+            throw new ServiceException("手动计算的时间跨度不能超过 " + params.manualCalcMaxWindowDays() + " 天");
+        }
+        List<GisWaterQualityMetricEnum> metrics = resolveMetrics(bo.getMetricCode());
+        Map<Long, GisMonitorDevice> devices = resolveDevices(bo.getDeviceIds());
+        if (devices.isEmpty()) {
+            throw new ServiceException("未找到符合条件的水质监测设备");
+        }
+        if (devices.size() > params.manualCalcMaxDevices()) {
+            throw new ServiceException("单次手动计算的设备数不能超过 " + params.manualCalcMaxDevices() + " 台");
+        }
+        LocalDateTime calcTime = LocalDateTime.now();
+        int successCount = 0;
+        int failureCount = 0;
+        List<String> failures = new ArrayList<>();
+        for (GisMonitorDevice device : devices.values()) {
+            if (StringUtils.isBlank(device.getDeviceCode())) {
+                failureCount += metrics.size();
+                appendFailure(failures, device, null, "设备缺少设备编码");
+                continue;
+            }
+            for (GisWaterQualityMetricEnum metric : metrics) {
+                if (calculateAndPersist(device, metric, beginTime, endTime, calcTime,
+                    GisWaterQualityThresholdCalcModeEnum.MANUAL)) {
+                    successCount++;
+                } else {
+                    failureCount++;
+                    appendFailure(failures, device, metric, "计算失败或无有效结果");
+                }
+            }
+        }
+        return GisWaterQualityThresholdManualCalcResultVo.builder()
+            .deviceCount(devices.size())
+            .combinationCount(devices.size() * metrics.size())
+            .successCount(successCount)
+            .failureCount(failureCount)
+            .calcTime(calcTime)
+            .failures(failures)
+            .build();
+    }
+
+    @Override
+    public PageResult<GisWaterQualityThresholdSampleVo> querySamplePageList(GisWaterQualityThresholdSampleBo bo,
+                                                                            PageQuery pageQuery) {
+        if (bo == null || bo.getThresholdId() == null) {
+            return PageResult.build(List.of(), 0L);
+        }
+        // 先按部门数据权限校验阈值可见性：不可见的阈值不得返回任何样本
+        GisWaterQualityThresholdVo threshold = thresholdMapper.selectVoById(bo.getThresholdId());
+        if (threshold == null) {
+            return PageResult.build(List.of(), 0L);
+        }
+        IPage<GisWaterQualityThresholdSampleVo> page = sampleMapper
+            .selectVoPage(pageQuery.build(), buildSampleWrapper(bo));
+        enrichSampleDisplayNames(page.getRecords(), threshold);
+        return PageResult.build(page.getRecords(), page.getTotal());
+    }
+
+    /**
+     * 记录手动计算的失败摘要，超过上限后不再追加。
+     *
+     * @param failures 失败摘要列表
+     * @param device 设备
+     * @param metric 指标，可为null
+     * @param reason 失败原因
+     */
+    private void appendFailure(List<String> failures, GisMonitorDevice device,
+                               GisWaterQualityMetricEnum metric, String reason) {
+        if (failures.size() >= MAX_FAILURE_DETAIL) {
+            return;
+        }
+        String metricPart = metric == null ? "" : " 指标=" + metric.getInfo();
+        failures.add("设备=" + StringUtils.blankToDefault(device.getDeviceCode(), "-") + metricPart + "：" + reason);
+    }
+
+    /**
+     * 解析手动计算的指标范围。
+     *
+     * @param metricCode 指标编码，可为空
+     * @return 指标列表
+     */
+    private List<GisWaterQualityMetricEnum> resolveMetrics(String metricCode) {
+        if (StringUtils.isBlank(metricCode)) {
+            return List.of(GisWaterQualityMetricEnum.values());
+        }
+        GisWaterQualityMetricEnum metric = GisWaterQualityMetricEnum.of(metricCode);
+        if (metric == null) {
+            throw new ServiceException("不支持的指标编码：" + metricCode);
+        }
+        return List.of(metric);
+    }
+
+    /**
+     * 解析手动计算的设备范围。
+     *
+     * @param deviceIds 设备ID集合，为空表示全部候选设备
+     * @return 设备ID到设备的映射
+     */
+    private Map<Long, GisMonitorDevice> resolveDevices(List<Long> deviceIds) {
+        if (deviceIds == null || deviceIds.isEmpty()) {
+            return loadCandidateDevices();
+        }
+        List<Long> ids = deviceIds.stream()
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, GisMonitorDevice> devices = new LinkedHashMap<>();
+        for (GisMonitorDevice device : deviceMapper.selectMonitorDevicesByIds(ids)) {
+            if (device != null && device.getDeviceId() != null && StringUtils.isNotBlank(device.getDeviceCode())) {
+                devices.put(device.getDeviceId(), device);
+            }
+        }
+        return devices;
+    }
+
+    /**
+     * 构建样本明细查询条件。
+     *
+     * @param bo 查询条件
+     * @return 查询条件
+     */
+    private LambdaQueryWrapper<GisWaterQualityThresholdSample> buildSampleWrapper(GisWaterQualityThresholdSampleBo bo) {
+        return Wrappers.lambdaQuery(GisWaterQualityThresholdSample.class)
+            .eq(GisWaterQualityThresholdSample::getThresholdId, bo.getThresholdId())
+            .eq(StringUtils.isNotBlank(bo.getMetricCode()),
+                GisWaterQualityThresholdSample::getMetricCode, bo.getMetricCode())
+            .eq(bo.getParticipable() != null,
+                GisWaterQualityThresholdSample::getParticipable, bo.getParticipable())
+            .orderByAsc(GisWaterQualityThresholdSample::getSampleTime)
+            .orderByAsc(GisWaterQualityThresholdSample::getSampleId);
+    }
+
+    /**
+     * 补全样本明细的展示字段。
+     *
+     * @param records 样本明细列表
+     * @param threshold 所属阈值记录
+     */
+    private void enrichSampleDisplayNames(List<GisWaterQualityThresholdSampleVo> records,
+                                          GisWaterQualityThresholdVo threshold) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        for (GisWaterQualityThresholdSampleVo record : records) {
+            record.setDeviceName(threshold.getDeviceName());
+            GisWaterQualityMetricEnum metric = GisWaterQualityMetricEnum.of(record.getMetricCode());
+            record.setMetricName(metric == null ? null : metric.getInfo());
+            GisWaterQualityThresholdCalcModeEnum mode = GisWaterQualityThresholdCalcModeEnum.of(record.getCalcMode());
+            record.setCalcModeInfo(mode == null ? null : mode.getInfo());
+            GisWaterQualitySampleExcludeReasonEnum reason =
+                GisWaterQualitySampleExcludeReasonEnum.of(record.getExcludeReason());
+            record.setExcludeReasonInfo(reason == null ? null : reason.getInfo());
+        }
+    }
+
     /**
      * 批量补全阈值列表的展示名。
      *
@@ -162,6 +348,8 @@ public class GisWaterQualityThresholdServiceImpl implements IGisWaterQualityThre
         for (GisWaterQualityThresholdVo record : records) {
             GisWaterQualityMetricEnum metric = GisWaterQualityMetricEnum.of(record.getMetricCode());
             record.setMetricName(metric == null ? null : metric.getInfo());
+            GisWaterQualityThresholdCalcModeEnum mode = GisWaterQualityThresholdCalcModeEnum.of(record.getCalcMode());
+            record.setCalcModeInfo(mode == null ? null : mode.getInfo());
         }
     }
 
@@ -177,26 +365,43 @@ public class GisWaterQualityThresholdServiceImpl implements IGisWaterQualityThre
      * @return true 表示完成了一次重算（无论产出还是判定为样本不足）
      */
     private boolean refreshOne(GisMonitorDevice device, GisWaterQualityMetricEnum metric, LocalDateTime now) {
+        GisWaterQualityAlgorithmParams params = paramService.effectiveParams();
+        LocalDateTime windowStart = now.minusDays(params.thresholdSampleWindowDays());
+        return calculateAndPersist(device, metric, windowStart, now, now,
+            GisWaterQualityThresholdCalcModeEnum.AUTOMATIC);
+    }
+
+    /**
+     * 统一的计算与落库链路，自动与手动计算共用。
+     *
+     * <p>逐个 (设备, 指标) 组合独立处理并各自兜异常：一个设备的 TDengine 读取失败不应该中断整轮计算，
+     * 否则一台异常设备会把后面所有设备的阈值都拖住。</p>
+     *
+     * @param device 设备
+     * @param metric 指标
+     * @param windowStart 取样窗口开始
+     * @param windowEnd 取样窗口结束
+     * @param calcTime 计算时刻
+     * @param calcMode 计算方式
+     * @return true 表示完成了一次计算（无论产出还是判定为样本不足）
+     */
+    private boolean calculateAndPersist(GisMonitorDevice device, GisWaterQualityMetricEnum metric,
+                                        LocalDateTime windowStart, LocalDateTime windowEnd,
+                                        LocalDateTime calcTime,
+                                        GisWaterQualityThresholdCalcModeEnum calcMode) {
         try {
             GisWaterQualityAlgorithmParams params = paramService.effectiveParams();
-            LocalDateTime windowStart = now.minusDays(params.thresholdSampleWindowDays());
             List<GisWaterQualitySamplePoint> points = loadWindow(
-                device.getDeviceCode(), metric.getCode(), windowStart, now);
-            List<Double> values = new ArrayList<>(points.size());
-            for (GisWaterQualitySamplePoint point : points) {
-                if (point.hasValue()) {
-                    values.add(point.value());
-                }
-            }
+                device.getDeviceCode(), metric.getCode(), windowStart, windowEnd);
             GisWaterQualityThresholdResult computed = GisWaterQualityThresholdCalculator
-                .calculate(metric.getCode(), values, params);
+                .calculateWithSamples(metric.getCode(), points, params);
             if (computed == null) {
                 return false;
             }
-            persist(device, metric, windowStart, now, computed, params);
+            persist(device, metric, windowStart, windowEnd, calcTime, calcMode, computed, params);
             return true;
         } catch (Exception e) {
-            log.warn("水质阈值重算失败，设备={} 指标={}", device.getDeviceCode(), metric.getCode(), e);
+            log.warn("水质阈值计算失败，设备={} 指标={}", device.getDeviceCode(), metric.getCode(), e);
             return false;
         }
     }
@@ -244,7 +449,9 @@ public class GisWaterQualityThresholdServiceImpl implements IGisWaterQualityThre
      * @param computed 派生结果
      */
     private void persist(GisMonitorDevice device, GisWaterQualityMetricEnum metric,
-                         LocalDateTime windowStart, LocalDateTime now,
+                         LocalDateTime windowStart, LocalDateTime windowEnd,
+                         LocalDateTime calcTime,
+                         GisWaterQualityThresholdCalcModeEnum calcMode,
                          GisWaterQualityThresholdResult computed,
                          GisWaterQualityAlgorithmParams params) {
         GisWaterQualityThreshold existing = thresholdMapper
@@ -254,11 +461,12 @@ public class GisWaterQualityThresholdServiceImpl implements IGisWaterQualityThre
         entity.setDeviceCode(device.getDeviceCode());
         entity.setMetricCode(metric.getCode());
         entity.setWindowStart(windowStart);
-        entity.setWindowEnd(now);
+        entity.setWindowEnd(windowEnd);
         entity.setSampleCount(computed.getSampleCount());
-        entity.setCalcTime(now);
-        entity.setNextCalcTime(now.plusDays(params.thresholdRefreshPeriodDays()));
+        entity.setCalcTime(calcTime);
+        entity.setNextCalcTime(calcTime.plusDays(params.thresholdRefreshPeriodDays()));
         entity.setCalcStatus(computed.getStatus().getCode());
+        entity.setCalcMode(calcMode.getCode());
         entity.setLowerMode(computed.getLowerMode());
         entity.setUpperMode(computed.getUpperMode());
         entity.setEpsilon(computed.getEpsilon());
@@ -275,6 +483,54 @@ public class GisWaterQualityThresholdServiceImpl implements IGisWaterQualityThre
         } else {
             thresholdMapper.updateById(entity);
         }
+        replaceSampleDetails(entity, windowStart, windowEnd, calcTime, calcMode, computed);
+    }
+
+    /**
+     * 覆盖写入阈值记录的样本明细。
+     *
+     * <p>先物理删除该阈值下的旧明细再批量写入：明细只服务当前有效阈值，
+     * 重算即替换，不保留历史版本。</p>
+     *
+     * @param threshold 已落库的阈值记录
+     * @param windowStart 取样窗口开始
+     * @param windowEnd 取样窗口结束
+     * @param calcTime 计算时刻
+     * @param calcMode 计算方式
+     * @param computed 派生结果
+     */
+    private void replaceSampleDetails(GisWaterQualityThreshold threshold,
+                                      LocalDateTime windowStart, LocalDateTime windowEnd,
+                                      LocalDateTime calcTime,
+                                      GisWaterQualityThresholdCalcModeEnum calcMode,
+                                      GisWaterQualityThresholdResult computed) {
+        Long thresholdId = threshold.getThresholdId();
+        if (thresholdId == null) {
+            return;
+        }
+        sampleMapper.deleteByThresholdId(thresholdId);
+        List<GisWaterQualitySampleDetail> details = computed.getSampleDetails();
+        if (details == null || details.isEmpty()) {
+            return;
+        }
+        List<GisWaterQualityThresholdSample> rows = new ArrayList<>(details.size());
+        for (GisWaterQualitySampleDetail detail : details) {
+            GisWaterQualityThresholdSample row = new GisWaterQualityThresholdSample();
+            row.setThresholdId(thresholdId);
+            row.setDeviceId(threshold.getDeviceId());
+            row.setDeviceCode(threshold.getDeviceCode());
+            row.setMetricCode(threshold.getMetricCode());
+            row.setCalcMode(calcMode.getCode());
+            row.setWindowStart(windowStart);
+            row.setWindowEnd(windowEnd);
+            row.setSampleTime(detail.sampleTime());
+            row.setSampleValue(detail.value());
+            row.setParticipable(detail.participable());
+            row.setExcludeReason(detail.excludeReason() == null ? null : detail.excludeReason().getCode());
+            row.setCalcTime(calcTime);
+            rows.add(row);
+        }
+        sampleMapper.insertBatch(rows);
     }
 
     /**

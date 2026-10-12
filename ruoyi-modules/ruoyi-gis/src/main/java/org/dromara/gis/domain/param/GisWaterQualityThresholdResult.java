@@ -4,6 +4,8 @@ import lombok.Builder;
 import lombok.Value;
 import org.dromara.gis.enums.GisWaterQualityThresholdStatusEnum;
 
+import java.util.List;
+
 /**
  * 水质阈值派生结果。
  *
@@ -27,6 +29,15 @@ public class GisWaterQualityThresholdResult {
 
     /** 进入 T2 计算的样本数。 */
     int thresholdSampleCount;
+
+    /**
+     * 本次计算的候选样本明细。
+     *
+     * <p>含窗口内全部候选点：参与计算的与被剔除的都在内，被剔除的带原因。
+     * 计算被判定为「样本不足」「超出物理范围」时同样携带，保证失败也能被核查。</p>
+     */
+    @Builder.Default
+    List<GisWaterQualitySampleDetail> sampleDetails = List.of();
 
     /** 85% 众数区间下界 L_mode。 */
     Double lowerMode;
@@ -78,10 +89,24 @@ public class GisWaterQualityThresholdResult {
      * @return 结果
      */
     public static GisWaterQualityThresholdResult insufficient(String metricCode, int sampleCount) {
+        return insufficient(metricCode, sampleCount, List.of());
+    }
+
+    /**
+     * 构造「样本不足」结果，并携带候选样本明细。
+     *
+     * @param metricCode 指标编码
+     * @param sampleCount 有效样本数
+     * @param sampleDetails 候选样本明细
+     * @return 结果
+     */
+    public static GisWaterQualityThresholdResult insufficient(String metricCode, int sampleCount,
+                                                              List<GisWaterQualitySampleDetail> sampleDetails) {
         return GisWaterQualityThresholdResult.builder()
             .metricCode(metricCode)
             .status(GisWaterQualityThresholdStatusEnum.INSUFFICIENT)
             .sampleCount(sampleCount)
+            .sampleDetails(sampleDetails == null ? List.of() : sampleDetails)
             .remark("有效样本数 " + sampleCount + " 低于支撑统计量所需的最小样本数")
             .build();
     }
@@ -97,11 +122,28 @@ public class GisWaterQualityThresholdResult {
      */
     public static GisWaterQualityThresholdResult outOfRange(String metricCode, int sampleCount,
                                                              int thresholdSampleCount, Double t2) {
+        return outOfRange(metricCode, sampleCount, thresholdSampleCount, t2, List.of());
+    }
+
+    /**
+     * 构造「超出物理范围」结果，并携带候选样本明细。
+     *
+     * @param metricCode 指标编码
+     * @param sampleCount 有效样本数
+     * @param thresholdSampleCount 阈值样本数
+     * @param t2 计算出的越界阈值
+     * @param sampleDetails 候选样本明细
+     * @return 结果
+     */
+    public static GisWaterQualityThresholdResult outOfRange(String metricCode, int sampleCount,
+                                                             int thresholdSampleCount, Double t2,
+                                                             List<GisWaterQualitySampleDetail> sampleDetails) {
         return GisWaterQualityThresholdResult.builder()
             .metricCode(metricCode)
             .status(GisWaterQualityThresholdStatusEnum.OUT_OF_RANGE)
             .sampleCount(sampleCount)
             .thresholdSampleCount(thresholdSampleCount)
+            .sampleDetails(sampleDetails == null ? List.of() : sampleDetails)
             .t2(t2)
             .remark("计算出的 T2=" + t2 + " 未落在 COD 的物理范围 (0.1, 499) 内")
             .build();

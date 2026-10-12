@@ -4,6 +4,10 @@ import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisWaterQualityThreshold;
 import org.dromara.gis.domain.bo.GisWaterQualityThresholdBo;
+import org.dromara.gis.domain.bo.GisWaterQualityThresholdManualCalcBo;
+import org.dromara.gis.domain.bo.GisWaterQualityThresholdSampleBo;
+import org.dromara.gis.domain.vo.GisWaterQualityThresholdManualCalcResultVo;
+import org.dromara.gis.domain.vo.GisWaterQualityThresholdSampleVo;
 import org.dromara.gis.domain.vo.GisWaterQualityThresholdVo;
 
 import java.time.LocalDateTime;
@@ -64,4 +68,27 @@ public interface IGisWaterQualityThresholdService {
      * @return 阈值列表
      */
     List<GisWaterQualityThresholdVo> queryList(GisWaterQualityThresholdBo bo);
+
+    /**
+     * 按用户指定的日期范围手动复算阈值。
+     *
+     * <p>与自动计算共用同一套算法与落库链路，差别只在窗口来源与计算方式标记。
+     * 手动计算同样受日期跨度与设备数量上限约束，超限直接拒绝。</p>
+     *
+     * @param bo 手动计算入参
+     * @return 计算摘要
+     */
+    GisWaterQualityThresholdManualCalcResultVo manualCalculate(GisWaterQualityThresholdManualCalcBo bo);
+
+    /**
+     * 分页查询某阈值记录的样本明细。
+     *
+     * <p>先按部门数据权限校验阈值可见性，再查明细；不可见的阈值不会返回任何样本。</p>
+     *
+     * @param bo 查询条件
+     * @param pageQuery 分页参数
+     * @return 样本明细分页结果
+     */
+    PageResult<GisWaterQualityThresholdSampleVo> querySamplePageList(GisWaterQualityThresholdSampleBo bo,
+                                                                     PageQuery pageQuery);
 }

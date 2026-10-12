@@ -41,6 +41,7 @@ create table if not exists gis_water_quality_threshold (
     calc_time      datetime              default null comment '本次计算时刻',
     next_calc_time datetime              default null comment '下次重算时刻',
     calc_status    varchar(32)           default null comment '派生状态：OK/INSUFFICIENT/OUT_OF_RANGE',
+    calc_mode      varchar(32)           default null comment '计算方式：AUTOMATIC 自动 / MANUAL 手动',
     lower_mode     double                default null comment '85%众数区间下界 L_mode',
     upper_mode     double                default null comment '85%众数区间上界 U_mode',
     epsilon        double                default null comment '容差',
@@ -480,3 +481,36 @@ select 2089535733654783021, 'CONDUCTIVITY', 'bottom_value', '贴底取值', '0',
        'x 等于该值判为贴底，本点不参与水质报警'
 from dual where not exists (
     select 1 from gis_water_quality_warning_param where metric_code = 'CONDUCTIVITY' and param_key = 'bottom_value');
+
+-- 6.4 阈值统计的剔除下界（2026-10-12 新增）
+--     业务口径：电导率低于 100、COD 低于 0.1 的样本不纳入阈值计算。
+--     该口径只作用于阈值统计，不改动预警评估链路的有效值/设备异常判定。
+insert into gis_water_quality_warning_param
+    (param_id, metric_code, param_key, param_name, param_value, value_type, remark)
+select 2089535733654783024, 'COD', 'threshold_exclude_lower_bound', '阈值剔除下界', '0.1', 'DOUBLE',
+       '低于该值的样本不纳入阈值统计（COD 低于 0.1）'
+from dual where not exists (
+    select 1 from gis_water_quality_warning_param where metric_code = 'COD' and param_key = 'threshold_exclude_lower_bound');
+
+insert into gis_water_quality_warning_param
+    (param_id, metric_code, param_key, param_name, param_value, value_type, remark)
+select 2089535733654783025, 'CONDUCTIVITY', 'threshold_exclude_lower_bound', '阈值剔除下界', '100', 'DOUBLE',
+       '低于该值的样本不纳入阈值统计（电导率低于 100）'
+from dual where not exists (
+    select 1 from gis_water_quality_warning_param where metric_code = 'CONDUCTIVITY' and param_key = 'threshold_exclude_lower_bound');
+
+-- 6.5 手动计算的容量上限（2026-10-12 新增）
+--     走算法参数表而非 application.yml，可在算法参数页动态调整、改后即生效。
+insert into gis_water_quality_warning_param
+    (param_id, metric_code, param_key, param_name, param_value, value_type, remark)
+select 2089535733654783026, '*', 'manual_calc_max_devices', '手动计算最大设备数', '100', 'INT',
+       '单次手动计算允许的最大设备数，超过直接拒绝'
+from dual where not exists (
+    select 1 from gis_water_quality_warning_param where metric_code = '*' and param_key = 'manual_calc_max_devices');
+
+insert into gis_water_quality_warning_param
+    (param_id, metric_code, param_key, param_name, param_value, value_type, remark)
+select 2089535733654783027, '*', 'manual_calc_max_window_days', '手动计算最大跨度(天)', '365', 'INT',
+       '单次手动计算允许的最大时间跨度（天），超过直接拒绝'
+from dual where not exists (
+    select 1 from gis_water_quality_warning_param where metric_code = '*' and param_key = 'manual_calc_max_window_days');

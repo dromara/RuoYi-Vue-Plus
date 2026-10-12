@@ -48,6 +48,11 @@ public class GisWaterQualityThresholdVo implements Serializable {
     @ExcelProperty(value = "派生状态", converter = ExcelDictConvert.class)
     @ExcelDictFormat(dictType = "gis_water_quality_threshold_status")
     private String calcStatus;
+    /** 计算方式编码（自动/手动）。 */
+    private String calcMode;
+    /** 计算方式说明（非表字段，由 Service 回填）。 */
+    @ExcelProperty(value = "计算方式")
+    private String calcModeInfo;
     /** 本次计算时刻。 */
     @ExcelProperty(value = "计算时刻")
     private LocalDateTime calcTime;

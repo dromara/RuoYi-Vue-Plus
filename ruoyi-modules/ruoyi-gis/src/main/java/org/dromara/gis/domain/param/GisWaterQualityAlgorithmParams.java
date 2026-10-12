@@ -55,6 +55,10 @@ public class GisWaterQualityAlgorithmParams {
     public static final String KEY_THRESHOLD_REFRESH_PERIOD_DAYS = "threshold_refresh_period_days";
     /** 阈值取样窗口长度（天）。 */
     public static final String KEY_THRESHOLD_SAMPLE_WINDOW_DAYS = "threshold_sample_window_days";
+    /** 手动计算单次最大设备数。 */
+    public static final String KEY_MANUAL_CALC_MAX_DEVICES = "manual_calc_max_devices";
+    /** 手动计算单次最大时间跨度（天）。 */
+    public static final String KEY_MANUAL_CALC_MAX_WINDOW_DAYS = "manual_calc_max_window_days";
     /** 设备异常回看点数量。 */
     public static final String KEY_DEVICE_ABNORMAL_LOOKBACK = "device_abnormal_lookback";
     /** 设备异常贴底率阈值。 */
@@ -85,6 +89,14 @@ public class GisWaterQualityAlgorithmParams {
     public static final String KEY_BOTTOM_VALUE = "bottom_value";
     /** 量程上界（按指标，COD 用）。 */
     public static final String KEY_OVER_RANGE = "over_range";
+    /**
+     * 阈值统计的剔除下界（按指标）。
+     *
+     * <p>低于该值的样本不纳入阈值统计：COD 低于 {@code 0.1}、电导率低于 {@code 100}。
+     * 该口径只作用于阈值计算，<b>不</b>改变预警评估链路里
+     * {@code GisWaterQualityValiditySupport} 的有效值/设备异常判定。</p>
+     */
+    public static final String KEY_THRESHOLD_EXCLUDE_LOWER_BOUND = "threshold_exclude_lower_bound";
     /** 阈值物理下界（按指标，COD 用）。 */
     public static final String KEY_T2_LOWER_BOUND = "t2_lower_bound";
     /** 阈值物理上界（按指标，COD 用）。 */
@@ -108,6 +120,8 @@ public class GisWaterQualityAlgorithmParams {
         defaults.put(KEY_MIN_THRESHOLD_SAMPLE_COUNT, 20D);
         defaults.put(KEY_THRESHOLD_REFRESH_PERIOD_DAYS, 30D);
         defaults.put(KEY_THRESHOLD_SAMPLE_WINDOW_DAYS, 30D);
+        defaults.put(KEY_MANUAL_CALC_MAX_DEVICES, 100D);
+        defaults.put(KEY_MANUAL_CALC_MAX_WINDOW_DAYS, 365D);
         defaults.put(KEY_DEVICE_ABNORMAL_LOOKBACK, 8D);
         defaults.put(KEY_DEVICE_ABNORMAL_BOTTOM_RATIO, 0.75D);
         defaults.put(KEY_DEVICE_ABNORMAL_SILENCE_MINUTES, 30D);
@@ -119,6 +133,9 @@ public class GisWaterQualityAlgorithmParams {
         for (GisWaterQualityMetricEnum metric : GisWaterQualityMetricEnum.values()) {
             defaults.put(metricKey(metric, KEY_TOLERANCE_FLOOR),
                 metric == GisWaterQualityMetricEnum.COD ? 0.1D : 1.0D);
+            // 异常低值剔除下界：COD 低于 0.1、电导率低于 100 不纳入阈值统计
+            defaults.put(metricKey(metric, KEY_THRESHOLD_EXCLUDE_LOWER_BOUND),
+                metric == GisWaterQualityMetricEnum.COD ? 0.1D : 100D);
         }
         defaults.put(metricKey(GisWaterQualityMetricEnum.COD, KEY_BOTTOM_UPPER), 0.1D);
         defaults.put(metricKey(GisWaterQualityMetricEnum.COD, KEY_OVER_RANGE), 499D);
@@ -256,6 +273,27 @@ public class GisWaterQualityAlgorithmParams {
         return intValue(KEY_THRESHOLD_SAMPLE_WINDOW_DAYS);
     }
 
+    /**
+     * 取手动计算单次最大设备数。
+     *
+     * <p>限制同步接口的读取量：全量候选设备同步计算可能读取十万点级 TDengine 数据，
+     * 超过上限直接拒绝并提示缩小范围。</p>
+     *
+     * @return 单次最大设备数
+     */
+    public int manualCalcMaxDevices() {
+        return intValue(KEY_MANUAL_CALC_MAX_DEVICES);
+    }
+
+    /**
+     * 取手动计算单次最大时间跨度（天）。
+     *
+     * @return 单次最大时间跨度（天）
+     */
+    public int manualCalcMaxWindowDays() {
+        return intValue(KEY_MANUAL_CALC_MAX_WINDOW_DAYS);
+    }
+
     /** @return 设备异常回看点数量。 */
     public int deviceAbnormalLookback() {
         return intValue(KEY_DEVICE_ABNORMAL_LOOKBACK);
@@ -343,6 +381,19 @@ public class GisWaterQualityAlgorithmParams {
      */
     public double overRange(String metricCode) {
         return metricValue(metricCode, KEY_OVER_RANGE);
+    }
+
+    /**
+     * 取阈值统计的剔除下界。
+     *
+     * <p>低于该值的样本不纳入阈值统计。该口径只作用于阈值计算，
+     * 不影响预警评估链路的有效值判定。</p>
+     *
+     * @param metricCode 指标编码
+     * @return 剔除下界
+     */
+    public double thresholdExcludeLowerBound(String metricCode) {
+        return metricValue(metricCode, KEY_THRESHOLD_EXCLUDE_LOWER_BOUND);
     }
 
     /**

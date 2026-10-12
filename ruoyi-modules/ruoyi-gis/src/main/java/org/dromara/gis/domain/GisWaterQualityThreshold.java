@@ -48,6 +48,8 @@ public class GisWaterQualityThreshold extends BaseEntity {
     private LocalDateTime nextCalcTime;
     /** 派生状态，见 GisWaterQualityThresholdStatusEnum。 */
     private String calcStatus;
+    /** 计算方式，见 GisWaterQualityThresholdCalcModeEnum。 */
+    private String calcMode;
     /** 85% 众数区间下界 L_mode。 */
     private Double lowerMode;
     /** 85% 众数区间上界 U_mode。 */

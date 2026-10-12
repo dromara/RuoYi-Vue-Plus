@@ -1268,3 +1268,15 @@ assertThat(cutoffBeforeReset(at(2026, 9, 22, 9, 0), 5)).isEqualTo(at(2026, 9, 22
 **相关文件**：`GisWarningResetPeriodSupport.java`、`GisWarningResetPeriodSupportTest.java`、`openspec/changes/add-warning-reset-interval/design.md`（D1、Risks）。
 
 **预防**：① 用「固定锚点 + 等间隔」表达周期时，**不要假设边界会落在整日钟点上**——只有周期能整除 24 才成立；② 参数备注必须向运维写明该行为，否则现场会按「每天零点」的直觉去等重置；③ 写这类时间网格的测试时，**先用脚本把边界序列实算出来再写断言**，不要凭直觉写预期值（本次若凭直觉写，会误把正确实现判成缺陷）。
+
+## 2026-10-12 只跑 SQL 不重启后端时，新增算法参数在页面上没有「出厂默认值」
+
+**现象**：新增两条算法参数 `manual_calc_max_devices`、`manual_calc_max_window_days` 并执行了幂等脚本后，算法参数页能列出这两行、也能编辑，但「出厂默认值」一列是空白；其它既有参数的默认值正常。
+
+**根因**：`出厂默认值` 一列来自后端 `GisWaterQualityWarningParamServiceImpl#toVo`，取值自 `GisWaterQualityAlgorithmParams.defaultValues()`（`static` 静态默认清单）。这份清单在 JVM 启动时初始化一次，运行中的后端进程启动时间早于本次代码编译时间，内存里根本没有这两个键，`defaults.get(key)` 返回 `null`，前端按 null 显示为空白。数据库里参数行存在、页面能编辑，是因为列表与更新走的是参数表，与代码静态清单无关——两者表现不一致正是「代码没重载」的特征信号。同时，若某参数键没有在代码默认清单里注册，`GisWaterQualityParamCacheService#loadStoredValues` 还会把它当「未声明键」忽略，参数改了也不生效。
+
+**解决方案**：把新增的参数键同时补进代码默认清单（`GisWaterQualityAlgorithmParams.DEFAULT_VALUES`）与幂等增量脚本，**并重启后端**让静态清单重新加载；脚本只负责写入表数据，不能替代进程重载。新增 `GisWaterQualityWarningParamDefaultValueTest` 钉住「新增参数必须能回填出厂默认值、改过值也仍能回填、`customized` 能区分默认与已调整」。
+
+**相关文件**：`GisWaterQualityAlgorithmParams.java`（`DEFAULT_VALUES`）、`GisWaterQualityWarningParamServiceImpl.java#toVo/resetToDefault`、`GisWaterQualityWarningParamDefaultValueTest.java`、`script/sql/update/2026-09-15-gis-water-quality-warning-engine.sql`。
+
+**预防**：① 判断「参数页面异常」时先对齐**代码编译时间与后端进程启动时间**（`ps -o lstart= -p <pid>` 对比 class 文件 mtime），进程比 class 旧就是没重载；② 新增算法参数是「代码 + SQL + 重启」三件事，缺一不可；③ 参数在页面上「有值但无出厂默认」只可能是代码静态清单没加载，不会是数据库问题，排查时不要先去翻表数据。

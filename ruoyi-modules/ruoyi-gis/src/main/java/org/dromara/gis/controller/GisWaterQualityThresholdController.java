@@ -12,6 +12,10 @@ import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisWaterQualityThresholdBo;
+import org.dromara.gis.domain.bo.GisWaterQualityThresholdManualCalcBo;
+import org.dromara.gis.domain.bo.GisWaterQualityThresholdSampleBo;
+import org.dromara.gis.domain.vo.GisWaterQualityThresholdManualCalcResultVo;
+import org.dromara.gis.domain.vo.GisWaterQualityThresholdSampleVo;
 import org.dromara.gis.domain.vo.GisWaterQualityThresholdVo;
 import org.dromara.gis.enums.GisExportResultStatusEnum;
 import org.dromara.gis.service.GisAuditLogService;
@@ -20,6 +24,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -68,6 +73,40 @@ public class GisWaterQualityThresholdController extends BaseController {
     public R<GisWaterQualityThresholdVo> queryById(@NotNull(message = "主键不能为空")
                                                    @PathVariable Long thresholdId) {
         return R.ok(thresholdService.queryById(thresholdId));
+    }
+
+    /**
+     * 按用户指定的日期范围手动复算阈值。
+     *
+     * <p>自动计算仍由定时任务按 30 天滚动窗口执行；本接口只提供「指定窗口立即复算」的入口，
+     * 两种方式共用同一套算法与落库链路。</p>
+     *
+     * @param bo 手动计算入参
+     * @return 计算摘要
+     */
+    @SaCheckPermission("gis:waterQualityThreshold:manualCalc")
+    @Log(title = "水质自适应阈值", businessType = BusinessType.UPDATE)
+    @PostMapping("/manual-calculate")
+    public R<GisWaterQualityThresholdManualCalcResultVo> manualCalculate(
+        @Validated @RequestBody GisWaterQualityThresholdManualCalcBo bo) {
+        return R.ok(thresholdService.manualCalculate(bo));
+    }
+
+    /**
+     * 分页查询某阈值记录的样本明细。
+     *
+     * @param thresholdId 阈值ID
+     * @param bo 查询条件
+     * @param pageQuery 分页参数
+     * @return 样本明细分页结果
+     */
+    @SaCheckPermission("gis:waterQualityThreshold:sample")
+    @GetMapping("/{thresholdId}/samples")
+    public R<PageResult<GisWaterQualityThresholdSampleVo>> samples(
+        @NotNull(message = "主键不能为空") @PathVariable Long thresholdId,
+        GisWaterQualityThresholdSampleBo bo, PageQuery pageQuery) {
+        bo.setThresholdId(thresholdId);
+        return R.ok(thresholdService.querySamplePageList(bo, pageQuery));
     }
 
     /**
