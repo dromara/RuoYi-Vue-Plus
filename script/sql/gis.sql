@@ -201,6 +201,7 @@ create table gis_outfall
     del_flag                char(1)      not null default '0' comment '删除标志，0存在，1删除',
     primary key (outfall_id),
     unique key uk_gis_outfall_code (outfall_code),
+    unique key uk_gis_outfall_node_code (outfall_node_code),
     key idx_gis_outfall_dept_id (dept_id),
     key idx_gis_outfall_target (target_type, target_id)
 ) comment = 'GIS排口信息表';

@@ -117,6 +117,43 @@ class GisOutfallServiceImplTest {
     }
 
     @Test
+    void insertByBoRejectsDuplicateNodeCode() {
+        GisOutfallBo bo = buildBo();
+        when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(false);
+        when(outfallMapper.existsByOutfallNodeCode("NODE-001", null)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.insertByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("节点编号已存在");
+
+        verify(outfallMapper, never()).insert(any(GisOutfall.class));
+    }
+
+    @Test
+    void insertByBoAllowsUniqueNodeCode() {
+        GisOutfallBo bo = buildBo();
+        when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(false);
+        when(outfallMapper.existsByOutfallNodeCode("NODE-001", null)).thenReturn(false);
+        when(outfallMapper.insert(any(GisOutfall.class))).thenReturn(1);
+
+        assertThat(service.insertByBo(bo)).isTrue();
+        verify(outfallMapper).insert(any(GisOutfall.class));
+    }
+
+    @Test
+    void updateByBoRejectsDuplicateNodeCode() {
+        GisOutfallBo bo = buildBo();
+        bo.setOutfallId(7L);
+        when(outfallMapper.existsByOutfallNodeCode("NODE-001", 7L)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.updateByBo(bo))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("节点编号已存在");
+
+        verify(outfallMapper, never()).updateById(any(GisOutfall.class));
+    }
+
+    @Test
     void insertByBoWritesIdAfterInsert() {
         GisOutfallBo bo = buildBo();
         when(outfallMapper.existsByOutfallCode("OF-001", null)).thenReturn(false);

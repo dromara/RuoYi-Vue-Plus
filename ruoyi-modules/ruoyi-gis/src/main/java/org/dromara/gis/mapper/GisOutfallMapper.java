@@ -51,6 +51,22 @@ public interface GisOutfallMapper extends GisDeptDataPermissionMapper<GisOutfall
     }
 
     /**
+     * 判断节点编号是否已被占用。
+     *
+     * @param outfallNodeCode 节点编号
+     * @param excludeId       排除的排口ID
+     * @return true 表示已存在
+     */
+    default boolean existsByOutfallNodeCode(String outfallNodeCode, Long excludeId) {
+        if (StringUtils.isBlank(outfallNodeCode)) {
+            return false;
+        }
+        return exists(Wrappers.lambdaQuery(GisOutfall.class)
+            .eq(GisOutfall::getOutfallNodeCode, StringUtils.trim(outfallNodeCode))
+            .ne(excludeId != null, GisOutfall::getOutfallId, excludeId));
+    }
+
+    /**
      * 按排口编号查询排口基础信息，不受当前部门数据权限过滤。
      *
      * @param outfallCode 排口编号

@@ -192,6 +192,9 @@ public class GisOutfallServiceImpl implements IGisOutfallService {
             && outfallMapper.existsByOutfallCode(entity.getOutfallCode(), entity.getOutfallId())) {
             throw new ServiceException("排口编号已存在");
         }
+        if (outfallMapper.existsByOutfallNodeCode(entity.getOutfallNodeCode(), entity.getOutfallId())) {
+            throw new ServiceException("节点编号已存在");
+        }
         if (StringUtils.isNotBlank(entity.getOutfallType()) && !GisOutfallTypeEnum.isValid(entity.getOutfallType())) {
             throw new ServiceException("排口类型不合法");
         }
