@@ -55,3 +55,4 @@ application-local.yml
 application-ga.yml
 .trae
 .worktrees/
+.mimosa
