@@ -31,6 +31,7 @@ import org.dromara.gis.service.support.GisMetricValueConvertService;
 import org.dromara.gis.service.support.GisMonitorTargetContext;
 import org.dromara.gis.service.support.GisMonitorTargetResolveService;
 import org.dromara.gis.service.support.GisReportLogPolicySupport;
+import org.dromara.gis.service.support.GisWarningParticipationSupport;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -90,7 +91,9 @@ public class GisMonitorDataWriteServiceImpl implements IGisMonitorDataWriteServi
         updateDeviceLastCollectTime(device.getDeviceId(), collectTime);
         GisMonitorDataHistoryVo vo = MapstructUtils.convert(history, GisMonitorDataHistoryVo.class);
         fillWarningEvaluateContext(vo, device, target);
-        warningEvaluateService.evaluateMonitorData(vo);
+        if (GisWarningParticipationSupport.isEnabled(metric)) {
+            warningEvaluateService.evaluateMonitorData(vo);
+        }
         return vo;
     }
 

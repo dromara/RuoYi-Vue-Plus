@@ -379,6 +379,35 @@ class GisMonitorDataWriteServiceImplTest {
     }
 
     /**
+     * 指标配置为不参与预警时不执行预警评估，但监测数据照常写入。
+     */
+    @Test
+    void writeSkipsWarningEvaluationWhenMetricWarningDisabled() {
+        GisMonitorDeviceVo device = device("FLOW", "0");
+        GisDeviceMetricConfigVo metric = metric("FLOW", "瞬时流量", "m3/h", 0D, 10D);
+        metric.setWarningEnabled("1");
+        when(monitorDeviceMapper.selectVoById(10L)).thenReturn(device);
+        when(metricConfigMapper.selectEnabledByBrandModelAndMetricCode("SCJ", "RTU01", "FLOW")).thenReturn(metric);
+        when(rawDataMapper.insert(ArgumentMatchers.<GisDeviceRawData>any())).thenAnswer(invocation -> {
+            GisDeviceRawData raw = invocation.getArgument(0);
+            raw.setRawDataId(100L);
+            return 1;
+        });
+        when(latestMapper.selectByDeviceIdAndMetricCode(10L, "FLOW")).thenReturn(null);
+        when(latestMapper.insert(ArgumentMatchers.<GisMonitorDataLatest>any())).thenReturn(1);
+
+        GisMonitorDataWriteBo bo = writeBo();
+        bo.setMetricValue("20");
+        service.write(bo);
+
+        verify(tdengineStore).insertBatch(ArgumentMatchers.anyList());
+        verify(latestMapper).insert(ArgumentMatchers.<GisMonitorDataLatest>argThat(latest ->
+            "EXCEEDED".equals(latest.getDataStatus())));
+        verify(warningEvaluateService, never())
+            .evaluateMonitorData(ArgumentMatchers.any(GisMonitorDataHistoryVo.class));
+    }
+
+    /**
      * 异常数据也应更新最新数据。
      */
     @Test

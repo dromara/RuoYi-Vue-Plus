@@ -11,6 +11,7 @@ import org.dromara.gis.domain.GisWaterQualityThreshold;
 import org.dromara.gis.domain.GisWaterQualityWarningState;
 import org.dromara.gis.domain.GisWarningRecord;
 import org.dromara.gis.domain.param.GisWaterQualitySamplePoint;
+import org.dromara.gis.domain.vo.GisDeviceMetricConfigVo;
 import org.dromara.gis.domain.vo.GisMonitorDataHistoryVo;
 import org.dromara.gis.domain.vo.GisWarningRuleVo;
 import org.dromara.gis.enums.GisNotificationChannelEnum;
@@ -31,6 +32,7 @@ import org.dromara.gis.service.IGisWarningPopupService;
 import org.dromara.gis.service.IGisWaterQualityThresholdService;
 import org.dromara.gis.service.IGisWaterQualityWarningParamService;
 import org.dromara.gis.service.IGisWaterQualityWarningService;
+import org.dromara.gis.service.cache.GisDeviceMetricConfigCacheService;
 import org.dromara.gis.service.cache.GisWarningRuleCacheService;
 import org.dromara.gis.service.support.GisWarningContentTemplateRenderer;
 import org.dromara.gis.service.support.GisWarningResetPeriodSupport;
@@ -40,6 +42,7 @@ import org.dromara.gis.service.support.GisWaterQualityGateSupport;
 import org.dromara.gis.service.support.GisWaterQualityPointDedup;
 import org.dromara.gis.service.support.GisWaterQualityRuleDecision;
 import org.dromara.gis.service.support.GisWaterQualityRuleStateMachine;
+import org.dromara.gis.service.support.GisWarningParticipationSupport;
 import org.dromara.gis.service.support.GisWarningPopupStateMachine;
 import org.dromara.gis.service.support.GisWaterQualityRuleSupport;
 import org.dromara.gis.service.support.GisWaterQualitySegmentSupport;
@@ -100,6 +103,7 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
     private final IGisWaterQualityWarningParamService paramService;
     private final GisMonitorDataLatestMapper latestMapper;
     private final GisMonitorDeviceMapper deviceMapper;
+    private final GisDeviceMetricConfigCacheService metricConfigCacheService;
     private final GisWaterQualityThresholdMapper thresholdMapper;
     private final GisWaterQualityWarningStateMapper stateMapper;
     private final GisWarningRecordMapper recordMapper;
@@ -175,20 +179,79 @@ public class GisWaterQualityWarningServiceImpl implements IGisWaterQualityWarnin
      */
     private void evaluateDevice(GisMonitorDevice device, LocalDateTime now,
                                 GisWaterQualityAlgorithmParams params) {
-        LoadedPoints conductivity = null;
-        if (hasLatestMetric(device.getDeviceId(), GisWaterQualityMetricEnum.CONDUCTIVITY.getCode())) {
-            conductivity = loadPoints(device, GisWaterQualityMetricEnum.CONDUCTIVITY, now);
-        }
-        LoadedPoints cod = null;
-        if (hasLatestMetric(device.getDeviceId(), GisWaterQualityMetricEnum.COD.getCode())) {
-            cod = loadPoints(device, GisWaterQualityMetricEnum.COD, now);
-        }
+        LoadedPoints conductivity = loadPointsIfWarningEnabled(
+            device, GisWaterQualityMetricEnum.CONDUCTIVITY, now);
+        LoadedPoints cod = loadPointsIfWarningEnabled(device, GisWaterQualityMetricEnum.COD, now);
         Set<LocalDateTime> waterLevelTimes = resolveWaterLevelTimes(cod, conductivity, params);
         if (cod != null) {
             evaluateMetric(device, GisWaterQualityMetricEnum.COD, cod, waterLevelTimes, params);
         }
         if (conductivity != null) {
             evaluateMetric(device, GisWaterQualityMetricEnum.CONDUCTIVITY, conductivity, waterLevelTimes, params);
+        }
+    }
+
+    /**
+     * 指标参与预警时加载评估窗口，不参与时只推进游标。
+     *
+     * @param device 设备
+     * @param metric 指标
+     * @param now 当前时刻
+     * @return 采样点与游标；指标不参与预警或无最新数据时返回null
+     */
+    private LoadedPoints loadPointsIfWarningEnabled(GisMonitorDevice device,
+                                                    GisWaterQualityMetricEnum metric,
+                                                    LocalDateTime now) {
+        if (!isWarningEnabled(device, metric)) {
+            advanceCursorWithoutEvaluation(device, metric, now);
+            return null;
+        }
+        if (!hasLatestMetric(device.getDeviceId(), metric.getCode())) {
+            return null;
+        }
+        return loadPoints(device, metric, now);
+    }
+
+    /**
+     * 判断设备指标是否参与预警。
+     *
+     * <p>没有指标配置时按参与处理，保持未配置指标原有的预警行为。</p>
+     *
+     * @param device 设备
+     * @param metric 指标
+     * @return true 表示参与预警
+     */
+    private boolean isWarningEnabled(GisMonitorDevice device, GisWaterQualityMetricEnum metric) {
+        GisDeviceMetricConfigVo config = metricConfigCacheService.selectEnabledByBrandModelAndMetricCode(
+            device.getDeviceBrand(), device.getDeviceModel(), metric.getCode());
+        return GisWarningParticipationSupport.isEnabled(config);
+    }
+
+    /**
+     * 指标不参与预警时推进评估游标。
+     *
+     * <p>只推进游标、不做规则判定：若不推进，停用期间的数据会在重新启用后的首轮被一次性回算，
+     * 补发本不该产生的预警。</p>
+     *
+     * @param device 设备
+     * @param metric 指标
+     * @param now 当前时刻
+     */
+    private void advanceCursorWithoutEvaluation(GisMonitorDevice device,
+                                                GisWaterQualityMetricEnum metric,
+                                                LocalDateTime now) {
+        List<GisWaterQualityWarningState> states =
+            stateMapper.selectByDeviceAndMetric(device.getDeviceId(), metric.getCode());
+        if (states.isEmpty()) {
+            GisWaterQualityWarningState cursor =
+                newState(device.getDeviceId(), metric.getCode(), RULE_ORDER.get(0));
+            cursor.setLastEvalTime(now);
+            stateMapper.insert(cursor);
+            return;
+        }
+        for (GisWaterQualityWarningState state : states) {
+            state.setLastEvalTime(now);
+            stateMapper.updateById(state);
         }
     }
 
