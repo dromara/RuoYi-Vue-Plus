@@ -66,7 +66,23 @@ public class GisPmcPullAdapter implements IGisDevicePullAdapter {
 
     static final String PERIOD_FIELD = "表类型";
 
+    /**
+     * 首选表类型控件 ID：污水 + 实时数据。
+     *
+     * @see #PERIOD_CONTROL_CANDIDATES
+     */
     static final String PERIOD_CONTROL = "RadioButton3";
+
+    /**
+     * 表类型候选，按数据新鲜度从高到低排列。
+     *
+     * <p>首选仍是「实时数据」，但平台侧该视图会整组报错（回传直接 302 到
+     * {@code /FileNotFound.html}），此时必须降级而不是让整轮采集空转：
+     * 「分钟数据」的采样粒度与实时视图相同（同一个采样时刻的瞬时值），
+     * 「小时数据」则是均值聚合，仅作为最后的兜底。三者表头与站点集合一致，
+     * 解析与指标映射逻辑无需区分。</p>
+     */
+    static final List<String> PERIOD_CONTROL_CANDIDATES = List.of("RadioButton3", "RadioButton4", "RadioButton5");
 
     static final String CORP_NAME_COLUMN = "污染企业";
 
@@ -86,6 +102,16 @@ public class GisPmcPullAdapter implements IGisDevicePullAdapter {
      * 平台错误页标记：该筛选组合不受支持或后端异常。
      */
     static final List<String> SITE_ERROR_MARKERS = List.of("不能正常显示", "请联系系统管理员");
+
+    /**
+     * IIS 异常跳转页标记。
+     *
+     * <p>页面后端抛异常时，ASP.NET/IIS 会 302 到 {@code /FileNotFound.html?aspxerrorpath=...}，
+     * 响应体是一段十几行的 {@code Object moved} 提示。这类响应**状态码不是 200**，
+     * 早期的实现只看响应体、不看状态码，于是把它当正常页面解析，
+     * 表现为「未找到数据表 → 0 个站点」，真实原因被完全掩盖。</p>
+     */
+    static final List<String> PLATFORM_ERROR_REDIRECT_MARKERS = List.of("aspxerrorpath", "FileNotFound");
 
     static final String VIEW_STATE_FIELD = "__VIEWSTATE";
 
@@ -166,7 +192,7 @@ public class GisPmcPullAdapter implements IGisDevicePullAdapter {
      */
     @Override
     public String remark() {
-        return "按分钟拉取平台「监控数据实时监测」视图；仅取污水 + 实时数据组合。";
+        return "按分钟拉取平台「监控数据实时监测」视图；取污水数据，表类型按实时→分钟→小时降级。";
     }
 
     /**
@@ -288,7 +314,11 @@ public class GisPmcPullAdapter implements IGisDevicePullAdapter {
     }
 
     /**
-     * 加载「污水 + 实时数据」视图。
+     * 加载「污水 + 实时数据」视图，失败时按候选顺序降级。
+     *
+     * <p>降级是必要的：平台侧「实时数据」组合会整组报错，但「分钟数据」等视图正常，
+     * 两者表头与站点集合一致。若只认「实时数据」一个组合，
+     * 平台上一处视图片不可用就会让全部站点的采集同时停摆。</p>
      *
      * @param baseUrl 平台根地址
      * @param timeout 超时秒数
@@ -296,12 +326,37 @@ public class GisPmcPullAdapter implements IGisDevicePullAdapter {
      */
     private PmcPage loadRealtimePage(String baseUrl, int timeout) {
         String url = baseUrl + DATA_PATH;
+        GisDevicePullException lastError = null;
+        for (String periodControl : PERIOD_CONTROL_CANDIDATES) {
+            try {
+                return loadPeriodPage(url, periodControl, timeout);
+            } catch (GisDevicePullPlatformException e) {
+                lastError = e;
+                log.warn("平台视图不可用，尝试下一个表类型：{}（{}）", periodControl, e.getMessage());
+            }
+        }
+        throw lastError == null
+            ? new GisDevicePullPlatformException("平台全部表类型视图均不可用，重试无效")
+            : lastError;
+    }
+
+    /**
+     * 加载指定表类型的污水视图。
+     *
+     * <p>每次重新 GET 数据页，因为上一轮回传已经把 {@code __VIEWSTATE} 换掉了。</p>
+     *
+     * @param url           数据页地址
+     * @param periodControl 表类型控件 ID
+     * @param timeout       超时秒数
+     * @return 页面内容与平台时间
+     */
+    private PmcPage loadPeriodPage(String url, String periodControl, int timeout) {
         GisPmcHttpResponse response = session.get(url, timeout);
-        assertPageUsable(response.body());
-        // 依次触发两个单选组回传：类型 -> 污水，表类型 -> 实时数据。
+        assertPageUsable(response);
+        // 依次触发两个单选组回传：类型 -> 污水，表类型 -> 目标粒度。
         // 每次回传都会刷新 __VIEWSTATE / __EVENTVALIDATION，因此每次都要重新取页面状态。
         GisPmcHttpResponse afterType = postBackIfNeeded(url, response, TYPE_FIELD, TYPE_CONTROL, timeout);
-        GisPmcHttpResponse afterPeriod = postBackIfNeeded(url, afterType, PERIOD_FIELD, PERIOD_CONTROL, timeout);
+        GisPmcHttpResponse afterPeriod = postBackIfNeeded(url, afterType, PERIOD_FIELD, periodControl, timeout);
         return new PmcPage(afterPeriod.body(), afterPeriod.serverTime());
     }
 
@@ -324,12 +379,34 @@ public class GisPmcPullAdapter implements IGisDevicePullAdapter {
         state.put(field, control);
         state.put(EVENT_TARGET_FIELD, control);
         GisPmcHttpResponse response = session.postForm(url, state, timeout);
-        assertPageUsable(response.body());
+        assertPageUsable(response);
         return response;
     }
 
     /**
-     * 校验页面可用于解析。
+     * 校验响应可用于解析。
+     *
+     * <p>先看状态码再看内容：平台异常时回传得到的是 302 跳转页，
+     * 响应体只有一段 {@code Object moved}，若跳过状态码直接解析，
+     * 「平台故障」会被误报成「本期无数据」。</p>
+     *
+     * @param response 响应
+     */
+    private void assertPageUsable(GisPmcHttpResponse response) {
+        int statusCode = response.statusCode();
+        if (statusCode >= 300 && statusCode < 400) {
+            throw new GisDevicePullPlatformException(
+                "平台视图回传被异常跳转（HTTP " + statusCode + " → " + response.location()
+                    + "），该筛选组合后端报错，重试无效");
+        }
+        if (statusCode >= 400) {
+            throw new GisDevicePullException("平台数据页不可访问，HTTP " + statusCode);
+        }
+        assertPageUsable(response.body());
+    }
+
+    /**
+     * 校验页面内容可用于解析。
      *
      * @param html 页面内容
      */
@@ -363,7 +440,20 @@ public class GisPmcPullAdapter implements IGisDevicePullAdapter {
      * @return true 表示平台错误页
      */
     private boolean isSiteError(String html) {
-        return containsAny(html, SITE_ERROR_MARKERS);
+        return containsAny(html, SITE_ERROR_MARKERS) || isPlatformErrorRedirect(html);
+    }
+
+    /**
+     * 判断是否为 IIS 异常跳转页。
+     *
+     * <p>正常页面不会出现 {@code aspxerrorpath}，因此正文命中即判定平台侧报错。
+     * 这条判断是状态码判断的补充：某些反向代理会把 302 改写成 200 返回。</p>
+     *
+     * @param html 页面内容
+     * @return true 表示异常跳转页
+     */
+    private boolean isPlatformErrorRedirect(String html) {
+        return containsAny(html, PLATFORM_ERROR_REDIRECT_MARKERS);
     }
 
     /**

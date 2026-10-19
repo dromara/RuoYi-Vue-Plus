@@ -106,9 +106,9 @@ insert into gis_device_metric_config
  data_type, min_value, max_value, display_order,
  warning_enabled, popup_visible, dashboard_visible, history_enabled, status, remark,
  create_dept, create_by, create_time, del_flag)
-select 1762560000000000101, 'QUANJIAO_EPB', 'PMC_PLATFORM', 'FLOW', '污水流量', '污水流量(l/s)', 'l/s',
+select 1762560000000000101, 'QUANJIAO_EPB', 'PMC_PLATFORM', 'FLOW', '污水流量', '污水流量(t)', 't',
        'NUMBER', null, null, 1,
-       '1', '0', '0', '0', '0', '来源字段取自平台表头原文；min_value/max_value 留空表示暂不配置超标告警。',
+       '1', '0', '0', '0', '0', '来源字段取自平台表头原文（2026-10-19 平台已由 l/s 改为 t，见同名补丁脚本）；min_value/max_value 留空表示暂不配置超标告警。',
        1761000000000000103, 1761100000000000001, sysdate(), '0'
 from dual
 where not exists (

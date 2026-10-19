@@ -562,6 +562,99 @@ class GisPmcPullAdapterTest {
             .containsEntry(GisPmcPullAdapter.PERIOD_FIELD, "RadioButton4");
     }
 
+    // ------------------------------------------------------------ 视图降级与异常识别
+
+    /**
+     * 「实时数据」视图回传被平台 302 到 FileNotFound 时，必须降级到下一个表类型。
+     *
+     * <p>这是 2026-10-19 实网故障的回归用例：平台「污水 + 实时数据」组合整组报错，
+     * 回传返回 302 到 {@code /FileNotFound.html?aspxerrorpath=...}。
+     * 修复前适配器不看状态码，把那段 181 字节的 {@code Object moved} 当正常页面解析，
+     * 结果是「未找到数据表 → 0 个站点 → 49 个任务全部报未包含该站点」，
+     * 真实原因（平台视图挂了）被完全掩盖。</p>
+     */
+    @Test
+    void fallsBackToMinuteViewWhenRealtimeViewRedirectsToErrorPage() {
+        // 两次尝试各自重新 GET 数据页（回传已把 __VIEWSTATE 换掉）
+        session.put(radioPage("RadioButton1", "RadioButton5", "VIEWSTATE-1", "EVENTVALIDATION-1"));
+        session.put(radioPage("RadioButton1", "RadioButton5", "VIEWSTATE-2", "EVENTVALIDATION-2"));
+        // 实时数据：平台 302 异常跳转
+        session.addPostResponse(302,
+            "/FileNotFound.html?aspxerrorpath=/PMC/Report/pmc/PMCDefault.aspx",
+            """
+                <html><head><title>Object moved</title></head><body>
+                <h2>Object moved to <a href="/FileNotFound.html?aspxerrorpath=/PMC/Report/pmc/PMCDefault.aspx">here</a>.</h2>
+                </body></html>
+                """);
+        // 分钟数据：正常返回数据表
+        session.addPostResponse(dataPage(radioPage("RadioButton1", "RadioButton4",
+            "VIEWSTATE-3", "EVENTVALIDATION-3")
+            + """
+            <table><tr><th>污染企业</th><th>排放口</th><th>采样时间</th><th>COD(mg/l)</th><th>PH值(无量纲)</th></tr>
+            <tr><td><a href="javascript:OpenDetail('341124001','某厂')">某厂</a></td><td>污水总排口</td>
+            <td>2026/10/19 10:50:00</td><td>23.59</td><td>7.05</td></tr></table>
+            """));
+
+        List<GisDevicePullReading> readings = adapter.fetch(context("jkq", "qjjkq@2020", "001", 0));
+
+        assertThat(readings).as("实时视图不可用时应降级取到数据").singleElement().satisfies(reading -> {
+            assertThat(reading.siteKey()).isEqualTo("341124001/污水总排口");
+            assertThat(reading.metricValues()).containsEntry("COD(mg/l)", "23.59");
+        });
+        assertThat(session.dataPosts)
+            .as("先试实时数据，失败后试分钟数据")
+            .hasSize(2)
+            .satisfies(posts -> {
+                assertThat(posts.get(0)).containsEntry(GisPmcPullAdapter.PERIOD_FIELD, "RadioButton3");
+                assertThat(posts.get(1)).containsEntry(GisPmcPullAdapter.PERIOD_FIELD, "RadioButton4");
+            });
+    }
+
+    /**
+     * 全部表类型视图都不可用时，抛出平台故障异常且不做无效重试。
+     */
+    @Test
+    void reportsPlatformFailureWhenEveryViewIsUnavailable() {
+        for (int i = 0; i < GisPmcPullAdapter.PERIOD_CONTROL_CANDIDATES.size(); i++) {
+            session.put(radioPage("RadioButton1", "RadioButton5",
+                "VIEWSTATE-" + i, "EVENTVALIDATION-" + i));
+        }
+        for (String ignored : GisPmcPullAdapter.PERIOD_CONTROL_CANDIDATES) {
+            session.addPostResponse(302,
+                "/FileNotFound.html?aspxerrorpath=/PMC/Report/pmc/PMCDefault.aspx",
+                "<html><body>Object moved to FileNotFound.html</body></html>");
+        }
+
+        assertThatThrownBy(() -> adapter.fetch(context("jkq", "qjjkq@2020", "001", 1)))
+            .isInstanceOf(GisDevicePullPlatformException.class)
+            .hasMessageContaining("重试无效");
+        assertThat(session.loginForms).as("平台故障不该触发重登").hasSize(1);
+        assertThat(session.resetCount).isZero();
+    }
+
+    /**
+     * 302 异常跳转页即使被网关改写成 200，也要按正文标记识别为平台故障。
+     */
+    @Test
+    void detectsErrorRedirectPageEvenWhenStatusIsOk() {
+        for (int i = 0; i < GisPmcPullAdapter.PERIOD_CONTROL_CANDIDATES.size(); i++) {
+            session.put(radioPage("RadioButton1", "RadioButton5",
+                "VIEWSTATE-" + i, "EVENTVALIDATION-" + i));
+        }
+        for (String ignored : GisPmcPullAdapter.PERIOD_CONTROL_CANDIDATES) {
+            session.addPostResponse(200, "",
+                """
+                    <html><head><title>Object moved</title></head><body>
+                    <h2>Object moved to <a href="/FileNotFound.html?aspxerrorpath=/PMC/Report/pmc/PMCDefault.aspx">here</a>.</h2>
+                    </body></html>
+                    """);
+        }
+
+        assertThatThrownBy(() -> adapter.fetch(context("jkq", "qjjkq@2020", "001", 1)))
+            .isInstanceOf(GisDevicePullPlatformException.class)
+            .hasMessageContaining("重试无效");
+    }
+
     // ------------------------------------------------------------------ 装配
 
     /**
@@ -738,6 +831,17 @@ class GisPmcPullAdapterTest {
          */
         private void addPostResponse(String html) {
             dataPostResponses.add(new GisPmcHttpResponse(200, "", html, SERVER_TIME));
+        }
+
+        /**
+         * 加入一个指定状态码的数据页 POST 响应，用于构造平台异常跳转。
+         *
+         * @param statusCode 状态码
+         * @param location   重定向目标
+         * @param html       响应正文
+         */
+        private void addPostResponse(int statusCode, String location, String html) {
+            dataPostResponses.add(new GisPmcHttpResponse(statusCode, location, html, SERVER_TIME));
         }
 
         @Override
