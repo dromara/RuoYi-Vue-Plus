@@ -245,6 +245,9 @@ warm-flow:
   node-tooltip: true
   # 默认Authorization，如果有多个token，用逗号分隔
   token-name: ${sa-token.token-name},clientid
+  # 是否开启定时/事件引擎线程（默认false）。开启后常驻扫描线程池，
+  # 已发布的「定时启动」流程定义会按配置自动发起实例
+  timer-enabled: true
 
 --- # LiteFlow 业务规则编排
 liteflow:
