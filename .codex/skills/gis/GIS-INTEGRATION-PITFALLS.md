@@ -1204,3 +1204,13 @@
 - 用户输入进报文的地方，**一律按序列化器输出而非字符串拼接**，并为「注入引号/反斜杠能否改变报文结构」写一条专门的测试。
 
 **相关文件**：`GisMqttDeviceControlAdapter.java`、`FboxJsonMqttProtocolAdapter.java`、`GisDeviceControlActionParameterValidator.java`、`control-command-execute-modal.vue`、`execute-param-schema.ts`、`script/sql/update/2026-09-22-gis-pump-delayed-stop-control.sql`、`GisPumpDelayedStopControlSqlPolicyTest.java`、`GisMqttDeviceControlAdapterTest.java`、`FboxJsonMqttProtocolAdapterTest.java`、`GisDeviceControlActionParameterValidatorTest.java`、`execute-param-schema.test.ts`。
+
+## 2026-10-22 指标“参与预警”开关不生效：精简设备投影漏了品牌型号
+
+**现象**：设备指标配置里把 COD/电导率等指标设为“不参与预警”，企业监测设备抓取的数据仍持续产出水质预警并打开提示窗；配置值在 MySQL 中确实是 `warning_enabled='1'`。
+
+**根因**：水质定时评估先从 `gis_monitor_data_latest` 找到候选设备，再调用 `GisMonitorDeviceMapper#selectMonitorDevicesByIds` 加载设备。该查询为定时任务做了精简投影，只选 `device_id/device_code/device_name/dept_id`，没有 `device_brand/device_model`。随后 `GisWaterQualityWarningServiceImpl#isWarningEnabled` 用品牌、型号、指标编码查指标配置；前两个参数为空时查询直接返回 `null`，而 `GisWarningParticipationSupport` 为兼容未配置指标，把 `null` 解释为“参与预警”。于是开关判断没有报错，但永远走启用分支。
+
+**解决方案**：在精简投影中补 `device_brand` 与 `device_model`，保持其余字段不变；新增 `GisMonitorDeviceMapperTest`，捕获 `selectMonitorDevicesByIds` 的 Lambda 查询并断言 SQL 投影同时包含品牌与型号，先确认旧代码失败，再改到通过。定向回归覆盖 Mapper、水质参与判定与参与支持共 7 个测试。
+
+**相关文件**：`GisMonitorDeviceMapper.java`、`GisWaterQualityWarningServiceImpl.java`、`GisDeviceMetricConfigCacheService.java`、`GisWarningParticipationSupport.java`、`GisMonitorDeviceMapperTest.java`。

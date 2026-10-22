@@ -150,6 +150,8 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
                 GisMonitorDevice::getDeviceId,
                 GisMonitorDevice::getDeviceCode,
                 GisMonitorDevice::getDeviceName,
+                GisMonitorDevice::getDeviceBrand,
+                GisMonitorDevice::getDeviceModel,
                 GisMonitorDevice::getDeptId
             )
             .in(GisMonitorDevice::getDeviceId, deviceIds)
