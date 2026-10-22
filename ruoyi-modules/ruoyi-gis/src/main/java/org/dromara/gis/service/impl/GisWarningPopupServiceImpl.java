@@ -487,6 +487,9 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
     /**
      * 构建提示窗列表查询条件。
      *
+     * <p>默认排序：活动中的提示窗优先；组内按当前报警等级从高到低
+     * （{@code LEVEL_3 > LEVEL_2 > LEVEL_1}）；同等级按最后更新时间与主键倒序，保证分页稳定。</p>
+     *
      * @param bo 查询条件
      * @return 查询条件
      */
@@ -502,7 +505,11 @@ public class GisWarningPopupServiceImpl implements IGisWarningPopupService {
             .eq(StringUtils.isNotBlank(query.getPointStatus()), GisWarningPopup::getPointStatus, query.getPointStatus())
             .ge(query.getBeginTime() != null, GisWarningPopup::getLatestUpdateTime, query.getBeginTime())
             .le(query.getEndTime() != null, GisWarningPopup::getLatestUpdateTime, query.getEndTime())
-            .orderByDesc(GisWarningPopup::getLatestUpdateTime)
-            .orderByDesc(GisWarningPopup::getPopupId);
+            // 分页列表必须在数据库侧完成业务排序，避免前端只对当前页排序导致跨页顺序错误。
+            .last("order by case when popup_status = 'ACTIVE' then 0 else 1 end asc, "
+                + "case when warning_level = 'LEVEL_3' then 3 "
+                + "when warning_level = 'LEVEL_2' then 2 "
+                + "when warning_level = 'LEVEL_1' then 1 else 0 end desc, "
+                + "latest_update_time desc, popup_id desc");
     }
 }

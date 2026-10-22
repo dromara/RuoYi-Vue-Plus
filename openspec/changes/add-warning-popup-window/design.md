@@ -187,6 +187,21 @@
 `idx_gis_warning_popup_trigger_warning` 补齐；关联表用 `create table if not exists` 新建，不受影响。
 由 `GisWarningPopupSqlPolicyTest#laterPopupColumnsAreAddedGuardedForExistingTables` 钉住。
 
+### D14 提示窗列表默认排序：活动优先 + 当前等级降序
+
+提示窗列表是服务端分页，默认排序必须下沉到 `buildQueryWrapper`。仅在 VXE 前端对当前页排序，
+会让“活动优先、级别高优先”只在该页成立，翻页后顺序重新混乱。
+
+排序口径：
+
+1. `popup_status = 'ACTIVE'` 在前，其余终态在后；
+2. 同组按**当前报警级别**降序：`LEVEL_3` > `LEVEL_2` > `LEVEL_1`。这里的“高级别”与既有
+   `GisWarningPopupStateMachine#levelRank` 一致，三级是最高级；
+3. 等级相同按 `latest_update_time DESC, popup_id DESC`，保证分页结果确定。
+
+刻意不使用 `max_level`：本轮最高级别用于追溯历史峰值，默认处置优先级应看当前仍有效的
+`warning_level`。该口径由 `GisWarningPopupQueryOrderPolicyTest` 锁定。
+
 ## 风险与权衡
 
 - **不建独立「轮次明细」表**：提示窗只保留一个 `ACTIVE` 行、结束后置终态行；每轮触发的报警明细

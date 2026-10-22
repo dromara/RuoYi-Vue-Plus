@@ -91,6 +91,12 @@
 - [x] 12.2 同步守卫式补建索引 `idx_gis_warning_popup_trigger_warning`（查 `information_schema.statistics`）
 - [x] 12.3 `GisWarningPopupSqlPolicyTest#laterPopupColumnsAreAddedGuardedForExistingTables` 钉住「每个后加列都要有守卫式补列」
 
+## 13. 提示窗列表默认排序（2026-10-22 追加）
+
+- [x] 13.1 新增 `GisWarningPopupQueryOrderPolicyTest`，先锁定“活动优先 + 当前等级降序 + 稳定分页”的 SQL 契约
+- [x] 13.2 `GisWarningPopupServiceImpl#buildQueryWrapper` 改为服务端排序：活动优先，`LEVEL_3 > LEVEL_2 > LEVEL_1`，同级按最近更新时间与主键倒序
+- [x] 13.3 补充 OpenSpec 规格、设计、任务记录和 `GIS-DESIGN-CHANGES`/三期台账
+
 ## 实施偏差记录
 
 1. **2.5 未做（后续按中间表方案落地）**：不给 `gis_warning_record` 加 `popup_id` 反向链接列。

@@ -31,6 +31,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 当前进度
 
+- 2026-10-22：提示窗列表增加默认排序（0208）：活动中的提示窗优先；组内按**当前报警级别**从高到低，口径与状态机 `levelRank` 一致（`LEVEL_3 > LEVEL_2 > LEVEL_1`）；同等级按最后更新时间、主键倒序。排序下沉到后端 `GisWarningPopupServiceImpl#buildQueryWrapper`，避免前端只排当前页破坏分页；新增 `GisWarningPopupQueryOrderPolicyTest`。提示窗相关 5 个测试类 38 项通过。
 - 2026-10-22：修复指标配置「参与预警」开关在水质定时评估中不生效。根因是 `GisMonitorDeviceMapper#selectMonitorDevicesByIds` 只投影设备 ID/编号/名称/部门，未带品牌与型号；评估服务按品牌型号查开关时参数为空，命中“配置缺失按参与预警”兜底，导致禁用指标仍产出预警和提示窗。查询已补齐 `device_brand/device_model`，并新增 Mapper SQL 投影回归测试。定向 7 个测试通过；ruoyi-gis 全量 1301 个测试中仍有 7 failures + 1 error，均为管线导入、控制回复等既有非本次路径问题。
 - 2026-10-12：阈值核查新增手动计算与样本明细（0207）。①支持用户指定设备、指标、日期范围手动复算阈值，**自动计算的 30 天滚动窗口与冻结周期逻辑不变**，两条路径共用 `calculateAndPersist`；②自动与手动统一异常值剔除，**电导率低于 100、COD 低于 0.1 不纳入计算**，剔除下界按指标参数化为 `threshold_exclude_lower_bound`；③新增 `gis_water_quality_threshold_sample` 记录窗口内候选采样点的参与标记与剔除原因，可按阈值查看本次参与 T2 统计的有效样本。**关键坑**：①剔除判定必须放在阈值计算器（`GisWaterQualityThresholdExclusionSupport`），不能改 `GisWaterQualityValiditySupport`——后者被预警评估链路复用，改它会污染设备异常/贴底语义；②`participable=true` 定义为「进入 T2 统计样本集」，样本不足时通过第一道剔除的点标记 `NO_THRESHOLD_PRODUCED`；③阈值表 `calc_mode` 是后加列，`create table if not exists` 不会补列，必须在新增量脚本写守卫式加列；④手动计算的容量上限（最大设备数 100、最大跨度 365 天）走算法参数表全局键 `manual_calc_max_devices`/`manual_calc_max_window_days`，不走 `application.yml`，算法参数页可动态调整；⑤新增算法参数是「代码默认清单 + 幂等脚本 + 重启后端」三件事：`defaultValues()` 是 JVM 启动时初始化的静态清单，只跑 SQL 不重启会出现「参数页有值但没有出厂默认值」；同时未在默认清单注册的键会被缓存服务当脏键忽略、改了不生效。新增参数后需同步 `GisWaterQualityWarningParamPolicyTest`/`GisWaterQualityWarningSqlPolicyTest` 的参数条数断言（23→27、31→35），并用 `GisWaterQualityWarningParamDefaultValueTest` 钉住默认值回填。
 - 2026-10-12：修复提示窗表存量库补列（0206）。`gis_warning_popup` 早前版本已建、`trigger_warning_id`/`latest_warning_id` 是后加的，而脚本只用 `create table if not exists` —— 表已存在时整句跳过，新列永远补不上、运行期报 `Unknown column`。已在增量脚本补守卫式加列（查 `information_schema.columns`）与守卫式补索引（查 `information_schema.statistics`），并加测试 `laterPopupColumnsAreAddedGuardedForExistingTables` 钉住「此后每加一列都要有守卫式补列」。**通用教训：`create table if not exists` 不会补列；任何对已上线表的加列/加索引都必须单独写守卫式迁移语句。**
@@ -259,6 +260,7 @@ description: nanda-gis AI 编码规范、关键约束等
 
 ## 已知问题
 
+- 2026-10-22：提示窗列表的默认排序是跨页契约，必须放在后端分页 wrapper；不要只给 VXE 列设置前端默认排序。本项目 `LEVEL_3` 是最高等级（与 `GisWarningPopupStateMachine#levelRank` 一致），不要按字典显示顺序误判为一级最高。
 - 2026-10-22：凡是“先按设备 ID 精简查询、再按品牌型号读取指标配置”的链路，查询投影必须包含 `device_brand` 与 `device_model`。`GisWarningParticipationSupport` 对配置缺失采用“参与预警”兼容兜底，字段漏选不会报错，只会让所有指标开关静默失效。
 - 2026-08-26：`phase3-crud-page.vue`、`phase3/shared/types.ts`、`_shared/native-search-form.vue` 已删除，后续不要恢复；新建 GIS 页面直接内联原生列表/弹窗逻辑，新建搜索模块直接维护本地 `*-search.vue`。迁移契约测试的残留扫描会读取 `views/gisControl` 生产源码，任何重新引入共享 CRUD/搜索组件的代码都会使契约测试变红；契约扫描已排除 `__tests__` 目录避免自引用。全量前端 typecheck 与 `pnpm test:unit` 仍有既有地图/大屏/workflow 基线错误（含 enterprise `max-h-[300px]` 与 map-popup `params: { bizCode, bizType, bizId }` 两处聚焦用例），三期验收以“改动路径过滤无诊断 + 聚焦 Vitest 通过”为准。
 - 2026-08-26：排口上游排水户拓扑分析本功能未新增已知问题；已验证 ID/编号解析、BFS 分叉与环路、启用状态过滤、三类排水户筛选去重、脏关联跳过和空结果返回边界，Mapper 批量方法沿用三个 GIS 业务 Mapper 的部门数据权限。

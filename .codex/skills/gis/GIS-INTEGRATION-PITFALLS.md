@@ -1,5 +1,21 @@
 # GIS 集成问题复盘
 
+## 2026-10-22 分页列表“默认排序”不能只做前端当前页
+
+**现象**：提示窗列表需要“活动中优先、等级从高到低”。若只在 VXE 表格对已加载数据排序，当页看起来正确，
+但翻页后每页各自重排，全局仍是时间顺序，高等级但较旧的活动窗可能落在后面的分页。
+
+**根因**：列表数据由后端 `selectVoPage` 分页返回，前端只能看到当前页记录；任何跨页业务优先级都必须在
+数据库 `order by` 中表达。此外本项目 `LEVEL_3` 是最高等级（状态机 `levelRank` 也是 3 级权重最大），
+但不能按字典显示顺序或字符串 `LEVEL_3 DESC` 直接推断业务权重。
+
+**解决方案**：在 `GisWarningPopupServiceImpl#buildQueryWrapper` 使用 `case when` 映射状态和等级：
+活动 `ACTIVE` 权重 0 在前、其他状态权重 1 在后；当前 `warning_level` 映射为 `LEVEL_3=3`、`LEVEL_2=2`、
+`LEVEL_1=1` 后降序，再用 `latest_update_time desc, popup_id desc` 保证分页稳定。新增
+`GisWarningPopupQueryOrderPolicyTest` 对 wrapper SQL 顺序做契约断言。
+
+**相关文件**：`GisWarningPopupServiceImpl.java`、`GisWarningPopupQueryOrderPolicyTest.java`。
+
 ## 2026-10-08 动作模板没引用参数：填了「自动关闭时间」只启泵、参数被静默丢弃
 
 **现象**：水泵「启动」入口提供「自动关闭时间（分）」输入，填 60 后点击启动，泵确实起来了，但设备侧延迟关闭时间没有任何变化；控制指令页「执行指令」弹窗选「水泵启动」时，连一个参数输入框都看不到。因为上一个需求里 `PUMP_SET_DELAYED_STOP` 用同样的 `actionParams` 是能下发的，直觉上以为 `PUMP_START` 也能带上参数。
