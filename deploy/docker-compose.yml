@@ -131,12 +131,13 @@ services:
     profiles: [infra]
     image: ${MQTT_IMAGE:-emqx:5.2.1}
     platform: linux/amd64
-    hostname: mqtt
+    hostname: mqtt.nanda.internal
     restart: unless-stopped
     logging: *logging
     environment:
       TZ: ${TZ:-Asia/Shanghai}
-      EMQX_NODE__NAME: emqx@mqtt
+      EMQX_NODE_NAME: emqx@mqtt.nanda.internal
+      EMQX_NODE__NAME: emqx@mqtt.nanda.internal
       EMQX_NODE__COOKIE: ${MQTT_NODE_COOKIE:-}
       EMQX_DASHBOARD__DEFAULT_USERNAME: ${MQTT_DASHBOARD_USERNAME:-admin}
       EMQX_DASHBOARD__DEFAULT_PASSWORD: ${MQTT_DASHBOARD_PASSWORD:-}
