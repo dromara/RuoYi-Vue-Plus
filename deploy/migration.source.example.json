@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "external_writers_fenced": false,
+  "geoserver_catalog_reviewed": false,
+  "writers": [
+    {"kind": "docker", "name": "CHANGE_ME_APPLICATION_CONTAINER"}
+  ],
+  "services": {
+    "mysql": {
+      "kind": "docker",
+      "name": "mysql",
+      "version": "8.4.9",
+      "standalone": true,
+      "lower_case_table_names": 1,
+      "storage_reviewed": false,
+      "paths": [
+        {"id": "mysql-data", "host": "/docker/mysql/data", "runtime": "/var/lib/mysql"}
+      ]
+    },
+    "tdengine": {
+      "kind": "docker",
+      "name": "CHANGE_ME_TDENGINE_CONTAINER",
+      "version": "3.3.6.13",
+      "single_node": true,
+      "endpoint": "CHANGE_ME_VERIFIED_DNODE:6030",
+      "storage_reviewed": false,
+      "paths": [
+        {"id": "tdengine-data", "host": "/docker/tdengine/data", "runtime": "/var/lib/taos"}
+      ]
+    },
+    "geoserver": {
+      "kind": "systemd",
+      "name": "CHANGE_ME_TOMCAT_UNIT.service",
+      "version": "CHANGE_ME_EXACT_VERSION",
+      "storage_reviewed": false,
+      "paths": [
+        {"id": "geoserver-data", "host": "/CHANGE_ME/geoserver/data_dir", "runtime": "/CHANGE_ME/geoserver/data_dir"}
+      ]
+    }
+  }
+}

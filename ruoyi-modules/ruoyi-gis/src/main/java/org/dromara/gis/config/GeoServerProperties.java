@@ -20,6 +20,11 @@ public class GeoServerProperties {
     private String url;
 
     /**
+     * 浏览器预览地址，可使用同源路径；未配置时沿用服务地址。
+     */
+    private String publicUrl;
+
+    /**
      * 管理账号。
      */
     private String username;

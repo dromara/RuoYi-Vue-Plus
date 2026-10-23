@@ -123,6 +123,20 @@ class GeoServerRestClientTest {
         assertThat(url).startsWith("http://localhost:8080/geoserver/wms?");
     }
 
+    @Test
+    void buildPreviewUrlUsesPublicAddressInsteadOfInternalDockerHost() {
+        GeoServerProperties properties = new GeoServerProperties();
+        properties.setUrl("http://geoserver:8080/geoserver");
+        properties.setPublicUrl("/geoserver/");
+        GeoServerRestClient publicClient = new GeoServerRestClient(properties, restTemplate);
+
+        String url = publicClient.buildPreviewUrl("nandaGIS", "layer",
+            new double[]{118, 32, 119, 33});
+
+        assertThat(url).startsWith("/geoserver/wms?");
+        assertThat(url).doesNotContain("geoserver:8080");
+    }
+
     private File tempZip(String name) throws Exception {
         File zip = workDir.resolve(name + ".zip").toFile();
         try (ZipOutputStream zos = new ZipOutputStream(Files.newOutputStream(zip.toPath()))) {

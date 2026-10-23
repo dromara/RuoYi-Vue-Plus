@@ -1,0 +1,73 @@
+# =============================================================================
+# 生产环境外置配置（挂载到容器 /ruoyi/server/config/application-prod.yml）
+#
+# Spring Boot 会把 file:./config/ 下的同名 profile 配置文件排到
+# classpath:/application-prod.yml 之前，因此这里只需要写「需要覆盖的属性」，
+# 未出现的属性继续沿用镜像内打包的 application-prod.yml。
+#
+# 下面所有 ${XXX} 占位符都由 docker compose 注入的容器环境变量解析。
+# =============================================================================
+
+--- # 数据源：指向 compose 内的 mysql（或 .env 中配置的外部库）
+spring:
+  datasource:
+    dynamic:
+      datasource:
+        master:
+          url: jdbc:mysql://${DB_HOST}:${DB_PORT}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&autoReconnect=true&rewriteBatchedStatements=true&allowPublicKeyRetrieval=true&nullCatalogMeansCurrent=true
+          username: ${DB_USERNAME}
+          password: ${DB_PASSWORD}
+        # 应用启动会创建 gis 历史表，因此必须等待 TDengine/taosAdapter 就绪
+        tdengine:
+          url: ${TDENGINE_URL}
+          username: ${TDENGINE_USERNAME}
+          password: ${TDENGINE_PASSWORD}
+
+--- # Redis
+spring.data:
+  redis:
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT}
+    database: 0
+    password: ${REDIS_PASSWORD}
+    timeout: 10s
+    ssl.enabled: false
+
+--- # 生产安全与外部服务
+spring.boot.admin.client:
+  enabled: false
+  username: ${MONITOR_USERNAME}
+  password: ${MONITOR_PASSWORD}
+sa-token:
+  jwt-secret-key: ${JWT_SECRET}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+mqtt.client:
+  enabled: ${MQTT_ENABLED:false}
+  ip: ${MQTT_HOST}
+  port: ${MQTT_PORT:1883}
+  username: ${MQTT_USERNAME}
+  password: ${MQTT_PASSWORD}
+  client-id: ${MQTT_CLIENT_ID}
+gis:
+  mqtt:
+    enabled: ${MQTT_ENABLED:false}
+  geoserver:
+    url: ${GEOSERVER_URL}
+    public-url: ${GEOSERVER_PUBLIC_URL:/geoserver}
+    username: ${GEOSERVER_USERNAME}
+    password: ${GEOSERVER_PASSWORD}
+
+--- # 关闭演示与调试相关能力，生产更安全
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false

@@ -1,0 +1,215 @@
+name: ${APP_NAME:-nanda-gis}
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  mysql:
+    profiles: [infra]
+    image: ${MYSQL_IMAGE:-mysql:8.4.9}
+    platform: linux/amd64
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-nanda_gis}
+      MYSQL_USER: ${DB_USERNAME:-nanda}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --lower_case_table_names=1
+    volumes:
+      - ${DATA_ROOT:-/data/nanda-gis}/mysql/data:/var/lib/mysql
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u"$$MYSQL_USER" "$$MYSQL_DATABASE" -Nse "SELECT 1" | grep -qx 1']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  redis:
+    profiles: [infra]
+    image: ${REDIS_IMAGE:-redis:8.6.3}
+    platform: linux/amd64
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+    command: [sh, -c, 'exec redis-server /usr/local/etc/redis/redis.conf --requirepass "$$REDIS_PASSWORD"']
+    volumes:
+      - ${DATA_ROOT:-/data/nanda-gis}/redis/conf/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${DATA_ROOT:-/data/nanda-gis}/redis/data:/data
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  minio:
+    profiles: [infra]
+    image: ${MINIO_IMAGE:-pgsty/minio:RELEASE.2026-04-17T00-00-00Z}
+    platform: linux/amd64
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-nanda_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-}
+    command: server --address ':9000' --console-address ':9001' /data
+    volumes:
+      - ${DATA_ROOT:-/data/nanda-gis}/minio/data:/data
+    ports:
+      - "${MINIO_BIND_IP:-127.0.0.1}:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+
+  tdengine:
+    profiles: [infra]
+    image: ${TDENGINE_IMAGE:-tdengine/tdengine:3.3.6.13}
+    platform: linux/amd64
+    hostname: ${TDENGINE_FQDN:-tdengine}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      TAOS_FQDN: ${TDENGINE_FQDN:-tdengine}
+      TAOS_SERVER_PORT: ${TDENGINE_NATIVE_PORT:-6030}
+      TAOS_ROOT_PASSWORD: ${TDENGINE_INIT_PASSWORD:-${TDENGINE_PASSWORD:-}}
+      TDENGINE_PASSWORD: ${TDENGINE_PASSWORD:-}
+      TAOS_DISABLE_ADAPTER: "0"
+      TAOS_DISABLE_KEEPER: "1"
+      TAOS_DISABLE_EXPLORER: "1"
+      TAOS_ADAPTER_TAOS_CONFIGDIR: /etc/taos
+    networks:
+      default:
+        aliases:
+          - ${TDENGINE_FQDN:-tdengine}
+    volumes:
+      - ${DATA_ROOT:-/data/nanda-gis}/tdengine/data:/var/lib/taos
+      - ${DATA_ROOT:-/data/nanda-gis}/tdengine/log:/var/log/taos
+    ports:
+      - "127.0.0.1:${TDENGINE_HTTP_PORT:-6041}:6041"
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS --max-time 5 -u "root:$$TDENGINE_PASSWORD" -d "SELECT status FROM information_schema.ins_dnodes" http://127.0.0.1:6041/rest/sql | grep -q ''"ready"''']
+      interval: 10s
+      timeout: 8s
+      retries: 30
+      start_period: 30s
+
+  geoserver:
+    profiles: [infra]
+    image: ${GEOSERVER_IMAGE:-nanda-gis-geoserver:2.28.2-fonts-v2}
+    platform: linux/amd64
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      GEOSERVER_ADMIN_USER: ${GEOSERVER_USERNAME:-admin}
+      GEOSERVER_ADMIN_PASSWORD: ${GEOSERVER_PASSWORD:-}
+      GEOSERVER_PRESERVE_SECURITY: ${GEOSERVER_PRESERVE_SECURITY:-false}
+      GEOSERVER_DATA_DIR: ${GEOSERVER_DATA_DIR:-/opt/geoserver_data}
+      SKIP_DEMO_DATA: "true"
+      RUN_UNPRIVILEGED: "false"
+      JAVA_OPTS: ${GEOSERVER_JAVA_OPTS:--Xms512m -Xmx2g}
+    volumes:
+      - ${DATA_ROOT:-/data/nanda-gis}/geoserver/data:${GEOSERVER_DATA_DIR:-/opt/geoserver_data}
+    ports:
+      - "127.0.0.1:${GEOSERVER_HTTP_PORT:-18082}:8080"
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS --max-time 5 -u "$$GEOSERVER_ADMIN_USER:$$GEOSERVER_ADMIN_PASSWORD" http://127.0.0.1:8080/geoserver/rest/about/version.json >/dev/null']
+      interval: 15s
+      timeout: 8s
+      retries: 30
+      start_period: 60s
+
+  mqtt:
+    profiles: [infra]
+    image: ${MQTT_IMAGE:-emqx:5.2.1}
+    platform: linux/amd64
+    hostname: mqtt
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      EMQX_NODE__NAME: emqx@mqtt
+      EMQX_NODE__COOKIE: ${MQTT_NODE_COOKIE:-}
+      EMQX_DASHBOARD__DEFAULT_USERNAME: ${MQTT_DASHBOARD_USERNAME:-admin}
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${MQTT_DASHBOARD_PASSWORD:-}
+    volumes:
+      - ${DATA_ROOT:-/data/nanda-gis}/mqtt/data:/opt/emqx/data
+      - ${DATA_ROOT:-/data/nanda-gis}/mqtt/log:/opt/emqx/log
+      - ${DATA_ROOT:-/data/nanda-gis}/mqtt/conf/emqx.conf:/opt/emqx/etc/emqx.conf:ro
+      - ${DATA_ROOT:-/data/nanda-gis}/mqtt/conf/gis-acl.conf:/opt/emqx/etc/gis-acl.conf:ro
+    ports:
+      - "${MQTT_BIND_IP:-127.0.0.1}:${MQTT_TCP_PORT:-1883}:1883"
+      - "127.0.0.1:${MQTT_DASHBOARD_PORT:-18083}:18083"
+    healthcheck:
+      test: [CMD, /opt/emqx/bin/emqx, ctl, status]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  server:
+    image: ${APP_IMAGE:-nanda-gis-server}:${IMAGE_TAG:-latest}
+    platform: linux/amd64
+    restart: unless-stopped
+    stop_grace_period: 60s
+    logging: *logging
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: "8080"
+      JAVA_OPTS: ${JAVA_OPTS:--Xms2g -Xmx2g -XX:+UseZGC}
+      DB_HOST: ${DB_HOST:-mysql}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${MYSQL_DATABASE:-nanda_gis}
+      DB_USERNAME: ${DB_USERNAME:-nanda}
+      DB_PASSWORD: ${DB_PASSWORD:-}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      TDENGINE_URL: ${TDENGINE_URL:-jdbc:TAOS-WS://tdengine:6041?useSSL=false}
+      TDENGINE_USERNAME: ${TDENGINE_USERNAME:-root}
+      TDENGINE_PASSWORD: ${TDENGINE_PASSWORD:-}
+      MONITOR_USERNAME: ${MONITOR_USERNAME:-healthcheck}
+      MONITOR_PASSWORD: ${MONITOR_PASSWORD:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+      MQTT_ENABLED: ${MQTT_ENABLED:-true}
+      MQTT_HOST: ${MQTT_HOST:-mqtt}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_USERNAME: ${MQTT_USERNAME:-}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      MQTT_CLIENT_ID: ${MQTT_CLIENT_ID:-nanda-gis-production}
+      GEOSERVER_URL: ${GEOSERVER_URL:-http://geoserver:8080/geoserver}
+      GEOSERVER_PUBLIC_URL: ${GEOSERVER_PUBLIC_URL:-/geoserver}
+      GEOSERVER_USERNAME: ${GEOSERVER_USERNAME:-admin}
+      GEOSERVER_PASSWORD: ${GEOSERVER_PASSWORD:-}
+    volumes:
+      - ${DATA_ROOT:-/data/nanda-gis}/server/logs:/ruoyi/server/logs
+      - ${DATA_ROOT:-/data/nanda-gis}/server/temp:/ruoyi/server/temp
+      - ${RELEASE_PATH:-.}/config/application-prod.yml:/ruoyi/server/config/application-prod.yml:ro
+    ports:
+      - "127.0.0.1:${SERVER_HTTP_PORT:-8080}:8080"
+      - "${HJ212_TCP_PORT:-9021}:9021"
+
+  nginx:
+    image: ${NGINX_IMAGE:-nginx:1.31.1}
+    platform: linux/amd64
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - "${WEB_HTTP_PORT:-80}:80"
+      - "${WEB_HTTPS_PORT:-443}:443"
+    volumes:
+      - ${RELEASE_PATH:-.}/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${RELEASE_PATH:-.}/web:/usr/share/nginx/html:ro
+      - ${DATA_ROOT:-/data/nanda-gis}/nginx/cert:/etc/nginx/cert:ro
+    depends_on:
+      server:
+        condition: service_started

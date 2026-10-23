@@ -328,11 +328,18 @@ public class GeoServerRestClient {
      * @return 可直接访问的预览 URL
      */
     public String buildPreviewUrl(String workspace, String layerName, double[] bbox) {
+        String previewBase = properties.getPublicUrl();
+        if (previewBase == null || previewBase.isBlank()) {
+            previewBase = properties.getUrl();
+        }
+        if (previewBase.endsWith("/")) {
+            previewBase = previewBase.substring(0, previewBase.length() - 1);
+        }
         return String.format(Locale.ROOT,
             "%s/wms?service=WMS&version=1.1.0&request=GetMap" +
             "&layers=%s:%s&styles=&bbox=%.6f,%.6f,%.6f,%.6f" +
             "&width=%d&height=%d&srs=EPSG:4326&format=image/png&transparent=%b",
-            properties.getUrl(),
+            previewBase,
             workspace,
             layerName,
             bbox[0], bbox[1], bbox[2], bbox[3],

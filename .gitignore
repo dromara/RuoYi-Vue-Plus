@@ -56,3 +56,14 @@ application-ga.yml
 .trae
 .worktrees/
 .mimosa
+
+# Production deployment secrets and generated artifacts
+/deploy/deploy.env
+/deploy/.env
+/deploy/.env.*
+/deploy/*.local
+/deploy/__pycache__/
+/deploy/migration.source.json
+/deploy/migration.target.json
+/deploy/migration.*.local.json
+/deploy/mqtt/__pycache__/

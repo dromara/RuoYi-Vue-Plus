@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "external_writers_fenced": false,
+  "geoserver_catalog_reviewed": false,
+  "writers": [],
+  "services": {
+    "mysql": {
+      "kind": "docker",
+      "name": "nanda-gis-mysql-1",
+      "version": "8.4.9",
+      "standalone": true,
+      "lower_case_table_names": 1,
+      "storage_reviewed": false,
+      "paths": [
+        {"id": "mysql-data", "host": "/data/nanda-gis/mysql/data", "runtime": "/var/lib/mysql"}
+      ]
+    },
+    "tdengine": {
+      "kind": "docker",
+      "name": "nanda-gis-tdengine-1",
+      "version": "3.3.6.13",
+      "single_node": true,
+      "endpoint": "CHANGE_ME_SAME_AS_SOURCE:6030",
+      "storage_reviewed": false,
+      "paths": [
+        {"id": "tdengine-data", "host": "/data/nanda-gis/tdengine/data", "runtime": "/var/lib/taos"}
+      ]
+    },
+    "geoserver": {
+      "kind": "docker",
+      "name": "nanda-gis-geoserver-1",
+      "version": "CHANGE_ME_SAME_AS_SOURCE",
+      "storage_reviewed": false,
+      "paths": [
+        {"id": "geoserver-data", "host": "/data/nanda-gis/geoserver/data", "runtime": "/opt/geoserver_data"}
+      ]
+    }
+  }
+}
