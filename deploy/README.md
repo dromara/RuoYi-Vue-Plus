@@ -80,8 +80,8 @@ sh deploy.sh infra
 ├── geoserver/data
 ├── mqtt/{data,log,conf}
 ├── server/{logs,temp}
-├── nginx/cert
-├── releases/<版本>/{web,nginx,config,deploy.env,docker-compose.yml,ready}
+├── nginx/{conf,html,cert}          # conf/nginx.conf 首装后由现场管理；html 由发布流程按版本同步
+├── releases/<版本>/{web,config,deploy.env,docker-compose.yml,ready}
 └── .nanda-gis-deploy/{current-tag,previous-tag,pending-tag,failed-tag,deploy.lock}
 ```
 
@@ -168,13 +168,15 @@ sh deploy.sh stop        # 停止本项目全部容器，不删除数据
 
 ## 6. HTTPS、端口与日志
 
-默认 HTTP；将证书放入 `${DATA_ROOT}/nginx/cert`，启用 `deploy/nginx/nginx.conf` 中 443 配置并指定域名，再构建发布新版本。默认配置保留本机 HTTP 健康检查路径；若自定义强制 HTTPS 重定向，应同步调整探针，不要以重定向成功替代 HTTPS 验证。
+默认 HTTP；将证书放入 `${DATA_ROOT}/nginx/cert`，启用 Nginx 配置中 443 监听并在 compose 中补回 443 映射（默认不映射，避免与宿主其他服务冲突）。默认配置保留本机 HTTP 健康检查路径；若自定义强制 HTTPS 重定向，应同步调整探针，不要以重定向成功替代 HTTPS 验证。
 
 端口：
-- 公网 Nginx：80，配置证书后使用 443；
+- 内网 Nginx：`WEB_HTTP_PORT`（默认 80）；外网统一入口：`WEB_HTTP_EXTRA_PORT`（默认 9090），由网络侧 NAT 把唯一外网端口映射到它（如 外网4290 → 内网9090）；
 - HJ212：9021/tcp，按设备来源限制；
 - 后端 8080、MinIO API 9000、MinIO 控制台 9001、TDengine 6041、GeoServer 18082、EMQX Dashboard 18083 默认仅绑定 `127.0.0.1`；MySQL、Redis 不映射主机端口；MQTT 1883 也默认仅回环，按需显式开放；
 - MinIO API 如需外部访问，可调整 `MINIO_BIND_IP` 并配置域名/TLS；控制台仍只绑定回环，可通过 SSH 隧道访问。
+
+Nginx 配置与静态文件由宿主机 `${DATA_ROOT}/nginx` 持久管理：`conf/nginx.conf` 在首次初始化时按模板渲染（含 `GEOSERVER_URL`、`M7S_HTTP_TARGET` 注入）生成，之后不随发版覆盖，现场可直接修改后 `nginx -t && nginx -s reload`；`html` 每次发布用版本产物原子替换，也支持手工放置新增应用前端。模板已启用动态 gzip（大 JSON 响应压缩，SSE 除外），配置 `M7S_HTTP_TARGET` 后会生成 `/flv/` 与 `/index/api/webrtc` 流媒体转发。
 
 Docker 发布端口可能绕过 UFW 默认规则，需结合云安全组和 Docker 支持的防火墙链限制来源；脚本不更改防火墙。Nginx 在公网阻止 actuator，只通过本机后端端口认证访问。
 

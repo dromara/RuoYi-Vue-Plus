@@ -76,6 +76,7 @@ class DeploymentTests(unittest.TestCase):
             DATA_ROOT="$TEST_ROOT/data"; RELEASE_DIR="$DATA_ROOT/releases"
             mkdir -p "$RELEASE_DIR/v1/web"
             printf html > "$RELEASE_DIR/v1/web/index.html"
+            RELEASE_PATH="$RELEASE_DIR/v1"
             WITH_INFRA=0
             select_release() { :; }
             compose() { return 23; }
@@ -148,7 +149,7 @@ class DeploymentTests(unittest.TestCase):
 
     def prepare_release(self, tag):
         directory = self.root / 'data/releases' / tag
-        for name in ('web', 'config', 'nginx'):
+        for name in ('web', 'config'):
             (directory / name).mkdir(parents=True, exist_ok=True)
         (directory / 'ready').touch()
         (directory / 'web/index.html').write_text('release ' + tag)
@@ -158,6 +159,57 @@ class DeploymentTests(unittest.TestCase):
             'MONITOR_USERNAME=health\nMONITOR_PASSWORD=health-password\n'
             'APP_IMAGE=nanda-gis-server\nDB_PASSWORD=prod$literal&pass\n')
         return directory
+
+    def test_publish_syncs_web_into_host_html_mount(self):
+        self.prepare_release('v1')
+        self.prepare_release('v2')
+        state = self.root / 'data/.nanda-gis-deploy'
+        state.mkdir()
+        self.env.write_text(f'APP_NAME=nanda-gis\nDATA_ROOT={self.root}/data\nWITH_INFRA=0\n')
+        result = self.run_shell('''
+            load_env
+            compose() { return 0; }; docker() { return 0; }
+            wait_for_url() { return 0; }; wait_for_services() { return 0; }
+            publish v1
+            publish v2
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        html = self.root / 'data/nginx/html'
+        self.assertEqual((html / 'index.html').read_text(), 'release v2')
+        self.assertFalse((self.root / 'data/releases/v1/nginx').exists())
+        self.assertFalse(html.with_name('html.next').exists())
+        self.assertFalse(html.with_name('html.prev').exists())
+
+    def test_nginx_conf_render_injects_or_strips_m7s_block(self):
+        result = self.run_shell(f'''
+            SCRIPT_DIR='{SCRIPT.parent}'
+            M7S_HTTP_TARGET=http://192.168.8.42:8010
+            render_nginx_conf
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('proxy_pass http://192.168.8.42:8010;', result.stdout)
+        self.assertNotIn('http://127.0.0.1:8010', result.stdout)
+        result = self.run_shell(f'''
+            SCRIPT_DIR='{SCRIPT.parent}'
+            M7S_HTTP_TARGET=
+            render_nginx_conf
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('/flv/', result.stdout)
+        self.assertNotIn('index/api/webrtc', result.stdout)
+        self.assertNotIn('M7S 流媒体转发', result.stdout)
+        self.assertIn('gzip on;', result.stdout)
+
+    def test_nginx_conf_render_rejects_missing_marker(self):
+        stub = self.root / 'nginx' / 'nginx.conf'
+        stub.parent.mkdir(parents=True, exist_ok=True)
+        stub.write_text('events {}\n')
+        result = self.run_shell(f'''
+            SCRIPT_DIR='{self.root}'
+            render_nginx_conf
+        ''')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('M7S', result.stderr)
 
     def test_publish_records_actual_release_and_failed_deploy_preserves_it(self):
         self.prepare_release('v1')
@@ -266,6 +318,9 @@ class DeploymentTests(unittest.TestCase):
         result = self.run_shell('''
             load_env
             WITH_INFRA=0
+            RELEASE_DIR="$TEST_ROOT/releases"; RELEASE_PATH="$RELEASE_DIR/v1"
+            mkdir -p "$RELEASE_PATH/web"; printf html > "$RELEASE_PATH/web/index.html"
+            DATA_ROOT="$TEST_ROOT/data"
             select_release() { :; }; compose() { return 0; }
             wait_for_url() { return 1; }
             wait_for_services() { return 0; }
@@ -303,6 +358,29 @@ class DeploymentTests(unittest.TestCase):
             self.assertTrue(services[name]['volumes'])
         self.assertEqual(services['server']['environment']['MQTT_HOST'], 'mqtt')
         self.assertEqual(services['server']['environment']['GEOSERVER_URL'], 'http://geoserver:8080/geoserver')
+
+    def test_nginx_publishes_extra_entry_port_and_host_managed_mounts(self):
+        if not shutil.which('docker'):
+            self.skipTest('docker CLI unavailable')
+        self.env.write_text(f'DATA_ROOT={self.root}/data\nWITH_INFRA=1\n')
+        result = self.run_shell(f'''
+            SCRIPT_DIR='{SCRIPT.parent}'
+            COMPOSE_FILE="$SCRIPT_DIR/docker-compose.yml"
+            load_env
+            compose config --format json
+        ''')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        import json
+        nginx = json.loads(result.stdout)['services']['nginx']
+        published = {(str(item['published']), str(item['target'])) for item in nginx['ports']}
+        self.assertIn(('80', '80'), published)
+        self.assertIn(('9090', '80'), published)
+        self.assertNotIn(('443', '443'), published)
+        sources = {item['source'] for item in nginx['volumes']}
+        self.assertIn(f'{self.root}/data/nginx/conf/nginx.conf', sources)
+        self.assertIn(f'{self.root}/data/nginx/html', sources)
+        self.assertIn(f'{self.root}/data/nginx/cert', sources)
+        self.assertFalse(any('releases' in source for source in sources))
 
     def test_external_mode_does_not_start_local_gis_services(self):
         result = self.run_shell('''

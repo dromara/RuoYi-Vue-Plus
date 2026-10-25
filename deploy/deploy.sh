@@ -12,7 +12,7 @@ case "$ENV_FILE" in /*) ;; *) ENV_FILE="$PWD/$ENV_FILE";; esac
 BACKEND_DEFAULT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 CONFIG_KEYS='APP_NAME DATA_ROOT APP_IMAGE IMAGE_TAG TZ BACKEND_DIR WEB_DIR WITH_INFRA
 BUILD_BACKEND BUILD_FRONTEND INSTALL_FRONTEND_DEPS PULL_IMAGES HEALTHCHECK_TIMEOUT
-SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTPS_PORT HJ212_TCP_PORT BASE_IMAGE NGINX_IMAGE
+SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTP_EXTRA_PORT WEB_HTTPS_PORT HJ212_TCP_PORT BASE_IMAGE NGINX_IMAGE
 MYSQL_IMAGE MYSQL_DATABASE MYSQL_ROOT_PASSWORD DB_HOST DB_PORT DB_USERNAME DB_PASSWORD
 REDIS_IMAGE REDIS_HOST REDIS_PORT REDIS_PASSWORD MINIO_IMAGE MINIO_ROOT_USER
 MINIO_ROOT_PASSWORD MINIO_API_PORT MINIO_CONSOLE_PORT MINIO_BIND_IP TDENGINE_URL
@@ -21,7 +21,7 @@ MQTT_USERNAME MQTT_PASSWORD MQTT_CLIENT_ID GEOSERVER_URL GEOSERVER_USERNAME GEOS
 DOCKER_APT_URL TDENGINE_IMAGE TDENGINE_HTTP_PORT TDENGINE_USERNAME TDENGINE_PASSWORD
 GEOSERVER_BASE_IMAGE GEOSERVER_IMAGE GEOSERVER_HTTP_PORT GEOSERVER_JAVA_OPTS GEOSERVER_PUBLIC_URL
 MQTT_IMAGE MQTT_BIND_IP MQTT_TCP_PORT MQTT_DASHBOARD_PORT MQTT_DASHBOARD_USERNAME MQTT_DASHBOARD_PASSWORD MQTT_NODE_COOKIE
-GEOSERVER_PRESERVE_SECURITY GEOSERVER_DATA_DIR TDENGINE_FQDN TDENGINE_NATIVE_PORT DATA_RESTORED RUNTIME_ROOT RELEASE_PATH'
+GEOSERVER_PRESERVE_SECURITY GEOSERVER_DATA_DIR TDENGINE_FQDN TDENGINE_NATIVE_PORT DATA_RESTORED RUNTIME_ROOT RELEASE_PATH M7S_HTTP_TARGET'
 
 log() { printf '[INFO] %s\n' "$*"; }
 warn() { printf '[WARN] %s\n' "$*" >&2; }
@@ -48,7 +48,8 @@ usage() {
 首次使用：cp deploy.env.example deploy.env; chmod 600 deploy.env
 编辑配置后执行 init，再执行 infra 并导入生产数据库，最后执行 all。
 自定义配置：DEPLOY_ENV_FILE=/绝对路径/deploy.env sh deploy.sh all
-说明：不会自动执行 MySQL 业务 SQL，不会自动删除旧版本或修改 Docker daemon.json。'
+说明：不会自动执行 MySQL 业务 SQL，不会自动删除旧版本或修改 Docker daemon.json。
+Nginx 配置与前端静态文件位于 DATA_ROOT/nginx（conf/html/cert），可现场修改，发版只更新 html。'
 }
 
 load_env_file() {
@@ -125,7 +126,7 @@ validate_config() {
         [[ "${!key}" == 0 || "${!key}" == 1 ]] || die "$key 只能为 0 或 1"
     done
     [[ "$HEALTHCHECK_TIMEOUT" =~ ^[1-9][0-9]{0,3}$ ]] || die 'HEALTHCHECK_TIMEOUT 必须为 1~9999 秒'
-    for key in SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTPS_PORT HJ212_TCP_PORT DB_PORT REDIS_PORT MINIO_API_PORT MINIO_CONSOLE_PORT MQTT_PORT TDENGINE_HTTP_PORT TDENGINE_NATIVE_PORT GEOSERVER_HTTP_PORT MQTT_TCP_PORT MQTT_DASHBOARD_PORT; do
+    for key in SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTP_EXTRA_PORT WEB_HTTPS_PORT HJ212_TCP_PORT DB_PORT REDIS_PORT MINIO_API_PORT MINIO_CONSOLE_PORT MQTT_PORT TDENGINE_HTTP_PORT TDENGINE_NATIVE_PORT GEOSERVER_HTTP_PORT MQTT_TCP_PORT MQTT_DASHBOARD_PORT; do
         port=${!key:-}
         [ -n "$port" ] || continue
         [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535)) || die "$key 不是有效端口"
@@ -177,6 +178,10 @@ validate_config() {
         [[ -n "${MQTT_DASHBOARD_USERNAME:-}" ]] || die '必须配置 MQTT_DASHBOARD_USERNAME'
     fi
     [[ "$GEOSERVER_URL" =~ ^https?://[A-Za-z0-9._:-]+(/[A-Za-z0-9._/-]+)?$ ]] || die 'GEOSERVER_URL 必须是无凭据、无查询参数的 HTTP(S) 基地址'
+    if [ -n "${M7S_HTTP_TARGET:-}" ]; then
+        # 该值会原样写入 Nginx 配置，必须严格限定为无路径参数的 HTTP(S) 主机地址。
+        [[ "$M7S_HTTP_TARGET" =~ ^https?://[A-Za-z0-9._:-]+$ ]] || die 'M7S_HTTP_TARGET 必须形如 http://主机:端口'
+    fi
     if [ "${MQTT_ENABLED:-false}" = true ]; then
         [[ -n "${MQTT_HOST:-}" && -n "${MQTT_CLIENT_ID:-}" ]] || die '开启 MQTT 必须配置 Broker 地址和唯一客户端 ID'
         [[ -n "${MQTT_USERNAME:-}" && "${MQTT_PASSWORD:-}" != *CHANGE_ME* && ${#MQTT_PASSWORD} -ge 12 ]] || die '开启 MQTT 必须配置账号及至少12位密码'
@@ -299,7 +304,7 @@ prepare_runtime() {
         printf '%s\n' "$APP_NAME" > "$marker"
     fi
     [[ "$(<"$marker")" == "$APP_NAME" ]] || die 'DATA_ROOT 已被其他项目占用'
-    for dir in "$STATE_DIR" "$RELEASE_DIR" "$DATA_ROOT/redis/conf" "$DATA_ROOT/redis/data" "$DATA_ROOT/mysql/data" "$DATA_ROOT/minio/data" "$DATA_ROOT/server/logs" "$DATA_ROOT/server/temp" "$DATA_ROOT/nginx/cert" "$DATA_ROOT/tdengine/data" "$DATA_ROOT/tdengine/log" "$DATA_ROOT/geoserver/data" "$DATA_ROOT/geoserver/upload-gis" "$DATA_ROOT/geoserver/uav-gis" "$DATA_ROOT/mqtt/data" "$DATA_ROOT/mqtt/log" "$DATA_ROOT/mqtt/conf"; do
+    for dir in "$STATE_DIR" "$RELEASE_DIR" "$DATA_ROOT/redis/conf" "$DATA_ROOT/redis/data" "$DATA_ROOT/mysql/data" "$DATA_ROOT/minio/data" "$DATA_ROOT/server/logs" "$DATA_ROOT/server/temp" "$DATA_ROOT/nginx/conf" "$DATA_ROOT/nginx/html" "$DATA_ROOT/nginx/cert" "$DATA_ROOT/tdengine/data" "$DATA_ROOT/tdengine/log" "$DATA_ROOT/geoserver/data" "$DATA_ROOT/geoserver/upload-gis" "$DATA_ROOT/geoserver/uav-gis" "$DATA_ROOT/mqtt/data" "$DATA_ROOT/mqtt/log" "$DATA_ROOT/mqtt/conf"; do
         [[ "$(realpath -m -- "$dir")" == "$dir" ]] || die "运行目录禁止符号链接：$dir"
         [ -d "$dir" ] || mkdir -p "$dir"
     done
@@ -307,6 +312,13 @@ prepare_runtime() {
     # Redis 模板不含密码；只在首次初始化写入，后续不覆盖现场修改。
     if [ ! -e "$DATA_ROOT/redis/conf/redis.conf" ]; then
         install -m 0644 "$SCRIPT_DIR/redis/redis.conf.tpl" "$DATA_ROOT/redis/conf/redis.conf"
+    fi
+    # Nginx 配置同样由宿主机持久管理：首装按模板渲染，之后不覆盖现场修改。
+    if [ ! -e "$DATA_ROOT/nginx/conf/nginx.conf" ]; then
+        render_nginx_conf > "$DATA_ROOT/nginx/conf/nginx.conf.tmp" &&
+            chmod 0644 "$DATA_ROOT/nginx/conf/nginx.conf.tmp" &&
+            mv -f -- "$DATA_ROOT/nginx/conf/nginx.conf.tmp" "$DATA_ROOT/nginx/conf/nginx.conf" ||
+            die '生成 Nginx 配置失败'
     fi
     exec 9> "$STATE_DIR/deploy.lock"
     flock -n 9 || die '另一个部署操作正在运行'
@@ -341,6 +353,27 @@ write_state_tag() {
     mv -f -- "$1.tmp" "$1"
 }
 
+render_nginx_conf() {
+    # 输出按当前环境渲染的 Nginx 配置：替换 GeoServer 地址；M7S_HTTP_TARGET 为空时整块移除流媒体转发。
+    python3 - "$SCRIPT_DIR/nginx/nginx.conf" "${GEOSERVER_URL:-http://geoserver:8080/geoserver}" "${M7S_HTTP_TARGET:-}" <<'PY'
+import re
+import sys
+
+path, geoserver, m7s = sys.argv[1], sys.argv[2], sys.argv[3]
+with open(path, encoding='utf-8') as handle:
+    text = handle.read()
+text = text.replace('http://geoserver:8080/geoserver', geoserver.rstrip('/'))
+block = re.search(r'[ \t]*# >>> M7S 流媒体转发.*?# <<< M7S 流媒体转发[^\n]*\n', text, re.S)
+if block is None:
+    raise SystemExit('nginx 模板缺少 M7S 标记块')
+if m7s:
+    text = text.replace('http://127.0.0.1:8010', m7s.rstrip('/'))
+else:
+    text = text[:block.start()] + text[block.end():]
+sys.stdout.write(text)
+PY
+}
+
 stage_frontend_release() {
     local tag=$1 target="$RELEASE_DIR/$1"
     validate_tag "$tag"
@@ -348,16 +381,10 @@ stage_frontend_release() {
     require_file "$WEB_DIR/dist/index.html"
     [[ -z "$(find "$WEB_DIR/dist" -type l -print -quit)" ]] || die '前端产物包含符号链接，请先处理'
     mkdir "$target"
-    mkdir "$target/web" "$target/nginx" "$target/config"
+    mkdir "$target/web" "$target/config"
     cp -R "$WEB_DIR/dist/." "$target/web/"
     chmod -R a+rX "$target/web"
-    cp "$SCRIPT_DIR/nginx/nginx.conf" "$target/nginx/nginx.conf"
-    python3 - "$target/nginx/nginx.conf" "${GEOSERVER_URL:-http://geoserver:8080/geoserver}" <<'PY'
-from pathlib import Path
-import sys
-p = Path(sys.argv[1])
-p.write_text(p.read_text().replace('http://geoserver:8080/geoserver', sys.argv[2].rstrip('/')))
-PY
+    # Nginx 配置与静态文件持久挂载在 DATA_ROOT/nginx（prepare_runtime 首装配置、start 同步 html），不随版本目录发布。
     cp "$SCRIPT_DIR/config/application-prod.yml" "$target/config/application-prod.yml"
     cp "$SCRIPT_DIR/docker-compose.yml" "$target/docker-compose.yml"
     cp "$ENV_FILE" "$target/deploy.env"
@@ -414,10 +441,25 @@ start_infra() {
     python3 "$SCRIPT_DIR/mqtt/bootstrap.py" || return 1
 }
 
+sync_web_static() {
+    # 前端静态文件挂载在 DATA_ROOT/nginx/html；每次发布用版本目录内容原子替换，失败不影响当前线上文件。
+    local src="$RELEASE_PATH/web" dst="$DATA_ROOT/nginx/html"
+    require_file "$src/index.html"
+    [[ -z "$(find "$src" -type l -print -quit)" ]] || die '前端产物包含符号链接，请先处理'
+    mkdir -p -- "$DATA_ROOT/nginx"
+    rm -rf -- "${dst}.next" "${dst}.prev"
+    cp -R -- "$src" "${dst}.next"
+    chmod -R a+rX -- "${dst}.next"
+    [ ! -d "$dst" ] || mv -- "$dst" "${dst}.prev"
+    mv -- "${dst}.next" "$dst"
+    rm -rf -- "${dst}.prev"
+}
+
 start_version() {
     local tag=$1
     # 条件调用会禁用 Bash errexit；所有失败必须显式向上传递。
     select_release "$tag" || return 1
+    sync_web_static || return 1
     start_infra --no-recreate || return 1
     compose up -d --no-deps --force-recreate server || return 1
     wait_for_url 后端 "http://127.0.0.1:${SERVER_HTTP_PORT}/actuator/health" "$HEALTHCHECK_TIMEOUT" || return 1

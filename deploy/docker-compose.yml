@@ -205,11 +205,14 @@ services:
     restart: unless-stopped
     logging: *logging
     ports:
+      # 内网访问端口；外网统一入口由 NAT 映射到 WEB_HTTP_EXTRA_PORT（如 外网4290 -> 内网9090）
       - "${WEB_HTTP_PORT:-80}:80"
-      - "${WEB_HTTPS_PORT:-443}:443"
+      - "${WEB_HTTP_EXTRA_PORT:-9090}:80"
+      # HTTPS 默认不映射（宿主 443 可能被其他服务占用）；启用时在 nginx.conf 打开监听并补回映射
     volumes:
-      - ${RELEASE_PATH:-.}/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ${RELEASE_PATH:-.}/web:/usr/share/nginx/html:ro
+      # 配置与静态文件持久挂载在宿主机，便于现场修改与免发版更新前端；deploy.sh 首装配置、发布时同步 html
+      - ${DATA_ROOT:-/data/nanda-gis}/nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ${DATA_ROOT:-/data/nanda-gis}/nginx/html:/usr/share/nginx/html:ro
       - ${DATA_ROOT:-/data/nanda-gis}/nginx/cert:/etc/nginx/cert:ro
     depends_on:
       server:
