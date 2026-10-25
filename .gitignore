@@ -67,3 +67,5 @@ application-ga.yml
 /deploy/migration.target.json
 /deploy/migration.*.local.json
 /deploy/mqtt/__pycache__/
+
+.v2c
