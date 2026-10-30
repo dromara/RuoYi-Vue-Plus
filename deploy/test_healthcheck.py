@@ -95,12 +95,14 @@ class HealthcheckTest(unittest.TestCase):
     def _fake_http(self, url, username="", password="", timeout=5):
         if "actuator/health" in url:
             return 200, b'{"status":"UP"}'
+        if "/prod-api/system/user/getInfo" in url:
+            return 200, b'{"code":401,"data":null,"msg":"login required"}'
         return 200, b"<html>ok</html>"
 
-    def _run_main(self, fake_run=None):
+    def _run_main(self, fake_run=None, fake_http=None):
         output = io.StringIO()
         with mock.patch.object(healthcheck, "run_command", side_effect=fake_run or self._fake_run), \
-             mock.patch.object(healthcheck, "http_get", side_effect=self._fake_http), \
+             mock.patch.object(healthcheck, "http_get", side_effect=fake_http or self._fake_http), \
              mock.patch.object(
                  healthcheck.shutil,
                  "disk_usage",
@@ -139,6 +141,16 @@ class HealthcheckTest(unittest.TestCase):
         code, output = self._run_main(fake_run)
         self.assertEqual(code, 1, output)
         self.assertIn("容器缺失：nginx", output)
+
+    def test_api_route_404_returns_one(self):
+        def fake_http(url, username="", password="", timeout=5):
+            if "/prod-api/system/user/getInfo" in url:
+                return 404, b"<html>404</html>"
+            return self._fake_http(url, username, password, timeout)
+
+        code, output = self._run_main(fake_http=fake_http)
+        self.assertEqual(code, 1, output)
+        self.assertIn("Nginx /prod-api 路由异常", output)
 
 
 if __name__ == "__main__":

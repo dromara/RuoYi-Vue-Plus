@@ -2,8 +2,8 @@
 """nanda-gis 部署健康巡检（只读）。
 
 检查 Docker Compose 容器、Redis（PONG 与 AOF/RDB 状态）、后端
-/actuator/health、Nginx 首页和 DATA_ROOT 所在磁盘。退出码 0 表示通过，
-1 表示存在故障，2 表示配置或环境错误。
+/actuator/health、Nginx 首页与 /prod-api 转发、DATA_ROOT 所在磁盘。退出码 0
+表示通过，1 表示存在故障，2 表示配置或环境错误。
 """
 
 from __future__ import annotations
@@ -295,6 +295,28 @@ def check_nginx(values: Dict[str, str], checker: Checker) -> None:
     checker.ok(f"Nginx 首页：HTTP 200（{len(body)} 字节）")
 
 
+def check_api_route(values: Dict[str, str], checker: Checker) -> None:
+    """通过 Nginx 探测 /prod-api，避免 upstream DNS 缓存导致接口静默 404。"""
+    url = f"http://127.0.0.1:{values.get('WEB_HTTP_PORT', '80')}/prod-api/system/user/getInfo"
+    try:
+        status, body = http_get(url)
+    except (OSError, urllib.error.URLError) as exc:
+        checker.fail(f"Nginx /prod-api 探测失败：{exc}")
+        return
+    if status in (404, 502, 503, 504):
+        checker.fail(f"Nginx /prod-api 路由异常：HTTP {status}")
+        return
+    try:
+        payload = json.loads(body)
+    except (TypeError, ValueError):
+        checker.fail("Nginx /prod-api 返回非 JSON，可能被前端静态页兜底")
+        return
+    if payload.get("code") == 404:
+        checker.fail("Nginx /prod-api 到达后端但路由不存在（检查 proxy_pass 前缀与 upstream）")
+        return
+    checker.ok(f"Nginx /prod-api 路由：HTTP {status}（code={payload.get('code', 'unknown')}）")
+
+
 def check_disk(values: Dict[str, str], checker: Checker) -> None:
     data_root = Path(values.get("DATA_ROOT", str(DEFAULT_DATA_ROOT)))
     try:
@@ -329,6 +351,7 @@ def main(argv: Optional[Iterable[str]] = None) -> int:
     check_redis(values, checker)
     check_backend(values, checker)
     check_nginx(values, checker)
+    check_api_route(values, checker)
     check_disk(values, checker)
     if not checker.healthy:
         print(f"健康巡检失败：{len(checker.failures)} 项故障，{len(checker.warnings)} 项告警")

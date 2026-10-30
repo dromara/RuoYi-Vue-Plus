@@ -158,7 +158,7 @@ sh deploy.sh monitor-install  # 安装并启用 systemd 每分钟巡检（需要
 
 ### 健康巡检与监控
 
-`sh deploy.sh health` 只读检查 Compose 容器状态、Redis `PONG` 与 AOF/RDB 写入状态、后端 `/actuator/health` 的顶层 `status=UP`、Nginx 首页和 `DATA_ROOT` 磁盘使用率；退出码 0 表示通过，1 表示存在故障。
+`sh deploy.sh health` 只读检查 Compose 容器状态、Redis `PONG` 与 AOF/RDB 写入状态、后端 `/actuator/health` 的顶层 `status=UP`、Nginx 首页与 `/prod-api` 后端转发、`DATA_ROOT` 磁盘使用率；退出码 0 表示通过，1 表示存在故障。
 
 `sh deploy.sh monitor-install` 将 `deploy/healthcheck.py` 安装到 `/usr/local/sbin/<APP_NAME>-health`，并创建、启用 `<APP_NAME>-health.service` 与 `<APP_NAME>-health.timer`（每分钟执行一次）。检查结果写入 systemd journal，可用 `journalctl -u <APP_NAME>-health.service` 查看。巡检脚本根据 `DATA_ROOT/.<APP_NAME>-deploy/current-tag` 自动读取当前成功版本的 `deploy.env`，发布新版本后无需改定时器配置。
 
