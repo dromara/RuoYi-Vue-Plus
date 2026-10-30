@@ -146,6 +146,8 @@ class DeploymentTests(unittest.TestCase):
         result = subprocess.run(['sh', str(SCRIPT)], text=True, capture_output=True, timeout=5)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('用法', result.stdout)
+        self.assertIn('health', result.stdout)
+        self.assertIn('monitor-install', result.stdout)
 
     def prepare_release(self, tag):
         directory = self.root / 'data/releases' / tag
@@ -356,6 +358,9 @@ class DeploymentTests(unittest.TestCase):
         for name in ('tdengine', 'geoserver', 'mqtt'):
             self.assertIn('healthcheck', services[name])
             self.assertTrue(services[name]['volumes'])
+        for name in ('redis', 'server', 'nginx'):
+            self.assertIn('healthcheck', services[name])
+        self.assertIn('aof_last_write_status', str(services['redis']['healthcheck']))
         self.assertEqual(services['server']['environment']['MQTT_HOST'], 'mqtt')
         self.assertEqual(services['server']['environment']['GEOSERVER_URL'], 'http://geoserver:8080/geoserver')
 
@@ -460,6 +465,10 @@ class DeploymentTests(unittest.TestCase):
         config = config.replace('listen       80;', f'listen 127.0.0.1:{listen_port};')
         config = config.replace('server server:8080;', f'server 127.0.0.1:{upstream.server_port};')
         config = config.replace('http://geoserver:8080/geoserver', f'http://127.0.0.1:{upstream.server_port}/geoserver')
+        # 本地无 Docker DNS，把其余上游统一指向本地桩服务，避免 nginx 启动时解析失败
+        config = config.replace('http://minio:9000', f'http://127.0.0.1:{upstream.server_port}')
+        config = config.replace('http://minio:9001', f'http://127.0.0.1:{upstream.server_port}')
+        config = config.replace('http://mqtt:18083', f'http://127.0.0.1:{upstream.server_port}')
         config = 'daemon off;\n' + config
         path = self.root / 'nginx.conf'
         path.write_text(config)

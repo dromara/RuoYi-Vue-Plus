@@ -12,7 +12,7 @@ case "$ENV_FILE" in /*) ;; *) ENV_FILE="$PWD/$ENV_FILE";; esac
 BACKEND_DEFAULT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
 CONFIG_KEYS='APP_NAME DATA_ROOT APP_IMAGE IMAGE_TAG TZ BACKEND_DIR WEB_DIR WITH_INFRA
 BUILD_BACKEND BUILD_FRONTEND INSTALL_FRONTEND_DEPS PULL_IMAGES HEALTHCHECK_TIMEOUT
-SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTP_EXTRA_PORT WEB_HTTPS_PORT HJ212_TCP_PORT BASE_IMAGE NGINX_IMAGE
+SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTP_EXTRA_PORT WEB_HTTPS_PORT WEB_ADMIN_PORT HJ212_TCP_PORT BASE_IMAGE NGINX_IMAGE
 MYSQL_IMAGE MYSQL_DATABASE MYSQL_ROOT_PASSWORD DB_HOST DB_PORT DB_USERNAME DB_PASSWORD
 REDIS_IMAGE REDIS_HOST REDIS_PORT REDIS_PASSWORD MINIO_IMAGE MINIO_ROOT_USER
 MINIO_ROOT_PASSWORD MINIO_API_PORT MINIO_CONSOLE_PORT MINIO_BIND_IP TDENGINE_URL
@@ -42,7 +42,9 @@ usage() {
   stop       停止该项目全部容器，不删除容器、网络或数据
   status     查看版本和容器状态（只读）
   logs [服务名]  查看日志（只读）
+  health     执行只读健康巡检（容器/Redis/后端/Nginx/磁盘）
   check      校验配置、平台、Docker/Compose（只读）
+  monitor-install  安装并启用 systemd 健康巡检定时器（需要 root）
   help       显示帮助
 
 首次使用：cp deploy.env.example deploy.env; chmod 600 deploy.env
@@ -126,7 +128,7 @@ validate_config() {
         [[ "${!key}" == 0 || "${!key}" == 1 ]] || die "$key 只能为 0 或 1"
     done
     [[ "$HEALTHCHECK_TIMEOUT" =~ ^[1-9][0-9]{0,3}$ ]] || die 'HEALTHCHECK_TIMEOUT 必须为 1~9999 秒'
-    for key in SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTP_EXTRA_PORT WEB_HTTPS_PORT HJ212_TCP_PORT DB_PORT REDIS_PORT MINIO_API_PORT MINIO_CONSOLE_PORT MQTT_PORT TDENGINE_HTTP_PORT TDENGINE_NATIVE_PORT GEOSERVER_HTTP_PORT MQTT_TCP_PORT MQTT_DASHBOARD_PORT; do
+    for key in SERVER_HTTP_PORT WEB_HTTP_PORT WEB_HTTP_EXTRA_PORT WEB_HTTPS_PORT WEB_ADMIN_PORT HJ212_TCP_PORT DB_PORT REDIS_PORT MINIO_API_PORT MINIO_CONSOLE_PORT MQTT_PORT TDENGINE_HTTP_PORT TDENGINE_NATIVE_PORT GEOSERVER_HTTP_PORT MQTT_TCP_PORT MQTT_DASHBOARD_PORT; do
         port=${!key:-}
         [ -n "$port" ] || continue
         [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] && ((port <= 65535)) || die "$key 不是有效端口"
@@ -522,6 +524,40 @@ resolve_start_tag() {
     printf '%s' "$tag"
 }
 
+install_monitor() {
+    local target=/usr/local/sbin/${APP_NAME}-health
+    local service=/etc/systemd/system/${APP_NAME}-health.service
+    local timer=/etc/systemd/system/${APP_NAME}-health.timer
+    install -m 0755 "$SCRIPT_DIR/healthcheck.py" "$target"
+    cat > "$service" <<EOF
+[Unit]
+Description=${APP_NAME} 部署健康巡检
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 $target --data-root $DATA_ROOT
+Nice=10
+EOF
+    cat > "$timer" <<EOF
+[Unit]
+Description=${APP_NAME} 部署健康巡检定时器
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+Unit=${APP_NAME}-health.service
+
+[Install]
+WantedBy=timers.target
+EOF
+    chmod 0644 "$service" "$timer"
+    systemctl daemon-reload
+    systemctl enable --now "${APP_NAME}-health.timer"
+    log "健康巡检已安装：${APP_NAME}-health.timer（每分钟执行；journalctl -u ${APP_NAME}-health.service 查看结果）"
+}
+
 root_main() {
     local action=${1:-help} tag=''
     [ "$#" -eq 0 ] || shift
@@ -530,8 +566,12 @@ root_main() {
     check_platform
     validate_identity
     case "$action" in
-        status|logs|stop)
+        status|logs|stop|health)
             require_docker
+            if [ "$action" = health ]; then
+                python3 "$SCRIPT_DIR/healthcheck.py" --env-file "$ENV_FILE"
+                return
+            fi
             tag=$(read_state_tag "$FAILED_TAG_FILE")
             [ -n "$tag" ] || tag=$(read_state_tag "$CURRENT_TAG_FILE")
             [ -z "$tag" ] || select_release "$tag"
@@ -550,6 +590,11 @@ root_main() {
             require_docker
             compose config -q
             log '配置、平台和 Docker Compose 检查通过（未修改服务）'
+            return ;;
+        monitor-install)
+            validate_config
+            require_docker
+            install_monitor
             return ;;
         init) validate_config; install_docker; prepare_runtime; log '初始化完成；未启动容器'; return ;;
         build|deploy|infra|prepare-migration) validate_config ;;
@@ -599,7 +644,7 @@ main() {
     case "$action" in
         help|-h|--help) usage; return ;;
         __root) root_main "$@"; return ;;
-        all|build|init|prepare-migration|infra|start|restart|stop|status|logs|rollback|check) ;;
+        all|build|init|prepare-migration|infra|start|restart|stop|status|logs|rollback|check|health|monitor-install) ;;
         *) usage >&2; die "未知命令：$action" ;;
     esac
     load_env

@@ -46,7 +46,7 @@ services:
       - ${DATA_ROOT:-/data/nanda-gis}/redis/conf/redis.conf:/usr/local/etc/redis/redis.conf:ro
       - ${DATA_ROOT:-/data/nanda-gis}/redis/data:/data
     healthcheck:
-      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli --no-auth-warning ping | grep -qx PONG && REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli --no-auth-warning info persistence | grep -q "^aof_last_write_status:ok"']
       interval: 10s
       timeout: 5s
       retries: 12
@@ -198,6 +198,12 @@ services:
     ports:
       - "127.0.0.1:${SERVER_HTTP_PORT:-8080}:8080"
       - "${HJ212_TCP_PORT:-9021}:9021"
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS --max-time 5 --user "$$MONITOR_USERNAME:$$MONITOR_PASSWORD" http://127.0.0.1:8080/actuator/health | grep -q ''"status":"UP"''']
+      interval: 15s
+      timeout: 8s
+      retries: 20
+      start_period: 90s
 
   nginx:
     image: ${NGINX_IMAGE:-nginx:1.31.1}
@@ -219,3 +225,9 @@ services:
     depends_on:
       server:
         condition: service_started
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS --max-time 5 http://127.0.0.1/index.html >/dev/null']
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 10s

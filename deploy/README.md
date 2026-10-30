@@ -140,6 +140,8 @@ sh deploy.sh start       # 待发布版本优先，否则当前成功版本
 sh deploy.sh restart     # 重启当前成功版本
 sh deploy.sh rollback
 sh deploy.sh stop        # 停止本项目全部容器，不删除数据
+sh deploy.sh health      # 只读健康巡检（容器/Redis/后端/Nginx/磁盘）
+sh deploy.sh monitor-install  # 安装并启用 systemd 每分钟巡检（需要 root）
 ```
 
 版本快照包括前端、后端配置、Compose 和环境文件；`restart` **不会读取源码目录的新配置**。修改 `deploy.env`、Nginx 或后端外置配置后，应构建并发布一个新版本（可复用 jar/dist）。
@@ -153,6 +155,14 @@ sh deploy.sh stop        # 停止本项目全部容器，不删除数据
 - 回滚不恢复数据库、对象存储或证书，也不能保证跨版本 SQL 兼容；数据库变更必须有单独回退方案。
 
 发布加了文件锁，防止多个 root 部署阶段同时修改状态。普通用户源码构建阶段不持锁，不要在同一源码目录同时运行多个构建。
+
+### 健康巡检与监控
+
+`sh deploy.sh health` 只读检查 Compose 容器状态、Redis `PONG` 与 AOF/RDB 写入状态、后端 `/actuator/health` 的顶层 `status=UP`、Nginx 首页和 `DATA_ROOT` 磁盘使用率；退出码 0 表示通过，1 表示存在故障。
+
+`sh deploy.sh monitor-install` 将 `deploy/healthcheck.py` 安装到 `/usr/local/sbin/<APP_NAME>-health`，并创建、启用 `<APP_NAME>-health.service` 与 `<APP_NAME>-health.timer`（每分钟执行一次）。检查结果写入 systemd journal，可用 `journalctl -u <APP_NAME>-health.service` 查看。巡检脚本根据 `DATA_ROOT/.<APP_NAME>-deploy/current-tag` 自动读取当前成功版本的 `deploy.env`，发布新版本后无需改定时器配置。
+
+Redis 配置模板默认启用 `aof-load-truncated yes` 与 `aof-load-corrupt-tail-max-size 1048576`（1 MiB，单位为字节），用于容忍异常断电造成的少量 AOF 尾部零填充；Compose 中 Redis 健康检查同时校验 `aof_last_write_status:ok`，后端和 Nginx 也配置了容器级健康检查。上述检查只代表服务可用性，业务功能仍需按上线验收清单验证。
 
 ## 5. GIS 服务与上线验收
 
@@ -191,6 +201,7 @@ Docker 发布端口可能绕过 UFW 默认规则，需结合云安全组和 Dock
 ```bash
 bash -n deploy/deploy.sh
 python3 deploy/test_deploy.py
+python3 deploy/test_healthcheck.py
 # 模板解析检查，不代表占位值可直接投产：
 docker compose --env-file deploy/deploy.env.example -f deploy/docker-compose.yml --profile infra config -q
 ```

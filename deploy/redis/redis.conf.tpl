@@ -24,6 +24,10 @@ dbfilename dump.rdb
 appendonly yes
 appendfilename "appendonly.aof"
 appendfsync everysec
+# 断电等异常关机可能留下少量零填充的 AOF 尾部；Redis 8+ 允许跳过最多 1MB（1048576 字节）的损坏尾部，
+# 避免像 2026-10-30 生产故障那样因 606 字节零填充而无法启动。
+aof-load-truncated yes
+aof-load-corrupt-tail-max-size 1048576
 
 # 内存与淘汰策略（按需调整 maxmemory）
 # maxmemory 2gb
