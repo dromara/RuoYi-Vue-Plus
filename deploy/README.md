@@ -185,8 +185,11 @@ Redis 配置模板默认启用 `aof-load-truncated yes` 与 `aof-load-corrupt-ta
 - HJ212：9021/tcp，按设备来源限制；
 - 后端 8080、MinIO API 9000、MinIO 控制台 9001、TDengine 6041、GeoServer 18082、EMQX Dashboard 18083 默认仅绑定 `127.0.0.1`；MySQL、Redis 不映射主机端口；MQTT 1883 也默认仅回环，按需显式开放；
 - MinIO API 如需外部访问，可调整 `MINIO_BIND_IP` 并配置域名/TLS；控制台仍只绑定回环，可通过 SSH 隧道访问。
+- 视频流媒体端口不由本部署脚本管理：由独立 Compose 项目 `starstream-nanda` 发布 60011/tcp（管理台、API、HTTP-FLV/HLS、WebRTC 信令）、60002/tcp+udp（RTMP/SRT 推流）、9002/tcp（WebRTC 媒体）、45060/tcp+udp（国标 SIP）与 60001/tcp（国标媒体）；其数据库与内嵌 SRS 内部端口不映射宿主机。
 
-Nginx 配置与静态文件由宿主机 `${DATA_ROOT}/nginx` 持久管理：`conf/nginx.conf` 在首次初始化时按模板渲染（含 `GEOSERVER_URL`、`M7S_HTTP_TARGET` 注入）生成，之后不随发版覆盖，现场可直接修改后 `nginx -t && nginx -s reload`；`html` 每次发布用版本产物原子替换，也支持手工放置新增应用前端。模板已启用动态 gzip（大 JSON 响应压缩，SSE 除外），配置 `M7S_HTTP_TARGET` 后会生成 `/flv/` 与 `/index/api/webrtc` 流媒体转发。
+Nginx 配置与静态文件由宿主机 `${DATA_ROOT}/nginx` 持久管理：`conf/nginx.conf` 在首次初始化时按模板渲染（含 `GEOSERVER_URL`、`M7S_HTTP_TARGET` 注入）生成，之后不随发版覆盖，现场可直接修改后 `nginx -t && nginx -s reload`；`html` 每次发布用版本产物原子替换，也支持手工放置新增应用前端。模板已启用动态 gzip（大 JSON 响应压缩，SSE 除外）。
+
+**流媒体已由星流 StarStream 接管，M7s 相关配置属历史遗留。** 原宿主机 M7s 服务已下线，`M7S_HTTP_TARGET` 保留为空并建议维持现状：非空时生成的 `/flv/`、`/index/api/webrtc` 以及 `/admin/`、顶级 `/api/` 转发在 M7s 下线后没有可用上游。生产现场 `conf/nginx.conf` 是首次渲染后持久保留的，可能仍带这批路径，清理或改造前不要对外宣称视频路径可用。星流以独立 Compose 项目部署、自带 Web 入口与媒体端口，不经本 Nginx 转发，其端口与入口见 `外网端口开放清单.md`。
 
 Docker 发布端口可能绕过 UFW 默认规则，需结合云安全组和 Docker 支持的防火墙链限制来源；脚本不更改防火墙。Nginx 在公网阻止 actuator，只通过本机后端端口认证访问。
 
