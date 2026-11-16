@@ -14,6 +14,7 @@ import org.dromara.gis.config.StarStreamProperties;
 import org.dromara.gis.domain.GisMonitorDevice;
 import org.dromara.gis.domain.vo.GisVideoChannelListVo;
 import org.dromara.gis.domain.vo.GisVideoLiveVo;
+import org.dromara.gis.enums.GisDeviceTypeEnum;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisVideoLiveService;
 import org.springframework.stereotype.Service;
@@ -42,11 +43,6 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 @Service
 public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
-
-    /**
-     * 视频设备类型编码。
-     */
-    private static final String DEVICE_TYPE_VIDEO = "VIDEO";
 
     /**
      * 等待流起来时的轮询间隔（毫秒）。
@@ -173,7 +169,7 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
         if (device == null) {
             throw new ServiceException("监测设备不存在");
         }
-        if (!isVideoDevice(device.getDeviceType())) {
+        if (!GisDeviceTypeEnum.containsVideo(device.getDeviceType())) {
             throw new ServiceException("该设备不是视频设备");
         }
         if (!"0".equals(device.getStatus())) {
@@ -385,24 +381,6 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
             || StringUtils.isBlank(properties.getApiKey())) {
             throw new ServiceException("星流视频服务未配置");
         }
-    }
-
-    /**
-     * 判断设备类型是否含视频。
-     *
-     * @param deviceType 设备类型，多个用逗号分隔
-     * @return true 表示是视频设备
-     */
-    private boolean isVideoDevice(String deviceType) {
-        if (StringUtils.isBlank(deviceType)) {
-            return false;
-        }
-        for (String type : deviceType.split(StringUtils.SEPARATOR)) {
-            if (DEVICE_TYPE_VIDEO.equals(type.trim())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /**

@@ -94,4 +94,22 @@ public enum GisDeviceTypeEnum {
         }
         return false;
     }
+
+    /**
+     * 判断逗号分隔的设备类型集合里是否含视频设备。
+     *
+     * @param deviceType 设备类型，多个用英文逗号分隔
+     * @return true 表示含视频设备
+     */
+    public static boolean containsVideo(String deviceType) {
+        if (deviceType == null || deviceType.isBlank()) {
+            return false;
+        }
+        for (String type : deviceType.split(",")) {
+            if (VIDEO.getCode().equals(type.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

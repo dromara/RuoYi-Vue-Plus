@@ -50,7 +50,7 @@ class GisVideoLiveServiceImplTest {
         properties = new StarStreamProperties();
         properties.setEnabled(true);
         properties.setBaseUrl("http://36.152.16.106:60011");
-        properties.setApiKey("ssk_test");
+        properties.setApiKey("test-api-key");
         properties.setApp("gb28181");
         properties.setWarmupEnabled(true);
         properties.setWarmupWaitMs(0);

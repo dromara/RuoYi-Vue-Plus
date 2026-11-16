@@ -179,6 +179,14 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
     /**
      * 查询用于健康状态刷新的设备字段。
      *
+     * <p><b>刻意排除视频设备</b>：视频设备的在线与否由星流通道列表决定（见
+     * {@link #selectVideoDevicesForStatusRefresh()}），它本来就不会有采集数据，
+     * 若仍按「最新采集时间」判定，会在每次刷新时被反复打回离线，与视频扫描互相打架。</p>
+     *
+     * <p>排除条件必须带上 {@code device_type is null} 分支：{@code find_in_set} 遇到 NULL
+     * 返回 NULL，而 {@code NULL = 0} 也不成立，直接写 {@code find_in_set(...) = 0}
+     * 会把类型为空的设备一起漏掉。</p>
+     *
      * @return 监测设备列表
      */
     default List<GisMonitorDevice> selectAllForHealthStatusRefresh() {
@@ -188,6 +196,26 @@ public interface GisMonitorDeviceMapper extends GisDeptDataPermissionMapper<GisM
                 GisMonitorDevice::getHealthStatus,
                 GisMonitorDevice::getLastCollectTime
             )
+            .and(wrapper -> wrapper
+                .isNull(GisMonitorDevice::getDeviceType)
+                .or()
+                .apply("find_in_set('VIDEO', device_type) = 0"))
+            .orderByAsc(GisMonitorDevice::getDeviceId));
+    }
+
+    /**
+     * 查询需要按星流通道刷新在线状态的视频设备。
+     *
+     * <p>只取启用且未删除的设备，返回整行是因为离线预警需要设备实体（名称、园区等）。
+     * 用 {@code selectList} 而不是带 {@code @DataPermission} 的 VO 方法：
+     * 定时任务没有登录上下文，走数据权限会拿不到任何行。</p>
+     *
+     * @return 视频设备列表
+     */
+    default List<GisMonitorDevice> selectVideoDevicesForStatusRefresh() {
+        return selectList(Wrappers.lambdaQuery(GisMonitorDevice.class)
+            .eq(GisMonitorDevice::getStatus, "0")
+            .apply("find_in_set('VIDEO', device_type)")
             .orderByAsc(GisMonitorDevice::getDeviceId));
     }
 

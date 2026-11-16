@@ -33,7 +33,7 @@ class StarStreamClientTest {
     void setUp() {
         StarStreamProperties properties = new StarStreamProperties();
         properties.setBaseUrl("http://starstream:60011");
-        properties.setApiKey("ssk_test_key");
+        properties.setApiKey("test-api-key");
         properties.setPageSize(100);
         RestTemplate restTemplate = new RestTemplate();
         server = MockRestServiceServer.createServer(restTemplate);

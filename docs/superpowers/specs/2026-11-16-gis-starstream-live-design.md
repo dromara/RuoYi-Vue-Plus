@@ -206,3 +206,26 @@ gis:
 | 通道 ID 二次编码 | 改用 `pathSegment` + 单次 `build().encode()` |
 | `+` 未转义导致令牌被服务端解成空格 | 令牌改用 `URLEncoder` 编码 |
 | `retry_after_ms` 丢失 | 播放态与响应 VO 增加 `retryAfterMs` |
+
+## 10. 视频设备在线状态（2026-11-16 追加）
+
+视频设备没有采集数据，按「最新采集时间」判定必然离线。因此新增一条独立的判定路径：
+
+| 项 | 内容 |
+|---|---|
+| 判定口径 | 星流返回该设备通道列表**非空**，且其中**至少一路** `status=ONLINE` → 设备在线；否则离线 |
+| 扫描周期 | 10 分钟（`gis.video-device-status-scheduler.fixed-delay`，默认 600000ms，首次延迟 60s） |
+| 状态写入 | 复用 `health_status`，状态变化时写 `gis_device_status_log`（原因：系统定时按星流通道刷新视频设备状态），并触发既有在线/离线预警评估 |
+| 星流不可达 | **保持原状态**，不因一次网络抖动把整批摄像机刷成离线 |
+| 设备编号为空 | 查不到星流通道，直接判离线 |
+| 范围 | 只处理启用（`status='0'`）且 `device_type` 含 `VIDEO` 的设备 |
+
+**两条路径互不覆盖**：`selectAllForHealthStatusRefresh()`（按采集时间）现在排除视频设备，
+排除条件带 `device_type is null` 分支，否则 `find_in_set` 对 NULL 返回 NULL 会把类型为空的设备一起漏掉。
+
+**手动刷新也走同一口径**：`GisDeviceStatusController` 的 `POST /{deviceId}/refresh` 对视频设备
+改为调用 `IGisVideoDeviceStatusService#refreshOnlineStatus(device)`，避免用户在页面上点「刷新」
+把摄像机刷成离线。
+
+**新增文件**：`IGisVideoDeviceStatusService` / `GisVideoDeviceStatusServiceImpl` /
+`GisVideoDeviceStatusScheduler`；`GisDeviceTypeEnum.containsVideo` 作为共享判定。

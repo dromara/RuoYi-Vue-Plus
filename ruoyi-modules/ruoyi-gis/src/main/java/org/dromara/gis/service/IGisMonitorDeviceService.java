@@ -112,6 +112,9 @@ public interface IGisMonitorDeviceService {
     /**
      * 批量刷新所有设备健康状态。
      *
+     * <p>不含视频设备：视频设备按星流通道列表刷新，见
+     * {@code IGisVideoDeviceStatusService#refreshOnlineStatus()}。</p>
+     *
      * @return 状态发生变化的设备数量
      */
     int refreshAllHealthStatus();

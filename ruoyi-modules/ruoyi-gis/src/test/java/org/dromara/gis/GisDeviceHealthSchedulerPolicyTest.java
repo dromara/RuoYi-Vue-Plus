@@ -48,4 +48,29 @@ class GisDeviceHealthSchedulerPolicyTest {
         assertThat(condition.havingValue()).isEqualTo("true");
         assertThat(condition.matchIfMissing()).isTrue();
     }
+
+    /**
+     * 视频设备在线状态任务默认每 10 分钟执行一次且支持配置关闭。
+     *
+     * @throws NoSuchMethodException 方法不存在时抛出
+     */
+    @Test
+    void videoDeviceStatusSchedulerUsesConfigurableTenMinuteFixedDelay() throws NoSuchMethodException {
+        Scheduled scheduled = org.dromara.gis.scheduler.GisVideoDeviceStatusScheduler.class
+            .getDeclaredMethod("refreshVideoDeviceHealthStatus")
+            .getAnnotation(Scheduled.class);
+        ConditionalOnProperty condition = org.dromara.gis.scheduler.GisVideoDeviceStatusScheduler.class
+            .getAnnotation(ConditionalOnProperty.class);
+
+        assertThat(scheduled).isNotNull();
+        assertThat(scheduled.fixedDelayString())
+            .isEqualTo("${gis.video-device-status-scheduler.fixed-delay:600000}");
+        assertThat(scheduled.initialDelayString())
+            .isEqualTo("${gis.video-device-status-scheduler.initial-delay:60000}");
+        assertThat(condition).isNotNull();
+        assertThat(condition.prefix()).isEqualTo("gis.video-device-status-scheduler");
+        assertThat(condition.name()).containsExactly("enabled");
+        assertThat(condition.havingValue()).isEqualTo("true");
+        assertThat(condition.matchIfMissing()).isTrue();
+    }
 }

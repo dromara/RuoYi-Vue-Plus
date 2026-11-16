@@ -437,7 +437,8 @@ class GisMonitorDeviceServiceImplTest {
                 mock(GisRelationResponseAssembler.class),
                 mock(IGisDeviceStatusWarningEvaluateService.class),
                 mock(org.dromara.gis.mapper.GisTopologyEdgeMapper.class),
-                mock(org.dromara.gis.mapper.GisEnterpriseMapper.class)
+                mock(org.dromara.gis.mapper.GisEnterpriseMapper.class),
+                mock(org.dromara.gis.service.IGisVideoDeviceStatusService.class)
             );
         }
 

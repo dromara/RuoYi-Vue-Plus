@@ -31,6 +31,7 @@ import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.mapper.GisTopologyEdgeMapper;
 import org.dromara.gis.service.IGisDeviceStatusWarningEvaluateService;
 import org.dromara.gis.service.IGisMonitorDeviceService;
+import org.dromara.gis.service.IGisVideoDeviceStatusService;
 import org.dromara.system.api.BusinessCodeService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -85,6 +86,7 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     private final IGisDeviceStatusWarningEvaluateService deviceStatusWarningEvaluateService;
     private final GisTopologyEdgeMapper topologyEdgeMapper;
     private final GisEnterpriseMapper enterpriseMapper;
+    private final IGisVideoDeviceStatusService videoDeviceStatusService;
 
     /**
      * 查询监测设备。
@@ -351,6 +353,10 @@ public class GisMonitorDeviceServiceImpl implements IGisMonitorDeviceService {
     @Transactional(rollbackFor = Exception.class)
     public Boolean refreshHealthStatus(Long deviceId) {
         GisMonitorDevice device = requireDevice(deviceId);
+        if (GisDeviceTypeEnum.containsVideo(device.getDeviceType())) {
+            // 视频设备没有采集数据，按采集时间判定必然离线；改按星流通道列表判定。
+            return videoDeviceStatusService.refreshOnlineStatus(device);
+        }
         String nextStatus = resolveHealthStatus(device, LocalDateTime.now());
         return updateHealthStatus(device, nextStatus, "系统刷新设备健康状态");
     }
