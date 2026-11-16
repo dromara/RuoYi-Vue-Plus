@@ -341,7 +341,10 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
      * @return 三路地址
      */
     private GisVideoLiveVo.PlayUrlsVo buildUrls(String app, String stream, String token) {
-        String base = trimTrailingSlash(StringUtils.trim(properties.getBaseUrl()));
+        // 地址是给浏览器用的：优先取对外基址；未单独配置时沿用后端调用基址。
+        String base = trimTrailingSlash(StringUtils.blankToDefault(
+            StringUtils.trim(properties.getPublicBaseUrl()),
+            StringUtils.trim(properties.getBaseUrl())));
         String wsBase = toWsBase(base);
         String encodedApp = UriUtils.encodePathSegment(app, StandardCharsets.UTF_8);
         String encodedStream = UriUtils.encodePathSegment(stream, StandardCharsets.UTF_8);
@@ -382,6 +385,7 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
             throw new ServiceException("星流视频服务未配置");
         }
     }
+
 
     /**
      * 把星流异常转成可读的 ServiceException 文案。

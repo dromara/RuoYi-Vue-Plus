@@ -131,6 +131,25 @@ class GisVideoLiveServiceImplTest {
     }
 
     @Test
+    void usesPublicBaseUrlForPlayUrlsWhenConfigured() {
+        properties.setBaseUrl("http://192.168.77.42:60011");
+        properties.setPublicBaseUrl("http://36.152.16.106:60011");
+        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
+        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
+        when(client.playChannel(GB_CHANNEL_ID))
+            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "playing", null));
+        when(client.issuePlayToken("gb28181", STREAM))
+            .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
+
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
+
+        assertThat(vo.getUrls().getWebrtc()).startsWith("http://36.152.16.106:60011/rtc/v1/whep/");
+        assertThat(vo.getUrls().getHttpflv()).startsWith("http://36.152.16.106:60011/gb28181/");
+        assertThat(vo.getUrls().getWsflv()).startsWith("ws://36.152.16.106:60011/api/v1/media/streams/");
+        assertThat(vo.getUrls().getWebrtc()).doesNotContain("192.168.77.42");
+    }
+
+    @Test
     void encodesTokenQueryChars() {
         when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
         when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));

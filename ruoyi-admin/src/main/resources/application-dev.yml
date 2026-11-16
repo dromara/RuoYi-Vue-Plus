@@ -72,6 +72,8 @@ gis:
       enabled: true
       # 星流服务基址（Web/API/WS/WHEP/FLV 同一端口）
       base-url: http://36.152.16.106:60011
+      # 返回给浏览器的播放地址基址；本地开发与外网一致，留空即沿用 base-url
+      public-base-url:
       # 开放接口密钥，建议用环境变量 STARSTREAM_OPENAPI_KEY 注入
       api-key: ${STARSTREAM_OPENAPI_KEY:}
       # 国标流应用名

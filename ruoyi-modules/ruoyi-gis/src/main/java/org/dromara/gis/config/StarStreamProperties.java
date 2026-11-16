@@ -20,9 +20,19 @@ public class StarStreamProperties {
     private Boolean enabled = Boolean.TRUE;
 
     /**
-     * 星流服务基址，例如 http://36.152.16.106:60011。
+     * 星流服务基址，**后端调用用**，例如 http://192.168.77.42:60011。
+     *
+     * <p>容器内的后端不能用公网地址访问同机服务（NAT 回流不通），所以这里一般填内网地址。</p>
      */
     private String baseUrl;
+
+    /**
+     * 返回给浏览器的播放地址基址，例如 http://36.152.16.106:60011。
+     *
+     * <p>为空时沿用 {@link #baseUrl}。后端调用与浏览器访问的地址可能不同
+     * （内网可达 ≠ 外网可达），所以单独留一个字段。</p>
+     */
+    private String publicBaseUrl;
 
     /**
      * 星流开放接口密钥（ssk_ 开头），建议通过环境变量注入。

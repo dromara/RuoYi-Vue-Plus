@@ -191,6 +191,8 @@ services:
       GEOSERVER_PUBLIC_URL: ${GEOSERVER_PUBLIC_URL:-/geoserver}
       GEOSERVER_USERNAME: ${GEOSERVER_USERNAME:-admin}
       GEOSERVER_PASSWORD: ${GEOSERVER_PASSWORD:-}
+      # 星流开放接口密钥；不配置时视频直播相关接口返回“星流视频服务未配置”
+      STARSTREAM_OPENAPI_KEY: ${STARSTREAM_OPENAPI_KEY:-}
     volumes:
       - ${DATA_ROOT:-/data/nanda-gis}/server/logs:/ruoyi/server/logs
       - ${DATA_ROOT:-/data/nanda-gis}/server/temp:/ruoyi/server/temp
