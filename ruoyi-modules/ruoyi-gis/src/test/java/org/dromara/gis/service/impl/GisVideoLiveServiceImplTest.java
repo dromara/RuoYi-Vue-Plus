@@ -9,6 +9,7 @@ import org.dromara.gis.client.StarStreamPlayState;
 import org.dromara.gis.client.StarStreamPlayToken;
 import org.dromara.gis.config.StarStreamProperties;
 import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.vo.GisVideoChannelListVo;
 import org.dromara.gis.domain.vo.GisVideoLiveVo;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 设备直播地址服务测试。
+ * 视频直播服务测试。
  *
  * @author Liu Hao
  */
@@ -57,6 +58,36 @@ class GisVideoLiveServiceImplTest {
     }
 
     @Test
+    void listsChannelsWithoutWarmupOrToken() {
+        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
+        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
+
+        GisVideoChannelListVo vo = service.queryDeviceChannels(1L);
+
+        assertThat(vo.getDeviceId()).isEqualTo(1L);
+        assertThat(vo.getDeviceCode()).isEqualTo(GB_DEVICE_ID);
+        assertThat(vo.getChannels()).hasSize(1);
+        GisVideoChannelListVo.ChannelItemVo item = vo.getChannels().get(0);
+        assertThat(item.getChannelCode()).isEqualTo(GB_CHANNEL_ID);
+        assertThat(item.getChannelName()).isEqualTo("前门");
+        assertThat(item.getStatus()).isEqualTo("ONLINE");
+        assertThat(item.getState()).isEqualTo("idle");
+        assertThat(item.getViewers()).isZero();
+        verify(client, never()).playChannel(GB_CHANNEL_ID);
+        verify(client, never()).issuePlayToken("gb28181", STREAM);
+    }
+
+    @Test
+    void emptyChannelListReturnsEmptyArray() {
+        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
+        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of());
+
+        GisVideoChannelListVo vo = service.queryDeviceChannels(1L);
+
+        assertThat(vo.getChannels()).isEmpty();
+    }
+
+    @Test
     void buildsThreeUrlsWithToken() {
         when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
         when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
@@ -65,22 +96,20 @@ class GisVideoLiveServiceImplTest {
         when(client.issuePlayToken("gb28181", STREAM))
             .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
 
         assertThat(vo.getDeviceId()).isEqualTo(1L);
         assertThat(vo.getDeviceCode()).isEqualTo(GB_DEVICE_ID);
-        assertThat(vo.getChannels()).hasSize(1);
-        GisVideoLiveVo.ChannelLiveVo channel = vo.getChannels().get(0);
-        assertThat(channel.getChannelCode()).isEqualTo(GB_CHANNEL_ID);
-        assertThat(channel.getChannelName()).isEqualTo("前门");
-        assertThat(channel.getStream()).isEqualTo(STREAM);
-        assertThat(channel.getState()).isEqualTo("starting");
-        assertThat(channel.getTokenExpiresAt()).isEqualTo("2026-11-17T04:30:00Z");
-        assertThat(channel.getUrls().getWebrtc())
+        assertThat(vo.getChannelCode()).isEqualTo(GB_CHANNEL_ID);
+        assertThat(vo.getChannelName()).isEqualTo("前门");
+        assertThat(vo.getStream()).isEqualTo(STREAM);
+        assertThat(vo.getState()).isEqualTo("starting");
+        assertThat(vo.getTokenExpiresAt()).isEqualTo("2026-11-17T04:30:00Z");
+        assertThat(vo.getUrls().getWebrtc())
             .isEqualTo("http://36.152.16.106:60011/rtc/v1/whep/?app=gb28181&stream=" + STREAM + "&t=jwt-token");
-        assertThat(channel.getUrls().getWsflv())
+        assertThat(vo.getUrls().getWsflv())
             .isEqualTo("ws://36.152.16.106:60011/api/v1/media/streams/gb28181/" + STREAM + "/wsflv.flv?t=jwt-token");
-        assertThat(channel.getUrls().getHttpflv())
+        assertThat(vo.getUrls().getHttpflv())
             .isEqualTo("http://36.152.16.106:60011/gb28181/" + STREAM + ".flv?t=jwt-token");
         verify(client).playChannel(GB_CHANNEL_ID);
     }
@@ -91,83 +120,14 @@ class GisVideoLiveServiceImplTest {
         when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
         when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
         when(client.playChannel(GB_CHANNEL_ID))
-            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "starting", null));
+            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "playing", null));
         when(client.issuePlayToken("gb28181", STREAM))
             .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
 
-        assertThat(vo.getChannels().get(0).getUrls().getWsflv())
+        assertThat(vo.getUrls().getWsflv())
             .startsWith("wss://starstream.example.com/api/v1/media/streams/gb28181/");
-    }
-
-    @Test
-    void emptyChannelsReturnEmptyList() {
-        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
-        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of());
-
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
-
-        assertThat(vo.getChannels()).isEmpty();
-    }
-
-    @Test
-    void warmupFailureStillReturnsUrls() {
-        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
-        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
-        when(client.playChannel(GB_CHANNEL_ID))
-            .thenThrow(new StarStreamException(500, "enqueue failed", "rid-warmup"));
-        when(client.issuePlayToken("gb28181", STREAM))
-            .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
-
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
-
-        GisVideoLiveVo.ChannelLiveVo channel = vo.getChannels().get(0);
-        assertThat(channel.getState()).isNull();
-        assertThat(channel.getUrls().getHttpflv()).contains("/gb28181/" + STREAM + ".flv");
-    }
-
-    @Test
-    void rejectsNonVideoDevice() {
-        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("FLOW"));
-
-        assertThatThrownBy(() -> service.queryDeviceLive(1L))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("不是视频设备");
-    }
-
-    @Test
-    void rejectsDisabledDevice() {
-        GisMonitorDevice device = videoDevice("VIDEO");
-        device.setStatus("1");
-        when(deviceMapper.selectById(1L)).thenReturn(device);
-
-        assertThatThrownBy(() -> service.queryDeviceLive(1L))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("已禁用");
-    }
-
-    @Test
-    void rejectsBlankDeviceCode() {
-        GisMonitorDevice device = videoDevice("VIDEO");
-        device.setDeviceCode(" ");
-        when(deviceMapper.selectById(1L)).thenReturn(device);
-
-        assertThatThrownBy(() -> service.queryDeviceLive(1L))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("设备编号未配置");
-    }
-
-    @Test
-    void wrapsStarStreamErrorWithRequestId() {
-        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
-        when(client.listGbChannels(GB_DEVICE_ID))
-            .thenThrow(new StarStreamException(403, "insufficient scope", "rid-403"));
-
-        assertThatThrownBy(() -> service.queryDeviceLive(1L))
-            .isInstanceOf(ServiceException.class)
-            .hasMessageContaining("insufficient scope")
-            .hasMessageContaining("rid-403");
     }
 
     @Test
@@ -179,12 +139,12 @@ class GisVideoLiveServiceImplTest {
         when(client.issuePlayToken("gb28181", STREAM))
             .thenReturn(new StarStreamPlayToken("a+b/c=", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
 
         String encodedToken = URLEncoder.encode("a+b/c=", StandardCharsets.UTF_8);
-        assertThat(vo.getChannels().get(0).getUrls().getWebrtc()).endsWith("&t=" + encodedToken);
-        assertThat(vo.getChannels().get(0).getUrls().getWsflv()).endsWith("?t=" + encodedToken);
-        assertThat(vo.getChannels().get(0).getUrls().getHttpflv()).endsWith("?t=" + encodedToken);
+        assertThat(vo.getUrls().getWebrtc()).endsWith("&t=" + encodedToken);
+        assertThat(vo.getUrls().getWsflv()).endsWith("?t=" + encodedToken);
+        assertThat(vo.getUrls().getHttpflv()).endsWith("?t=" + encodedToken);
         assertThat(encodedToken).contains("%2B").doesNotContain("+");
     }
 
@@ -196,54 +156,59 @@ class GisVideoLiveServiceImplTest {
         when(client.issuePlayToken("gb28181", STREAM))
             .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
 
-        assertThat(vo.getChannels().get(0).getState()).isEqualTo("offline");
-        assertThat(vo.getChannels().get(0).getUrls()).isNotNull();
+        assertThat(vo.getState()).isEqualTo("offline");
+        assertThat(vo.getUrls()).isNotNull();
         verify(client, never()).playChannel(GB_CHANNEL_ID);
     }
 
     @Test
-    void channelFailureDoesNotAbortOthers() {
-        String secondChannelId = "34020000001320000002";
-        String secondStream = GB_DEVICE_ID + "_" + secondChannelId;
+    void rejectsChannelNotOwnedByDevice() {
         when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
-        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(
-            channel(),
-            new StarStreamGbChannel(secondChannelId, GB_DEVICE_ID, "后门", "ONLINE", "idle", 0)));
-        when(client.playChannel(GB_CHANNEL_ID))
-            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "starting", null));
-        when(client.playChannel(secondChannelId))
-            .thenReturn(new StarStreamPlayState(secondChannelId, GB_DEVICE_ID, "starting", null));
-        when(client.issuePlayToken("gb28181", STREAM))
-            .thenThrow(new StarStreamException(429, "rate limit exceeded", "rid-429"));
-        when(client.issuePlayToken("gb28181", secondStream))
-            .thenReturn(new StarStreamPlayToken("jwt-2", "gb28181", secondStream, "2026-11-17T04:30:00Z"));
+        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
-
-        assertThat(vo.getChannels()).hasSize(2);
-        assertThat(vo.getChannels().get(0).getError()).contains("rate limit exceeded").contains("rid-429");
-        assertThat(vo.getChannels().get(0).getUrls()).isNull();
-        assertThat(vo.getChannels().get(1).getUrls().getHttpflv()).contains("jwt-2");
+        assertThatThrownBy(() -> service.queryChannelLive(1L, "34020000001320000099"))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("不存在此视频通道");
+        verify(client, never()).issuePlayToken("gb28181", GB_DEVICE_ID + "_34020000001320000099");
     }
 
     @Test
-    void waitsUntilPlaying() {
-        properties.setWarmupWaitMs(2000);
+    void rejectsBlankChannelCode() {
+        assertThatThrownBy(() -> service.queryChannelLive(1L, " "))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("通道编码不能为空");
+    }
+
+    @Test
+    void warmupFailureStillReturnsUrls() {
         when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
         when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
         when(client.playChannel(GB_CHANNEL_ID))
-            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "starting", null));
-        when(client.getChannelPlayback(GB_CHANNEL_ID))
-            .thenReturn(new StarStreamPlayback("playing", null));
+            .thenThrow(new StarStreamException(500, "enqueue failed", "rid-warmup"));
         when(client.issuePlayToken("gb28181", STREAM))
             .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
 
-        assertThat(vo.getChannels().get(0).getState()).isEqualTo("playing");
-        verify(client).getChannelPlayback(GB_CHANNEL_ID);
+        assertThat(vo.getState()).isNull();
+        assertThat(vo.getUrls().getHttpflv()).contains("/gb28181/" + STREAM + ".flv");
+    }
+
+    @Test
+    void tokenFailureReportsErrorOnChannel() {
+        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
+        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
+        when(client.playChannel(GB_CHANNEL_ID))
+            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "playing", null));
+        when(client.issuePlayToken("gb28181", STREAM))
+            .thenThrow(new StarStreamException(429, "rate limit exceeded", "rid-429"));
+
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
+
+        assertThat(vo.getError()).contains("rate limit exceeded").contains("rid-429");
+        assertThat(vo.getUrls()).isNull();
     }
 
     @Test
@@ -259,25 +224,10 @@ class GisVideoLiveServiceImplTest {
         when(client.issuePlayToken("gb28181", STREAM))
             .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
 
-        assertThat(vo.getChannels().get(0).getState()).isEqualTo("playing");
+        assertThat(vo.getState()).isEqualTo("playing");
         verify(client, times(2)).getChannelPlayback(GB_CHANNEL_ID);
-    }
-
-    @Test
-    void reusesCachedToken() {
-        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
-        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
-        when(client.playChannel(GB_CHANNEL_ID))
-            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "playing", null));
-        when(client.issuePlayToken("gb28181", STREAM))
-            .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2099-01-01T00:00:00Z"));
-
-        service.queryDeviceLive(1L);
-        service.queryDeviceLive(1L);
-
-        verify(client, times(1)).issuePlayToken("gb28181", STREAM);
     }
 
     @Test
@@ -292,9 +242,70 @@ class GisVideoLiveServiceImplTest {
         when(client.issuePlayToken("gb28181", STREAM))
             .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2026-11-17T04:30:00Z"));
 
-        GisVideoLiveVo vo = service.queryDeviceLive(1L);
+        GisVideoLiveVo vo = service.queryChannelLive(1L, GB_CHANNEL_ID);
 
-        assertThat(vo.getChannels().get(0).getState()).isEqualTo("starting");
+        assertThat(vo.getState()).isEqualTo("starting");
+    }
+
+    @Test
+    void reusesCachedToken() {
+        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
+        when(client.listGbChannels(GB_DEVICE_ID)).thenReturn(List.of(channel()));
+        when(client.playChannel(GB_CHANNEL_ID))
+            .thenReturn(new StarStreamPlayState(GB_CHANNEL_ID, GB_DEVICE_ID, "playing", null));
+        when(client.issuePlayToken("gb28181", STREAM))
+            .thenReturn(new StarStreamPlayToken("jwt-token", "gb28181", STREAM, "2099-01-01T00:00:00Z"));
+
+        service.queryChannelLive(1L, GB_CHANNEL_ID);
+        service.queryChannelLive(1L, GB_CHANNEL_ID);
+
+        verify(client, times(1)).issuePlayToken("gb28181", STREAM);
+    }
+
+    @Test
+    void rejectsNonVideoDevice() {
+        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("FLOW"));
+
+        assertThatThrownBy(() -> service.queryDeviceChannels(1L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("不是视频设备");
+        assertThatThrownBy(() -> service.queryChannelLive(1L, GB_CHANNEL_ID))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("不是视频设备");
+    }
+
+    @Test
+    void rejectsDisabledDevice() {
+        GisMonitorDevice device = videoDevice("VIDEO");
+        device.setStatus("1");
+        when(deviceMapper.selectById(1L)).thenReturn(device);
+
+        assertThatThrownBy(() -> service.queryDeviceChannels(1L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("已禁用");
+    }
+
+    @Test
+    void rejectsBlankDeviceCode() {
+        GisMonitorDevice device = videoDevice("VIDEO");
+        device.setDeviceCode(" ");
+        when(deviceMapper.selectById(1L)).thenReturn(device);
+
+        assertThatThrownBy(() -> service.queryDeviceChannels(1L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("设备编号未配置");
+    }
+
+    @Test
+    void wrapsStarStreamErrorWithRequestId() {
+        when(deviceMapper.selectById(1L)).thenReturn(videoDevice("VIDEO"));
+        when(client.listGbChannels(GB_DEVICE_ID))
+            .thenThrow(new StarStreamException(403, "insufficient scope", "rid-403"));
+
+        assertThatThrownBy(() -> service.queryDeviceChannels(1L))
+            .isInstanceOf(ServiceException.class)
+            .hasMessageContaining("insufficient scope")
+            .hasMessageContaining("rid-403");
     }
 
     private GisMonitorDevice videoDevice(String deviceType) {

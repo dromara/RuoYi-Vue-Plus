@@ -12,6 +12,7 @@ import org.dromara.gis.client.StarStreamPlayState;
 import org.dromara.gis.client.StarStreamPlayToken;
 import org.dromara.gis.config.StarStreamProperties;
 import org.dromara.gis.domain.GisMonitorDevice;
+import org.dromara.gis.domain.vo.GisVideoChannelListVo;
 import org.dromara.gis.domain.vo.GisVideoLiveVo;
 import org.dromara.gis.mapper.GisMonitorDeviceMapper;
 import org.dromara.gis.service.IGisVideoLiveService;
@@ -29,10 +30,11 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 视频直播地址服务实现。
+ * 视频直播服务实现。
  *
  * <p>设备编号即国标设备 ID；通道列表实时取自星流，不在本地维护第二份。
- * 返回地址前会尽力点火一次，避免 WS-FLV 冷启动时星流查不到活跃会话。</p>
+ * 通道列表与播放地址拆成两个动作：列表不带令牌、不点火，只有真正要播某一路时
+ * 才点火并签发绑定该路的拉流令牌。</p>
  *
  * @author Liu Hao
  */
@@ -66,13 +68,107 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
     private final StarStreamProperties properties;
 
     /**
-     * 查询设备下所有视频通道的直播地址。
+     * 查询设备下的星流视频通道列表。
      *
      * @param deviceId 监测设备主键
-     * @return 设备与通道直播地址
+     * @return 设备与通道列表
      */
     @Override
-    public GisVideoLiveVo queryDeviceLive(Long deviceId) {
+    public GisVideoChannelListVo queryDeviceChannels(Long deviceId) {
+        DeviceContext context = resolveDevice(deviceId);
+
+        GisVideoChannelListVo vo = new GisVideoChannelListVo();
+        vo.setDeviceId(context.device().getDeviceId());
+        vo.setDeviceCode(context.gbDeviceId());
+        vo.setDeviceName(context.device().getDeviceName());
+        List<GisVideoChannelListVo.ChannelItemVo> channels = new ArrayList<>();
+        try {
+            for (StarStreamGbChannel channel : starStreamClient.listGbChannels(context.gbDeviceId())) {
+                GisVideoChannelListVo.ChannelItemVo item = new GisVideoChannelListVo.ChannelItemVo();
+                item.setChannelCode(channel.id());
+                item.setChannelName(channel.name());
+                item.setStatus(channel.status());
+                item.setState(channel.state());
+                item.setViewers(channel.viewers());
+                channels.add(item);
+            }
+        } catch (StarStreamException e) {
+            throw new ServiceException(starStreamMessage(e), e);
+        }
+        vo.setChannels(channels);
+        return vo;
+    }
+
+    /**
+     * 查询设备下某一路通道的直播地址。
+     *
+     * <p>通道必须属于该设备：先按设备编号取星流通道列表再按通道 ID 匹配，
+     * 避免用 A 设备的设备主键 + B 设备的通道 ID 拼出越权地址。</p>
+     *
+     * @param deviceId    监测设备主键
+     * @param channelCode 国标通道 ID
+     * @return 该通道的三路播放地址
+     */
+    @Override
+    public GisVideoLiveVo queryChannelLive(Long deviceId, String channelCode) {
+        if (StringUtils.isBlank(channelCode)) {
+            throw new ServiceException("通道编码不能为空");
+        }
+        DeviceContext context = resolveDevice(deviceId);
+        StarStreamGbChannel channel = findChannel(context.gbDeviceId(), channelCode);
+
+        String app = StringUtils.blankToDefault(properties.getApp(), "gb28181");
+        String stream = pendingStream(context.gbDeviceId(), channel.id());
+        WarmupResult warmup = warmup(channel, warmupDeadline());
+
+        GisVideoLiveVo vo = new GisVideoLiveVo();
+        vo.setDeviceId(context.device().getDeviceId());
+        vo.setDeviceCode(context.gbDeviceId());
+        vo.setDeviceName(context.device().getDeviceName());
+        vo.setChannelCode(channel.id());
+        vo.setChannelName(channel.name());
+        vo.setApp(app);
+        vo.setStream(stream);
+        vo.setState(warmup.state());
+        vo.setRetryAfterMs(warmup.retryAfterMs());
+        try {
+            StarStreamPlayToken token = issueToken(app, stream);
+            vo.setTokenExpiresAt(token.expiresAt());
+            vo.setUrls(buildUrls(app, stream, token.token()));
+        } catch (StarStreamException e) {
+            log.warn("星流签令牌失败: channel={}, msg={}", channel.id(), e.getMessage());
+            vo.setError(starStreamMessage(e));
+        }
+        return vo;
+    }
+
+    /**
+     * 从星流通道列表里定位指定通道。
+     *
+     * @param gbDeviceId  国标设备 ID
+     * @param channelCode 国标通道 ID
+     * @return 星流通道
+     */
+    private StarStreamGbChannel findChannel(String gbDeviceId, String channelCode) {
+        try {
+            for (StarStreamGbChannel channel : starStreamClient.listGbChannels(gbDeviceId)) {
+                if (channelCode.equals(channel.id())) {
+                    return channel;
+                }
+            }
+        } catch (StarStreamException e) {
+            throw new ServiceException(starStreamMessage(e), e);
+        }
+        throw new ServiceException("该设备下不存在此视频通道：" + channelCode);
+    }
+
+    /**
+     * 校验设备并取出国标设备 ID。
+     *
+     * @param deviceId 监测设备主键
+     * @return 设备上下文
+     */
+    private DeviceContext resolveDevice(Long deviceId) {
         GisMonitorDevice device = monitorDeviceMapper.selectById(deviceId);
         if (device == null) {
             throw new ServiceException("监测设备不存在");
@@ -88,54 +184,7 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
             throw new ServiceException("设备编号未配置，无法定位星流设备");
         }
         validConfig();
-
-        GisVideoLiveVo vo = new GisVideoLiveVo();
-        vo.setDeviceId(device.getDeviceId());
-        vo.setDeviceCode(gbDeviceId);
-        vo.setDeviceName(device.getDeviceName());
-        List<GisVideoLiveVo.ChannelLiveVo> channels = new ArrayList<>();
-        long warmupDeadline = warmupDeadline();
-        try {
-            for (StarStreamGbChannel channel : starStreamClient.listGbChannels(gbDeviceId)) {
-                channels.add(toChannelLive(gbDeviceId, channel, warmupDeadline));
-            }
-        } catch (StarStreamException e) {
-            throw new ServiceException(starStreamMessage(e), e);
-        }
-        vo.setChannels(channels);
-        return vo;
-    }
-
-    /**
-     * 组装单路通道的播放地址。
-     *
-     * @param gbDeviceId     国标设备 ID
-     * @param channel        星流通道
-     * @param warmupDeadline 本次请求等待流起来的统一截止时刻
-     * @return 通道直播地址
-     */
-    private GisVideoLiveVo.ChannelLiveVo toChannelLive(String gbDeviceId, StarStreamGbChannel channel,
-                                                       long warmupDeadline) {
-        String app = StringUtils.blankToDefault(properties.getApp(), "gb28181");
-        String stream = pendingStream(gbDeviceId, channel.id());
-        WarmupResult warmup = warmup(channel, warmupDeadline);
-
-        GisVideoLiveVo.ChannelLiveVo live = new GisVideoLiveVo.ChannelLiveVo();
-        live.setChannelCode(channel.id());
-        live.setChannelName(channel.name());
-        live.setApp(app);
-        live.setStream(stream);
-        live.setState(warmup.state());
-        live.setRetryAfterMs(warmup.retryAfterMs());
-        try {
-            StarStreamPlayToken token = issueToken(app, stream);
-            live.setTokenExpiresAt(token.expiresAt());
-            live.setUrls(buildUrls(app, stream, token.token()));
-        } catch (StarStreamException e) {
-            log.warn("星流签令牌失败，跳过该通道地址: channel={}, msg={}", channel.id(), e.getMessage());
-            live.setError(starStreamMessage(e));
-        }
-        return live;
+        return new DeviceContext(device, gbDeviceId);
     }
 
     /**
@@ -184,7 +233,7 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
      * 尽力点火；失败不影响地址返回。
      *
      * @param channel        星流通道
-     * @param warmupDeadline 等待流起来的统一截止时刻
+     * @param warmupDeadline 等待流起来的截止时刻
      * @return 播放态
      */
     private WarmupResult warmup(StarStreamGbChannel channel, long warmupDeadline) {
@@ -217,7 +266,7 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
      *
      * @param channelId     通道 ID
      * @param fallbackState 点火返回的初始状态
-     * @param deadline      本次请求等待流起来的统一截止时刻
+     * @param deadline      等待流起来的截止时刻
      * @return 最终播放态
      */
     private WarmupResult awaitPlaying(String channelId, String fallbackState, long deadline) {
@@ -275,9 +324,7 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
     }
 
     /**
-     * 计算本次请求等待流起来的统一截止时刻。
-     *
-     * <p>按请求而不是按通道计算：多通道设备不会因为逐路等待把接口拖到几十秒。</p>
+     * 计算等待流起来的截止时刻。
      *
      * @return 截止时刻（毫秒时间戳）
      */
@@ -292,9 +339,9 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
     /**
      * 拼三路播放地址。
      *
-     * @param app   应用名
+     * @param app    应用名
      * @param stream 流名
-     * @param token 拉流令牌
+     * @param token  拉流令牌
      * @return 三路地址
      */
     private GisVideoLiveVo.PlayUrlsVo buildUrls(String app, String stream, String token) {
@@ -407,6 +454,15 @@ public class GisVideoLiveServiceImpl implements IGisVideoLiveService {
             return "ws://" + base.substring("http://".length());
         }
         return base;
+    }
+
+    /**
+     * 校验通过的设备上下文。
+     *
+     * @param device    监测设备
+     * @param gbDeviceId 国标设备 ID
+     */
+    private record DeviceContext(GisMonitorDevice device, String gbDeviceId) {
     }
 
     /**

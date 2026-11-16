@@ -4,10 +4,9 @@ import lombok.Data;
 
 import java.io.Serial;
 import java.io.Serializable;
-import java.util.List;
 
 /**
- * 设备直播地址视图对象。
+ * 单路视频通道的直播地址视图对象。
  *
  * @author Liu Hao
  */
@@ -33,64 +32,49 @@ public class GisVideoLiveVo implements Serializable {
     private String deviceName;
 
     /**
-     * 通道直播地址列表。
+     * 国标通道 ID。
      */
-    private List<ChannelLiveVo> channels;
+    private String channelCode;
 
     /**
-     * 单路通道的直播地址。
+     * 通道名称。
      */
-    @Data
-    public static class ChannelLiveVo implements Serializable {
+    private String channelName;
 
-        @Serial
-        private static final long serialVersionUID = 1L;
+    /**
+     * 应用名。
+     */
+    private String app;
 
-        /**
-         * 国标通道 ID。
-         */
-        private String channelCode;
+    /**
+     * 流名。
+     */
+    private String stream;
 
-        /**
-         * 通道名称。
-         */
-        private String channelName;
+    /**
+     * 点火后的播放态；未点火或点火失败时为空。
+     */
+    private String state;
 
-        /**
-         * 应用名。
-         */
-        private String app;
+    /**
+     * state=failed 时的剩余冷却毫秒数。
+     */
+    private Long retryAfterMs;
 
-        /**
-         * 流名。
-         */
-        private String stream;
+    /**
+     * 签令牌失败时的原因；成功时为空。
+     */
+    private String error;
 
-        /**
-         * 点火后的播放态；未点火或点火失败时为空。
-         */
-        private String state;
+    /**
+     * 拉流令牌过期时间。
+     */
+    private String tokenExpiresAt;
 
-        /**
-         * state=failed 时的剩余冷却毫秒数。
-         */
-        private Long retryAfterMs;
-
-        /**
-         * 该通道签令牌失败时的原因；成功时为空。
-         */
-        private String error;
-
-        /**
-         * 拉流令牌过期时间。
-         */
-        private String tokenExpiresAt;
-
-        /**
-         * 三路播放地址。
-         */
-        private PlayUrlsVo urls;
-    }
+    /**
+     * 三路播放地址。
+     */
+    private PlayUrlsVo urls;
 
     /**
      * 三路播放地址。

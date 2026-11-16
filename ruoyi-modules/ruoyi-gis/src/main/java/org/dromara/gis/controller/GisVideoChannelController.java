@@ -14,6 +14,7 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisVideoChannelBo;
+import org.dromara.gis.domain.vo.GisVideoChannelListVo;
 import org.dromara.gis.domain.vo.GisVideoChannelVo;
 import org.dromara.gis.domain.vo.GisVideoLiveVo;
 import org.dromara.gis.service.IGisVideoChannelService;
@@ -95,15 +96,24 @@ public class GisVideoChannelController extends BaseController {
         return R.ok(videoChannelService.getPlayUrl(channelId));
     }
 
-    /** 按设备查询星流直播地址（webrtc / wsflv / httpflv）。 */
+    /** 按设备查询星流视频通道列表（不含播放地址与令牌）。 */
     @SaCheckPermission("gis:videoChannel:query")
-    @GetMapping("/device/{deviceId}/live")
-    public ResponseEntity<R<GisVideoLiveVo>> deviceLive(
+    @GetMapping("/device/{deviceId}/channels")
+    public R<GisVideoChannelListVo> deviceChannels(
         @NotNull(message = "设备主键不能为空") @PathVariable Long deviceId) {
+        return R.ok(videoLiveService.queryDeviceChannels(deviceId));
+    }
+
+    /** 按设备与通道查询星流直播地址（webrtc / wsflv / httpflv）。 */
+    @SaCheckPermission("gis:videoChannel:query")
+    @GetMapping("/device/{deviceId}/channels/{channelCode}/live")
+    public ResponseEntity<R<GisVideoLiveVo>> channelLive(
+        @NotNull(message = "设备主键不能为空") @PathVariable Long deviceId,
+        @NotEmpty(message = "通道编码不能为空") @PathVariable String channelCode) {
         // 响应里带拉流令牌，禁止浏览器与中间代理缓存。
         return ResponseEntity.ok()
             .cacheControl(CacheControl.noStore())
-            .body(R.ok(videoLiveService.queryDeviceLive(deviceId)));
+            .body(R.ok(videoLiveService.queryChannelLive(deviceId, channelCode)));
     }
 
     /** 获取录像回放地址。 */

@@ -35,29 +35,31 @@
 ```
 设备主键 deviceId
   → gis_monitor_device.device_code 作为 20 位国标设备ID
-  → GET  /openapi/v1/gb/channels?device_id=<deviceCode>&pageSize=100
-  → 对每路通道：
+  → 列表接口：GET /openapi/v1/gb/channels?device_id=<deviceCode>&pageSize=100
+  → 播放接口（指定 channelCode）：
+       校验通道属于该设备（复用同一次通道列表查询）
        POST /openapi/v1/gb/channels/{channelId}/play      （幂等点火，best-effort）
        GET  /openapi/v1/gb/channels/{channelId}/playback  （starting 时短轮询到 playing）
        POST /openapi/v1/streams/play-token {app,name}     （签绑流令牌，带缓存）
        拼 webrtc / wsflv / httpflv 三个地址
-  → 返回 { deviceId, deviceCode, deviceName, channels[] }
 ```
 
 - **通道来源**：星流实时列表（用户已选）。本地 `gis_video_channel` 不参与本次查询。
-- **点火**：尽力而为。点火失败（scope 不足、enqueue failed、设备离线）只记日志并保留 `state`，**不阻断地址返回**——HTTP-FLV/WHEP 仍可自行触发。点火返回 `starting` 时最多等待 `warmup-wait-ms`（默认 8s）轮询到 `playing`，避免调用方首次拉流撞上冷启动；这个等待预算是**整次请求共享**的，多通道设备不会被逐路拖到几十秒；超时仍返回地址并带 `state=starting`。
-- **通道隔离**：单路签令牌失败只在该通道上记 `error`，其它通道照常返回；列表接口本身失败才整体失败。
+- **列表与播放分离**：列表接口只读通道、不点火不签令牌，可放心重复调用；播放接口才产生副作用（点火）与凭据（令牌）。
+- **点火**：尽力而为。点火失败（scope 不足、enqueue failed、设备离线）只记日志并保留 `state`，**不阻断地址返回**——HTTP-FLV/WHEP 仍可自行触发。点火返回 `starting` 时最多等待 `warmup-wait-ms`（默认 8s）轮询到 `playing`，避免调用方首次拉流撞上冷启动；超时仍返回地址并带 `state=starting`。
 - **令牌**：按 `(app, stream)` 缓存到过期前 5 分钟；星流侧 JWT 无状态，撤销 API Key 不影响已签令牌（这是星流既有边界）。
 - **配置位置**：连接信息放 yml（与 GeoServer 一致），不新增配置表；API Key 走环境变量，避免入库/入仓。
 
 ## 5. 接口契约
 
-### `GET /gis/video-channel/device/{deviceId}/live`
+两个接口分开：**先取通道列表，再按通道取播放地址**。列表不带令牌、不点火，
+只有真正要播某一路时才点火并签发绑定该路的令牌。
 
-- 权限：`gis:videoChannel:query`（沿用现有权限，不新增菜单权限）
+### 5.1 `GET /gis/video-channel/device/{deviceId}/channels` — 设备通道列表
+
+- 权限：`gis:videoChannel:query`
 - 路径参数：`deviceId` — `gis_monitor_device.device_id`
-
-成功响应：
+- 只调星流 `GET /openapi/v1/gb/channels`，不点火、不签令牌。
 
 ```json
 {
@@ -71,37 +73,66 @@
       {
         "channelCode": "34020000001320000001",
         "channelName": "前门",
-        "app": "gb28181",
-        "stream": "34020000001110000001_34020000001320000001",
-        "state": "starting",
-        "tokenExpiresAt": "2026-11-17T04:30:00Z",
-        "urls": {
-          "webrtc": "http://36.152.16.106:60011/rtc/v1/whep/?app=gb28181&stream=...&t=...",
-          "wsflv": "ws://36.152.16.106:60011/api/v1/media/streams/gb28181/.../wsflv.flv?t=...",
-          "httpflv": "http://36.152.16.106:60011/gb28181/....flv?t=..."
-        }
+        "status": "ONLINE",
+        "state": "idle",
+        "viewers": 0
       }
     ]
   }
 }
 ```
 
-字段说明：
+| 字段 | 说明 |
+|---|---|
+| `channelCode` | 国标通道 ID（20 位字符串），取播放地址时作为路径参数 |
+| `channelName` | 通道名（星流返回） |
+| `status` | 设备在线状态：`ONLINE` / `OFFLINE` |
+| `state` | 星流列表的粗粒度播放态：`idle` / `playing` / `offline` / `unknown` |
+| `viewers` | 当前使用方数量 |
+
+### 5.2 `GET /gis/video-channel/device/{deviceId}/channels/{channelCode}/live` — 单通道播放地址
+
+- 权限：`gis:videoChannel:query`
+- 路径参数：`deviceId` — 设备主键；`channelCode` — 国标通道 ID
+- 通道必须属于该设备：先按设备编号取通道列表再匹配，防止用 A 设备的设备主键 + B 设备的通道 ID 拼出越权地址；不匹配返回 `code=500`「该设备下不存在此视频通道」。
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": {
+    "deviceId": 123,
+    "deviceCode": "34020000001110000001",
+    "deviceName": "东门摄像机",
+    "channelCode": "34020000001320000001",
+    "channelName": "前门",
+    "app": "gb28181",
+    "stream": "34020000001110000001_34020000001320000001",
+    "state": "playing",
+    "retryAfterMs": null,
+    "error": null,
+    "tokenExpiresAt": "2026-11-17T04:30:00Z",
+    "urls": {
+      "webrtc": "http://36.152.16.106:60011/rtc/v1/whep/?app=gb28181&stream=...&t=...",
+      "wsflv": "ws://36.152.16.106:60011/api/v1/media/streams/gb28181/.../wsflv.flv?t=...",
+      "httpflv": "http://36.152.16.106:60011/gb28181/....flv?t=..."
+    }
+  }
+}
+```
 
 | 字段 | 说明 |
 |---|---|
-| `channelCode` | 国标通道 ID（20 位字符串） |
-| `channelName` | 通道名（星流返回） |
 | `app` / `stream` | 固定 `gb28181` / `<设备ID>_<通道ID>` |
 | `state` | 点火后的播放态：`starting` / `playing` / `failed` / `offline`；点火失败时为 `null` |
 | `retryAfterMs` | `state=failed` 时的剩余冷却毫秒数 |
-| `error` | 该通道签令牌失败的原因；成功时为空，此时 `urls` 为 `null` |
+| `error` | 签令牌失败的原因；此时 `urls` 为 `null` |
 | `tokenExpiresAt` | 拉流令牌过期时间（RFC3339 / UTC） |
 | `urls.webrtc` | WHEP 端点，播放器需 POST SDP |
 | `urls.wsflv` | WS-FLV，末段必须是 `.flv`（jessibuca 系播放器按尾缀判格式） |
 | `urls.httpflv` | HTTP-FLV |
 
-失败响应（沿用 RuoYi `R` 信封）：设备不存在/非视频设备/已禁用/设备编号为空 → `code=500` + 中文原因；星流鉴权失败或超时 → `code=500` + 可读原因（含 `request_id`）。
+失败响应（沿用 RuoYi `R` 信封）：设备不存在/非视频设备/已禁用/设备编号为空、通道不属于该设备 → `code=500` + 中文原因；星流鉴权失败或超时 → `code=500` + 可读原因（含 `request_id`）。
 
 ## 6. 实现清单
 
@@ -112,8 +143,9 @@
 | `client/StarStreamPlayback.java` | 新增，单通道播放态（含 `retry_after_ms`） |
 | `service/IGisVideoChannelService.java` | 新增 `queryDeviceLive(Long deviceId)` |
 | `service/impl/GisVideoChannelServiceImpl.java` | 实现：设备校验 → 列通道 → 点火 → 签令牌 → 拼地址 |
-| `domain/vo/GisVideoLiveVo.java` | 新增响应 VO（设备 + 通道列表 + 三地址） |
-| `controller/GisVideoChannelController.java` | 新增 `GET /device/{deviceId}/live` |
+| `domain/vo/GisVideoChannelListVo.java` | 新增，设备 + 通道列表（不含地址与令牌） |
+| `domain/vo/GisVideoLiveVo.java` | 新增，单通道播放地址响应 |
+| `controller/GisVideoChannelController.java` | 新增 `GET /device/{deviceId}/channels` 与 `GET /device/{deviceId}/channels/{channelCode}/live` |
 | `application-dev.yml` / `application-prod.yml` | 新增 `gis.video.starstream` 配置块 |
 | 测试 | `StarStreamClientTest`（MockRestServiceServer：URL/信封/错误）、`GisVideoLiveServiceTest`（设备校验/空通道/点火失败仍返回地址） |
 
@@ -145,8 +177,8 @@ gis:
 
 ## 8. 验证
 
-1. 单元测试 19 条：客户端 5 条（列通道、信封错误、签令牌、点火/播放态、通道 ID 编码），服务 14 条（URL、ws/wss、令牌编码、缓存、冷启动等待、单路失败隔离、设备校验）。
-2. `ruoyi-admin` 全量编译通过，定向测试 19/19 通过。
+1. 单元测试 22 条：客户端 5 条（列通道、信封错误、签令牌、点火/播放态、通道 ID 编码），服务 17 条（列表不带令牌/不点火、通道归属校验、URL、ws/wss、令牌编码、缓存、冷启动等待、点火与签令牌失败处理、设备校验）。
+2. `ruoyi-admin` 全量编译通过，定向测试 22/22 通过。
 3. 真实联调（需用户提供 API Key）：对一台在线国标设备调用接口，确认三个地址可播、`state` 合理、令牌过期时间正确。
 
 ### 8.1 真实联调结果（2026-11-16，南大星流 `36.152.16.106:60011`）
