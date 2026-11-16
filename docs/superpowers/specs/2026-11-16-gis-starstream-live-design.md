@@ -1,0 +1,176 @@
+# 星流直播对接设计（nanda-gis）
+
+- 日期：2026-11-16
+- 状态：待确认
+- 关联：`/Users/ahao/workspace/project-workspace/starstream/docs/2026-09-20-openapi-reference.md`
+
+## 1. 目标
+
+提供一个供前端/第三方调用的内部接口：**传入监测设备主键，返回该设备下每路视频通道的直播地址**，地址自带拉流令牌，可直接交给播放器：
+
+- `webrtc`：WHEP 端点（`/rtc/v1/whep/`）
+- `wsflv`：WS-FLV 端点（`/api/v1/media/streams/.../wsflv.flv`）
+- `httpflv`：HTTP-FLV 地址（`/<app>/<stream>.flv`）
+
+每个地址都带 `?t=<拉流令牌>`，有效期以星流返回的 `expires_at` 为准。
+
+## 2. 非目标
+
+- 不做录像回放、云台控制、国标通道管理页面。
+- 不改动现有 `gis_video_channel` CRUD 与静态 `streamUrl` 逻辑。
+- 不改前端播放器；本次只交付后端接口。
+- 不做通道数据本地同步/定时任务（后续有需要再加）。
+
+## 3. 现状与关键约束（已核对星流代码与部署记录）
+
+1. **通道表已存在**：`gis_video_channel` 已有 `device_id / channel_code / platform_type / stream_url`，前端也有维护页面。本次不新增表；通道数据直接取星流实时列表，避免两处维护。
+2. **南大星流部署**：基址 `http://36.152.16.106:60011`（Web/API/WS/WHEP/HLS/FLV 同端口）。
+3. **按播触发已是 token 模式**（2026-11-12 起 `STARSTREAM_GB_PLAY_TRIGGER_MODE=token`）：HTTP-FLV / WHEP 必须带 `?t=<拉流令牌>` 才会触发国标点播；**不带令牌不会点火**。
+4. **WS-FLV 不能冷启动**：星流 `wsflv` 处理器先查“活跃会话”，流没起来直接返回 404 `stream not live`，且其上游 FLV 请求不转发令牌。因此要让三路地址同时可用，**后端必须在返回地址前先幂等调用一次 `POST /openapi/v1/gb/channels/{id}/play`**。
+5. **响应信封**：星流 OpenAPI 的 HTTP 状态码恒为 200，成败看 `body.code`（0 成功）；错误体含 `data.request_id`。
+6. **所需 scope**：`openapi.stream.play`（签拉流令牌）+ `openapi.gb.read`（列通道）+ `openapi.gb.play`（点火）。
+
+## 4. 方案（已确认）
+
+```
+设备主键 deviceId
+  → gis_monitor_device.device_code 作为 20 位国标设备ID
+  → GET  /openapi/v1/gb/channels?device_id=<deviceCode>&pageSize=100
+  → 对每路通道：
+       POST /openapi/v1/gb/channels/{channelId}/play      （幂等点火，best-effort）
+       GET  /openapi/v1/gb/channels/{channelId}/playback  （starting 时短轮询到 playing）
+       POST /openapi/v1/streams/play-token {app,name}     （签绑流令牌，带缓存）
+       拼 webrtc / wsflv / httpflv 三个地址
+  → 返回 { deviceId, deviceCode, deviceName, channels[] }
+```
+
+- **通道来源**：星流实时列表（用户已选）。本地 `gis_video_channel` 不参与本次查询。
+- **点火**：尽力而为。点火失败（scope 不足、enqueue failed、设备离线）只记日志并保留 `state`，**不阻断地址返回**——HTTP-FLV/WHEP 仍可自行触发。点火返回 `starting` 时最多等待 `warmup-wait-ms`（默认 8s）轮询到 `playing`，避免调用方首次拉流撞上冷启动；这个等待预算是**整次请求共享**的，多通道设备不会被逐路拖到几十秒；超时仍返回地址并带 `state=starting`。
+- **通道隔离**：单路签令牌失败只在该通道上记 `error`，其它通道照常返回；列表接口本身失败才整体失败。
+- **令牌**：按 `(app, stream)` 缓存到过期前 5 分钟；星流侧 JWT 无状态，撤销 API Key 不影响已签令牌（这是星流既有边界）。
+- **配置位置**：连接信息放 yml（与 GeoServer 一致），不新增配置表；API Key 走环境变量，避免入库/入仓。
+
+## 5. 接口契约
+
+### `GET /gis/video-channel/device/{deviceId}/live`
+
+- 权限：`gis:videoChannel:query`（沿用现有权限，不新增菜单权限）
+- 路径参数：`deviceId` — `gis_monitor_device.device_id`
+
+成功响应：
+
+```json
+{
+  "code": 200,
+  "msg": "操作成功",
+  "data": {
+    "deviceId": 123,
+    "deviceCode": "34020000001110000001",
+    "deviceName": "东门摄像机",
+    "channels": [
+      {
+        "channelCode": "34020000001320000001",
+        "channelName": "前门",
+        "app": "gb28181",
+        "stream": "34020000001110000001_34020000001320000001",
+        "state": "starting",
+        "tokenExpiresAt": "2026-11-17T04:30:00Z",
+        "urls": {
+          "webrtc": "http://36.152.16.106:60011/rtc/v1/whep/?app=gb28181&stream=...&t=...",
+          "wsflv": "ws://36.152.16.106:60011/api/v1/media/streams/gb28181/.../wsflv.flv?t=...",
+          "httpflv": "http://36.152.16.106:60011/gb28181/....flv?t=..."
+        }
+      }
+    ]
+  }
+}
+```
+
+字段说明：
+
+| 字段 | 说明 |
+|---|---|
+| `channelCode` | 国标通道 ID（20 位字符串） |
+| `channelName` | 通道名（星流返回） |
+| `app` / `stream` | 固定 `gb28181` / `<设备ID>_<通道ID>` |
+| `state` | 点火后的播放态：`starting` / `playing` / `failed` / `offline`；点火失败时为 `null` |
+| `retryAfterMs` | `state=failed` 时的剩余冷却毫秒数 |
+| `error` | 该通道签令牌失败的原因；成功时为空，此时 `urls` 为 `null` |
+| `tokenExpiresAt` | 拉流令牌过期时间（RFC3339 / UTC） |
+| `urls.webrtc` | WHEP 端点，播放器需 POST SDP |
+| `urls.wsflv` | WS-FLV，末段必须是 `.flv`（jessibuca 系播放器按尾缀判格式） |
+| `urls.httpflv` | HTTP-FLV |
+
+失败响应（沿用 RuoYi `R` 信封）：设备不存在/非视频设备/已禁用/设备编号为空 → `code=500` + 中文原因；星流鉴权失败或超时 → `code=500` + 可读原因（含 `request_id`）。
+
+## 6. 实现清单
+
+| 文件 | 变更 |
+|---|---|
+| `config/StarStreamProperties.java` | 新增，`@ConfigurationProperties("gis.video.starstream")` |
+| `client/StarStreamClient.java` | 新增，封装列通道 / 点火 / 查询播放态 / 签令牌，解析 `{code,msg,data}`，设置连接/读取超时 |
+| `client/StarStreamPlayback.java` | 新增，单通道播放态（含 `retry_after_ms`） |
+| `service/IGisVideoChannelService.java` | 新增 `queryDeviceLive(Long deviceId)` |
+| `service/impl/GisVideoChannelServiceImpl.java` | 实现：设备校验 → 列通道 → 点火 → 签令牌 → 拼地址 |
+| `domain/vo/GisVideoLiveVo.java` | 新增响应 VO（设备 + 通道列表 + 三地址） |
+| `controller/GisVideoChannelController.java` | 新增 `GET /device/{deviceId}/live` |
+| `application-dev.yml` / `application-prod.yml` | 新增 `gis.video.starstream` 配置块 |
+| 测试 | `StarStreamClientTest`（MockRestServiceServer：URL/信封/错误）、`GisVideoLiveServiceTest`（设备校验/空通道/点火失败仍返回地址） |
+
+配置样例：
+
+```yaml
+gis:
+  video:
+    starstream:
+      enabled: true
+      base-url: http://36.152.16.106:60011
+      # 星流开放接口密钥，建议用环境变量注入
+      api-key: ${STARSTREAM_OPENAPI_KEY:}
+      app: gb28181
+      warmup-enabled: true
+      warmup-wait-ms: 8000
+      connect-timeout-ms: 3000
+      read-timeout-ms: 5000
+      page-size: 100
+```
+
+## 7. 数据前提与边界
+
+- **`gis_monitor_device.device_code` 必须是 20 位国标设备 ID**（用户已确认按此口径）。不符合时星流通道列表为空，接口返回空 `channels`，不会凭空猜 ID。
+- 设备 `device_type` 含 `VIDEO` 才允许查询；禁用设备直接报错。
+- 星流 API Key 有默认限流（60 rpm）。本接口一次调用约产生 `1 + 1 + N` 次星流请求，**只应在打开播放器时调用一次**，不要轮询。
+- 令牌会出现在播放地址 query 中（星流媒体协议的要求），请按凭据管理日志与分享范围。
+- 星流不可达时接口失败，不降级返回无令牌地址（无令牌地址在 token 模式下不会点火，返回它只会让调用方看到“连不上”）。
+
+## 8. 验证
+
+1. 单元测试 19 条：客户端 5 条（列通道、信封错误、签令牌、点火/播放态、通道 ID 编码），服务 14 条（URL、ws/wss、令牌编码、缓存、冷启动等待、单路失败隔离、设备校验）。
+2. `ruoyi-admin` 全量编译通过，定向测试 19/19 通过。
+3. 真实联调（需用户提供 API Key）：对一台在线国标设备调用接口，确认三个地址可播、`state` 合理、令牌过期时间正确。
+
+### 8.1 真实联调结果（2026-11-16，南大星流 `36.152.16.106:60011`）
+
+- API Key 具备 `openapi.stream.play` / `openapi.gb.read` / `openapi.gb.play` 三个 scope。
+- 星流现有 4 路国标通道：`点位1`~`点位4`，设备 ID `34020000001320000012`~`...15`，通道 ID `...0001`~`...0004`；每台设备一路通道。
+- HTTP-FLV：`200`，首包 `FLV`。
+- WS-FLV：`101 Switching Protocols`，二进制帧首包 `FLV`。
+- WHEP：用 `H265/90000` 的 SDP 返回 `201`；用 `H264/90000` 返回 `400 5018`，因为该路摄像机实际编码是 **HEVC 2560x1440**。
+- 星流 Java 客户端已用真实 Key 跑通：列通道 → 签令牌（297 字符）→ 点火 → 查播放态，全部成功。
+
+**两个部署前提（重要）**
+
+1. **WS-FLV 的 Origin 白名单**：实测带 `Origin: http://localhost:5174` 握手返回 `403`，不带 Origin 或带 `Origin: http://36.152.16.106:60011` 返回 `101`。浏览器从前端域名打开时必须让南大星流设置 `STARSTREAM_WS_ALLOWED_ORIGINS` 包含该前端 Origin（或 `*`），否则 wsflv 会被 403；令牌仍会逐次校验。
+2. **HEVC 播放**：该路流是 HEVC，标准浏览器 WebRTC 对 HEVC 支持有限；前端优先用 `wsflv` / `httpflv` + 支持 HEVC 的播放器（如 jessibuca）。HTTP-FLV/WHEP 的 CORS 已由星流 nginx 配置为 `*`，跨域可直接用。
+
+## 9. 评审修复记录（2026-11-16）
+
+| 发现 | 处理 |
+|---|---|
+| 地址在流真正起来前返回，wsflv 冷启动 404 | 点火返回 `starting` 时按 `warmup-wait-ms`（默认 8s）轮询 playback 到 `playing`；超时保留 `starting` |
+| 单路失败拖垮整个设备 | 每路单独签令牌，失败只写该路 `error`，其它路照常返回 |
+| 每次请求重复签令牌，消耗星流配额 | 按 `(app, stream)` 缓存到过期前 5 分钟；离线通道跳过点火 |
+| GET 响应可能被缓存 | 响应加 `Cache-Control: no-store` |
+| 通道 ID 二次编码 | 改用 `pathSegment` + 单次 `build().encode()` |
+| `+` 未转义导致令牌被服务端解成空格 | 令牌改用 `URLEncoder` 编码 |
+| `retry_after_ms` 丢失 | 播放态与响应 VO 增加 `retryAfterMs` |

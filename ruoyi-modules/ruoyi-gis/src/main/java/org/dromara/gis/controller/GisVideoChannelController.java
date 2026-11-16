@@ -15,7 +15,11 @@ import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisVideoChannelBo;
 import org.dromara.gis.domain.vo.GisVideoChannelVo;
+import org.dromara.gis.domain.vo.GisVideoLiveVo;
 import org.dromara.gis.service.IGisVideoChannelService;
+import org.dromara.gis.service.IGisVideoLiveService;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,6 +37,8 @@ import java.util.List;
 public class GisVideoChannelController extends BaseController {
 
     private final IGisVideoChannelService videoChannelService;
+
+    private final IGisVideoLiveService videoLiveService;
 
     /** 查询视频通道列表。 */
     @SaCheckPermission("gis:videoChannel:list")
@@ -87,6 +93,17 @@ public class GisVideoChannelController extends BaseController {
     @GetMapping("/{channelId}/play-url")
     public R<String> playUrl(@PathVariable Long channelId) {
         return R.ok(videoChannelService.getPlayUrl(channelId));
+    }
+
+    /** 按设备查询星流直播地址（webrtc / wsflv / httpflv）。 */
+    @SaCheckPermission("gis:videoChannel:query")
+    @GetMapping("/device/{deviceId}/live")
+    public ResponseEntity<R<GisVideoLiveVo>> deviceLive(
+        @NotNull(message = "设备主键不能为空") @PathVariable Long deviceId) {
+        // 响应里带拉流令牌，禁止浏览器与中间代理缓存。
+        return ResponseEntity.ok()
+            .cacheControl(CacheControl.noStore())
+            .body(R.ok(videoLiveService.queryDeviceLive(deviceId)));
     }
 
     /** 获取录像回放地址。 */
