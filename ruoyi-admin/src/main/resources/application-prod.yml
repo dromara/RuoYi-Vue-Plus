@@ -90,6 +90,13 @@ gis:
       read-timeout-ms: 5000
       # 列通道每页条数
       page-size: 100
+  video-device-status-scheduler:
+    # 是否启用视频设备在线状态定时刷新（按星流通道列表判定）
+    enabled: true
+    # 扫描间隔，默认 10 分钟
+    fixed-delay: 600000
+    # 启动后首次扫描延迟，单位毫秒
+    initial-delay: 60000
   monitor-history-migration:
     enabled: false
     batch-size: 5000
