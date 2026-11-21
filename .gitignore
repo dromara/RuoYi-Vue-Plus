@@ -69,3 +69,5 @@ application-ga.yml
 /deploy/mqtt/__pycache__/
 
 .v2c
+.agents
+.codex
