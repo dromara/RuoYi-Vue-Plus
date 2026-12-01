@@ -38,6 +38,11 @@ public enum GisMonitorDataSourceTypeEnum {
     HJ212("HJ212", "HJ 212-2017"),
 
     /**
+     * SL 651-2014采集。
+     */
+    SL651("SL651", "SL 651-2014"),
+
+    /**
      * 手工录入。
      */
     MANUAL("MANUAL", "手工录入"),

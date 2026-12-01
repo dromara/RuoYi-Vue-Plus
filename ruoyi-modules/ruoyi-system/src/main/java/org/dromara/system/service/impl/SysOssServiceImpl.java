@@ -327,6 +327,32 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
     }
 
     /**
+     * 上传字节数组到对象存储服务，并返回跨模块OSS DTO。
+     *
+     * @param data         文件字节
+     * @param originalName 原始文件名
+     * @param contentType  内容类型
+     * @param ossExt       扩展信息
+     * @return OSS文件信息
+     */
+    @Override
+    public OssDTO upload(byte[] data, String originalName, String contentType, OssExtDTO ossExt) {
+        if (data == null || data.length == 0) {
+            throw new ServiceException("上传文件不能为空");
+        }
+        String fileName = StringUtils.isBlank(originalName) ? "sl651-image.jpg" : originalName;
+        String suffix = StringUtils.substring(fileName, fileName.lastIndexOf("."), fileName.length());
+        OssClient instance = OssFactory.instance();
+        String pathKey = instance.buildPathKey(fileName);
+        PutObjectResult result = instance.upload(pathKey, data,
+            Options.builder().setContentType(contentType));
+        SysOssExt ext = ossExt == null ? new SysOssExt() : BeanUtil.toBean(ossExt, SysOssExt.class);
+        ext.setFileSize((long) data.length);
+        ext.setContentType(contentType);
+        return buildOssDto(buildResultEntity(fileName, suffix, instance.clientId(), result, ext));
+    }
+
+    /**
      * 上传文件到对象存储服务，并保存文件信息到数据库
      *
      * @param file 要上传的文件对象

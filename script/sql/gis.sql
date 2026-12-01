@@ -420,6 +420,7 @@ create table gis_device_access_config
 
 insert into gis_device_access_config values(1762530000000000602, 'HTTP_GENERIC_JSON', '通用HTTP JSON主动上报', 'DIRECT', 'HTTP', '/data/upload', 'NONE', null, null, 10, 0, '0', null, null, '0', '0', '字段扁平的HTTP JSON设备可通过通用适配器写入监测数据。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
 insert into gis_device_access_config values(1762530000000000603, 'HJ212_2017_TCP', 'HJ 212-2017 TCP主动上报', 'DIRECT', 'HJ212', 'tcp://0.0.0.0:9021', 'NONE', null, null, 30, 0, '0', null, null, '0', '0', 'HJ 212-2017标准TCP长连接设备主动上报。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
+insert into gis_device_access_config values(1762530000000000606, 'SL651_2014_TCP', 'SL 651-2014 TCP主动上报', 'DIRECT', 'SL651', 'tcp://0.0.0.0:9022', 'NONE', null, null, 30, 0, '0', null, null, '0', '0', 'SL 651-2014水文监测数据通信规约TCP长连接设备主动上报。', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '0');
 
 -- ----------------------------
 -- GIS 设备控制动作配置表
@@ -1752,10 +1753,12 @@ insert into sys_dict_data values(1762520000000000098, 8, '其他', 'OTHER', 'gis
 insert into sys_dict_data values(1762520000000000099, 9, '电柜设备', 'ELECTRIC_CABINET', 'gis_device_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '电柜设备');
 insert into sys_dict_data values(1762520000000000511, 1, 'SCJ', 'SCJ', 'gis_device_brand', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SCJ');
 insert into sys_dict_data values(1762520000000000561, 2, 'FLEXEM', 'FLEXEM', 'gis_device_brand', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FLEXEM设备品牌');
+insert into sys_dict_data values(1762580000000000111, 3, 'RM-LS', 'RM-LS', 'gis_device_brand', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'RM-LS设备品牌');
 insert into sys_dict_data values(1762520000000000521, 1, 'RTU01', 'RTU01', 'gis_device_model', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'RTU01');
 insert into sys_dict_data values(1762520000000000562, 2, 'FBOX_GATE', 'FBOX_GATE', 'gis_device_model', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX闸门型号');
 insert into sys_dict_data values(1762520000000000563, 3, 'FBOX_PUMP', 'FBOX_PUMP', 'gis_device_model', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX水泵型号');
 insert into sys_dict_data values(1762520000000000564, 4, 'FBOX_CABINET', 'FBOX_CABINET', 'gis_device_model', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'FBOX电柜型号');
+insert into sys_dict_data values(1762580000000000112, 5, 'RM-LS-400XC', 'RM-LS-400XC', 'gis_device_model', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'RM-LS-400XC管网图像液位一体机');
 insert into sys_dict_data values(1762520000000000101, 1, 'HTTP', 'HTTP', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HTTP协议');
 insert into sys_dict_data values(1762520000000000102, 2, 'MQTT', 'MQTT', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'MQTT协议');
 insert into sys_dict_data values(1762520000000000103, 3, 'Modbus', 'MODBUS', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Modbus协议');
@@ -1763,6 +1766,7 @@ insert into sys_dict_data values(1762520000000000104, 4, 'WebSocket', 'WEBSOCKET
 insert into sys_dict_data values(1762520000000000105, 5, 'GB28181', 'GB28181', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GB28181协议');
 insert into sys_dict_data values(1762520000000000106, 6, '其他', 'OTHER', 'gis_device_protocol_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他协议');
 insert into sys_dict_data values(1762520000000000107, 7, 'HJ 212-2017', 'HJ212', 'gis_device_protocol_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HJ 212-2017协议');
+insert into sys_dict_data values(1762580000000000101, 8, 'SL 651-2014', 'SL651', 'gis_device_protocol_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SL 651-2014水文监测数据通信规约');
 insert into sys_dict_data values(1762520000000000111, 1, '在线', 'ONLINE', 'gis_device_health_status', '', 'success', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '在线');
 insert into sys_dict_data values(1762520000000000112, 2, '离线', 'OFFLINE', 'gis_device_health_status', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '离线');
 insert into sys_dict_data values(1762520000000000113, 3, '异常', 'ABNORMAL', 'gis_device_health_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '异常');
@@ -1846,6 +1850,7 @@ insert into sys_dict_data values(1762520000000000326, 6, 'Modbus RTU', 'ModbusRT
 insert into sys_dict_data values(1762520000000000327, 7, 'GB28181', 'GB28181', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'GB28181协议');
 insert into sys_dict_data values(1762520000000000328, 8, '其他', 'OTHER', 'gis_device_access_protocol', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '其他协议');
 insert into sys_dict_data values(1762520000000000329, 9, 'HJ 212-2017', 'HJ212', 'gis_device_access_protocol', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HJ 212-2017协议');
+insert into sys_dict_data values(1762580000000000102, 10, 'SL 651-2014', 'SL651', 'gis_device_access_protocol', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SL 651-2014水文监测数据通信规约');
 insert into sys_dict_data values(1762520000000000331, 1, '无认证', 'NONE', 'gis_device_auth_type', '', 'default', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '无认证');
 insert into sys_dict_data values(1762520000000000332, 2, 'Token', 'TOKEN', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Token认证');
 insert into sys_dict_data values(1762520000000000333, 3, 'Basic', 'BASIC', 'gis_device_auth_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Basic认证');
@@ -1877,6 +1882,7 @@ insert into sys_dict_data values(1762520000000000385, 5, '手工录入', 'MANUAL
 insert into sys_dict_data values(1762520000000000386, 6, 'Excel导入', 'IMPORT', 'gis_monitor_data_source_type', '', 'info', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'Excel导入');
 insert into sys_dict_data values(1762520000000000387, 7, '模拟数据', 'SIMULATE', 'gis_monitor_data_source_type', '', 'default', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '模拟数据');
 insert into sys_dict_data values(1762520000000000388, 8, 'HJ 212-2017', 'HJ212', 'gis_monitor_data_source_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'HJ 212-2017采集');
+insert into sys_dict_data values(1762580000000000103, 9, 'SL 651-2014', 'SL651', 'gis_monitor_data_source_type', '', 'primary', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, 'SL 651-2014采集');
 insert into sys_dict_data values(1762520000000000391, 1, '成功', 'SUCCESS', 'gis_raw_data_parse_status', '', 'success', 'Y', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解析成功');
 insert into sys_dict_data values(1762520000000000392, 2, '失败', 'FAILED', 'gis_raw_data_parse_status', '', 'danger', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '解析失败');
 insert into sys_dict_data values(1762520000000000393, 3, '部分成功', 'PARTIAL_SUCCESS', 'gis_raw_data_parse_status', '', 'warning', 'N', 1761000000000000103, 1761100000000000001, sysdate(), null, null, '部分成功');

@@ -36,6 +36,21 @@ public interface IGisAttachmentService {
     GisAttachmentVo upload(String bizType, String bizId, String attachmentType, String remark, MultipartFile file);
 
     /**
+     * 上传字节数组附件，用于设备TCP线程等无MultipartFile场景。
+     *
+     * @param bizType        关联业务类型
+     * @param bizId          关联业务标识
+     * @param attachmentType 附件业务类型
+     * @param remark         备注说明
+     * @param fileName       文件名
+     * @param contentType    内容类型
+     * @param data           文件字节
+     * @return 附件信息
+     */
+    GisAttachmentVo uploadBytes(String bizType, String bizId, String attachmentType, String remark,
+                                String fileName, String contentType, byte[] data);
+
+    /**
      * 下载附件。
      *
      * @param attachmentId 附件ID

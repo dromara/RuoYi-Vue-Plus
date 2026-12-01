@@ -50,6 +50,17 @@ public interface OssService {
     OssDTO upload(MultipartFile file, OssExtDTO ossExt);
 
     /**
+     * 上传字节数组到对象存储服务，供设备接入等无MultipartFile场景使用。
+     *
+     * @param data         文件字节
+     * @param originalName 原始文件名
+     * @param contentType  内容类型
+     * @param ossExt       扩展信息
+     * @return OSS文件信息
+     */
+    OssDTO upload(byte[] data, String originalName, String contentType, OssExtDTO ossExt);
+
+    /**
      * 下载OSS文件。
      *
      * @param ossId OSS对象ID

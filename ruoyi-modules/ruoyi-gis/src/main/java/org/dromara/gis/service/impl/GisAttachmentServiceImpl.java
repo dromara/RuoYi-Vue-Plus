@@ -127,6 +127,43 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
     }
 
     /**
+     * 上传字节数组附件。
+     *
+     * @param bizType        关联业务类型
+     * @param bizId          关联业务标识
+     * @param attachmentType 附件业务类型
+     * @param remark         备注说明
+     * @param fileName       文件名
+     * @param contentType    内容类型
+     * @param data           文件字节
+     * @return 附件信息
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GisAttachmentVo uploadBytes(String bizType, String bizId, String attachmentType, String remark,
+                                       String fileName, String contentType, byte[] data) {
+        validateBizType(bizType);
+        validateAttachmentType(attachmentType);
+        if (data == null || data.length == 0) {
+            throw new ServiceException("上传文件不能为空");
+        }
+        Long count = attachmentMapper.countByBiz(bizType, bizId, attachmentType);
+        validateMarkerImageCount(attachmentType, count);
+        String actualFileName = StringUtils.isBlank(fileName) ? "sl651-image.jpg" : fileName;
+        String actualContentType = StringUtils.isBlank(contentType) ? "image/jpeg" : contentType;
+        OssDTO oss = ossService.upload(data, actualFileName, actualContentType,
+            buildOssExt(bizType, bizId, remark, data.length, actualContentType));
+        GisAttachment add = buildAttachmentFromBytes(bizType, bizId, attachmentType, remark, actualFileName,
+            actualContentType, data, oss, count);
+        boolean saved = attachmentMapper.insert(add) > 0;
+        if (!saved) {
+            cleanupOss(oss.getOssId());
+            throw new ServiceException("附件保存失败");
+        }
+        return MapstructUtils.convert(add, GisAttachmentVo.class);
+    }
+
+    /**
      * 下载附件。
      *
      * @param attachmentId 附件ID
@@ -166,6 +203,17 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             }
         }
         return deleted;
+    }
+
+    /**
+     * 校验附件业务类型。
+     *
+     * @param bizType 关联业务类型
+     */
+    private void validateBizType(String bizType) {
+        if (StringUtils.isBlank(bizType) || GisAttachmentBizTypeEnum.fromCode(bizType).isEmpty()) {
+            throw new ServiceException("附件业务类型不正确");
+        }
     }
 
     /**
@@ -241,14 +289,28 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      * @return OSS扩展信息
      */
     private OssExtDTO buildOssExt(String bizType, String bizId, String remark, MultipartFile file) {
+        return buildOssExt(bizType, bizId, remark, file.getSize(), file.getContentType());
+    }
+
+    /**
+     * 构造字节数组附件的OSS扩展信息。
+     *
+     * @param bizType     关联业务类型
+     * @param bizId       关联业务标识
+     * @param remark      备注说明
+     * @param fileSize    文件大小
+     * @param contentType 内容类型
+     * @return OSS扩展信息
+     */
+    private OssExtDTO buildOssExt(String bizType, String bizId, String remark, long fileSize, String contentType) {
         OssExtDTO ext = new OssExtDTO();
         ext.setBizType(OssExtBizTypeEnum.GIS_ATTACHMENT.getCode());
         ext.setRefType(bizType);
         ext.setRefId(bizId);
         ext.setSource(OssExtSourceEnum.GIS.getCode());
         ext.setIsTemp(false);
-        ext.setFileSize(file.getSize());
-        ext.setContentType(file.getContentType());
+        ext.setFileSize(fileSize);
+        ext.setContentType(contentType);
         ext.setRemark(remark);
         return ext;
     }
@@ -281,6 +343,40 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
         attachment.setFileSize(file.getSize());
         attachment.setContentType(file.getContentType());
         attachment.setWatermarkText(buildWatermarkText(attachmentType, context));
+        attachment.setSortOrder(count == null ? 1 : Math.toIntExact(count + 1));
+        attachment.setStatus(GisCommonStatusEnum.ENABLED.getCode());
+        attachment.setRemark(remark);
+        return attachment;
+    }
+
+    /**
+     * 构造字节数组附件实体。
+     *
+     * @param bizType        关联业务类型
+     * @param bizId          关联业务标识
+     * @param attachmentType 附件业务类型
+     * @param remark         备注说明
+     * @param fileName       文件名
+     * @param contentType    内容类型
+     * @param data           文件字节
+     * @param oss            OSS对象
+     * @param count          当前附件数量
+     * @return 附件实体
+     */
+    private GisAttachment buildAttachmentFromBytes(String bizType, String bizId, String attachmentType,
+                                                   String remark, String fileName, String contentType,
+                                                   byte[] data, OssDTO oss, Long count) {
+        GisAttachment attachment = new GisAttachment();
+        attachment.setBizType(bizType);
+        attachment.setBizId(bizId);
+        attachment.setAttachmentType(attachmentType);
+        attachment.setOssId(oss.getOssId());
+        attachment.setThumbnailOssId(null);
+        attachment.setFileName(StringUtils.isNotBlank(oss.getOriginalName()) ? oss.getOriginalName() : fileName);
+        attachment.setFileExtension(resolveFileExtension(oss.getFileSuffix(), fileName));
+        attachment.setFileSize((long) data.length);
+        attachment.setContentType(contentType);
+        attachment.setWatermarkText(null);
         attachment.setSortOrder(count == null ? 1 : Math.toIntExact(count + 1));
         attachment.setStatus(GisCommonStatusEnum.ENABLED.getCode());
         attachment.setRemark(remark);

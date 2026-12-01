@@ -183,6 +183,7 @@ Redis 配置模板默认启用 `aof-load-truncated yes` 与 `aof-load-corrupt-ta
 端口：
 - 内网 Nginx：`WEB_HTTP_PORT`（默认 80）；外网统一入口：`WEB_HTTP_EXTRA_PORT`（默认 9090），由网络侧 NAT 把唯一外网端口映射到它（如 外网4290 → 内网9090）；
 - HJ212：9021/tcp，按设备来源限制；
+- SL651：9022/tcp，按设备来源限制；
 - 后端 8080、MinIO API 9000、MinIO 控制台 9001、TDengine 6041、GeoServer 18082、EMQX Dashboard 18083 默认仅绑定 `127.0.0.1`；MySQL、Redis 不映射主机端口；MQTT 1883 也默认仅回环，按需显式开放；
 - MinIO API 如需外部访问，可调整 `MINIO_BIND_IP` 并配置域名/TLS；控制台仍只绑定回环，可通过 SSH 隧道访问。
 - 视频流媒体端口不由本部署脚本管理：由独立 Compose 项目 `starstream-nanda` 发布 60011/tcp（管理台、API、HTTP-FLV/HLS、WebRTC 信令）、60002/tcp+udp（RTMP/SRT 推流）、9002/tcp（WebRTC 媒体）、45060/tcp+udp（国标 SIP）与 60001/tcp（国标媒体）；其数据库与内嵌 SRS 内部端口不映射宿主机。

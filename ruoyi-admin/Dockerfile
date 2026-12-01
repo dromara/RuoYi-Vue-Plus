@@ -20,6 +20,8 @@ EXPOSE ${SERVER_PORT}
 EXPOSE ${SNAIL_JOB_PORT}
 EXPOSE ${SNAIL_AI_PORT}
 EXPOSE 9021
+# 暴露 SL651-2014 图像液位一体机 TCP 接入端口
+EXPOSE 9022
 
 ADD ./target/ruoyi-admin.jar ./app.jar
 

@@ -476,6 +476,21 @@ class GisPhase3SqlPolicyTest {
     }
 
     /**
+     * 校验SL651字典和TCP接入配置同步到全量SQL与独立增量SQL。
+     *
+     * @throws Exception 读取SQL失败时抛出
+     */
+    @Test
+    void sl651SqlScriptsDefineDictionariesAndTcpAccessConfig() throws Exception {
+        String gisSql = Files.readString(repositoryRoot().resolve("script/sql/gis.sql"));
+        String updateSql = Files.readString(
+            repositoryRoot().resolve("script/sql/update/2026-12-01-gis-sl651-2014-tcp-access.sql"));
+
+        assertSl651AccessConfigInitialized(gisSql);
+        assertSl651AccessConfigInitialized(updateSql);
+    }
+
+    /**
      * 查找仓库根目录。
      *
      * @return 仓库根目录
@@ -558,6 +573,21 @@ class GisPhase3SqlPolicyTest {
         assertThat(sql).contains("'PASSWORD', 'gis_device_auth_type'");
         assertThat(sql).containsPattern(
             "insert into gis_device_access_config values\\([^;]*'HJ212_2017_TCP'[^;]*'DIRECT'[^;]*'HJ212'[^;]*'tcp://0.0.0.0:9021'");
+    }
+
+    /**
+     * 校验SL651字典值和TCP接入配置已初始化。
+     *
+     * @param sql SQL文本
+     */
+    private void assertSl651AccessConfigInitialized(String sql) {
+        assertThat(sql).contains("'SL651', 'gis_device_protocol_type'");
+        assertThat(sql).contains("'SL651', 'gis_device_access_protocol'");
+        assertThat(sql).contains("'SL651', 'gis_monitor_data_source_type'");
+        assertThat(sql).contains("'RM-LS', 'RM-LS', 'gis_device_brand'");
+        assertThat(sql).contains("'RM-LS-400XC', 'RM-LS-400XC', 'gis_device_model'");
+        assertThat(sql).containsPattern(
+            "insert into gis_device_access_config values\\([^;]*'SL651_2014_TCP'[^;]*'DIRECT'[^;]*'SL651'[^;]*'tcp://0.0.0.0:9022'");
     }
 
     /**

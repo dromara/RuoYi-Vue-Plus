@@ -410,3 +410,6 @@ description: nanda-gis AI 编码规范、关键约束等
 - 控制指令状态治理：主表/回执使用 `GisControlExecuteStatusEnum`，Outbox 使用 `GisControlOutboxStatusEnum`；设备启用/健康状态、设备类型、控制类型和 FBOX 品牌判断使用对应枚举编码，保持 API、数据库编码及 MQTT Topic/payload 不变。
 - 设备反控动作编码不再使用平台标准动作枚举或固定字典，统一由设备/接入配置提供；控制服务只依赖动作解析器和协议适配器注册表。Outbox 必须保存协议类型、适配器、端点、元数据和请求载荷，MQTT 调度器不得发送 HTTP/HJ212 记录；未注册适配器必须 fail-closed。动作配置启用 `parameterSchema` 时，发送前校验必填字段和未知字段。
 - FBOX 控制请求的协议辅助字段不由适配器隐式补写；需要 `flexem_message_id`、`flexem_timestamp` 等字段时，必须在动作配置模板中显式声明。进度查询使用主指令、最新 Outbox 和 `message_id` 关联 Reply 的只读聚合，前端轮询必须具备终态停止、请求互斥、关闭/卸载清理和 KeepAlive 页面停用处理。
+
+- SL651-2014 TCP 接入已按独立 Netty 服务实现：基础头固定 13 字节，长度字段只算起始符与结束符之间的数据段，CRC 为 CRC-16/MODBUS（poly `0xA001`、init `0xFFFF`，按字节 `crc ^= byte` 后 8 次 LSB 移位），现场样本 70B 定时报 CRC 为 `294D`；图片报按 12-bit 总包数 + 12-bit 分包号分片，必须逐包回 `0x800B`，末包收齐后再重组 JPEG 并保存 `MONITOR_DEVICE/SITE_IMAGE` 附件。
+- 2026-12-01：SL 651-2014 TCP 图像液位一体机接入完成；新增独立 Netty TCP 9022 服务、`org.dromara.gis.sl651.*` 协议/网络/业务分层、定时报 0x32/图片报 0x36 与 ACK 0x8008/0x800B 编解码、图片分包会话与 `gis_attachment`/`OssService` 字节上传；SL651 聚焦 17 个测试、`GisPhase3EnumPolicyTest`/`GisPhase3SqlPolicyTest` 通过，JDK21 编译通过。

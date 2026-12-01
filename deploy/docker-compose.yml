@@ -200,6 +200,7 @@ services:
     ports:
       - "127.0.0.1:${SERVER_HTTP_PORT:-8080}:8080"
       - "${HJ212_TCP_PORT:-9021}:9021"
+      - "${SL651_TCP_PORT:-9022}:9022"
     healthcheck:
       test: [CMD-SHELL, 'curl -fsS --max-time 5 --user "$$MONITOR_USERNAME:$$MONITOR_PASSWORD" http://127.0.0.1:8080/actuator/health | grep -q ''"status":"UP"''']
       interval: 15s

@@ -53,6 +53,11 @@ public enum GisDeviceAccessProtocolEnum {
     HJ212("HJ212", "HJ 212-2017"),
 
     /**
+     * SL 651-2014水文监测数据通信规约。
+     */
+    SL651("SL651", "SL 651-2014"),
+
+    /**
      * 其他协议。
      */
     OTHER("OTHER", "其他");

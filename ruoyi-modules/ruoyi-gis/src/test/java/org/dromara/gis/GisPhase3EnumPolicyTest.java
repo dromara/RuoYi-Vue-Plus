@@ -31,10 +31,12 @@ class GisPhase3EnumPolicyTest {
     @Test
     void phase3EnumsAcceptExpectedValuesAndRejectUnknownValues() {
         assertThat(GisDeviceProtocolTypeEnum.isValid("HJ212")).isTrue();
+        assertThat(GisDeviceProtocolTypeEnum.isValid("SL651")).isTrue();
 
         assertThat(GisDeviceAccessProtocolEnum.isValid("MQTT")).isTrue();
         assertThat(GisDeviceAccessProtocolEnum.isValid("ModbusTCP")).isTrue();
         assertThat(GisDeviceAccessProtocolEnum.isValid("HJ212")).isTrue();
+        assertThat(GisDeviceAccessProtocolEnum.isValid("SL651")).isTrue();
         assertThat(GisDeviceAccessProtocolEnum.isValid("UNKNOWN")).isFalse();
 
         assertThat(GisDeviceAuthTypeEnum.isValid("PASSWORD")).isTrue();
@@ -45,6 +47,7 @@ class GisPhase3EnumPolicyTest {
         assertThat(GisMonitorDataSourceTypeEnum.isValid("MANUAL")).isTrue();
         assertThat(GisMonitorDataSourceTypeEnum.isValid("SIMULATE")).isTrue();
         assertThat(GisMonitorDataSourceTypeEnum.isValid("HJ212")).isTrue();
+        assertThat(GisMonitorDataSourceTypeEnum.isValid("SL651")).isTrue();
         assertThat(GisMonitorDataStatusEnum.isValid("NORMAL")).isTrue();
         assertThat(GisMonitorDataStatusEnum.isValid("EXCEEDED")).isTrue();
 

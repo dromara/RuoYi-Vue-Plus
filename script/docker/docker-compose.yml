@@ -108,6 +108,7 @@ services:
     ports:
       - "18231:8080"
       - "9021:9021"
+      - "9022:9022"
     volumes:
       # 配置文件
       - /docker/server1/logs/:/ruoyi/server/logs/

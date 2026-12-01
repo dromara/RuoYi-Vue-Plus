@@ -1230,3 +1230,14 @@
 **解决方案**：在精简投影中补 `device_brand` 与 `device_model`，保持其余字段不变；新增 `GisMonitorDeviceMapperTest`，捕获 `selectMonitorDevicesByIds` 的 Lambda 查询并断言 SQL 投影同时包含品牌与型号，先确认旧代码失败，再改到通过。定向回归覆盖 Mapper、水质参与判定与参与支持共 7 个测试。
 
 **相关文件**：`GisMonitorDeviceMapper.java`、`GisWaterQualityWarningServiceImpl.java`、`GisDeviceMetricConfigCacheService.java`、`GisWarningParticipationSupport.java`、`GisMonitorDeviceMapperTest.java`。
+
+
+## 2026-12-01 SL651-2014 TCP 图片报分片与 CRC 实现
+
+**现象**：SL651 样本定时报按常见 Modbus 写法计算 CRC 得到 `0x0280`，与报文末两字节 `294D` 不一致；图片报首包长度 557B、中间包 532B、末包 360B，容易把 42 字节扩展头和 17 字节公共头混为一谈。
+
+**根因**：SL651 的 CRC-16/MODBUS 计算不能先做 `crc >>> 8` 再异或字节，而是先 `crc ^= byte`，再按 8 次 LSB 移位与 `0xA001` 计算；基础头固定 13B（`7E7E` + 中心地址1B + 测站5B + 密码2B + 功能码1B + 数据长度2B），长度字段只算起始符与结束符之间的数据段，不含起始/结束/CRC。图片报首包数据段 = 3B 总包/分包号 + 25B 扩展头 + 512B JPEG，中间包 = 3B 号 + 512B 数据，末包 = 3B 号 + 340B 数据；ACK 0x8008=25B、0x800B=28B，测站地址在前、中心地址在后。
+
+**解决方案**：新增独立 `org.dromara.gis.sl651` 协议栈，`GisSl651FrameDecoder` 按 13B 基础头 + 长度拆包并在网络层校验 CRC；`GisSl651ProtocolCodec` 解析定时报 0x32 与图片报 0x36；`GisSl651ImageSessionManager` 按测站地址维护分片会话、校验包号连续与总字节上限，末包合并；`GisSl651UploadServiceImpl` 仅对末包保存一条图片 raw 摘要并通过 `IGisAttachmentService.uploadBytes` 写 `gis_attachment`。测试需覆盖样本 70B 定时报、86 包图片报、CRC 错误、半包/粘包/噪声和真实 TCP 回环。图片附件使用 `bizType=MONITOR_DEVICE`、`bizId=deviceId`、`attachmentType=SITE_IMAGE`，通过 `IGisAttachmentService.uploadBytes` 绕过后台线程的数据权限上下文。
+
+**相关文件**：`GisSl651ProtocolCodec.java`、`GisSl651FrameDecoder.java`、`GisSl651ImageSessionManager.java`、`GisSl651UploadServiceImpl.java`、`GisSl651ProtocolCodecTest.java`、`GisSl651FrameDecoderTest.java`、`GisSl651TcpLoopbackTest.java`。
