@@ -29,7 +29,7 @@ mqtt.client:
   # 客户端Id（非常重要，一般为设备 sn，不可重复）
   client-id: cd43ce4b-3f35-4a72-9165-1b9e652b2446
   username: admin
-  password: muniu@2022
+  password: UavDeploy!2026Abcdef
   # 超时时间，单位：秒，默认：5秒
   timeout: 5
   # 重连时间，默认 5000 毫秒
