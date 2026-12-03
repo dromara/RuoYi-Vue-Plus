@@ -2,6 +2,7 @@ package org.dromara.workflow.demo;
 
 import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.mybatis.utils.IdGeneratorUtil;
 import org.dromara.warm.flow.core.FlowEngine;
 import org.dromara.warm.flow.core.entity.EventWait;
 import org.dromara.warm.flow.core.enums.EventType;
@@ -46,7 +47,7 @@ public class DemoTimerInspectHandler implements EventTaskHandler {
     public void handle(EventWait wait) {
         if (isInspectTimerStart(wait)) {
             // 这里应该使用业务的id demo使用自动生成id 需要用户自行替换
-            String businessId = String.valueOf(IdWorker.getId());
+            String businessId = IdGeneratorUtil.nextId();
             WorkflowContext context = WorkflowContext.create();
             FlowEngine.insService().startByTimer(businessId, wait.getDefinitionId(),
                 wait.getNodeCode(), null, context);

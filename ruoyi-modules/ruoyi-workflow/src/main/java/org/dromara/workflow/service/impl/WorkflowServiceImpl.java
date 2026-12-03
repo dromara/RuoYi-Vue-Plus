@@ -2,20 +2,15 @@ package org.dromara.workflow.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.ObjectUtil;
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.utils.IdGeneratorUtil;
 import org.dromara.warm.flow.core.FlowEngine;
 import org.dromara.warm.flow.core.workflow.context.WorkflowContext;
 import org.dromara.warm.flow.orm.entity.FlowInstance;
 import org.dromara.workflow.api.WorkflowService;
-import org.dromara.workflow.api.domain.CompleteTaskDTO;
-import org.dromara.workflow.api.domain.StartMessageEventDTO;
-import org.dromara.workflow.api.domain.StartProcessDTO;
-import org.dromara.workflow.api.domain.StartProcessReturnDTO;
-import org.dromara.workflow.api.domain.StartTimerEventDTO;
-import org.dromara.workflow.api.domain.TriggerMessageEventDTO;
+import org.dromara.workflow.api.domain.*;
 import org.dromara.workflow.common.ConditionalOnEnable;
 import org.dromara.workflow.common.enums.MessageTypeEnum;
 import org.dromara.workflow.domain.FlowInstanceBizExt;
@@ -223,7 +218,7 @@ public class WorkflowServiceImpl implements WorkflowService {
             throw new ServiceException("定时启动参数不能为空");
         }
         String businessId = StringUtils.isNotBlank(request.getBusinessId())
-            ? request.getBusinessId().trim() : String.valueOf(IdWorker.getId());
+            ? request.getBusinessId().trim() : IdGeneratorUtil.nextId();
         return FlowEngine.insService().startByTimer(businessId, request.getDefinitionId(),
             request.getNodeCode(), request.getPayload(), WorkflowContext.create(request.getHandler())).getId();
     }

@@ -1,12 +1,12 @@
 package org.dromara.workflow.service.impl;
 
 import com.baomidou.lock.annotation.Lock4j;
-import com.baomidou.mybatisplus.core.toolkit.IdWorker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.utils.IdGeneratorUtil;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.warm.flow.core.FlowEngine;
 import org.dromara.warm.flow.core.constant.EventCons;
@@ -155,7 +155,7 @@ public class FlwEventWaitServiceImpl implements IFlwEventWaitService {
         }
         String finalBusinessId = StringUtils.isNotBlank(bo.getBusinessId())
             ? bo.getBusinessId().trim()
-            : String.valueOf(IdWorker.getId());
+            : IdGeneratorUtil.nextId();
         WorkflowContext context = WorkflowContext.create(LoginHelper.getUserIdStr());
         Instance instance = FlowEngine.insService().startByTimer(finalBusinessId, wait.getDefinitionId(),
             wait.getNodeCode(), bo.getVariables(), context);
