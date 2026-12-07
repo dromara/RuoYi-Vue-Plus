@@ -2,8 +2,11 @@ package org.dromara.gis;
 
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import com.baomidou.mybatisplus.annotation.TableName;
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.core.domain.R;
 import org.dromara.common.core.enums.OssExtBizTypeEnum;
 import org.dromara.common.core.enums.OssExtSourceEnum;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.controller.GisAttachmentController;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
@@ -82,6 +85,12 @@ class GisAttachmentPolicyTest {
         assertThat(list.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:list");
         assertThat(list.getAnnotation(GetMapping.class).value()).containsExactly("/list");
 
+        Method page = GisAttachmentController.class.getDeclaredMethod(
+            "page", GisAttachmentQueryBo.class, PageQuery.class);
+        assertThat(page.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:list");
+        assertThat(page.getAnnotation(GetMapping.class).value()).containsExactly("/page");
+        assertThat(page.getReturnType()).isEqualTo(R.class);
+
         Method upload = GisAttachmentController.class.getDeclaredMethod(
             "upload", String.class, String.class, String.class, String.class, MultipartFile.class);
         assertThat(upload.getAnnotation(SaCheckPermission.class).value()).containsExactly("gis:attachment:upload");
@@ -109,6 +118,9 @@ class GisAttachmentPolicyTest {
         assertThat(IGisAttachmentService.class.getDeclaredMethod(
             "queryList", GisAttachmentQueryBo.class).getReturnType()).isEqualTo(List.class);
         assertThat(IGisAttachmentService.class.getDeclaredMethod(
+            "queryPageList", GisAttachmentQueryBo.class, PageQuery.class).getReturnType())
+            .isEqualTo(PageResult.class);
+        assertThat(IGisAttachmentService.class.getDeclaredMethod(
             "upload", String.class, String.class, String.class, String.class, MultipartFile.class).getReturnType())
             .isEqualTo(GisAttachmentVo.class);
         assertThat(IGisAttachmentService.class.getDeclaredMethod("download", Long.class).getReturnType())
@@ -125,6 +137,12 @@ class GisAttachmentPolicyTest {
             .getAnnotation(DateTimeFormat.class).pattern()).isEqualTo("yyyy-MM-dd HH:mm:ss");
         assertThat(GisAttachmentQueryBo.class.getDeclaredField("endCreateTime")
             .getAnnotation(DateTimeFormat.class).pattern()).isEqualTo("yyyy-MM-dd HH:mm:ss");
+
+        // 分页查询必须走 MyBatis-Plus 物理分页，不能在内存中对全量列表切片。
+        String serviceSource = Files.readString(repositoryRoot().resolve(
+            "ruoyi-modules/ruoyi-gis/src/main/java/org/dromara/gis/service/impl/GisAttachmentServiceImpl.java"));
+        assertThat(serviceSource).contains("attachmentMapper.selectVoPage(pageQuery.build()");
+        assertThat(serviceSource).contains("PageResult.build(result.getRecords(), result.getTotal())");
     }
 
     /**

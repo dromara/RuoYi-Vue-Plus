@@ -1,5 +1,7 @@
 package org.dromara.gis.service;
 
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,16 @@ public interface IGisAttachmentService {
      * @return 附件列表
      */
     List<GisAttachmentVo> queryList(GisAttachmentQueryBo bo);
+
+    /**
+     * 分页查询业务对象附件列表。
+     * 仅当关联业务类型和关联业务标识同时非空时才执行业务归属与数据权限校验。
+     *
+     * @param bo        附件查询条件，全部字段可为空
+     * @param pageQuery 分页参数
+     * @return 附件分页列表
+     */
+    PageResult<GisAttachmentVo> queryPageList(GisAttachmentQueryBo bo, PageQuery pageQuery);
 
     /**
      * 上传业务对象附件。

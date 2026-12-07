@@ -5,9 +5,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.domain.R;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
@@ -51,6 +53,19 @@ public class GisAttachmentController extends BaseController {
     @GetMapping("/list")
     public R<List<GisAttachmentVo>> list(GisAttachmentQueryBo bo) {
         return R.ok(attachmentService.queryList(bo));
+    }
+
+    /**
+     * 分页查询业务对象附件列表。
+     *
+     * @param bo        附件查询条件，支持按关联业务类型、关联业务标识、附件业务类型和创建时间范围过滤
+     * @param pageQuery 分页参数
+     * @return 附件分页列表
+     */
+    @SaCheckPermission("gis:attachment:list")
+    @GetMapping("/page")
+    public R<PageResult<GisAttachmentVo>> page(GisAttachmentQueryBo bo, PageQuery pageQuery) {
+        return R.ok(attachmentService.queryPageList(bo, pageQuery));
     }
 
     /**

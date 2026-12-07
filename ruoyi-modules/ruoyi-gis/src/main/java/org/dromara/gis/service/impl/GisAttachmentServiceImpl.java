@@ -1,13 +1,17 @@
 package org.dromara.gis.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.enums.OssExtBizTypeEnum;
 import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.gis.domain.GisAttachment;
 import org.dromara.gis.domain.bo.GisAttachmentQueryBo;
 import org.dromara.gis.domain.vo.GisAttachmentVo;
@@ -76,6 +80,31 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
      */
     @Override
     public List<GisAttachmentVo> queryList(GisAttachmentQueryBo bo) {
+        validateQuery(bo);
+        return attachmentMapper.selectVoList(buildQueryWrapper(bo));
+    }
+
+    /**
+     * 分页查询业务对象附件列表。
+     * 仅当关联业务类型和关联业务标识同时非空时才执行业务归属与数据权限校验。
+     *
+     * @param bo        附件查询条件，全部字段可为空
+     * @param pageQuery 分页参数
+     * @return 附件分页列表
+     */
+    @Override
+    public PageResult<GisAttachmentVo> queryPageList(GisAttachmentQueryBo bo, PageQuery pageQuery) {
+        validateQuery(bo);
+        Page<GisAttachmentVo> result = attachmentMapper.selectVoPage(pageQuery.build(), buildQueryWrapper(bo));
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
+
+    /**
+     * 校验附件查询条件。
+     *
+     * @param bo 附件查询条件
+     */
+    private void validateQuery(GisAttachmentQueryBo bo) {
         boolean hasBizType = StringUtils.isNotBlank(bo.getBizType());
         boolean hasBizId = StringUtils.isNotBlank(bo.getBizId());
         if (hasBizType && hasBizId) {
@@ -87,7 +116,18 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             && !GisAttachmentTypeEnum.isValid(bo.getAttachmentType())) {
             throw new ServiceException("附件类型不正确");
         }
-        return attachmentMapper.selectVoList(Wrappers.lambdaQuery(GisAttachment.class)
+    }
+
+    /**
+     * 构建附件查询条件。
+     *
+     * @param bo 附件查询条件
+     * @return 查询包装器
+     */
+    private LambdaQueryWrapper<GisAttachment> buildQueryWrapper(GisAttachmentQueryBo bo) {
+        boolean hasBizType = StringUtils.isNotBlank(bo.getBizType());
+        boolean hasBizId = StringUtils.isNotBlank(bo.getBizId());
+        return Wrappers.lambdaQuery(GisAttachment.class)
             .eq(hasBizType, GisAttachment::getBizType, bo.getBizType())
             .eq(hasBizId, GisAttachment::getBizId, bo.getBizId())
             .eq(StringUtils.isNotBlank(bo.getAttachmentType()),
@@ -95,7 +135,7 @@ public class GisAttachmentServiceImpl implements IGisAttachmentService {
             .ge(bo.getBeginCreateTime() != null, GisAttachment::getCreateTime, bo.getBeginCreateTime())
             .le(bo.getEndCreateTime() != null, GisAttachment::getCreateTime, bo.getEndCreateTime())
             .orderByDesc(GisAttachment::getCreateTime)
-            .orderByAsc(GisAttachment::getAttachmentId));
+            .orderByAsc(GisAttachment::getAttachmentId);
     }
 
     /**

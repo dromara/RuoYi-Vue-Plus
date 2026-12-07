@@ -1,10 +1,14 @@
 package org.dromara.gis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.enums.OssExtBizTypeEnum;
 import org.dromara.common.core.enums.OssExtSourceEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.SpringUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
 import org.dromara.gis.GisTestConverterFactory;
@@ -300,6 +304,45 @@ class GisAttachmentServiceImplTest {
         assertThat(wrapper.getSqlSegment()).contains("create_time", ">=");
         assertThat(wrapper.getSqlSegment()).doesNotContain("<=");
         assertThat(wrapper.getParamNameValuePairs()).containsValue(begin);
+    }
+
+    /**
+     * 校验分页查询把页码和每页条数下推到数据库并保留总数。
+     */
+    @Test
+    void queryPageListUsesDatabasePaginationAndKeepsTotal() {
+        when(bizResolver.resolve("MONITOR_DEVICE", "100")).thenReturn(enterpriseContext());
+        GisAttachmentVo attachment = attachmentVo(9L, "MONITOR_DEVICE", "100", 99L);
+        Page<GisAttachmentVo> page = new Page<>(2, 5);
+        page.setRecords(List.of(attachment));
+        page.setTotal(12L);
+        when(attachmentMapper.selectVoPage(any(), any())).thenReturn(page);
+        PageQuery pageQuery = new PageQuery();
+        pageQuery.setPageNum(2);
+        pageQuery.setPageSize(5);
+
+        PageResult<GisAttachmentVo> result = service.queryPageList(
+            queryBo("MONITOR_DEVICE", "100", "SITE_IMAGE"), pageQuery);
+
+        assertThat(result.getTotal()).isEqualTo(12L);
+        assertThat(result.getRows()).containsExactly(attachment);
+        verify(bizResolver).resolve("MONITOR_DEVICE", "100");
+        ArgumentCaptor<IPage> pageCaptor = ArgumentCaptor.forClass(IPage.class);
+        verify(attachmentMapper).selectVoPage(pageCaptor.capture(), any());
+        assertThat(pageCaptor.getValue().getCurrent()).isEqualTo(2);
+        assertThat(pageCaptor.getValue().getSize()).isEqualTo(5);
+    }
+
+    /**
+     * 校验分页查询沿用附件类型校验，非法类型不触达数据库。
+     */
+    @Test
+    void queryPageListRejectsInvalidAttachmentType() {
+        assertThatThrownBy(() -> service.queryPageList(
+            queryBo("MONITOR_DEVICE", "100", "UNKNOWN"), new PageQuery()))
+            .isInstanceOf(ServiceException.class)
+            .hasMessage("附件类型不正确");
+        verify(attachmentMapper, never()).selectVoPage(any(), any());
     }
 
     /**
