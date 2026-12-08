@@ -720,7 +720,6 @@ create table sys_message (
     content           longtext                                   comment '详细内容',
     data_json         longtext                                   comment '扩展数据JSON',
     path              varchar(500)    default null               comment '前端跳转路径',
-    send_user_ids     varchar(2000)   not null default '0'       comment '目标用户ID串，0表示全局',
     create_dept       bigint(20)      default null               comment '创建部门',
     create_by         bigint(20)      default null               comment '创建者',
     create_time       datetime                                   comment '创建时间',
@@ -730,6 +729,18 @@ create table sys_message (
     key idx_sys_message_category_time (category, create_time)
 ) engine=innodb comment = '消息记录表';
 
+create table sys_message_read (
+    id          bigint(20) not null comment '接收记录ID',
+    message_id  bigint(20) not null comment '消息ID',
+    user_id     bigint(20) not null comment '接收用户ID',
+    category    varchar(20) not null comment '消息分类',
+    read_status tinyint not null default 0 comment '阅读状态：0未读，1已读',
+    read_time   datetime default null comment '首次阅读时间',
+    create_time datetime not null comment '消息创建时间',
+    primary key (id),
+    unique key uk_message_read (message_id, user_id),
+    key idx_message_read_box (user_id, category, read_status, create_time, message_id)
+) engine=innodb comment = '消息接收记录表';
 
 -- ----------------------------
 -- 19、代码生成业务表

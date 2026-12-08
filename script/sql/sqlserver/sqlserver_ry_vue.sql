@@ -1696,7 +1696,6 @@ CREATE TABLE sys_message
     content       nvarchar(max)                 NULL,
     data_json     nvarchar(max)                 NULL,
     path          nvarchar(500)                 NULL,
-    send_user_ids nvarchar(2000)  DEFAULT ('0') NOT NULL,
     create_dept   bigint                        NULL,
     create_by     bigint                        NULL,
     create_time   datetime2(7)                  NULL,
@@ -1768,12 +1767,6 @@ EXEC sys.sp_addextendedproperty
     'COLUMN', N'path'
 GO
 EXEC sys.sp_addextendedproperty
-    'MS_Description', N'目标用户ID串，0表示全局' ,
-    'SCHEMA', N'dbo',
-    'TABLE', N'sys_message',
-    'COLUMN', N'send_user_ids'
-GO
-EXEC sys.sp_addextendedproperty
     'MS_Description', N'创建部门' ,
     'SCHEMA', N'dbo',
     'TABLE', N'sys_message',
@@ -1807,6 +1800,20 @@ EXEC sys.sp_addextendedproperty
     'MS_Description', N'消息记录表' ,
     'SCHEMA', N'dbo',
     'TABLE', N'sys_message'
+GO
+
+CREATE TABLE sys_message_read (
+    id bigint NOT NULL PRIMARY KEY,
+    message_id bigint NOT NULL,
+    user_id bigint NOT NULL,
+    category nvarchar(20) NOT NULL,
+    read_status tinyint NOT NULL DEFAULT (0),
+    read_time datetime2(7) NULL,
+    create_time datetime2(7) NOT NULL,
+    CONSTRAINT uk_message_read UNIQUE (message_id, user_id)
+)
+GO
+CREATE INDEX idx_message_read_box ON sys_message_read(user_id, category, read_status, create_time, message_id)
 GO
 
 CREATE TABLE sys_oper_log

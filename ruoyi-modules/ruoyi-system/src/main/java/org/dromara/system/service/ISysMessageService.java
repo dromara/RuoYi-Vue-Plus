@@ -22,6 +22,15 @@ public interface ISysMessageService {
     SysMessageBoxVo queryMessageBox(Long userId);
 
     /**
+     * 将当前用户指定的未读消息标记为已读；已读或没有接收记录的消息不作更新
+     *
+     * @param userId 接收用户ID
+     * @param messageIds 消息ID列表，不可为空
+     * @return 更新执行完成时返回 true，不返回 false；数据库执行异常时抛出异常
+     */
+    boolean readMessages(Long userId, List<Long> messageIds);
+
+    /**
      * 发送指定用户文本消息
      *
      * @param userId  目标用户ID

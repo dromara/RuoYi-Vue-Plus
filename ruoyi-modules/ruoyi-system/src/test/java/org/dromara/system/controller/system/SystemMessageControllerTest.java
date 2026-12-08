@@ -8,6 +8,7 @@ import org.dromara.system.api.domain.PushPayloadDTO;
 import org.mockito.ArgumentCaptor;
 
 import java.util.Map;
+import java.util.List;
 import org.dromara.system.domain.bo.SysNoticeBo;
 import org.dromara.system.domain.vo.SysMessageBoxVo;
 import org.dromara.system.service.ISysMessageService;
@@ -70,6 +71,18 @@ class SystemMessageControllerTest {
         try (var login = mockStatic(LoginHelper.class)) {
             login.when(LoginHelper::getUserId).thenReturn(21L);
             assertSame(inbox, new SysMessageController(messages).getBox().getData());
+        }
+    }
+
+    @Test
+    void marksOnlyTheSignedInUsersMessagesAsRead() {
+        var messages = mock(ISysMessageService.class);
+        var ids = List.of(7L, 9L);
+        when(messages.readMessages(21L, ids)).thenReturn(true);
+        try (var login = mockStatic(LoginHelper.class)) {
+            login.when(LoginHelper::getUserId).thenReturn(21L);
+            assertTrue(R.isSuccess(new SysMessageController(messages).markMessagesRead(ids)));
+            verify(messages).readMessages(21L, ids);
         }
     }
 }

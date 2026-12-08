@@ -62,8 +62,4 @@ public class SysMessage extends BaseEntity {
      */
     private String path;
 
-    /**
-     * 目标用户ID串，0 表示全局
-     */
-    private String sendUserIds;
 }

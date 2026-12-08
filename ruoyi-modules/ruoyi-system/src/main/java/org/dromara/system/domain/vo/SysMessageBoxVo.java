@@ -19,6 +19,21 @@ public class SysMessageBoxVo implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
+     * 系统消息未读总数
+     */
+    private Long systemCount;
+
+    /**
+     * 通知公告消息未读总数
+     */
+    private Long noticeCount;
+
+    /**
+     * 工作流消息未读总数
+     */
+    private Long workflowCount;
+
+    /**
      * 系统消息
      */
     private List<SysMessageVo> systemList = new ArrayList<>();

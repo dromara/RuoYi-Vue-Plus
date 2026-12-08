@@ -971,7 +971,6 @@ create table sys_message (
   content          clob            default null,
   data_json        clob            default null,
   path             varchar2(500)   default null,
-  send_user_ids    varchar2(2000)  default '0' not null,
   create_dept      number(20)      default null,
   create_by        number(20)      default null,
   create_time      date,
@@ -993,12 +992,25 @@ comment on column sys_message.message          is '摘要消息';
 comment on column sys_message.content          is '详细内容';
 comment on column sys_message.data_json        is '扩展数据JSON';
 comment on column sys_message.path             is '前端跳转路径';
-comment on column sys_message.send_user_ids    is '目标用户ID串，0表示全局';
 comment on column sys_message.create_dept      is '创建部门';
 comment on column sys_message.create_by        is '创建者';
 comment on column sys_message.create_time      is '创建时间';
 comment on column sys_message.update_by        is '更新者';
 comment on column sys_message.update_time      is '更新时间';
+
+create table sys_message_read (
+  id number(20) not null primary key,
+  message_id number(20) not null,
+  user_id number(20) not null,
+  category varchar2(20) not null,
+  read_status number(1) default 0 not null,
+  read_time date,
+  create_time date not null,
+  constraint uk_message_read unique (message_id, user_id)
+);
+create index idx_message_read_box on sys_message_read(user_id, category, read_status, create_time, message_id);
+comment on table sys_message_read is '消息接收记录表';
+comment on column sys_message_read.read_status is '阅读状态：0未读，1已读';
 
 
 -- ----------------------------
