@@ -1,5 +1,6 @@
 package org.dromara.system.domain.vo;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.dromara.system.domain.SysMessage;
@@ -59,6 +60,17 @@ public class SysMessageVo implements Serializable {
      * 扩展数据
      */
     private Object data;
+
+    /**
+     * 扩展数据 JSON
+     */
+    @JsonIgnore
+    private String dataJson;
+
+    /**
+     * 当前用户阅读状态：0 未读，1 已读
+     */
+    private Integer readStatus;
 
     /**
      * 前端跳转路径

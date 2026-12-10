@@ -6,12 +6,14 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.RequiredArgsConstructor;
+import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.enums.PushSourceEnum;
 import org.dromara.common.core.enums.PushTypeEnum;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.common.mybatis.utils.IdGeneratorUtil;
 import org.dromara.common.push.helper.PushHelper;
@@ -19,6 +21,7 @@ import org.dromara.system.api.MessageService;
 import org.dromara.system.api.domain.PushPayloadDTO;
 import org.dromara.system.domain.SysMessage;
 import org.dromara.system.domain.SysMessageRead;
+import org.dromara.system.domain.bo.SysMessageQueryBo;
 import org.dromara.system.domain.vo.SysMessageBoxVo;
 import org.dromara.system.domain.vo.SysMessageVo;
 import org.dromara.system.mapper.SysMessageMapper;
@@ -63,9 +66,46 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
      */
     private static final int BOX_LIMIT = 10;
 
+    /**
+     * 消息未读状态。
+     */
+    private static final int READ_STATUS_UNREAD = 0;
+
+    /**
+     * 消息已读状态。
+     */
+    private static final int READ_STATUS_READ = 1;
+
     private final SysMessageMapper messageMapper;
     private final SysMessageReadMapper messageReadMapper;
     private final SysUserMapper userMapper;
+
+    /**
+     * 分页查询当前用户的消息，并按阅读状态和消息分类筛选。
+     *
+     * @param userId    当前用户ID
+     * @param query     查询条件
+     * @param pageQuery 分页参数
+     * @return 消息分页数据，包含当前用户的阅读状态
+     */
+    @Override
+    public PageResult<SysMessageVo> queryPageList(Long userId, SysMessageQueryBo query, PageQuery pageQuery) {
+        MPJLambdaWrapper<SysMessageRead> wrapper = QueryBuilder.lambdaJoin("mu", SysMessageRead.class)
+            .selectAll(SysMessage.class)
+            .selectAs("mu", SysMessageRead::getReadStatus, SysMessageVo::getReadStatus)
+            .apply(join -> join.innerJoin(SysMessage.class, "m", SysMessage::getMessageId, SysMessageRead::getMessageId)
+                .eq("mu", SysMessageRead::getUserId, userId)
+                .eq(query.getReadStatus() != null, "mu", SysMessageRead::getReadStatus, query.getReadStatus())
+                .eq(StringUtils.isNotBlank(query.getCategory()), "mu", SysMessageRead::getCategory, query.getCategory())
+                .orderByDesc("mu", SysMessageRead::getCreateTime)
+                .orderByDesc("mu", SysMessageRead::getMessageId))
+            .build();
+        Page<SysMessageVo> page = pageQuery.build();
+        page.setOptimizeJoinOfCountSql(false);
+        IPage<SysMessageVo> result = messageReadMapper.selectJoinPage(page, SysMessageVo.class, wrapper);
+        result.getRecords().forEach(vo -> vo.setData(parseData(vo.getDataJson())));
+        return PageResult.build(result.getRecords(), result.getTotal());
+    }
 
     /**
      * 查询当前用户消息盒子数据
@@ -101,8 +141,8 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
         messageReadMapper.lambdaUpdate()
             .eq(SysMessageRead::getUserId, userId)
             .in(SysMessageRead::getMessageId, messageIds)
-            .eq(SysMessageRead::getReadStatus, 0)
-            .set(SysMessageRead::getReadStatus, 1)
+            .eq(SysMessageRead::getReadStatus, READ_STATUS_UNREAD)
+            .set(SysMessageRead::getReadStatus, READ_STATUS_READ)
             .set(SysMessageRead::getReadTime, LocalDateTime.now())
             .update();
         return true;
@@ -237,7 +277,7 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
                 recipient.setMessageId(message.getMessageId());
                 recipient.setUserId(userId);
                 recipient.setCategory(message.getCategory());
-                recipient.setReadStatus(0);
+                recipient.setReadStatus(READ_STATUS_UNREAD);
                 recipient.setCreateTime(message.getCreateTime());
                 return recipient;
             }).toList();
@@ -248,7 +288,9 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
         return payload;
     }
 
-    /** 消息及接收记录提交后再推送，避免客户端查询到尚未提交的数据。 */
+    /**
+     * 消息及接收记录提交后再推送，避免客户端查询到尚未提交的数据。
+     */
     private void afterCommit(Runnable action) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
@@ -275,7 +317,7 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
             .apply(query -> query.innerJoin(SysMessage.class, "m", SysMessage::getMessageId, SysMessageRead::getMessageId)
                 .eq("mu", SysMessageRead::getUserId, userId)
                 .eq("mu", SysMessageRead::getCategory, category)
-                .eq("mu", SysMessageRead::getReadStatus, 0)
+                .eq("mu", SysMessageRead::getReadStatus, READ_STATUS_UNREAD)
                 .orderByDesc("mu", SysMessageRead::getCreateTime, SysMessageRead::getMessageId))
             .build();
         Page<SysMessage> page = new Page<>(1, BOX_LIMIT);

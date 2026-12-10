@@ -1,7 +1,11 @@
 package org.dromara.system.service;
 
+import org.dromara.common.core.domain.PageResult;
+import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.system.api.domain.PushPayloadDTO;
+import org.dromara.system.domain.bo.SysMessageQueryBo;
 import org.dromara.system.domain.vo.SysMessageBoxVo;
+import org.dromara.system.domain.vo.SysMessageVo;
 
 import java.util.List;
 
@@ -11,6 +15,16 @@ import java.util.List;
  * @author Lion Li
  */
 public interface ISysMessageService {
+
+    /**
+     * 分页查询当前用户的消息，并按阅读状态和消息分类筛选。
+     *
+     * @param userId    当前用户ID
+     * @param query     查询条件
+     * @param pageQuery 分页参数
+     * @return 消息分页数据，包含当前用户的阅读状态
+     */
+    PageResult<SysMessageVo> queryPageList(Long userId, SysMessageQueryBo query, PageQuery pageQuery);
 
     /**
      * 查询当前用户消息盒子数据
@@ -24,7 +38,7 @@ public interface ISysMessageService {
     /**
      * 将当前用户指定的未读消息标记为已读；已读或没有接收记录的消息不作更新
      *
-     * @param userId 接收用户ID
+     * @param userId     接收用户ID
      * @param messageIds 消息ID列表，不可为空
      * @return 更新执行完成时返回 true，不返回 false；数据库执行异常时抛出异常
      */
