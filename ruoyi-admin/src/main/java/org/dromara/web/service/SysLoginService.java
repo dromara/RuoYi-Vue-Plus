@@ -86,7 +86,10 @@ public class SysLoginService {
         social.setNickName(authUserData.getNickname());
         List<SysSocial> checkList = sysSocialService.listByAuthId(authId);
         if (CollUtil.isNotEmpty(checkList)) {
-            throw new ServiceException("此三方账号已经被绑定!");
+            boolean boundToOtherUser = checkList.stream().anyMatch(binding -> !userId.equals(binding.getUserId()));
+            throw new ServiceException(boundToOtherUser
+                ? "该第三方账号已绑定其他用户，请使用其他账号授权"
+                : "当前授权的仍是已绑定账号，请在第三方平台切换账号后重试");
         }
         // 查询是否已经绑定用户
         List<SysSocial> list = sysSocialService.listByUserIdAndSource(userId, social.getSource());
