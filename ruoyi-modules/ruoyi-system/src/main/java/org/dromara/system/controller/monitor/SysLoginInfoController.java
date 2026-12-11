@@ -13,6 +13,7 @@ import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.redis.utils.RedisUtils;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.system.domain.bo.SysLoginInfoBo;
 import org.dromara.system.domain.vo.SysLoginInfoVo;
@@ -46,6 +47,17 @@ public class SysLoginInfoController extends BaseController {
     @GetMapping("/list")
     public R<PageResult<SysLoginInfoVo>> list(SysLoginInfoBo loginInfo, PageQuery pageQuery) {
         return R.ok(loginInfoService.selectPageLoginInfoList(loginInfo, pageQuery));
+    }
+
+    /**
+     * 分页查询当前登录账号的访问记录。
+     *
+     * @param pageQuery 分页参数，仅使用页码和每页记录数
+     * @return 当前账号的登录日志分页结果
+     */
+    @GetMapping
+    public R<PageResult<SysLoginInfoVo>> getInfo(PageQuery pageQuery) {
+        return R.ok(loginInfoService.selectCurrentUserLoginInfo(LoginHelper.getUsername(), pageQuery));
     }
 
     /**

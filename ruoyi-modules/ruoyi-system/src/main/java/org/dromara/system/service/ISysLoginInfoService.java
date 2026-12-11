@@ -24,6 +24,15 @@ public interface ISysLoginInfoService {
     PageResult<SysLoginInfoVo> selectPageLoginInfoList(SysLoginInfoBo loginInfo, PageQuery pageQuery);
 
     /**
+     * 按账号精确分页查询登录日志。
+     *
+     * @param userName  用户账号
+     * @param pageQuery 分页参数
+     * @return 该账号的登录日志分页结果
+     */
+    PageResult<SysLoginInfoVo> selectCurrentUserLoginInfo(String userName, PageQuery pageQuery);
+
+    /**
      * 新增系统登录日志
      *
      * @param bo 访问日志对象

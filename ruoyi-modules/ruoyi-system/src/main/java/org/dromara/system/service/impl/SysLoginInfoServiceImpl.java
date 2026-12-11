@@ -124,6 +124,21 @@ public class SysLoginInfoServiceImpl implements ISysLoginInfoService {
     }
 
     /**
+     * 按账号精确分页查询登录日志，按记录 ID 倒序返回。
+     *
+     * @param userName  用户账号
+     * @param pageQuery 分页参数
+     * @return 该账号的登录日志分页结果
+     */
+    @Override
+    public PageResult<SysLoginInfoVo> selectCurrentUserLoginInfo(String userName, PageQuery pageQuery) {
+        Page<SysLoginInfoVo> page = loginInfoMapper.selectVoPage(pageQuery.build(), loginInfoMapper.lambda()
+            .eq(SysLoginInfo::getUserName, userName)
+            .orderByDesc(SysLoginInfo::getInfoId));
+        return PageResult.build(page.getRecords(), page.getTotal());
+    }
+
+    /**
      * 新增系统登录日志
      *
      * @param bo 访问日志对象

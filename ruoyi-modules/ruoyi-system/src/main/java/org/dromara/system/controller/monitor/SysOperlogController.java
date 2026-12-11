@@ -10,6 +10,7 @@ import org.dromara.common.excel.utils.ExcelBuilder;
 import org.dromara.common.log.annotation.Log;
 import org.dromara.common.log.enums.BusinessType;
 import org.dromara.common.mybatis.core.page.PageQuery;
+import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.system.domain.bo.SysOperLogBo;
 import org.dromara.system.domain.vo.SysOperLogVo;
@@ -43,6 +44,17 @@ public class SysOperlogController extends BaseController {
     @GetMapping("/list")
     public R<PageResult<SysOperLogVo>> list(SysOperLogBo operLog, PageQuery pageQuery) {
         return R.ok(operLogService.selectPageOperLogList(operLog, pageQuery));
+    }
+
+    /**
+     * 分页查询当前登录用户的操作记录。
+     *
+     * @param pageQuery 分页参数，仅使用页码和每页记录数
+     * @return 当前用户的操作日志分页结果
+     */
+    @GetMapping
+    public R<PageResult<SysOperLogVo>> getInfo(PageQuery pageQuery) {
+        return R.ok(operLogService.selectCurrentUserOperLog(LoginHelper.getUserId(), pageQuery));
     }
 
     /**

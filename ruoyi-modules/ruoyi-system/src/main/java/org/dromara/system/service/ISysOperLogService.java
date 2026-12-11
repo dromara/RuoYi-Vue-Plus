@@ -24,6 +24,15 @@ public interface ISysOperLogService {
     PageResult<SysOperLogVo> selectPageOperLogList(SysOperLogBo operLog, PageQuery pageQuery);
 
     /**
+     * 按用户 ID 分页查询操作日志。
+     *
+     * @param userId    操作用户 ID
+     * @param pageQuery 分页参数
+     * @return 该用户的操作日志分页结果
+     */
+    PageResult<SysOperLogVo> selectCurrentUserOperLog(Long userId, PageQuery pageQuery);
+
+    /**
      * 新增操作日志
      *
      * @param bo 操作日志对象

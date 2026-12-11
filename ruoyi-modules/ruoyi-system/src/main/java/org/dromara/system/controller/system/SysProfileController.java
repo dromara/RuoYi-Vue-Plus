@@ -79,24 +79,32 @@ public class SysProfileController extends BaseController {
      * @param profile 个人资料参数
      * @return 操作结果
      */
+    @ApiEncrypt
     @RepeatSubmit
     @Log(title = "个人信息", businessType = BusinessType.UPDATE)
     @PutMapping
     public R<Void> updateProfile(@Validated @RequestBody SysUserProfileBo profile) {
+        Long userId = LoginHelper.getUserId();
+        SysUserVo userVo = userService.selectUserById(userId);
+        if (userVo == null) {
+            return R.fail("当前用户不存在");
+        }
+        if (!BCrypt.checkpw(profile.getPassword(), userVo.getPassword())) {
+            return R.fail("身份核验密码不正确");
+        }
         SysUserBo user = BeanUtil.toBean(profile, SysUserBo.class);
-        user.setUserId(LoginHelper.getUserId());
-        String username = LoginHelper.getUsername();
+        user.setUserId(userId);
         if (StringUtils.isNotEmpty(user.getPhoneNumber()) && !userService.checkPhoneUnique(user)) {
-            return R.fail("修改用户'" + username + "'失败，手机号码已存在");
+            return R.fail("该手机号已被其他账号绑定");
         }
         if (StringUtils.isNotEmpty(user.getEmail()) && !userService.checkEmailUnique(user)) {
-            return R.fail("修改用户'" + username + "'失败，邮箱账号已存在");
+            return R.fail("该邮箱已被其他账号绑定");
         }
         int rows = DataPermissionHelper.ignore(() -> userService.updateUserProfile(user));
         if (rows > 0) {
             return R.ok();
         }
-        return R.fail("修改个人信息异常，请联系管理员");
+        return R.fail("资料保存失败，请稍后重试");
     }
 
     /**
