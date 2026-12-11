@@ -44,8 +44,6 @@ class SystemMappingContractTest {
                 Map.of("deptId", 7L, "postCode", "reviewer", "postCategory", "finance")),
             Arguments.of(SysRoleBo.class, SysRole.class, SysRoleVo.class,
                 Map.of("roleName", "审核员", "roleKey", "reviewer", "dataScope", "5")),
-            Arguments.of(SysSocialBo.class, SysSocial.class, SysSocialVo.class,
-                Map.of("authId", "github-42", "source", "github", "userId", 42L)),
             Arguments.of(SysUserBo.class, SysUser.class, SysUserVo.class,
                 Map.of("userId", 18L, "deptId", 3L, "userName", "reviewer", "email", "reviewer@example.org"))
         );

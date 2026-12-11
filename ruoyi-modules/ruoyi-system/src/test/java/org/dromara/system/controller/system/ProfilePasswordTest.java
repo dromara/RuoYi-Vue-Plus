@@ -20,7 +20,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class ProfilePasswordTest {
     private final ISysUserService users = mock();
-    private final SysProfileController profile = new SysProfileController(users);
+    private final SysProfileController profile = new SysProfileController(users, mock());
 
     private void existingAccount() {
         var user = new SysUserVo();

@@ -21,11 +21,11 @@ import org.dromara.common.log.event.LoginInfoEvent;
 import org.dromara.common.mybatis.helper.DataPermissionHelper;
 import org.dromara.common.redis.utils.RedisUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.system.domain.SysSocial;
 import org.dromara.system.api.domain.PostDTO;
 import org.dromara.system.api.domain.RoleDTO;
 import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.domain.SysUser;
-import org.dromara.system.domain.bo.SysSocialBo;
 import org.dromara.system.domain.vo.*;
 import org.dromara.system.mapper.SysUserMapper;
 import org.dromara.system.service.*;
@@ -76,32 +76,27 @@ public class SysLoginService {
     public void socialRegister(AuthUser authUserData) {
         String authId = authUserData.getSource() + authUserData.getUuid();
         // 第三方用户信息
-        SysSocialBo bo = BeanUtil.toBean(authUserData, SysSocialBo.class);
-        BeanUtil.copyProperties(authUserData.getToken(), bo);
+        SysSocial social = BeanUtil.toBean(authUserData, SysSocial.class);
+        BeanUtil.copyProperties(authUserData.getToken(), social);
         Long userId = LoginHelper.getUserId();
-        bo.setUserId(userId);
-        bo.setAuthId(authId);
-        bo.setOpenId(authUserData.getUuid());
-        bo.setUserName(authUserData.getUsername());
-        bo.setNickName(authUserData.getNickname());
-        List<SysSocialVo> checkList = sysSocialService.selectByAuthId(authId);
+        social.setUserId(userId);
+        social.setAuthId(authId);
+        social.setOpenId(authUserData.getUuid());
+        social.setUserName(authUserData.getUsername());
+        social.setNickName(authUserData.getNickname());
+        List<SysSocial> checkList = sysSocialService.listByAuthId(authId);
         if (CollUtil.isNotEmpty(checkList)) {
             throw new ServiceException("此三方账号已经被绑定!");
         }
         // 查询是否已经绑定用户
-        SysSocialBo params = new SysSocialBo();
-        params.setUserId(userId);
-        params.setSource(bo.getSource());
-        List<SysSocialVo> list = sysSocialService.queryList(params);
+        List<SysSocial> list = sysSocialService.listByUserIdAndSource(userId, social.getSource());
         if (CollUtil.isEmpty(list)) {
             // 没有绑定用户, 新增用户信息
-            sysSocialService.insertByBo(bo);
+            sysSocialService.insert(social);
         } else {
             // 更新用户信息
-            bo.setId(list.getFirst().getId());
-            sysSocialService.updateByBo(bo);
-            // 如果要绑定的平台账号已经被绑定过了 是否抛异常自行决断
-            // throw new ServiceException("此平台账号已经被绑定!");
+            social.setId(list.getFirst().getId());
+            sysSocialService.updateById(social);
         }
     }
 

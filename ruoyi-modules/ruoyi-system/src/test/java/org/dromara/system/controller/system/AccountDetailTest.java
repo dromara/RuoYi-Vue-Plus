@@ -61,7 +61,7 @@ class AccountDetailTest {
             assertSame(account, info.getUser());
             assertEquals(Set.of("buyer"), info.getRoles());
             assertEquals(Set.of("order:list"), info.getPermissions());
-            var profile = new SysProfileController(users).profile().getData();
+            var profile = new SysProfileController(users, mock()).profile().getData();
             assertEquals("采购员", profile.user().getNickName());
             assertEquals("采购经理", profile.roleGroup());
             assertEquals("采购岗", profile.postGroup());

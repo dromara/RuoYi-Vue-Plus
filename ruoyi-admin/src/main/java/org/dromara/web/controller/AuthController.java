@@ -107,6 +107,16 @@ public class AuthController {
     }
 
     /**
+     * 查询当前已配置的第三方授权平台。
+     *
+     * @return 按配置顺序排列的平台标识列表
+     */
+    @GetMapping("/social/binding")
+    public R<List<String>> socialBinding() {
+        return R.ok(List.copyOf(socialProperties.getType().keySet()));
+    }
+
+    /**
      * 获取第三方绑定跳转地址。
      *
      * @param source 登录来源
@@ -150,14 +160,14 @@ public class AuthController {
     /**
      * 取消当前用户的社交账号授权。
      *
-     * @param socialId socialId
+     * @param socialId 当前用户的绑定记录 ID
      * @return 操作结果
      */
     @DeleteMapping(value = "/unlock/{socialId}")
     public R<Void> unlockSocial(@PathVariable Long socialId) {
         // 校验token
         StpUtil.checkLogin();
-        Boolean rows = socialUserService.deleteWithValidById(socialId);
+        boolean rows = socialUserService.deleteById(socialId, LoginHelper.getUserId());
         return rows ? R.ok() : R.fail("取消授权失败");
     }
 

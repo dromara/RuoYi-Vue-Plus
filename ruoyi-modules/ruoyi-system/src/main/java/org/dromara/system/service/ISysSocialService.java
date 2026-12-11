@@ -1,53 +1,63 @@
 package org.dromara.system.service;
 
-import org.dromara.system.domain.bo.SysSocialBo;
-import org.dromara.system.domain.vo.SysSocialVo;
+import org.dromara.system.domain.SysSocial;
 
 import java.util.List;
 
 /**
- * 社会化关系Service接口
+ * 第三方账号绑定服务层。
  *
  * @author thiszhc
  */
 public interface ISysSocialService {
 
+    /**
+     * 查询用户在指定平台的账号绑定记录。
+     *
+     * @param userId 用户 ID
+     * @param source 第三方平台标识
+     * @return 账号绑定列表，无绑定时返回空列表
+     */
+    List<SysSocial> listByUserIdAndSource(Long userId, String source);
 
     /**
-     * 查询社会化关系
+     * 查询用户的全部第三方账号绑定记录。
+     *
+     * @param userId 用户 ID
+     * @return 账号绑定列表，无绑定时返回空列表
      */
-    SysSocialVo queryById(String id);
+    List<SysSocial> listByUserId(Long userId);
 
     /**
-     * 查询社会化关系列表
+     * 按授权唯一标识查询第三方账号绑定记录。
+     *
+     * @param authId 平台标识与第三方用户唯一标识组成的授权 ID
+     * @return 账号绑定列表，无绑定时返回空列表
      */
-    List<SysSocialVo> queryList(SysSocialBo bo);
+    List<SysSocial> listByAuthId(String authId);
 
     /**
-     * 查询社会化关系列表
+     * 新增第三方账号绑定，生成的绑定记录 ID 回填到实体。
+     *
+     * @param social 第三方账号绑定信息
+     * @return 成功新增返回 true，未新增返回 false
      */
-    List<SysSocialVo> queryListByUserId(Long userId);
+    boolean insert(SysSocial social);
 
     /**
-     * 新增授权关系
+     * 按绑定记录 ID 更新第三方账号信息。
+     *
+     * @param social 包含绑定记录 ID 的第三方账号信息
+     * @return 成功更新返回 true，未更新返回 false
      */
-    Boolean insertByBo(SysSocialBo bo);
+    boolean updateById(SysSocial social);
 
     /**
-     * 更新社会化关系
+     * 按绑定记录 ID 和所属用户删除第三方账号绑定。
+     *
+     * @param id 绑定记录 ID
+     * @param userId 绑定记录所属用户 ID
+     * @return 成功删除返回 true，记录不存在或不属于该用户时返回 false
      */
-    Boolean updateByBo(SysSocialBo bo);
-
-    /**
-     * 删除社会化关系信息
-     */
-    Boolean deleteWithValidById(Long id);
-
-
-    /**
-     * 根据 authId 查询
-     */
-    List<SysSocialVo> selectByAuthId(String authId);
-
-
+    boolean deleteById(Long id, Long userId);
 }

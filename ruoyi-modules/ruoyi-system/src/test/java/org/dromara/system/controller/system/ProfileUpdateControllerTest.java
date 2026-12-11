@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 
 class ProfileUpdateControllerTest {
     private final ISysUserService users = mock();
-    private final SysProfileController controller = new SysProfileController(users);
+    private final SysProfileController controller = new SysProfileController(users, mock());
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})

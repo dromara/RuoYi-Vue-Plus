@@ -17,7 +17,7 @@ class UserControllerLookupTest {
     private final ISysRoleService roles = mock();
     private final ISysPostService posts = mock();
     private final SysUserController admin = new SysUserController(users, roles, posts, mock(ISysDeptService.class));
-    private final SysProfileController profile = new SysProfileController(users);
+    private final SysProfileController profile = new SysProfileController(users, mock());
 
     @Test
     void missingUserDetailsReturnFailureBeforeLoadingOptions() {

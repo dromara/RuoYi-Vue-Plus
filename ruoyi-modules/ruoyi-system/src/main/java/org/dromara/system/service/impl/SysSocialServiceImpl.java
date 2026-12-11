@@ -1,10 +1,7 @@
 package org.dromara.system.service.impl;
 
 import lombok.RequiredArgsConstructor;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.system.domain.SysSocial;
-import org.dromara.system.domain.bo.SysSocialBo;
-import org.dromara.system.domain.vo.SysSocialVo;
 import org.dromara.system.mapper.SysSocialMapper;
 import org.dromara.system.service.ISysSocialService;
 import org.springframework.stereotype.Service;
@@ -12,7 +9,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * 社会化关系Service业务层处理
+ * 第三方账号绑定服务层实现。
  *
  * @author thiszhc
  * @date 2023-06-12
@@ -23,110 +20,78 @@ public class SysSocialServiceImpl implements ISysSocialService {
 
     private final SysSocialMapper socialMapper;
 
-
     /**
-     * 查询社会化关系
+     * 查询用户在指定平台的账号绑定记录。
      *
-     * @param id 主键
-     * @return 社会化绑定详情
+     * @param userId 用户 ID
+     * @param source 第三方平台标识
+     * @return 账号绑定列表，无绑定时返回空列表
      */
     @Override
-    public SysSocialVo queryById(String id) {
-        return socialMapper.selectVoById(id);
-    }
-
-    /**
-     * 授权列表
-     *
-     * @param bo 查询条件
-     * @return 社会化授权关系列表
-     */
-    @Override
-    public List<SysSocialVo> queryList(SysSocialBo bo) {
+    public List<SysSocial> listByUserIdAndSource(Long userId, String source) {
         return socialMapper.lambda()
-            .eqIfPresent(SysSocial::getUserId, bo.getUserId())
-            .eqIfText(SysSocial::getAuthId, bo.getAuthId())
-            .eqIfText(SysSocial::getSource, bo.getSource())
-            .voList();
+            .eq(SysSocial::getUserId, userId)
+            .eq(SysSocial::getSource, source)
+            .list();
     }
 
     /**
-     * 按用户主键查询其绑定的社会化授权列表。
+     * 查询用户的全部第三方账号绑定记录。
      *
-     * @param userId 用户主键
-     * @return 用户已绑定的社会化授权列表
+     * @param userId 用户 ID
+     * @return 账号绑定列表，无绑定时返回空列表
      */
     @Override
-    public List<SysSocialVo> queryListByUserId(Long userId) {
-        return socialMapper.lambda().eq(SysSocial::getUserId, userId).voList();
+    public List<SysSocial> listByUserId(Long userId) {
+        return socialMapper.lambda().eq(SysSocial::getUserId, userId).list();
     }
 
-
     /**
-     * 新增社会化关系
+     * 新增第三方账号绑定，生成的绑定记录 ID 回填到实体。
      *
-     * @param bo 业务对象
-     * @return 新增成功返回 {@code true}
+     * @param social 第三方账号绑定信息
+     * @return 成功新增返回 true，未新增返回 false
      */
     @Override
-    public Boolean insertByBo(SysSocialBo bo) {
-        SysSocial add = MapstructUtils.convert(bo, SysSocial.class);
-        validEntityBeforeSave(add);
-        boolean flag = socialMapper.insert(add) > 0;
-        if (flag) {
-            if (add != null) {
-                bo.setId(add.getId());
-            } else {
-                return false;
-            }
-        }
-        return flag;
+    public boolean insert(SysSocial social) {
+        return socialMapper.insert(social) > 0;
     }
 
     /**
-     * 更新社会化关系
+     * 按绑定记录 ID 更新第三方账号信息。
      *
-     * @param bo 业务对象
-     * @return 更新成功返回 {@code true}
+     * @param social 包含绑定记录 ID 的第三方账号信息
+     * @return 成功更新返回 true，未更新返回 false
      */
     @Override
-    public Boolean updateByBo(SysSocialBo bo) {
-        SysSocial update = MapstructUtils.convert(bo, SysSocial.class);
-        validEntityBeforeSave(update);
-        return socialMapper.updateById(update) > 0;
+    public boolean updateById(SysSocial social) {
+        return socialMapper.updateById(social) > 0;
     }
 
     /**
-     * 保存前的数据校验
+     * 按绑定记录 ID 和所属用户删除第三方账号绑定。
      *
-     * @param entity 待保存的社会化关系实体
-     */
-    private void validEntityBeforeSave(SysSocial entity) {
-        //TODO 做一些数据校验,如唯一约束
-    }
-
-
-    /**
-     * 删除社会化关系
-     *
-     * @param id 主键
-     * @return 删除成功返回 {@code true}
+     * @param id 绑定记录 ID
+     * @param userId 绑定记录所属用户 ID
+     * @return 成功删除返回 true，记录不存在或不属于该用户时返回 false
      */
     @Override
-    public Boolean deleteWithValidById(Long id) {
-        return socialMapper.deleteById(id) > 0;
+    public boolean deleteById(Long id, Long userId) {
+        return socialMapper.lambda()
+            .eq(SysSocial::getId, id)
+            .eq(SysSocial::getUserId, userId)
+            .delete();
     }
 
-
     /**
-     * 根据 authId 查询用户信息
+     * 按授权唯一标识查询第三方账号绑定记录。
      *
-     * @param authId 认证id
-     * @return 授权信息
+     * @param authId 平台标识与第三方用户唯一标识组成的授权 ID
+     * @return 账号绑定列表，无绑定时返回空列表
      */
     @Override
-    public List<SysSocialVo> selectByAuthId(String authId) {
-        return socialMapper.lambda().eq(SysSocial::getAuthId, authId).voList();
+    public List<SysSocial> listByAuthId(String authId) {
+        return socialMapper.lambda().eq(SysSocial::getAuthId, authId).list();
     }
 
 }

@@ -5,6 +5,7 @@ import cn.hutool.crypto.digest.BCrypt;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.R;
+import org.dromara.common.core.utils.StreamUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.encrypt.annotation.ApiEncrypt;
 import org.dromara.common.log.annotation.Log;
@@ -17,9 +18,13 @@ import org.dromara.system.domain.bo.SysUserBo;
 import org.dromara.system.domain.bo.SysUserProfileBo;
 import org.dromara.system.domain.vo.ProfileUserVo;
 import org.dromara.system.domain.vo.SysUserVo;
+import org.dromara.system.service.ISysSocialService;
 import org.dromara.system.service.ISysUserService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 个人信息 业务处理
@@ -33,6 +38,7 @@ import org.springframework.web.bind.annotation.*;
 public class SysProfileController extends BaseController {
 
     private final ISysUserService userService;
+    private final ISysSocialService socialService;
 
     /**
      * 获取当前登录用户的个人中心信息。
@@ -51,6 +57,20 @@ public class SysProfileController extends BaseController {
         ProfileUserVo profileUser = BeanUtil.toBean(user, ProfileUserVo.class);
         ProfileVo profileVo = new ProfileVo(profileUser, roleGroup, postGroup);
         return R.ok(profileVo);
+    }
+
+    /**
+     * 查询当前登录用户已绑定的第三方账号，仅返回个人中心展示和解绑所需的信息。
+     *
+     * @return 当前用户的第三方账号绑定列表，不包含授权凭据
+     */
+    @GetMapping("/social")
+    public R<List<ProfileSocialVo>> social() {
+        List<ProfileSocialVo> socials = StreamUtils.toList(
+            socialService.listByUserId(LoginHelper.getUserId()),
+            social -> new ProfileSocialVo(social.getId(), social.getSource(), social.getAvatar(),
+                social.getNickName(), social.getUserName(), social.getEmail(), social.getCreateTime()));
+        return R.ok(socials);
     }
 
     /**
@@ -116,6 +136,22 @@ public class SysProfileController extends BaseController {
      * @param postGroup 用户所属岗位组
      */
     public record ProfileVo(ProfileUserVo user, String roleGroup, String postGroup) {
+    }
+
+    /**
+     * 个人中心第三方账号绑定信息，用于账号展示和解绑。
+     *
+     * @param id         绑定记录 ID，用于解绑
+     * @param source     第三方平台标识
+     * @param avatar     第三方头像地址，平台未提供时为空
+     * @param nickName   第三方昵称，平台未提供时为空
+     * @param userName   第三方账号名，平台未提供时为空
+     * @param email      第三方邮箱，平台未提供时为空
+     * @param createTime 绑定时间
+     * @author AprilWind
+     */
+    public record ProfileSocialVo(Long id, String source, String avatar, String nickName,
+                                  String userName, String email, LocalDateTime createTime) {
     }
 
     /**
