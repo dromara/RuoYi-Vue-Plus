@@ -36,6 +36,7 @@ import java.util.Map;
 @RequestMapping("/tool/gen")
 public class GenController extends BaseController {
 
+    private static final String GEN_LOCK_KEY = "tool:gen";
     private final IGenTableService genTableService;
 
     /**
@@ -52,12 +53,11 @@ public class GenController extends BaseController {
     }
 
     /**
-     * 修改代码生成业务
+     * 查询代码生成业务
      *
      * @param tableId 表ID
      * @return 表与字段信息
      */
-    @RepeatSubmit()
     @SaCheckPermission("tool:gen:query")
     @GetMapping(value = "/{tableId}")
     public R<Map<String, Object>> getInfo(@PathVariable Long tableId) {
@@ -104,7 +104,7 @@ public class GenController extends BaseController {
      */
     @SaCheckPermission("tool:gen:import")
     @Log(title = "代码生成", businessType = BusinessType.IMPORT)
-    @Lock4j(keys = {"#dataName"}, acquireTimeout = 10000)
+    @Lock4j(name = GEN_LOCK_KEY)
     @RepeatSubmit()
     @PostMapping("/importTable")
     public R<Void> importTableSave(String tables, String dataName) {
@@ -123,6 +123,7 @@ public class GenController extends BaseController {
      */
     @SaCheckPermission("tool:gen:edit")
     @Log(title = "代码生成", businessType = BusinessType.UPDATE)
+    @Lock4j(name = GEN_LOCK_KEY)
     @RepeatSubmit()
     @PutMapping
     public R<Void> editSave(@Validated @RequestBody GenTable genTable) {
@@ -139,6 +140,7 @@ public class GenController extends BaseController {
      */
     @SaCheckPermission("tool:gen:remove")
     @Log(title = "代码生成", businessType = BusinessType.DELETE)
+    @Lock4j(name = GEN_LOCK_KEY)
     @DeleteMapping("/{tableIds}")
     public R<Void> remove(@PathVariable Long[] tableIds) {
         genTableService.deleteGenTableByIds(tableIds);
@@ -163,6 +165,7 @@ public class GenController extends BaseController {
      *
      * @param response HTTP 响应
      * @param tableId  表ID
+     * @throws IOException 写出代码压缩包失败
      */
     @SaCheckPermission("tool:gen:code")
     @Log(title = "代码生成", businessType = BusinessType.GENCODE)
@@ -180,7 +183,7 @@ public class GenController extends BaseController {
      */
     @SaCheckPermission("tool:gen:edit")
     @Log(title = "代码生成", businessType = BusinessType.UPDATE)
-    @Lock4j(keys = {"#tableId"}, acquireTimeout = 5000)
+    @Lock4j(name = GEN_LOCK_KEY)
     @GetMapping("/synchDb/{tableId}")
     public R<Void> synchDb(@PathVariable("tableId") Long tableId) {
         genTableService.synchDb(tableId);
@@ -192,6 +195,7 @@ public class GenController extends BaseController {
      *
      * @param response   HTTP 响应
      * @param tableIdStr 表ID串
+     * @throws IOException 写出代码压缩包失败
      */
     @SaCheckPermission("tool:gen:code")
     @Log(title = "代码生成", businessType = BusinessType.GENCODE)
