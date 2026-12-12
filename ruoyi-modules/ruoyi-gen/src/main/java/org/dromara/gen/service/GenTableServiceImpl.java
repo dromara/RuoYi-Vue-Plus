@@ -325,7 +325,8 @@ public class GenTableServiceImpl implements IGenTableService {
         Map<String, String> dataMap = new LinkedHashMap<>();
         RenderContext rc = buildRenderContext(tableId);
         for (PathNamedTemplate template : rc.templates()) {
-            dataMap.put(template.getPathName(), template.render(rc.context()));
+            String filePath = TemplateEngineUtils.getFileName(template.getPathName(), rc.table());
+            dataMap.put(filePath, template.render(rc.context()));
         }
         return dataMap;
     }
