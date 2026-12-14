@@ -30,7 +30,7 @@ class ResultChannelTest {
         var assignee = new UserDTO();
         assignee.setUserId(7L);
         when(tasks.selectByInstId(31L)).thenReturn(List.of(first, second));
-        when(tasks.selectTaskAllUser(List.of(11L, 12L))).thenReturn(List.of(assignee, assignee));
+        when(tasks.selectTaskNotificationUsers(List.of(11L, 12L))).thenReturn(List.of(assignee, assignee));
         try (var spring = mockStatic(SpringUtil.class)) {
             spring.when(() -> SpringUtil.getBean(IFlwTaskService.class)).thenReturn(tasks);
             service.sendMessage("请假", 31L, List.of("1", "1"), "请复核");

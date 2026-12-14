@@ -70,7 +70,7 @@ public class FlwCommonServiceImpl implements IFlwCommonService {
         }
         // 发提醒是系统动作，此时登录人是上一节点的办理人，不是新任务的办理人，
         // 不能按其读取权限校验，否则普通审批人办理后会因发提醒失败而整体回滚。
-        List<UserDTO> userList = flwTaskService.selectTaskAllUser(StreamUtils.toList(list, FlowTask::getId));
+        List<UserDTO> userList = flwTaskService.selectTaskNotificationUsers(StreamUtils.toList(list, FlowTask::getId));
         if (CollUtil.isEmpty(userList)) {
             return;
         }

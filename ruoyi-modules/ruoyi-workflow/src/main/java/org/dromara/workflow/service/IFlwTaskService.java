@@ -206,7 +206,7 @@ public interface IFlwTaskService {
      * @param taskIds 任务id
      * @return 办理人列表
      */
-    List<UserDTO> selectTaskAllUser(List<Long> taskIds);
+    List<UserDTO> selectTaskNotificationUsers(List<Long> taskIds);
 
     /**
      * 按照节点编码查询节点

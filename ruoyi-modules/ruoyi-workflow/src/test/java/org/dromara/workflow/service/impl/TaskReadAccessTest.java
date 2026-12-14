@@ -68,7 +68,7 @@ class TaskReadAccessTest {
         when(relations.getByAssociateds(List.of(12L))).thenReturn(List.of(new FlowUser().setProcessedBy("9")));
         try (var engine = mockStatic(FlowEngine.class); var login = mockStatic(LoginHelper.class)) {
             engine.when(FlowEngine::userService).thenReturn(relations);
-            service.selectTaskAllUser(List.of(12L));
+            service.selectTaskNotificationUsers(List.of(12L));
             login.verifyNoInteractions();
             verify(users).selectListByIds(java.util.Set.of(9L));
         }

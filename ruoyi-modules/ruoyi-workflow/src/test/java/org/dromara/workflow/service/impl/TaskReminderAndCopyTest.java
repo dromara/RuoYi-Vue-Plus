@@ -62,7 +62,7 @@ class TaskReminderAndCopyTest {
             spring.when(() -> SpringUtil.getBean(IFlwTaskService.class)).thenReturn(taskService);
             new FlwCommonServiceImpl(null).sendMessage("请假申请", 7L, List.of("1"), null);
         }
-        verify(taskService).selectTaskAllUser(List.of(21L));
+        verify(taskService).selectTaskNotificationUsers(List.of(21L));
         verify(taskService, never()).currentTaskAllUser(anyList());
     }
 

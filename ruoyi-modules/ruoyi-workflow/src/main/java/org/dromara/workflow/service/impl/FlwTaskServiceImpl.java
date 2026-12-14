@@ -697,7 +697,7 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
                 validTaskIds.add(taskId);
             }
         }
-        return selectTaskAllUser(validTaskIds);
+        return selectTaskNotificationUsers(validTaskIds);
     }
 
     /**
@@ -706,7 +706,7 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
      * @param taskIds 任务id
      */
     @Override
-    public List<UserDTO> selectTaskAllUser(List<Long> taskIds) {
+    public List<UserDTO> selectTaskNotificationUsers(List<Long> taskIds) {
         if (CollUtil.isEmpty(taskIds)) {
             return Collections.emptyList();
         }
