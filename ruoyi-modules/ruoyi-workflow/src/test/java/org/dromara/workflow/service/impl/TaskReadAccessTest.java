@@ -8,6 +8,7 @@ import org.dromara.warm.flow.core.enums.UserType;
 import org.dromara.warm.flow.core.service.*;
 import org.dromara.warm.flow.orm.entity.*;
 import org.dromara.workflow.common.enums.TaskAssigneeType;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import java.util.List;
@@ -55,6 +56,21 @@ class TaskReadAccessTest {
                 service.currentTaskAllUser(List.of(12L));
                 verify(users).selectListByIds(java.util.Set.of(role.equals("approver") ? 4L : 9L));
             }
+        }
+    }
+
+    @Test
+    void internalAssigneeLookupSkipsReaderCheck() {
+        var relations = mock(UserService.class);
+        var users = mock(org.dromara.system.api.UserService.class);
+        var service = new FlwTaskServiceImpl(null, null, null, null, null, null, null, users,
+            null, null, null, null, null, null);
+        when(relations.getByAssociateds(List.of(12L))).thenReturn(List.of(new FlowUser().setProcessedBy("9")));
+        try (var engine = mockStatic(FlowEngine.class); var login = mockStatic(LoginHelper.class)) {
+            engine.when(FlowEngine::userService).thenReturn(relations);
+            service.selectTaskAllUser(List.of(12L));
+            login.verifyNoInteractions();
+            verify(users).selectListByIds(java.util.Set.of(9L));
         }
     }
 }

@@ -200,6 +200,15 @@ public interface IFlwTaskService {
     List<UserDTO> currentTaskAllUser(List<Long> taskIds);
 
     /**
+     * 获取任务的所有办理人，不校验当前登录用户的读取权限。
+     * 只供发待办提醒等系统内部动作使用，对外接口请用 {@link #currentTaskAllUser(List)}。
+     *
+     * @param taskIds 任务id
+     * @return 办理人列表
+     */
+    List<UserDTO> selectTaskAllUser(List<Long> taskIds);
+
+    /**
      * 按照节点编码查询节点
      *
      * @param nodeCode     节点编码

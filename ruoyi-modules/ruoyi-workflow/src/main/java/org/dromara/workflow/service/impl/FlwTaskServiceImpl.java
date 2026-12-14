@@ -697,11 +697,21 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
                 validTaskIds.add(taskId);
             }
         }
-        if (CollUtil.isEmpty(validTaskIds)) {
+        return selectTaskAllUser(validTaskIds);
+    }
+
+    /**
+     * 获取任务的所有办理人，不校验当前登录用户的读取权限
+     *
+     * @param taskIds 任务id
+     */
+    @Override
+    public List<UserDTO> selectTaskAllUser(List<Long> taskIds) {
+        if (CollUtil.isEmpty(taskIds)) {
             return Collections.emptyList();
         }
         // 获取与当前任务关联的用户列表
-        List<User> userList = FlowEngine.userService().getByAssociateds(validTaskIds);
+        List<User> userList = FlowEngine.userService().getByAssociateds(taskIds);
         if (CollUtil.isEmpty(userList)) {
             return Collections.emptyList();
         }
