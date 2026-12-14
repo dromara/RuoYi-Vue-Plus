@@ -389,6 +389,41 @@ class GisLayerServiceImplTest {
         FileUtil.del(workDir.toFile());
     }
 
+    @Test
+    void importShpRiverLinePublishesLinestringLayer() throws Exception {
+        Path workDir = Files.createTempDirectory("shp-river-line-test");
+        Map<String, Object> river = new HashMap<>();
+        river.put("name", "海安干河");
+        river.put("remark", "河道中心线");
+        river.put("x1", 120.4600);
+        river.put("y1", 32.5300);
+        river.put("x2", 120.4700);
+        river.put("y2", 32.5400);
+        File zip = ShapefileTestSupport.buildRiverLineZip(workDir, "ha_river_line_import", List.of(river));
+        MockMultipartFile multipartFile = new MockMultipartFile("file", "ha_river_line_import.zip",
+            "application/zip", Files.readAllBytes(zip.toPath()));
+
+        when(riverService.importShpRivers(anyList())).thenReturn(1);
+        when(layerMapper.insert(any(GisLayer.class))).thenReturn(1);
+        when(geoServerProperties.getDefaultStyle()).thenReturn("line");
+        when(geoServerClient.fetchLatLonBoundingBox(any(), any())).thenReturn(new double[]{120.4, 32.5, 120.5, 32.6});
+        when(geoServerClient.buildPreviewUrl(any(), any(), any())).thenReturn(
+            "http://localhost:8080/geoserver/nandaGIS/wms?preview=true");
+
+        ShpImportResultVo result = service.importShpAndPublish(multipartFile,
+            shpBo("ha_river_line_import", "ha_river_line", null, null, null, "river"));
+
+        assertThat(result.getDataType()).isEqualTo("river");
+        assertThat(result.getImported()).isEqualTo(1);
+        // 线状河道发布的图层几何类型必须是 LINESTRING，面渲染会看不到
+        org.mockito.ArgumentCaptor<GisLayer> layerCaptor = org.mockito.ArgumentCaptor.forClass(GisLayer.class);
+        verify(layerMapper).insert(layerCaptor.capture());
+        assertThat(layerCaptor.getValue().getGeometryType()).isEqualTo("LINESTRING");
+        assertThat(layerCaptor.getValue().getDataType()).isEqualTo("river");
+
+        FileUtil.del(workDir.toFile());
+    }
+
     /**
      * 构建 SHP 导入 BO。
      */

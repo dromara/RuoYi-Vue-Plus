@@ -126,6 +126,25 @@ class GisMapFeatureAssemblerTest {
     }
 
     @Test
+    void riverWithLineBoundaryJsonBecomesLineFeature() {
+        GisRiverVo river = new GisRiverVo();
+        river.setRiverId(6L);
+        river.setRiverCode("RIVER-003");
+        river.setRiverName("线状河道");
+        river.setBoundaryJson("{\"type\":\"LineString\",\"coordinates\":[[120.46,32.53],[120.47,32.54]]}");
+        river.setLength(1500.0D);
+
+        GisMapFeatureVo feature = GisMapFeatureAssembler.fromRiverOrNull(river, "river");
+
+        assertThat(feature).isNotNull();
+        assertThat(feature.getFeatureId()).isEqualTo("RIVER:6");
+        // 中心线河道按线要素输出，供前端线渲染
+        assertThat(feature.getGeometryType()).isEqualTo("LINE");
+        assertThat(feature.getGeometry()).contains("LineString");
+        assertThat(feature.getSummary()).containsEntry("length", 1500.0D);
+    }
+
+    @Test
     void pipelineWithLineJsonBecomesLineFeature() {
         GisPipelineVo pipeline = new GisPipelineVo();
         pipeline.setPipelineId(3L);

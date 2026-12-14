@@ -20,6 +20,7 @@ import org.dromara.gis.service.GisMapFeatureAssembler;
 import org.dromara.gis.service.GisMapFeatureCodeResolver;
 import org.dromara.gis.service.IGisMapService;
 import org.dromara.gis.service.cache.GisMapNearbyCandidateCacheService;
+import org.dromara.gis.util.GisGeoJsonUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -824,7 +825,7 @@ public class GisMapServiceImpl implements IGisMapService {
             river.getStatus(),
             null,
             null,
-            GisMapGeometryTypeEnum.LINE.getCode(),
+            riverGeometryType(river.getBoundaryJson()),
             river.getBoundaryJson(),
             river
         );
@@ -1474,7 +1475,7 @@ public class GisMapServiceImpl implements IGisMapService {
             river.getStatus(),
             null,
             null,
-            GisMapGeometryTypeEnum.LINE.getCode(),
+            riverGeometryType(river.getBoundaryJson()),
             river.getBoundaryJson(),
             item -> applyRiverFields(item, river)
         );
@@ -1823,6 +1824,20 @@ public class GisMapServiceImpl implements IGisMapService {
             fieldCustomizer.accept(item);
         }
         return item;
+    }
+
+    /**
+     * 按河道边界 GeoJSON 判定地图要素几何类型。
+     *
+     * <p>河道既可为面（水域图斑），也可为线（河道中心线），无边界时沿用线类型。</p>
+     *
+     * @param boundaryJson 河道边界 GeoJSON
+     * @return 地图要素几何类型（POLYGON/LINE）
+     */
+    private String riverGeometryType(String boundaryJson) {
+        return GisGeoJsonUtil.isPolygon(boundaryJson)
+            ? GisMapGeometryTypeEnum.POLYGON.getCode()
+            : GisMapGeometryTypeEnum.LINE.getCode();
     }
 
     /**

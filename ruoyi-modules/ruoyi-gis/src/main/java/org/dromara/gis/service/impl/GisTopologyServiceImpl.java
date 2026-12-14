@@ -20,6 +20,7 @@ import org.dromara.gis.mapper.GisPipelineMapper;
 import org.dromara.gis.mapper.GisPipelineNodeMapper;
 import org.dromara.gis.mapper.GisRiverMapper;
 import org.dromara.gis.service.IGisTopologyService;
+import org.dromara.gis.util.GisGeoJsonUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -378,7 +379,9 @@ public class GisTopologyServiceImpl implements IGisTopologyService {
     private GisMapSearchItemVo riverSearchItem(GisRiverVo river) {
         GisMapSearchItemVo item = baseSearchItem(GisMapBizTypeEnum.RIVER, river.getRiverId(),
             river.getRiverName(), river.getRiverCode(), river.getStatus());
-        item.setGeometryType(StringUtils.isBlank(river.getBoundaryJson()) ? null : "LineString");
+        // 河道边界可能是面（水域图斑）或线（河道中心线），按边界几何类型输出
+        item.setGeometryType(StringUtils.isBlank(river.getBoundaryJson()) ? null
+            : GisGeoJsonUtil.resolveGeometryType(river.getBoundaryJson()));
         item.setGeometry(river.getBoundaryJson());
         item.setLocated(StringUtils.isNotBlank(river.getBoundaryJson()));
         return item;

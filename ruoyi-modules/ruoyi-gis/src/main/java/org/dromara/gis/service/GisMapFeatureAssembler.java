@@ -13,6 +13,7 @@ import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.domain.vo.GisRiverVo;
 import org.dromara.gis.enums.GisMapBizTypeEnum;
 import org.dromara.gis.enums.GisMapGeometryTypeEnum;
+import org.dromara.gis.util.GisGeoJsonUtil;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -128,6 +129,9 @@ public final class GisMapFeatureAssembler {
     /**
      * 将河道转换为地图要素，缺边界时返回空。
      *
+     * <p>河道边界既可能是面（水域图斑），也可能是线（河道中心线），按边界 GeoJSON 的几何类型分流，
+     * 前端据此选择面渲染或线渲染。</p>
+     *
      * @param river     河道信息
      * @param layerCode 图层编码
      * @return 地图要素
@@ -139,8 +143,21 @@ public final class GisMapFeatureAssembler {
         Map<String, Object> summary = summary(
             "riverName", river.getRiverName(),
             "deptName", displayDept(river.getDeptName(), river.getDeptId()),
-            "length", river.getLength()
+            "length", river.getLength(),
+            "basinArea", river.getBasinArea()
         );
+        if (GisGeoJsonUtil.isLine(river.getBoundaryJson())) {
+            return line(
+                GisMapBizTypeEnum.RIVER,
+                river.getRiverId(),
+                layerCode,
+                river.getRiverName(),
+                river.getRiverCode(),
+                river.getStatus(),
+                river.getBoundaryJson(),
+                summary
+            );
+        }
         return polygon(
             GisMapBizTypeEnum.RIVER,
             river.getRiverId(),

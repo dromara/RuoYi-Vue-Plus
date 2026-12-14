@@ -10,6 +10,7 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.gis.domain.GisPipeline;
 import org.dromara.gis.domain.GisPipelineNode;
 import org.dromara.gis.domain.GisRiver;
+import org.dromara.gis.enums.GisLayerGeometryTypeEnum;
 import org.dromara.gis.enums.GisPipelineConstructionMethodEnum;
 import org.dromara.gis.enums.GisPipelineFlowDirectionEnum;
 import org.dromara.gis.enums.GisPipelineMaterialEnum;
@@ -90,12 +91,12 @@ public final class ShpFileParser {
     /**
      * 河道名称字段别名。
      */
-    private static final List<String> RIVER_NAME_ALIASES = List.of("名称_nam", "名称", "name");
+    private static final List<String> RIVER_NAME_ALIASES = List.of("名称_nam", "名称", "name", "O_Name");
 
     /**
      * 河道备注字段别名。
      */
-    private static final List<String> RIVER_REMARK_ALIASES = List.of("备注_des", "备注");
+    private static final List<String> RIVER_REMARK_ALIASES = List.of("备注_des", "备注", "O_Com");
 
     /**
      * 排水户名称字段别名（name 优先，name_index 兜底，含大小写变体）。
@@ -336,6 +337,9 @@ public final class ShpFileParser {
 
                 ParseResult result = new ParseResult();
                 result.setDataType(normalizedDataType);
+                result.setGeometryType(isPoint ? GisLayerGeometryTypeEnum.POINT.getCode()
+                    : (isLine ? GisLayerGeometryTypeEnum.LINESTRING.getCode()
+                    : GisLayerGeometryTypeEnum.POLYGON.getCode()));
                 String identifier = sourceCrs == null ? null : CRS.lookupIdentifier(sourceCrs, true);
                 result.setSrs(identifier == null ? "EPSG:4326" : identifier);
 
@@ -352,14 +356,14 @@ public final class ShpFileParser {
                         if (transform != null) {
                             geometry = JTS.transform(geometry, transform);
                         }
-                        if (isPoint) {
+                        if (DATA_TYPE_RIVER.equals(normalizedDataType)) {
+                            parseRiverFeature(feature, geometry, result);
+                        } else if (isPoint) {
                             parsePointFeature(feature, (Point) geometry, result);
                         } else if (isLine) {
                             parseLineFeature(feature, geometry, result);
-                        } else if (DATA_TYPE_ENTERPRISE.equals(normalizedDataType)) {
-                            parseEnterpriseFeature(feature, geometry, result);
                         } else {
-                            parseRiverFeature(feature, geometry, result);
+                            parseEnterpriseFeature(feature, geometry, result);
                         }
                         parsedCount++;
                         if (parsedCount % PARSE_PROGRESS_INTERVAL == 0) {
@@ -367,8 +371,8 @@ public final class ShpFileParser {
                         }
                     }
                 }
-                // 河道图斑逐斑入库（重名加序号区分，无名自动命名）
-                if (isPolygon && DATA_TYPE_RIVER.equals(normalizedDataType)) {
+                // 河道逐要素入库（重名加序号区分，无名自动命名），线/面几何通用
+                if (DATA_TYPE_RIVER.equals(normalizedDataType)) {
                     aggregateRiverFeatures(result);
                 }
                 // 排水户同名多面聚合为一条（几何合并为 GeometryCollection）
@@ -376,7 +380,7 @@ public final class ShpFileParser {
                     aggregateEnterpriseFeatures(result);
                 }
                 log.info("【ShpFileParser.parse】SHP 解析完成: 共 {} 条{}, 耗时 {}ms (跳过空几何 {}, 缺编码 {})",
-                    parsedCount, isPoint ? "管点" : (isLine ? "管线" : "河道图斑"),
+                    parsedCount, resolveDataTypeLabel(normalizedDataType, isPoint, isLine),
                     System.currentTimeMillis() - parseStart,
                     result.skippedNoGeometry, result.skippedNoCode);
                 return result;
@@ -408,7 +412,30 @@ public final class ShpFileParser {
     }
 
     /**
+     * 解析日志用的数据类型展示名。
+     *
+     * @param dataType 归一化后的数据类型
+     * @param isPoint  文件几何是否为点
+     * @param isLine   文件几何是否为线
+     * @return 数据类型展示名
+     */
+    private static String resolveDataTypeLabel(String dataType, boolean isPoint, boolean isLine) {
+        if (DATA_TYPE_POINT.equals(dataType)) {
+            return "管点";
+        }
+        if (DATA_TYPE_PIPELINE.equals(dataType)) {
+            return "管线";
+        }
+        if (DATA_TYPE_RIVER.equals(dataType)) {
+            return isLine ? "河道中心线" : "河道图斑";
+        }
+        return "排水户";
+    }
+
+    /**
      * 校验数据类型与文件几何类型一致，不一致直接报错。
+     *
+     * <p>河道同时支持线（中心线）与面（水域图斑）两种几何，其余数据类型保持单一几何约束。</p>
      *
      * @param dataType  归一化后的数据类型
      * @param isPoint   文件几何是否为点
@@ -419,7 +446,7 @@ public final class ShpFileParser {
                                                          boolean isPolygon) {
         boolean mismatch = (DATA_TYPE_POINT.equals(dataType) && !isPoint)
             || (DATA_TYPE_PIPELINE.equals(dataType) && !isLine)
-            || (DATA_TYPE_RIVER.equals(dataType) && !isPolygon)
+            || (DATA_TYPE_RIVER.equals(dataType) && !isPolygon && !isLine)
             || (DATA_TYPE_ENTERPRISE.equals(dataType) && !isPolygon);
         if (mismatch) {
             String actual = isPoint ? "点(Point)" : (isLine ? "线(LineString)" : "面(Polygon)");
@@ -667,7 +694,9 @@ public final class ShpFileParser {
     }
 
     /**
-     * 构建河道实体：边界 GeoJSON（WGS84）+ 测地面积。
+     * 构建河道实体：边界 GeoJSON（WGS84）＋ 测地量算值。
+     *
+     * <p>面几何（水域图斑）记录测地面积（平方米），线几何（河道中心线）记录测地长度（米）。</p>
      *
      * @param name         河道名称
      * @param part         图斑（单要素）
@@ -679,7 +708,11 @@ public final class ShpFileParser {
         river.setRiverId(IdUtil.getSnowflakeNextId());
         river.setRiverName(name);
         river.setBoundaryJson(geometryJson.toString(part.geometry()));
-        river.setBasinArea(round1(geodesicAreaMeters(part.geometry())));
+        if (part.geometry() instanceof LineString || part.geometry() instanceof MultiLineString) {
+            river.setLength(round1(geodesicLengthMeters(part.geometry())));
+        } else {
+            river.setBasinArea(round1(geodesicAreaMeters(part.geometry())));
+        }
         river.setRemark(part.remark());
         return river;
     }
@@ -975,6 +1008,11 @@ public final class ShpFileParser {
         private String srs;
 
         /**
+         * 文件实际几何类型（POINT / LINESTRING / POLYGON）。
+         */
+        private String geometryType;
+
+        /**
          * 管点实体列表（未设置 deptId/status/regionName）。
          */
         private final List<GisPipelineNode> nodes = new ArrayList<>();
@@ -1035,6 +1073,15 @@ public final class ShpFileParser {
          */
         private void setSrs(String srs) {
             this.srs = srs;
+        }
+
+        /**
+         * 设置文件实际几何类型（仅解析器内部使用）。
+         *
+         * @param geometryType POINT / LINESTRING / POLYGON
+         */
+        private void setGeometryType(String geometryType) {
+            this.geometryType = geometryType;
         }
 
         /**

@@ -313,6 +313,32 @@ class ShpFileParserTest {
     }
 
     @Test
+    void parsesRiverLineGeometryAsLength() throws Exception {
+        Map<String, Object> row = new HashMap<>();
+        row.put("name", "海安干河");
+        row.put("remark", "河道中心线");
+        row.put("x1", 120.4600);
+        row.put("y1", 32.5300);
+        row.put("x2", 120.4700);
+        row.put("y2", 32.5400);
+        File zip = ShapefileTestSupport.buildRiverLineZip(workDir, "ha_river_line", List.of(row));
+
+        ShpFileParser.ParseResult result = ShpFileParser.parse(zip, "river");
+
+        assertThat(result.getDataType()).isEqualTo("river");
+        assertThat(result.getGeometryType()).isEqualTo("LINESTRING");
+        assertThat(result.getRivers()).hasSize(1);
+        GisRiver river = result.getRivers().getFirst();
+        assertThat(river.getRiverName()).isEqualTo("海安干河");
+        // SHP 线要素经 GeoTools 读入可能为 MultiLineString，二者都属于线状几何
+        assertThat(GisGeoJsonUtil.isLine(river.getBoundaryJson())).isTrue();
+        assertThat(river.getBoundaryJson()).contains("LineString");
+        // 线几何记录测地长度（米），不记面积
+        assertThat(river.getLength()).isGreaterThan(0D);
+        assertThat(river.getBasinArea()).isNull();
+    }
+
+    @Test
     void rejectsDataTypeMismatchingFileGeometry() throws Exception {
         Map<String, Object> row = new HashMap<>();
         row.put("name", "土桥河");

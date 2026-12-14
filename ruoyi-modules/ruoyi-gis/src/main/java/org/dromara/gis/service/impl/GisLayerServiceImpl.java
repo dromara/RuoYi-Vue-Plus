@@ -624,7 +624,7 @@ public class GisLayerServiceImpl implements IGisLayerService {
                 layer.setLayerName(sanitizedLayerName);
                 layer.setWorkspace(actualWorkspace);
                 layer.setPublishShpPath(zipFile.getAbsolutePath());
-                layer.setGeometryType(resolveGeometryType(parsed.getDataType()));
+                layer.setGeometryType(resolveGeometryType(parsed.getDataType(), parsed.getGeometryType()));
                 layer.setDataType(parsed.getDataType());
                 layer.setSrs(parsed.getSrs());
                 layer.setStyleName(geoServerProperties.getDefaultStyle());
@@ -972,16 +972,24 @@ public class GisLayerServiceImpl implements IGisLayerService {
     }
 
     /**
-     * 按解析数据类型映射 gis_layer 几何类型。
+     * 按解析数据类型与实际几何映射 gis_layer 几何类型。
      *
-     * @param dataType 解析数据类型（point/pipeline/river）
+     * <p>河道同时支持线（中心线）与面（水域图斑），以 SHP 文件实际几何为准；其余数据类型按数据类型固定映射。</p>
+     *
+     * @param dataType     解析数据类型（point/pipeline/river/enterprise）
+     * @param geometryType 文件实际几何类型（POINT/LINESTRING/POLYGON）
      * @return 几何类型（POINT/LINESTRING/POLYGON）
      */
-    private String resolveGeometryType(String dataType) {
+    private String resolveGeometryType(String dataType, String geometryType) {
         if (ShpFileParser.DATA_TYPE_POINT.equals(dataType)) {
             return GisLayerGeometryTypeEnum.POINT.getCode();
         }
-        if (ShpFileParser.DATA_TYPE_RIVER.equals(dataType) || ShpFileParser.DATA_TYPE_ENTERPRISE.equals(dataType)) {
+        if (ShpFileParser.DATA_TYPE_RIVER.equals(dataType)) {
+            return GisLayerGeometryTypeEnum.LINESTRING.getCode().equals(geometryType)
+                ? GisLayerGeometryTypeEnum.LINESTRING.getCode()
+                : GisLayerGeometryTypeEnum.POLYGON.getCode();
+        }
+        if (ShpFileParser.DATA_TYPE_ENTERPRISE.equals(dataType)) {
             return GisLayerGeometryTypeEnum.POLYGON.getCode();
         }
         return GisLayerGeometryTypeEnum.LINESTRING.getCode();

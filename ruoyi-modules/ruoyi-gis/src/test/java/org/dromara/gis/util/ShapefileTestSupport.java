@@ -142,6 +142,38 @@ public final class ShapefileTestSupport {
         return writeShpAndZip(workDir, name, builder.buildFeatureType(), dbfRows, geomFn);
     }
 
+    /**
+     * 构建河道线状（LineString）SHP ZIP：行字段 name/remark/x1/y1/x2/y2，几何为两点直线。
+     *
+     * @param workDir 临时工作目录
+     * @param name    图层名（同时作为目录名与文件名）
+     * @param rows    属性数据行（x1/y1/x2/y2 为几何源字段）
+     * @return 生成的 SHP ZIP 文件
+     * @throws Exception 构建异常
+     */
+    public static File buildRiverLineZip(Path workDir, String name, List<Map<String, Object>> rows) throws Exception {
+        SimpleFeatureTypeBuilder builder = new SimpleFeatureTypeBuilder();
+        builder.setName(name);
+        builder.setCRS(CRS.decode("EPSG:4326", true));
+        builder.add("the_geom", LineString.class);
+        builder.add("名称_nam", String.class);
+        builder.add("备注_des", String.class);
+        List<Map<String, Object>> dbfRows = rows.stream().map(row -> {
+            Map<String, Object> mapped = new HashMap<>();
+            mapped.put("名称_nam", row.get("name"));
+            mapped.put("备注_des", row.get("remark"));
+            mapped.put("x1", row.get("x1"));
+            mapped.put("y1", row.get("y1"));
+            mapped.put("x2", row.get("x2"));
+            mapped.put("y2", row.get("y2"));
+            return mapped;
+        }).toList();
+        Function<Map<String, Object>, Geometry> geomFn = row -> GEOMETRY_FACTORY.createLineString(new Coordinate[]{
+            new Coordinate((Double) row.get("x1"), (Double) row.get("y1")),
+            new Coordinate((Double) row.get("x2"), (Double) row.get("y2"))});
+        return writeShpAndZip(workDir, name, builder.buildFeatureType(), dbfRows, geomFn);
+    }
+
     private static File writeShpAndZip(Path workDir, String name, SimpleFeatureType schema,
                                        List<Map<String, Object>> rows,
                                        Function<Map<String, Object>, Geometry> geomFn) throws Exception {
