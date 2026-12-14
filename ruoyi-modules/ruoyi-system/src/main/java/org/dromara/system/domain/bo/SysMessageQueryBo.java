@@ -17,11 +17,6 @@ public class SysMessageQueryBo implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 阅读状态：0 未读，1 已读
-     */
-    private Integer readStatus;
-
-    /**
      * 消息分类：system、notice 或 workflow
      */
     private String category;

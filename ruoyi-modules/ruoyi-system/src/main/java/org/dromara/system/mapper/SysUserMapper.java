@@ -1,6 +1,5 @@
 package org.dromara.system.mapper;
 
-import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
 import com.baomidou.mybatisplus.core.toolkit.Constants;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -8,7 +7,6 @@ import com.github.yulichang.base.MPJBaseMapper;
 import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import org.apache.ibatis.annotations.Param;
 import org.dromara.common.core.utils.StringUtils;
-import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.mybatis.annotation.DataColumn;
 import org.dromara.common.mybatis.annotation.DataPermission;
 import org.dromara.common.mybatis.core.mapper.BaseMapperPlus;
@@ -29,16 +27,6 @@ import java.util.List;
  * @author Lion Li
  */
 public interface SysUserMapper extends BaseMapperPlus<SysUser, SysUserVo>, MPJBaseMapper<SysUser> {
-
-    /**
-     * 查询所有正常状态且未删除的用户ID
-     *
-     * @return 正常用户ID列表
-     */
-    default List<Long> selectNormalUserIds() {
-        return this.lambda().select(SysUser::getUserId)
-            .eq(SysUser::getStatus, SystemConstants.NORMAL).objs(Convert::toLong);
-    }
 
     /**
      * 分页查询用户列表，并进行数据权限控制

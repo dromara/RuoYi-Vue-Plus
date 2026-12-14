@@ -4,7 +4,6 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.github.yulichang.wrapper.MPJLambdaWrapper;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.enums.PushSourceEnum;
@@ -13,27 +12,23 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.json.utils.JsonUtils;
+import org.dromara.common.mybatis.core.mapper.LambdaCrudChainWrapper;
 import org.dromara.common.mybatis.core.page.PageQuery;
-import org.dromara.common.mybatis.core.query.QueryBuilder;
 import org.dromara.common.mybatis.utils.IdGeneratorUtil;
 import org.dromara.common.push.helper.PushHelper;
 import org.dromara.system.api.MessageService;
 import org.dromara.system.api.domain.PushPayloadDTO;
 import org.dromara.system.domain.SysMessage;
-import org.dromara.system.domain.SysMessageRead;
 import org.dromara.system.domain.bo.SysMessageQueryBo;
 import org.dromara.system.domain.vo.SysMessageBoxVo;
 import org.dromara.system.domain.vo.SysMessageVo;
 import org.dromara.system.mapper.SysMessageMapper;
-import org.dromara.system.mapper.SysMessageReadMapper;
-import org.dromara.system.mapper.SysUserMapper;
 import org.dromara.system.service.ISysMessageService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -61,50 +56,23 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
      */
     private static final String CATEGORY_WORKFLOW = "workflow";
 
-    /**
-     * 消息盒子每个分类展示的最近消息条数
-     */
-    private static final int BOX_LIMIT = 10;
-
-    /**
-     * 消息未读状态。
-     */
-    private static final int READ_STATUS_UNREAD = 0;
-
-    /**
-     * 消息已读状态。
-     */
-    private static final int READ_STATUS_READ = 1;
+    private static final int BOX_LIMIT = 100;
+    private static final String GLOBAL_USER_IDS = "0";
 
     private final SysMessageMapper messageMapper;
-    private final SysMessageReadMapper messageReadMapper;
-    private final SysUserMapper userMapper;
 
     /**
-     * 分页查询当前用户的消息，并按阅读状态和消息分类筛选。
+     * 分页查询当前用户的消息，并按消息分类筛选。
      *
      * @param userId    当前用户ID
      * @param query     查询条件
      * @param pageQuery 分页参数
-     * @return 消息分页数据，包含当前用户的阅读状态
+     * @return 消息分页数据
      */
     @Override
     public PageResult<SysMessageVo> queryPageList(Long userId, SysMessageQueryBo query, PageQuery pageQuery) {
-        MPJLambdaWrapper<SysMessageRead> wrapper = QueryBuilder.lambdaJoin("mu", SysMessageRead.class)
-            .selectAll(SysMessage.class)
-            .selectAs("mu", SysMessageRead::getReadStatus, SysMessageVo::getReadStatus)
-            .apply(join -> join.innerJoin(SysMessage.class, "m", SysMessage::getMessageId, SysMessageRead::getMessageId)
-                .eq("mu", SysMessageRead::getUserId, userId)
-                .eq(query.getReadStatus() != null, "mu", SysMessageRead::getReadStatus, query.getReadStatus())
-                .eq(StringUtils.isNotBlank(query.getCategory()), "mu", SysMessageRead::getCategory, query.getCategory())
-                .orderByDesc("mu", SysMessageRead::getCreateTime)
-                .orderByDesc("mu", SysMessageRead::getMessageId))
-            .build();
-        Page<SysMessageVo> page = pageQuery.build();
-        page.setOptimizeJoinOfCountSql(false);
-        IPage<SysMessageVo> result = messageReadMapper.selectJoinPage(page, SysMessageVo.class, wrapper);
-        result.getRecords().forEach(vo -> vo.setData(parseData(vo.getDataJson())));
-        return PageResult.build(result.getRecords(), result.getTotal());
+        IPage<SysMessage> page = visibleMessages(userId, query.getCategory()).page(pageQuery.build());
+        return PageResult.build(page.getRecords().stream().map(this::buildVo).toList(), page.getTotal());
     }
 
     /**
@@ -117,35 +85,10 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
     @Override
     public SysMessageBoxVo queryMessageBox(Long userId) {
         SysMessageBoxVo box = new SysMessageBoxVo();
-        IPage<SysMessage> systemPage = selectMessageList(CATEGORY_SYSTEM, userId);
-        IPage<SysMessage> noticePage = selectMessageList(CATEGORY_NOTICE, userId);
-        IPage<SysMessage> workflowPage = selectMessageList(CATEGORY_WORKFLOW, userId);
-        box.setSystemList(systemPage.getRecords().stream().map(this::buildVo).toList());
-        box.setNoticeList(noticePage.getRecords().stream().map(this::buildVo).toList());
-        box.setWorkflowList(workflowPage.getRecords().stream().map(this::buildVo).toList());
-        box.setSystemCount(systemPage.getTotal());
-        box.setNoticeCount(noticePage.getTotal());
-        box.setWorkflowCount(workflowPage.getTotal());
+        box.setSystemList(selectMessageList(CATEGORY_SYSTEM, userId));
+        box.setNoticeList(selectMessageList(CATEGORY_NOTICE, userId));
+        box.setWorkflowList(selectMessageList(CATEGORY_WORKFLOW, userId));
         return box;
-    }
-
-    /**
-     * 将当前用户指定的未读消息标记为已读；已读或没有接收记录的消息不作更新
-     *
-     * @param userId     接收用户ID
-     * @param messageIds 消息ID列表
-     * @return 更新执行完成时返回 true，不返回 false；数据库执行异常时抛出异常
-     */
-    @Override
-    public boolean readMessages(Long userId, List<Long> messageIds) {
-        messageReadMapper.lambdaUpdate()
-            .eq(SysMessageRead::getUserId, userId)
-            .in(SysMessageRead::getMessageId, messageIds)
-            .eq(SysMessageRead::getReadStatus, READ_STATUS_UNREAD)
-            .set(SysMessageRead::getReadStatus, READ_STATUS_READ)
-            .set(SysMessageRead::getReadTime, LocalDateTime.now())
-            .update();
-        return true;
     }
 
     /**
@@ -229,7 +172,7 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
     }
 
     /**
-     * 将支持消息盒子的全局消息及正常用户的接收记录存入数据库
+     * 将支持消息盒子的全局消息存入数据库
      *
      * @param payload 消息推送体
      * @return 存储后回填消息ID的消息体；不支持消息盒子时返回原消息体
@@ -241,7 +184,7 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
     }
 
     /**
-     * 将支持消息盒子的指定用户消息及接收记录存入数据库
+     * 将支持消息盒子的指定用户消息存入数据库
      *
      * @param userIds 用户ID集合，为空时不存储
      * @param payload 消息推送体
@@ -254,9 +197,9 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
     }
 
     /**
-     * 为支持消息盒子的消息保存消息记录及接收记录
+     * 为支持消息盒子的消息保存消息记录
      *
-     * @param userIds 用户ID集合，为空时查询所有正常用户
+     * @param userIds 用户ID集合，为空时表示全局广播
      * @param payload 消息推送体
      * @return 存储后回填消息ID的消息体；不支持消息盒子时返回原消息体
      */
@@ -264,32 +207,16 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
         if (!supportsMessageBox(payload)) {
             return payload;
         }
-        SysMessage message = buildMessage(payload);
-        if (CollUtil.isEmpty(userIds)) {
-            userIds = userMapper.selectNormalUserIds();
-        }
+        SysMessage message = buildMessage(userIds, payload);
         if (messageMapper.insert(message) == 0) {
             throw new ServiceException("消息保存失败");
-        }
-        List<SysMessageRead> recipients = userIds.stream().distinct()
-            .map(userId -> {
-                SysMessageRead recipient = new SysMessageRead();
-                recipient.setMessageId(message.getMessageId());
-                recipient.setUserId(userId);
-                recipient.setCategory(message.getCategory());
-                recipient.setReadStatus(READ_STATUS_UNREAD);
-                recipient.setCreateTime(message.getCreateTime());
-                return recipient;
-            }).toList();
-        if (CollUtil.isNotEmpty(recipients) && !messageReadMapper.insertBatch(recipients)) {
-            throw new ServiceException("消息接收记录保存失败");
         }
         payload.setMessageId(message.getMessageId());
         return payload;
     }
 
     /**
-     * 消息及接收记录提交后再推送，避免客户端查询到尚未提交的数据。
+     * 消息提交后再推送，避免客户端查询到尚未提交的数据。
      */
     private void afterCommit(Runnable action) {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
@@ -304,34 +231,29 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
         }
     }
 
-    /**
-     * 查询当前用户指定分类最近的未读消息及未读总数，每类最多返回10条
-     *
-     * @param category 消息分类
-     * @param userId   用户ID
-     * @return 未读消息分页记录及总数
-     */
-    private IPage<SysMessage> selectMessageList(String category, Long userId) {
-        MPJLambdaWrapper<SysMessageRead> wrapper = QueryBuilder.lambdaJoin("mu", SysMessageRead.class)
-            .selectAll(SysMessage.class)
-            .apply(query -> query.innerJoin(SysMessage.class, "m", SysMessage::getMessageId, SysMessageRead::getMessageId)
-                .eq("mu", SysMessageRead::getUserId, userId)
-                .eq("mu", SysMessageRead::getCategory, category)
-                .eq("mu", SysMessageRead::getReadStatus, READ_STATUS_UNREAD)
-                .orderByDesc("mu", SysMessageRead::getCreateTime, SysMessageRead::getMessageId))
-            .build();
-        Page<SysMessage> page = new Page<>(1, BOX_LIMIT);
-        page.setOptimizeJoinOfCountSql(false);
-        return messageReadMapper.selectJoinPage(page, SysMessage.class, wrapper);
+    /** 每个分类只返回最近 100 条，供客户端维护阅读状态。 */
+    private List<SysMessageVo> selectMessageList(String category, Long userId) {
+        return visibleMessages(userId, category).list(new Page<>(1, BOX_LIMIT, false))
+            .stream().map(this::buildVo).toList();
+    }
+
+    /** 消息盒子与历史分页共用分类、接收范围和排序条件。 */
+    private LambdaCrudChainWrapper<SysMessage, SysMessageVo> visibleMessages(Long userId, String category) {
+        return messageMapper.lambda()
+            .eq(StringUtils.isNotBlank(category), SysMessage::getCategory, category)
+            .and(wrapper -> wrapper.eq(SysMessage::getSendUserIds, GLOBAL_USER_IDS)
+                .or().findInSet(userId, SysMessage::getSendUserIds))
+            .orderByDesc(SysMessage::getCreateTime, SysMessage::getMessageId);
     }
 
     /**
      * 构建消息实体（用于数据库存储）
      *
+     * @param userIds 接收用户ID集合
      * @param payload 消息推送体
      * @return 系统消息实体
      */
-    private SysMessage buildMessage(PushPayloadDTO payload) {
+    private SysMessage buildMessage(List<Long> userIds, PushPayloadDTO payload) {
         SysMessage message = new SysMessage();
         // 设置消息ID（无则自动生成）
         message.setMessageId(payload.getMessageId() == null ? IdGeneratorUtil.nextLongId() : payload.getMessageId());
@@ -343,6 +265,8 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
         message.setContent(resolveContent(payload));
         message.setDataJson(JsonUtils.toJsonString(payload.getData()));
         message.setPath(payload.getPath());
+        // 设置接收人（无则为全局广播）
+        message.setSendUserIds(CollUtil.isEmpty(userIds) ? GLOBAL_USER_IDS : StringUtils.joinComma(userIds));
         return message;
     }
 
