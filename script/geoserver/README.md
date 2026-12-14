@@ -34,14 +34,26 @@
 - 标注 `initialGap`：**600**（起点/源头位置不标注）
 - ⚠️ **面要素标注陷阱**：TextSymbolizer 直接放在面要素上时不走线标注机制，`repeat`/`initialGap` 均无效——须加 `<Geometry><ogc:Function name="boundary">` 取边界线，这些选项才会生效
 
+## 河道线样式（河道线.xml → 服务器样式 river_line）
+
+线状河道图层（如 `nandaGIS:municipal_river`，源为 `海安市河道_track.shp` 等中心线数据）用，取色与面样式 `river_cyan` 对齐：
+
+- 双线模拟面的「填充 + 描边」观感：`river_line_casing` 深青 `#178A8B` / 5px 打底，`river_line_core` 亮青 `#21E0E1` / 3px 压在上层（对应面样式的 `stroke` 与 `fill`）
+- 标注字体、字号、白字黑 halo、`followLine` 均沿用 `river_cyan`，`maxAngleDelta 90`
+- `repeat` / `initialGap` 下调为 **250 / 30**（面样式是 1200 / 600）：本数据集单条河道 0.5~6.9km、平均 2.7km，沿用 600px 首标注间距会让屏幕长度不足 600px 的河段**一个标注都不出**
+- ⚠️ **空格裁切陷阱**：`O_Name` 形如「九里河 北凌河二级 2.1」，取河名需
+  `strSubstring(O_Name, 0, strIndexOf(O_Name, ' '))`，但 `<ogc:Literal> </ogc:Literal>` 里的单个空格会被 XML 解析器裁成空串 → `strIndexOf` 恒为 0 → 标注全空。**必须写成 `<ogc:Literal><![CDATA[ ]]></ogc:Literal>`**
+
 ## 部署依赖
 
-- `install-fonts.sh`：GeoServer 服务器（Ubuntu）字体一键安装脚本。**服务器无字体时 SLD 文字全部静默不渲染**（含 SansSerif 等逻辑字体，2026-09-09 于 192.168.1.124 实测确认），新环境部署必须先跑：
+- `install-fonts.sh`：GeoServer 字体一键安装脚本（自动识别宿主机 systemd 与 Docker 容器两种部署）。字体缺失有两种表现：**完全无字体时 SLD 文字静默不渲染**（2026-09-09 于 192.168.1.124 实测确认）；**只有西文字体时中文画成豆腐块「□□□」**（2026-12-14 同一环境实测：`fc-list` 有 577 个字体、`fc-list :lang=zh` 为空）。新环境部署必须先跑：
   ```bash
-  sudo ./install-fonts.sh              # 装字体 + 自动重启 GeoServer
-  sudo ./install-fonts.sh --no-restart # 只装字体
+  ./install-fonts.sh              # 装字体 + 自动重启 GeoServer
+  ./install-fonts.sh --no-restart # 只装字体
   ```
-  覆盖 `style/` 下全部样式的字体需求：污水线/雨水线（SansSerif）、河道（Noto Sans CJK SC / WenQuanYi Zen Hei）。
+  - 宿主机部署需要 `sudo`；Docker 部署无需 sudo，脚本会 `docker exec` 进容器执行 `apt-get install fonts-noto-cjk`
+  - 容器内安装的字体在**容器被重建后会丢失**（`compose up --force-recreate`、换镜像），需重跑脚本
+  - 覆盖 `style/` 下全部样式的字体需求：污水线/雨水线（SansSerif）、河道/河道线（Noto Sans CJK SC / WenQuanYi Zen Hei）
 
 
 管线 WMS 图层低缩放层级渲染慢的根治方案：远景只画主干管，近景画全部管线。

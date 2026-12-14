@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?><sld:StyledLayerDescriptor xmlns:sld="http://www.opengis.net/sld" xmlns="http://www.opengis.net/sld" xmlns:gml="http://www.opengis.net/gml" xmlns:ogc="http://www.opengis.net/ogc" version="1.0.0">
+    <sld:NamedLayer>
+        <sld:Name>river_line</sld:Name>
+        <sld:UserStyle>
+            <sld:Name>river_line</sld:Name>
+            <sld:Title>河道线样式</sld:Title>
+            <sld:Abstract>线状河道中心线样式，取色与河道面样式 river_cyan 一致</sld:Abstract>
+            <sld:FeatureTypeStyle>
+                <sld:Name>river_line</sld:Name>
+                <!-- 第一遍：外描边，模拟面样式的 stroke #178A8B -->
+                <sld:Rule>
+                    <sld:Name>river_line_casing</sld:Name>
+                    <sld:LineSymbolizer>
+                        <sld:Stroke>
+                            <sld:CssParameter name="stroke">#178A8B</sld:CssParameter>
+                            <sld:CssParameter name="stroke-width">5</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linejoin">bevel</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linecap">round</sld:CssParameter>
+                        </sld:Stroke>
+                    </sld:LineSymbolizer>
+                </sld:Rule>
+                <!-- 第二遍：内芯，模拟面样式的 fill #21E0E1 -->
+                <sld:Rule>
+                    <sld:Name>river_line_core</sld:Name>
+                    <sld:LineSymbolizer>
+                        <sld:Stroke>
+                            <sld:CssParameter name="stroke">#21E0E1</sld:CssParameter>
+                            <sld:CssParameter name="stroke-width">3</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linejoin">bevel</sld:CssParameter>
+                            <sld:CssParameter name="stroke-linecap">round</sld:CssParameter>
+                        </sld:Stroke>
+                    </sld:LineSymbolizer>
+                </sld:Rule>
+                <!-- 河道名称：O_Name 形如“九里河 北凌河二级 2.1”（河名 干流 等级 实测公里数），
+                     只取第一段河名，与面样式 river_cyan 的“名称_nam”显示效果对齐 -->
+                <sld:Rule>
+                    <sld:Name>river_line_label</sld:Name>
+                    <sld:TextSymbolizer>
+                        <sld:Label>
+                            <ogc:Function name="strSubstring">
+                                <ogc:PropertyName>O_Name</ogc:PropertyName>
+                                <ogc:Literal>0</ogc:Literal>
+                                <ogc:Function name="strIndexOf">
+                                    <ogc:PropertyName>O_Name</ogc:PropertyName>
+                                    <!-- 必须是 CDATA：普通 <ogc:Literal> </ogc:Literal> 里的单个空格会被
+                                         XML 解析器裁掉变成空串，strIndexOf 恒返回 0，标注全空 -->
+                                    <ogc:Literal><![CDATA[ ]]></ogc:Literal>
+                                </ogc:Function>
+                            </ogc:Function>
+                        </sld:Label>
+                        <sld:Font>
+                            <sld:CssParameter name="font-family">Noto Sans CJK SC, WenQuanYi Zen Hei, sans-serif</sld:CssParameter>
+                            <sld:CssParameter name="font-size">14</sld:CssParameter>
+                            <sld:CssParameter name="font-style">normal</sld:CssParameter>
+                            <sld:CssParameter name="font-weight">bold</sld:CssParameter>
+                        </sld:Font>
+                        <sld:LabelPlacement>
+                            <sld:LinePlacement>
+                                <sld:PerpendicularOffset>6</sld:PerpendicularOffset>
+                            </sld:LinePlacement>
+                        </sld:LabelPlacement>
+                        <sld:Halo>
+                            <sld:Radius>2</sld:Radius>
+                            <sld:Fill>
+                                <sld:CssParameter name="fill">#000000</sld:CssParameter>
+                                <sld:CssParameter name="fill-opacity">0.7</sld:CssParameter>
+                            </sld:Fill>
+                        </sld:Halo>
+                        <sld:Fill>
+                            <sld:CssParameter name="fill">#FFFFFF</sld:CssParameter>
+                        </sld:Fill>
+                        <sld:VendorOption name="followLine">true</sld:VendorOption>
+                        <!-- 本数据集单条河道 0.5~6.9km、平均 2.7km，远短于面样式 river_cyan 面对的 20km+ 河道：
+                             面样式沿面边界标注用 1200/600，照搬会让绝大多数河段（屏幕长度不足600px）一个标注都没有。
+                             这里按线长量级下调，保证每条河至少出 1 个标注、放大后每屏约 2 个 -->
+                        <sld:VendorOption name="repeat">250</sld:VendorOption>
+                        <sld:VendorOption name="initialGap">30</sld:VendorOption>
+                        <sld:VendorOption name="goodnessOfFit">0</sld:VendorOption>
+                        <sld:VendorOption name="maxAngleDelta">90</sld:VendorOption>
+                    </sld:TextSymbolizer>
+                </sld:Rule>
+            </sld:FeatureTypeStyle>
+        </sld:UserStyle>
+    </sld:NamedLayer>
+</sld:StyledLayerDescriptor>
