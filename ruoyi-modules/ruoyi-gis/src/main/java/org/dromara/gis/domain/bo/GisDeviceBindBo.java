@@ -3,9 +3,11 @@ package org.dromara.gis.domain.bo;
 import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.annotation.ExcelRequired;
 import org.dromara.gis.domain.GisDeviceBind;
 
 import java.io.Serial;
@@ -28,13 +30,14 @@ public class GisDeviceBindBo implements Serializable {
     /**
      * 绑定ID。
      */
-    @ExcelProperty(value = "绑定ID")
+    @ExcelIgnore
     @NotNull(message = "主键不能为空", groups = {EditGroup.class})
     private Long bindId;
 
     /**
      * 设备ID。
      */
+    @ExcelRequired
     @ExcelProperty(value = "设备ID")
     @NotNull(message = "设备ID不能为空", groups = {AddGroup.class})
     private Long deviceId;
@@ -42,6 +45,7 @@ public class GisDeviceBindBo implements Serializable {
     /**
      * 设备ID列表。
      */
+    @ExcelIgnore
     private List<Long> deviceIds;
 
     /**
@@ -50,6 +54,7 @@ public class GisDeviceBindBo implements Serializable {
      * HYDRAULIC_FACILITY=水利设施，PIPELINE=管网，PIPELINE_NODE=排水节点，
      * MEASURE_POINT=实测点。
      */
+    @ExcelRequired
     @ExcelProperty(value = "绑定对象类型")
     @NotNull(message = "绑定对象类型不能为空", groups = {AddGroup.class})
     private String targetType;
@@ -57,6 +62,7 @@ public class GisDeviceBindBo implements Serializable {
     /**
      * 绑定对象ID。
      */
+    @ExcelRequired
     @ExcelProperty(value = "绑定对象ID")
     @NotNull(message = "绑定对象ID不能为空", groups = {AddGroup.class})
     private Long targetId;
@@ -64,6 +70,7 @@ public class GisDeviceBindBo implements Serializable {
     /**
      * 绑定对象ID列表。
      */
+    @ExcelIgnore
     private List<Long> targetIds;
 
     /**

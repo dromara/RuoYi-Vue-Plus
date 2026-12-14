@@ -10,6 +10,7 @@ import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.common.excel.annotation.ExcelDynamicOptions;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
+import org.dromara.common.excel.annotation.ExcelRequired;
 import org.dromara.common.excel.core.DeptExcelOptions;
 import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.gis.domain.GisEnterprise;
@@ -54,6 +55,7 @@ public class GisEnterpriseBo implements Serializable {
     /**
      * 排水户名称。
      */
+    @ExcelRequired
     @ExcelProperty(value = "排水户名称")
     @NotBlank(message = "排水户名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String enterpriseName;

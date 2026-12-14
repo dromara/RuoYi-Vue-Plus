@@ -2,6 +2,8 @@ package org.dromara.gis.domain.bo;
 
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
+import org.dromara.common.excel.annotation.ExcelNotation;
+import org.dromara.common.excel.annotation.ExcelRequired;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -20,12 +22,21 @@ public class PipelineNodeExcelBo implements Serializable {
     /**
      * 物探点号。
      */
+    @ExcelRequired
     @ExcelProperty(value = "物探点号")
     private String pointNo;
 
     /**
+     * 节点名称，留空时取附属物。
+     */
+    @ExcelNotation("与「附属物」至少填写一个，优先作为节点名称")
+    @ExcelProperty(value = "节点名称")
+    private String nodeName;
+
+    /**
      * 附属物。
      */
+    @ExcelNotation("与「节点名称」至少填写一个，导入时作为节点名称")
     @ExcelProperty(value = "附属物")
     private String annex;
 

@@ -10,6 +10,8 @@ import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
 import org.dromara.common.excel.annotation.ExcelDynamicOptions;
+import org.dromara.common.excel.annotation.ExcelNotation;
+import org.dromara.common.excel.annotation.ExcelRequired;
 import org.dromara.common.excel.convert.DeptExcelConverter;
 import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.excel.core.DeptExcelOptions;
@@ -48,12 +50,14 @@ public class GisPipelineBo implements Serializable {
     /**
      * 管网编号。
      */
+    @ExcelNotation("留空时按「起点节点编号_终点节点编号」自动生成")
     @ExcelProperty(value = "管网编号")
     private String pipelineCode;
 
     /**
      * 管网名称。
      */
+    @ExcelRequired
     @ExcelProperty(value = "管网名称")
     @NotBlank(message = "管网名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String pipelineName;
@@ -77,12 +81,14 @@ public class GisPipelineBo implements Serializable {
     /**
      * 起点节点编号。
      */
+    @ExcelRequired
     @ExcelProperty(value = "起点节点编号")
     private String startNodeId;
 
     /**
      * 终点节点编号。
      */
+    @ExcelRequired
     @ExcelProperty(value = "终点节点编号")
     private String endNodeId;
 

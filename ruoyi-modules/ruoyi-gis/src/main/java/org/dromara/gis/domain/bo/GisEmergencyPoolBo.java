@@ -4,9 +4,12 @@ import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.annotation.ExcelNotation;
+import org.dromara.common.excel.annotation.ExcelRequired;
 import org.dromara.gis.domain.GisEmergencyPool;
 
 import java.io.Serial;
@@ -28,7 +31,7 @@ public class GisEmergencyPoolBo implements Serializable {
     /**
      * 应急池ID。
      */
-    @ExcelProperty(value = "应急池ID")
+    @ExcelIgnore
     @NotNull(message = "应急池ID不能为空", groups = {EditGroup.class})
     private Long poolId;
 
@@ -47,6 +50,7 @@ public class GisEmergencyPoolBo implements Serializable {
     /**
      * 应急池名称。
      */
+    @ExcelRequired
     @ExcelProperty(value = "应急池名称")
     @NotBlank(message = "应急池名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String poolName;
@@ -61,12 +65,14 @@ public class GisEmergencyPoolBo implements Serializable {
     /**
      * 所属排水户ID。
      */
+    @ExcelNotation("应急池归属类型为「排水户」时必填，填写排水户ID")
     @ExcelProperty(value = "所属排水户ID")
     private Long enterpriseId;
 
     /**
      * 所属排水户ID列表。
      */
+    @ExcelIgnore
     private List<Long> enterpriseIds;
 
     /**

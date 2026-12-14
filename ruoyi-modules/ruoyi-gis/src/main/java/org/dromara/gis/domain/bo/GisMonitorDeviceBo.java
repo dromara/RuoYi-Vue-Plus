@@ -4,9 +4,11 @@ import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
+import org.apache.fesod.sheet.annotation.ExcelIgnore;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
+import org.dromara.common.excel.annotation.ExcelRequired;
 import org.dromara.gis.domain.GisMonitorDevice;
 
 import java.io.Serial;
@@ -29,7 +31,7 @@ public class GisMonitorDeviceBo implements Serializable {
     /**
      * 设备ID。
      */
-    @ExcelProperty(value = "设备ID")
+    @ExcelIgnore
     @NotNull(message = "设备ID不能为空", groups = {EditGroup.class})
     private Long deviceId;
 
@@ -48,6 +50,7 @@ public class GisMonitorDeviceBo implements Serializable {
     /**
      * 设备名称。
      */
+    @ExcelRequired
     @ExcelProperty(value = "设备名称")
     @NotBlank(message = "设备名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceName;
@@ -64,6 +67,7 @@ public class GisMonitorDeviceBo implements Serializable {
     /**
      * 设备品牌。
      */
+    @ExcelRequired
     @ExcelProperty(value = "设备品牌")
     @NotBlank(message = "设备品牌不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceBrand;
@@ -71,6 +75,7 @@ public class GisMonitorDeviceBo implements Serializable {
     /**
      * 设备型号。
      */
+    @ExcelRequired
     @ExcelProperty(value = "设备型号")
     @NotBlank(message = "设备型号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String deviceModel;
@@ -92,6 +97,7 @@ public class GisMonitorDeviceBo implements Serializable {
     /**
      * 是否记录上报记录，0是，1否。
      */
+    @ExcelIgnore
     private String reportLogEnabled;
 
     /**

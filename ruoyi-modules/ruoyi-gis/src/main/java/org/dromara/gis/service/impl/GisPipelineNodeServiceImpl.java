@@ -306,7 +306,7 @@ public class GisPipelineNodeServiceImpl implements IGisPipelineNodeService {
         gisPipelineNode.setNodeId(IdUtil.getSnowflakeNextId());
         gisPipelineNode.setDeptId(deptId);
         gisPipelineNode.setNodeCode(bo.getPointNo());
-        gisPipelineNode.setPipelineNodeName(bo.getAnnex());
+        gisPipelineNode.setPipelineNodeName(StringUtils.isNotBlank(bo.getNodeName()) ? bo.getNodeName() : bo.getAnnex());
         gisPipelineNode.setNodeType(bo.getType());
         gisPipelineNode.setLatitude(bo.getY());
         gisPipelineNode.setLongitude(bo.getX());

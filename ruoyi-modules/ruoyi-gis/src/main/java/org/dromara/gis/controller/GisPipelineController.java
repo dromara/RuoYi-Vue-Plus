@@ -17,7 +17,6 @@ import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.redis.annotation.RepeatSubmit;
 import org.dromara.common.web.core.BaseController;
 import org.dromara.gis.domain.bo.GisPipelineBo;
-import org.dromara.gis.domain.bo.GisPipelineExcelBo;
 import org.dromara.gis.domain.vo.GisPipelineVo;
 import org.dromara.gis.enums.GisChangeBizTypeEnum;
 import org.dromara.gis.enums.GisChangeOperationTypeEnum;
@@ -83,7 +82,7 @@ public class GisPipelineController extends BaseController {
     @SaCheckPermission("gis:pipeline:import")
     @GetMapping("/template")
     public void template(HttpServletResponse response) {
-        ExcelBuilder.of(new ArrayList<>(), GisPipelineExcelBo.class).sheetName("管网基础信息").toResponse(response);
+        ExcelBuilder.of(new ArrayList<>(), GisPipelineBo.class).sheetName("管网基础信息").toResponse(response);
     }
 
     /**

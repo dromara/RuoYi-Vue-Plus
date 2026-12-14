@@ -4,6 +4,7 @@ import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
 import org.dromara.common.excel.annotation.ExcelDynamicOptions;
+import org.dromara.common.excel.annotation.ExcelRequired;
 import org.dromara.common.excel.convert.DeptExcelConverter;
 import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.excel.core.DeptExcelOptions;
@@ -32,12 +33,14 @@ public class GisPipelineExcelBo implements Serializable {
     /**
      * 起点点号。
      */
+    @ExcelRequired
     @ExcelProperty(value = "起点点号")
     private String startPointNo;
 
     /**
      * 终点点号。
      */
+    @ExcelRequired
     @ExcelProperty(value = "终点点号")
     private String endPointNo;
 

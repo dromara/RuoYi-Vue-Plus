@@ -11,6 +11,7 @@ import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
 import org.dromara.common.excel.annotation.ExcelDictFormat;
 import org.dromara.common.excel.annotation.ExcelDynamicOptions;
+import org.dromara.common.excel.annotation.ExcelRequired;
 import org.dromara.common.excel.convert.DeptExcelConverter;
 import org.dromara.common.excel.convert.ExcelDictConvert;
 import org.dromara.common.excel.core.DeptExcelOptions;
@@ -56,6 +57,7 @@ public class GisOutfallBo implements Serializable {
     /**
      * 排口名称。
      */
+    @ExcelRequired
     @ExcelProperty(value = "排口名称")
     @NotBlank(message = "排口名称不能为空", groups = {AddGroup.class, EditGroup.class})
     private String outfallName;
@@ -63,6 +65,7 @@ public class GisOutfallBo implements Serializable {
     /**
      * 节点编号。
      */
+    @ExcelRequired
     @ExcelProperty(value = "节点编号")
     @NotBlank(message = "节点编号不能为空", groups = {AddGroup.class, EditGroup.class})
     private String outfallNodeCode;

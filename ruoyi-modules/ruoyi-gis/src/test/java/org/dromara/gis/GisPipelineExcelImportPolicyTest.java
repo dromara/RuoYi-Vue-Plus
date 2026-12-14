@@ -19,13 +19,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class GisPipelineExcelImportPolicyTest {
 
     @Test
-    void pipelineImportEndpointUsesPipelineExcelBoAndNoImportExcelEndpoint() throws IOException {
+    void pipelineImportEndpointUsesPipelineBoAndNoImportExcelEndpoint() throws IOException {
         String source = read("src/main/java/org/dromara/gis/controller/GisPipelineController.java");
 
         assertThat(source).doesNotContain("/importExcel");
         assertThat(source).doesNotContain("public R<Void> importExcel");
-        assertThat(source).contains("ExcelBuilder.of(new ArrayList<>(), PipelineExcelBo.class)");
-        assertThat(source).contains("ExcelResult<PipelineExcelBo> result = ExcelBuilder.read(file.getInputStream(), PipelineExcelBo.class)");
+        // 模板与导入必须使用同一个模型，否则模板下载的列无法被导入读取
+        assertThat(source).contains("ExcelBuilder.of(new ArrayList<>(), GisPipelineBo.class)");
+        assertThat(source).contains("ExcelResult<GisPipelineBo> result = ExcelBuilder.read(file.getInputStream(), GisPipelineBo.class)");
         assertThat(source).contains("excelImportService.importBatchData");
         assertThat(source).contains("pipelineService::importExcelRows");
     }
@@ -49,9 +50,8 @@ class GisPipelineExcelImportPolicyTest {
 
         assertThat(pipelineService).doesNotContain("MultipartFile");
         assertThat(pipelineNodeService).doesNotContain("MultipartFile");
-        assertThat(pipelineService).contains("Boolean importExcelRow(PipelineExcelBo bo);");
         assertThat(pipelineNodeService).contains("Boolean importExcelRow(PipelineNodeExcelBo bo);");
-        assertThat(pipelineService).contains("Boolean importExcelRows(List<PipelineExcelBo> rows);");
+        assertThat(pipelineService).contains("Boolean importExcelRows(List<GisPipelineBo> rows);");
         assertThat(pipelineNodeService).contains("Boolean importExcelRows(List<PipelineNodeExcelBo> rows);");
     }
 
