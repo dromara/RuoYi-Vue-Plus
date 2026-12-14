@@ -1,5 +1,5 @@
 {
-  "org.dromara.common.ratelimiter.annotation.RateLimiter@key": {
+  "org.dromara.common.redis.annotation.RateLimiter@key": {
     "method": {
       "parameters": true
     }
