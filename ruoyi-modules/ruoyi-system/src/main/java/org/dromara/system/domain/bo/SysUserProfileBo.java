@@ -1,7 +1,6 @@
 package org.dromara.system.domain.bo;
 
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -55,11 +54,4 @@ public class SysUserProfileBo implements Serializable {
      * 头像 OSS ID
      */
     private Long avatar;
-
-    /**
-     * 当前登录密码，用于校验修改者身份
-     */
-    @NotBlank(message = "当前登录密码不能为空")
-    private String password;
-
 }

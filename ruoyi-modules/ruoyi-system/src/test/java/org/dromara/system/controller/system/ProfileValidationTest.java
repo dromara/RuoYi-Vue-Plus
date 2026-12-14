@@ -8,7 +8,6 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -40,15 +39,9 @@ class ProfileValidationTest {
         factory.close();
     }
 
-    private SysUserProfileBo profile() {
-        var profile = new SysUserProfileBo();
-        profile.setPassword("current-password");
-        return profile;
-    }
-
     @Test
     void permitsOmittedFieldsAndExplicitContactUnbinding() {
-        var profile = profile();
+        var profile = new SysUserProfileBo();
         assertTrue(validator.validate(profile).isEmpty());
         profile.setPhoneNumber("");
         profile.setEmail("");
@@ -58,7 +51,7 @@ class ProfileValidationTest {
     @ParameterizedTest
     @ValueSource(strings = {"", " ", "\t\n", "\u3000", "\u00a0"})
     void rejectsBlankNicknameWhenProvided(String value) {
-        var profile = profile();
+        var profile = new SysUserProfileBo();
         profile.setNickName(value);
         assertFalse(validator.validateProperty(profile, "nickName").isEmpty());
     }
@@ -66,7 +59,7 @@ class ProfileValidationTest {
     @ParameterizedTest
     @ValueSource(strings = {"123", "12812345678", "138123456789", "1381234567a", " 13812345678", " "})
     void rejectsInvalidPhoneNumber(String value) {
-        var profile = profile();
+        var profile = new SysUserProfileBo();
         profile.setPhoneNumber(value);
         assertFalse(validator.validateProperty(profile, "phoneNumber").isEmpty());
     }
@@ -74,7 +67,7 @@ class ProfileValidationTest {
     @ParameterizedTest
     @ValueSource(strings = {"0", "1", "2"})
     void permitsSupportedGender(String value) {
-        var profile = profile();
+        var profile = new SysUserProfileBo();
         profile.setGender(value);
         assertTrue(validator.validate(profile).isEmpty());
     }
@@ -82,23 +75,14 @@ class ProfileValidationTest {
     @ParameterizedTest
     @ValueSource(strings = {"", "3", "男", "01"})
     void rejectsUnsupportedGender(String value) {
-        var profile = profile();
+        var profile = new SysUserProfileBo();
         profile.setGender(value);
         assertFalse(validator.validateProperty(profile, "gender").isEmpty());
     }
 
-    @ParameterizedTest
-    @NullAndEmptySource
-    @ValueSource(strings = {" ", "\t\n"})
-    void requiresCurrentPassword(String value) {
-        var profile = profile();
-        profile.setPassword(value);
-        assertFalse(validator.validateProperty(profile, "password").isEmpty());
-    }
-
     @Test
     void permitsValidContactAndNickname() {
-        var profile = profile();
+        var profile = new SysUserProfileBo();
         profile.setNickName("新昵称");
         profile.setPhoneNumber("13812345678");
         profile.setEmail("alice@example.com");
@@ -112,7 +96,7 @@ class ProfileValidationTest {
         var mvc = MockMvcBuilders.standaloneSetup(new SysProfileController(users, socials)).build();
         var result = mvc.perform(put("/system/user/profile")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"password\":\"current-password\",\"phoneNumber\":\"123\",\"gender\":\"3\",\"nickName\":\" \"}"))
+                .content("{\"phoneNumber\":\"123\",\"gender\":\"3\",\"nickName\":\" \"}"))
             .andExpect(status().isBadRequest()).andReturn();
         var error = assertInstanceOf(MethodArgumentNotValidException.class, result.getResolvedException());
         assertTrue(error.getBindingResult().hasFieldErrors("phoneNumber"));

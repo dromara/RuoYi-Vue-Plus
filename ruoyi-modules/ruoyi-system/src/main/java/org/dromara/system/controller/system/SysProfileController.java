@@ -84,16 +84,8 @@ public class SysProfileController extends BaseController {
     @Log(title = "个人信息", businessType = BusinessType.UPDATE)
     @PutMapping
     public R<Void> updateProfile(@Validated @RequestBody SysUserProfileBo profile) {
-        Long userId = LoginHelper.getUserId();
-        SysUserVo userVo = userService.selectUserById(userId);
-        if (userVo == null) {
-            return R.fail("当前用户不存在");
-        }
-        if (!BCrypt.checkpw(profile.getPassword(), userVo.getPassword())) {
-            return R.fail("身份核验密码不正确");
-        }
         SysUserBo user = BeanUtil.toBean(profile, SysUserBo.class);
-        user.setUserId(userId);
+        user.setUserId(LoginHelper.getUserId());
         if (StringUtils.isNotEmpty(user.getPhoneNumber()) && !userService.checkPhoneUnique(user)) {
             return R.fail("该手机号已被其他账号绑定");
         }
