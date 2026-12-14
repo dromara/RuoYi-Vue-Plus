@@ -18,7 +18,7 @@ class TaskReturnPathTest {
         var tasks = mock(FlowTaskMapper.class);
         var nodes = mock(NodeService.class);
         var service = new FlwTaskServiceImpl(null, null, null, null, nodes, tasks,
-            null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null);
         var task = new FlowTask().setDefinitionId(7L);
         task.setId(9L);
         when(tasks.selectById(9L)).thenReturn(task);
@@ -41,7 +41,7 @@ class TaskReturnPathTest {
         var history = mock(HisTaskService.class);
         var definitions = mock(DefService.class);
         var service = new FlwTaskServiceImpl(null, null, definitions, history, nodes, tasks,
-            null, null, null, null, null, null, null, null);
+            null, null, null, null, null, null, null, null, null);
         var task = new FlowTask().setDefinitionId(7L).setInstanceId(8L);
         task.setId(9L);
         when(tasks.selectById(9L)).thenReturn(task);
@@ -73,7 +73,7 @@ class TaskReturnPathTest {
         var definitions = mock(DefService.class);
         var instances = mock(InsService.class);
         var service = new FlwTaskServiceImpl(null, instances, definitions, history, nodes, tasks,
-            null, null, null, null, null, null, null, null);
+            null, null, null, null, org.mockito.Mockito.mock(org.dromara.workflow.mapper.FlwInstanceBizExtMapper.class, org.mockito.Mockito.RETURNS_DEEP_STUBS), null, null, null, null);
         var task = new FlowTask().setDefinitionId(7L).setInstanceId(8L);
         task.setId(9L);
         when(tasks.selectById(9L)).thenReturn(task);

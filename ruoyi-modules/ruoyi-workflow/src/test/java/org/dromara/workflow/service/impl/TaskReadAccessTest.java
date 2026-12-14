@@ -25,7 +25,7 @@ class TaskReadAccessTest {
         var relations = mock(UserService.class);
         var users = mock(org.dromara.system.api.UserService.class);
         var service = new FlwTaskServiceImpl(tasks, instances, null, null, null, null, null, users,
-            null, null, null, null, null, null);
+            null, null, null, null, null, null, null);
         FlowTask task = new FlowTask().setInstanceId(7L);
         task.setId(12L);
         when(tasks.getById(12L)).thenReturn(task);
@@ -64,7 +64,7 @@ class TaskReadAccessTest {
         var relations = mock(UserService.class);
         var users = mock(org.dromara.system.api.UserService.class);
         var service = new FlwTaskServiceImpl(null, null, null, null, null, null, null, users,
-            null, null, null, null, null, null);
+            null, null, null, null, null, null, null);
         when(relations.getByAssociateds(List.of(12L))).thenReturn(List.of(new FlowUser().setProcessedBy("9")));
         try (var engine = mockStatic(FlowEngine.class); var login = mockStatic(LoginHelper.class)) {
             engine.when(FlowEngine::userService).thenReturn(relations);

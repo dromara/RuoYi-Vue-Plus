@@ -105,7 +105,7 @@ public class FlwCommonServiceImpl implements IFlwCommonService {
             return;
         }
         // 审批结果类消息面向发起人查看，统一跳转到“我发起的”。
-        String message = "您发起的【" + flowName + "】单据审批已" + status.getDesc() + "。";
+        String message = "您发起的【" + flowName + "】单据审批" + status.getDesc() + "。";
         sendMessage(messageType, message, DEFAULT_SUBJECT, userList, PATH_MY_DOCUMENT);
     }
 

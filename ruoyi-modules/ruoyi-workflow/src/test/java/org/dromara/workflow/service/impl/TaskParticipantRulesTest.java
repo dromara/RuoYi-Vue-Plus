@@ -20,7 +20,7 @@ import static org.mockito.Mockito.*;
 class TaskParticipantRulesTest {
     private final TaskService tasks = mock(TaskService.class);
     private final FlwTaskServiceImpl service = spy(new FlwTaskServiceImpl(tasks, null, null, null, null,
-        null, null, null, null, null, null, null, null, null));
+        null, null, null, null, null, null, null, null, null, null));
 
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.ValueSource(booleans = {true, false})
@@ -29,7 +29,7 @@ class TaskParticipantRulesTest {
         var taskMapper = mock(org.dromara.warm.flow.orm.mapper.FlowTaskMapper.class);
         var common = mock(org.dromara.workflow.service.IFlwCommonService.class);
         var actions = new FlwTaskServiceImpl(tasks, instances, null, null, null, taskMapper,
-            null, null, null, null, null, null, common, null);
+            null, null, null, null, null, null, null, common, null);
         var task = new FlowTask().setInstanceId(3L).setDefinitionId(4L);
         task.setId(8L);
         var instance = new org.dromara.warm.flow.orm.entity.FlowInstance().setFlowStatus("waiting");

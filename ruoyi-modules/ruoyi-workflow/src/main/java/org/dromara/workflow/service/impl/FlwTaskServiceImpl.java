@@ -50,6 +50,7 @@ import org.dromara.warm.flow.orm.mapper.FlowTaskMapper;
 import org.dromara.workflow.api.domain.StartProcessReturnDTO;
 import org.dromara.workflow.common.ConditionalOnEnable;
 import org.dromara.workflow.common.enums.TaskAssigneeType;
+import org.dromara.workflow.domain.FlowInstanceBizExt;
 import org.dromara.workflow.domain.bo.*;
 import org.dromara.workflow.domain.context.CompleteTaskContext;
 import org.dromara.workflow.domain.context.StartProcessContext;
@@ -60,6 +61,7 @@ import org.dromara.workflow.domain.vo.FlowTaskVo;
 import org.dromara.workflow.domain.vo.NodeExtVo;
 import org.dromara.workflow.mapper.FlwCategoryMapper;
 import org.dromara.workflow.mapper.FlwHisTaskMapper;
+import org.dromara.workflow.mapper.FlwInstanceBizExtMapper;
 import org.dromara.workflow.mapper.FlwTaskMapper;
 import org.dromara.workflow.service.IFlwCommonService;
 import org.dromara.workflow.service.IFlwNodeExtService;
@@ -102,6 +104,7 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
     private final UserService userService;
     private final FlwTaskMapper flwTaskMapper;
     private final FlwHisTaskMapper flwHisTaskMapper;
+    private final FlwInstanceBizExtMapper flwInstanceBizExtMapper;
     private final FlwCategoryMapper flwCategoryMapper;
     private final FlowNodeMapper flowNodeMapper;
     private final IFlwCommonService flwCommonService;
@@ -506,6 +509,15 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
         flowTaskVo.setFlowCode(definition.getFlowCode());
         flowTaskVo.setFlowName(definition.getFlowName());
         flowTaskVo.setBusinessId(instance.getBusinessId());
+        // 后续节点的任务创建人可能是上一节点审批人，申请人始终取流程发起人。
+        flowTaskVo.setCreateBy(instance.getCreateBy());
+        FlowInstanceBizExt bizExt = flwInstanceBizExtMapper.lambda()
+            .eq(FlowInstanceBizExt::getInstanceId, instance.getId())
+            .one();
+        if (bizExt != null) {
+            flowTaskVo.setBusinessCode(bizExt.getBusinessCode());
+            flowTaskVo.setBusinessTitle(bizExt.getBusinessTitle());
+        }
         FlowNode flowNode = this.getByNodeCode(flowTaskVo.getNodeCode(), instance.getDefinitionId());
         if (ObjectUtil.isNull(flowNode)) {
             throw new NullPointerException("当前【" + flowTaskVo.getNodeCode() + "】节点编码不存在");

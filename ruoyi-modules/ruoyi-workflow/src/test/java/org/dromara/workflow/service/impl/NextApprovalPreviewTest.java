@@ -20,7 +20,7 @@ class NextApprovalPreviewTest {
         var definitions = mock(DefService.class);
         var nodes = mock(NodeService.class);
         var service = new FlwTaskServiceImpl(tasks, instances, definitions, null, nodes, null, null, null,
-            null, null, null, null, null, null);
+            null, null, org.mockito.Mockito.mock(org.dromara.workflow.mapper.FlwInstanceBizExtMapper.class, org.mockito.Mockito.RETURNS_DEEP_STUBS), null, null, null, null);
         var task = new FlowTask().setDefinitionId(4L).setInstanceId(31L).setNodeCode("apply");
         var instance = mock(FlowInstance.class);
         var definition = new FlowDefinition().setId(4L);

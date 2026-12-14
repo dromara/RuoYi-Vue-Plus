@@ -81,7 +81,7 @@ class TaskChainExecutionTest {
             engine.when(FlowEngine::insService).thenReturn(instances);
             engine.when(FlowEngine::defService).thenReturn(definitions);
             var service = new FlwTaskServiceImpl(tasks, instances, definitions, null, null, taskMapper, null, users,
-                null, null, null, nodeMapper, messages, null);
+                null, null, org.mockito.Mockito.mock(org.dromara.workflow.mapper.FlwInstanceBizExtMapper.class, org.mockito.Mockito.RETURNS_DEEP_STUBS), null, nodeMapper, messages, null);
             var instance = spy(new FlowInstance().setBusinessId("A").setFlowStatus("draft").setId(31L));
             doReturn(Map.of()).when(instance).getVariableMap();
             var task = new FlowTask().setDefinitionId(4L).setInstanceId(31L).setNodeCode("apply").setId(11L);

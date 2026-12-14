@@ -26,7 +26,7 @@ class TaskReminderAndCopyTest {
     private final UserService users = mock(UserService.class);
     private final IFlwCommonService messages = mock(IFlwCommonService.class);
     private final FlwTaskServiceImpl service = new FlwTaskServiceImpl(tasks, null, null, null, null,
-        null, null, users, null, null, null, null, messages, null);
+        null, null, users, null, null, null, null, null, messages, null);
 
     @Test
     void reminderUsesExistingTasksAndDeduplicatesSharedAssignees() {
