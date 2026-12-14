@@ -1,5 +1,5 @@
---- # 临时文件存储位置 避免临时文件被系统清理报错
-spring.servlet.multipart.location: /ruoyi/server/temp
+--- # 临时文件存储位置 避免临时文件被系统清理报错（相对进程工作目录；容器内 WORKDIR=/ruoyi/server，解析为 /ruoyi/server/temp）
+spring.servlet.multipart.location: ./temp
 
 --- # 监控中心配置
 spring.boot.admin.client:

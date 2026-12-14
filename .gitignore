@@ -71,3 +71,7 @@ application-ga.yml
 .v2c
 .agents
 .codex
+
+# 上传临时目录（spring.servlet.multipart.location 相对工作目录的产物）
+/temp/
+/ruoyi-admin/temp/
