@@ -260,6 +260,13 @@ public class GenTableServiceImpl implements IGenTableService {
     @DSTransactional
     @Override
     public void importGenTable(List<GenTable> tableList, String dataName) {
+        Set<String> tableNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        tableNames.addAll(tableMapper.selectTableNameList(dataName));
+        for (GenTable table : tableList) {
+            if (!tableNames.add(table.getTableName())) {
+                throw new ServiceException("表【" + table.getTableName() + "】重复导入，请刷新后重新选择");
+            }
+        }
         try {
             for (GenTable table : tableList) {
                 String tableName = table.getTableName();
