@@ -1,9 +1,7 @@
 package ${packageName}.domain.bo;
 
-import ${packageName}.domain.${ClassName};
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
-import io.github.linpeilie.annotations.AutoMapper;
 import java.io.Serial;
 import java.io.Serializable;
 <#if hasBetween>
@@ -23,7 +21,6 @@ import ${import};
  * @date ${datetime}
  */
 @Data
-@AutoMapper(target = ${ClassName}.class, reverseConvertGenerate = false)
 public class ${ClassName}Bo implements Serializable {
 
     @Serial

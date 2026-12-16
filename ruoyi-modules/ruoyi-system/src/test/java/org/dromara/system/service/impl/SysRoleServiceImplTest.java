@@ -1,8 +1,8 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.event.OnlineUserCleanEvent;
@@ -114,8 +114,8 @@ class SysRoleServiceImplTest {
         clearInvocations(menus, depts);
         role.setRoleId(2L);
         bo.setRoleId(2L);
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(bo, SysRole.class)).thenReturn(role);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+            mapping.when(() -> CopyUtils.copy(bo, SysRole.class)).thenReturn(role);
             return create ? service.insertRole(bo) : service.updateRolePermission(bo);
         }
     }

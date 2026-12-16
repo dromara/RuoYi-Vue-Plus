@@ -1,8 +1,8 @@
 package org.dromara.workflow.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
@@ -495,7 +495,7 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
             return null;
         }
         checkTaskReadAccess(task);
-        FlowTaskVo flowTaskVo = BeanUtil.toBean(task, FlowTaskVo.class);
+        FlowTaskVo flowTaskVo = CopyUtils.copy(task, FlowTaskVo.class);
         Instance instance = insService.getById(task.getInstanceId());
         if (ObjectUtil.isNull(instance)) {
             throw new ServiceException("流程实例不存在");
@@ -579,7 +579,7 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
         if (CollUtil.isEmpty(nextNodeList)) {
             return new ArrayList<>();
         }
-        List<FlowNode> nextFlowNodes = BeanUtil.copyToList(nextNodeList, FlowNode.class);
+        List<FlowNode> nextFlowNodes = CopyUtils.copy(nextNodeList, FlowNode.class);
         //构建以下节点数据
         List<Task> buildNextTaskList = StreamUtils.toList(nextNodeList, node -> taskService.addTask(node, instance
             , definition, WorkflowContext.create(), SkipType.PASS.getKey()));

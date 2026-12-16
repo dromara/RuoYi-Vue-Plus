@@ -1,6 +1,6 @@
 package org.dromara.system.controller.system;
 
-import cn.hutool.core.bean.BeanUtil;
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.crypto.digest.BCrypt;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
@@ -54,7 +54,7 @@ public class SysProfileController extends BaseController {
         String roleGroup = userService.selectUserRoleGroup(user.getUserId());
         String postGroup = userService.selectUserPostGroup(user.getUserId());
         // 单独做一个vo专门给个人中心用 避免数据被脱敏
-        ProfileUserVo profileUser = BeanUtil.toBean(user, ProfileUserVo.class);
+        ProfileUserVo profileUser = CopyUtils.copy(user, ProfileUserVo.class);
         ProfileVo profileVo = new ProfileVo(profileUser, roleGroup, postGroup);
         return R.ok(profileVo);
     }
@@ -84,7 +84,7 @@ public class SysProfileController extends BaseController {
     @Log(title = "个人信息", businessType = BusinessType.UPDATE)
     @PutMapping
     public R<Void> updateProfile(@Validated @RequestBody SysUserProfileBo profile) {
-        SysUserBo user = BeanUtil.toBean(profile, SysUserBo.class);
+        SysUserBo user = CopyUtils.copy(profile, SysUserBo.class);
         user.setUserId(LoginHelper.getUserId());
         if (StringUtils.isNotEmpty(user.getPhoneNumber()) && !userService.checkPhoneUnique(user)) {
             return R.fail("该手机号已被其他账号绑定");

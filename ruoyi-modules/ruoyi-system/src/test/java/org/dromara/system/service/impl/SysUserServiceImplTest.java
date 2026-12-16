@@ -1,8 +1,8 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.system.domain.SysUser;
 import org.dromara.system.domain.bo.SysUserBo;
 import org.dromara.system.mapper.*;
@@ -24,8 +24,8 @@ class SysUserServiceImplTest {
         var entity = new org.dromara.system.domain.SysUser();
         entity.setUserId(11L);
         try (var beans = mockStatic(cn.hutool.extra.spring.SpringUtil.class);
-             var mapping = mockStatic(org.dromara.common.core.utils.MapstructUtils.class)) {
-            mapping.when(() -> org.dromara.common.core.utils.MapstructUtils.convert(bo, org.dromara.system.domain.SysUser.class))
+             var mapping = mockStatic(org.dromara.common.core.utils.CopyUtils.class)) {
+            mapping.when(() -> org.dromara.common.core.utils.CopyUtils.copy(bo, org.dromara.system.domain.SysUser.class))
                 .thenReturn(entity);
             org.junit.jupiter.api.Assertions.assertThrows(org.dromara.common.core.exception.ServiceException.class,
                 () -> service.updateUser(bo));
@@ -89,8 +89,8 @@ class SysUserServiceImplTest {
     }
 
     private int save(boolean create) {
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(form, SysUser.class)).thenReturn(entity);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+            mapping.when(() -> CopyUtils.copy(form, SysUser.class)).thenReturn(entity);
             return create ? service.insertUser(form) : service.updateUser(form);
         }
     }

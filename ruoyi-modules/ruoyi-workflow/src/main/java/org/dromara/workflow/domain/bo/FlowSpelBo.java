@@ -1,11 +1,9 @@
 package org.dromara.workflow.domain.bo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
-import org.dromara.workflow.domain.FlowSpel;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -19,7 +17,6 @@ import java.util.Map;
  * @date 2025-07-04
  */
 @Data
-@AutoMapper(target = FlowSpel.class, reverseConvertGenerate = false)
 public class FlowSpelBo implements Serializable {
 
     @Serial

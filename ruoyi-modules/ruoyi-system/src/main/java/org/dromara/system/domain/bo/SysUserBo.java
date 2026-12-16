@@ -1,6 +1,5 @@
 package org.dromara.system.domain.bo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -8,7 +7,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.xss.Xss;
-import org.dromara.system.domain.SysUser;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -23,7 +21,6 @@ import java.util.Map;
 
 @Data
 @NoArgsConstructor
-@AutoMapper(target = SysUser.class, reverseConvertGenerate = false)
 public class SysUserBo implements Serializable {
 
     @Serial

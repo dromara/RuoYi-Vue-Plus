@@ -1,12 +1,10 @@
 package org.dromara.demo.domain.bo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
-import org.dromara.demo.domain.TestDemo;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -19,7 +17,6 @@ import java.io.Serializable;
  */
 
 @Data
-@AutoMapper(target = TestDemo.class, reverseConvertGenerate = false)
 public class TestDemoBo implements Serializable {
 
     @Serial

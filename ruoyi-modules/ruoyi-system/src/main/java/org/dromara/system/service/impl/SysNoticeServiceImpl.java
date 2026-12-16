@@ -1,10 +1,10 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.ObjectUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -98,7 +98,7 @@ public class SysNoticeServiceImpl implements ISysNoticeService {
      */
     @Override
     public int insertNotice(SysNoticeBo bo) {
-        SysNotice notice = MapstructUtils.convert(bo, SysNotice.class);
+        SysNotice notice = CopyUtils.copy(bo, SysNotice.class);
         int rows = noticeMapper.insert(notice);
         bo.setNoticeId(notice.getNoticeId());
         return rows;
@@ -112,7 +112,7 @@ public class SysNoticeServiceImpl implements ISysNoticeService {
      */
     @Override
     public int updateNotice(SysNoticeBo bo) {
-        SysNotice notice = MapstructUtils.convert(bo, SysNotice.class);
+        SysNotice notice = CopyUtils.copy(bo, SysNotice.class);
         return noticeMapper.updateById(notice);
     }
 

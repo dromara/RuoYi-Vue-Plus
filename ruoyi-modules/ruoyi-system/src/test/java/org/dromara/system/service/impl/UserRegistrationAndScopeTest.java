@@ -1,7 +1,7 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.constant.SystemConstants;
@@ -94,8 +94,8 @@ class UserRegistrationAndScopeTest {
         var request = new SysUserBo();
         var record = new SysUser();
         when(users.insert(record)).thenReturn(rows);
-        try (var beans = mockStatic(SpringUtil.class); var mappings = mockStatic(MapstructUtils.class)) {
-            mappings.when(() -> MapstructUtils.convert(request, SysUser.class)).thenAnswer(call -> {
+        try (var beans = mockStatic(SpringUtil.class); var mappings = mockStatic(CopyUtils.class)) {
+            mappings.when(() -> CopyUtils.copy(request, SysUser.class)).thenAnswer(call -> {
                 assertEquals(0L, request.getCreateBy());
                 assertEquals(0L, request.getUpdateBy());
                 return record;

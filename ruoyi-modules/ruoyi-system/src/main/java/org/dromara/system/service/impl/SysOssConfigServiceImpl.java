@@ -1,5 +1,6 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -10,7 +11,6 @@ import org.dromara.common.core.constant.CacheNames;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.ObjectUtils;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.StringUtils;
@@ -128,7 +128,7 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
      */
     @Override
     public Boolean insertByBo(SysOssConfigBo bo) {
-        SysOssConfig config = MapstructUtils.convert(bo, SysOssConfig.class);
+        SysOssConfig config = CopyUtils.copy(bo, SysOssConfig.class);
         validEntityBeforeSave(config);
         boolean flag = ossConfigMapper.insert(config) > 0;
         if (flag) {
@@ -147,7 +147,7 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
      */
     @Override
     public Boolean updateByBo(SysOssConfigBo bo) {
-        SysOssConfig config = MapstructUtils.convert(bo, SysOssConfig.class);
+        SysOssConfig config = CopyUtils.copy(bo, SysOssConfig.class);
         validEntityBeforeSave(config);
         SysOssConfig oldConfig = ossConfigMapper.selectById(config.getOssConfigId());
         boolean flag = ossConfigMapper.lambda()
@@ -230,7 +230,7 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateOssConfigStatus(SysOssConfigBo bo) {
-        SysOssConfig sysOssConfig = MapstructUtils.convert(bo, SysOssConfig.class);
+        SysOssConfig sysOssConfig = CopyUtils.copy(bo, SysOssConfig.class);
         boolean enable = SystemConstants.YES.equals(sysOssConfig.getStatus());
         if (!enable && !SystemConstants.NO.equals(sysOssConfig.getStatus())) {
             throw new ServiceException("默认配置状态必须为 Y 或 N");

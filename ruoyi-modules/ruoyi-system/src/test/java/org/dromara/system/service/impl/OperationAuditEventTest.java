@@ -1,7 +1,7 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import org.dromara.common.core.utils.ip.AddressUtils;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.log.event.OperLogEvent;
 import org.dromara.system.domain.bo.SysOperLogBo;
 import cn.hutool.extra.spring.SpringUtil;
@@ -57,9 +57,9 @@ class OperationAuditEventTest {
         bo.setOperIp("192.0.2.7");
         var recorder = spy(new SysOperLogServiceImpl(mock()));
         doNothing().when(recorder).insertOperlog(any());
-        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var addresses = mockStatic(AddressUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(event, SysOperLogBo.class)).thenReturn(bo);
+            mapping.when(() -> CopyUtils.copy(event, SysOperLogBo.class)).thenReturn(bo);
             addresses.when(() -> AddressUtils.getRealAddressByIP("192.0.2.7")).thenReturn("内网");
             recorder.recordOper(event);
             verify(recorder).insertOperlog(bo);

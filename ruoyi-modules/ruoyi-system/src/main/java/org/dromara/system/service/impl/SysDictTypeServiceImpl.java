@@ -1,6 +1,5 @@
 package org.dromara.system.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -12,7 +11,7 @@ import org.dromara.common.core.domain.dto.DictDataDTO;
 import org.dromara.common.core.domain.dto.DictTypeDTO;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.service.DictService;
-import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.CopyUtils;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.StreamUtils;
 import org.dromara.common.core.utils.StringUtils;
@@ -173,7 +172,7 @@ public class SysDictTypeServiceImpl implements ISysDictTypeService, DictService 
     @CachePut(cacheNames = CacheNames.SYS_DICT, key = "#bo.dictType")
     @Override
     public List<SysDictDataVo> insertDictType(SysDictTypeBo bo) {
-        SysDictType dict = MapstructUtils.convert(bo, SysDictType.class);
+        SysDictType dict = CopyUtils.copy(bo, SysDictType.class);
         int row = dictTypeMapper.insert(dict);
         if (row > 0) {
             CacheUtils.evict(CacheNames.SYS_DICT_TYPE, dict.getDictType());
@@ -193,7 +192,7 @@ public class SysDictTypeServiceImpl implements ISysDictTypeService, DictService 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public List<SysDictDataVo> updateDictType(SysDictTypeBo bo) {
-        SysDictType dict = MapstructUtils.convert(bo, SysDictType.class);
+        SysDictType dict = CopyUtils.copy(bo, SysDictType.class);
         SysDictType oldDict = dictTypeMapper.selectById(dict.getDictId());
         if (oldDict == null) {
             throw new ServiceException("字典类型不存在，无法修改");
@@ -309,7 +308,7 @@ public class SysDictTypeServiceImpl implements ISysDictTypeService, DictService 
         if (ObjectUtil.isNull(vo)) {
             return null;
         }
-        return BeanUtil.toBean(vo, DictTypeDTO.class);
+        return CopyUtils.copy(vo, DictTypeDTO.class);
     }
 
     /**
@@ -324,7 +323,7 @@ public class SysDictTypeServiceImpl implements ISysDictTypeService, DictService 
         if (CollUtil.isEmpty(list)) {
             return new ArrayList<>();
         }
-        return BeanUtil.copyToList(list, DictDataDTO.class);
+        return CopyUtils.copy(list, DictDataDTO.class);
     }
 
 }

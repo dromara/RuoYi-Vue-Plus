@@ -1,6 +1,5 @@
 package org.dromara.system.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.tree.Tree;
@@ -233,7 +232,7 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
             .select(SysDept::getDeptId, SysDept::getDeptName, SysDept::getParentId)
             .eq(SysDept::getStatus, SystemConstants.NORMAL)
             .build());
-        return BeanUtil.copyToList(list, DeptDTO.class);
+        return CopyUtils.copy(list, DeptDTO.class);
     }
 
     /**
@@ -323,7 +322,7 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
         if (!SystemConstants.NORMAL.equals(info.getStatus())) {
             throw new ServiceException("部门停用，不允许新增");
         }
-        SysDept dept = MapstructUtils.convert(bo, SysDept.class);
+        SysDept dept = CopyUtils.copy(bo, SysDept.class);
         dept.setAncestors(info.getAncestors() + StringUtils.SEPARATOR + dept.getParentId());
         return deptMapper.insert(dept);
     }
@@ -341,7 +340,7 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateDept(SysDeptBo bo) {
-        SysDept dept = MapstructUtils.convert(bo, SysDept.class);
+        SysDept dept = CopyUtils.copy(bo, SysDept.class);
         SysDept oldDept = deptMapper.selectById(dept.getDeptId());
         if (ObjectUtil.isNull(oldDept)) {
             throw new ServiceException("部门不存在，无法修改");
@@ -467,7 +466,7 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
             return null;
         }
         SysDeptVo dept = SpringUtils.getAopProxy(this).selectDeptById(deptId);
-        return BeanUtil.copyProperties(dept, DeptDTO.class);
+        return CopyUtils.copy(dept, DeptDTO.class);
     }
 
     /**
@@ -486,7 +485,7 @@ public class SysDeptServiceImpl implements ISysDeptService, DeptService {
                 SysDept::getAncestors, SysDept::getDeptCategory)
             .in(SysDept::getDeptId, deptIds)
             .list();
-        return BeanUtil.copyToList(list, DeptDTO.class);
+        return CopyUtils.copy(list, DeptDTO.class);
     }
 
     /**

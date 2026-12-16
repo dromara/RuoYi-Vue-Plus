@@ -93,7 +93,7 @@ Vue 3、React、TypeScript API 文件、生成式列表页、表单状态、字�
 - 新增、修改的字段约束优先放 BO 校验注解，并在接口入口触发；禁止无用校验、重复校验及对数据库查询结果再次套用请求字段校验。
 - 代码中需要主动触发对象校验时，优先使用项目 `ValidatorUtils.validate(object, groups...)` 复用注解约束；已由入口完成相同校验时不再重复调用。
 - 补全必要 JavaDoc、分支和空值处理；`if/else` 等分支体必须使用大括号，单行分支也不省略，避免无依据的防御性判空。
-- 不要把 `BaseMapperPlus`、`PageQuery`、`PageResult`、`R`、`MapstructUtils` 或项目工具类替换成临时自造方案。
+- 不要把 `BaseMapperPlus`、`PageQuery`、`PageResult`、`R`、`CopyUtils` 或项目工具类替换成临时自造方案。
 - 仓库已使用 `List.of(...)` 的地方，数组转列表优先继续沿用。
 - import、注解顺序、文件结构以附近代码为准，不要顺手重排整个文件。
 - 公共 API、接口、BO/VO/Entity 字段、Mapper 默认方法、Service/Controller 方法按后端 reference 补全 JavaDoc；实现内注释只解释不直观的业务规则。
@@ -179,8 +179,6 @@ Vue 3、React、TypeScript API 文件、生成式列表页、表单状态、字�
 - 公共 Mapper 链式能力优先沿用 `LambdaCrudChainWrapper`、`LambdaQueryBuilder`、`LambdaQueryCondition` 的 `IfPresent` / `IfText` / `IfNotEmpty` 风格。
 - 翻译能力优先沿用 `TranslationInterface` + `@TranslationType` + `@Translation`，批量翻译实现 `translationBatch`，避免退化成逐条查询。
 - JSON 响应增强优先沿用 `JsonFieldProcessor` 的 `collect` / `prepare` / `process` 三阶段模型。
-- BO 使用 `@AutoMapper(target = Entity.class, reverseConvertGenerate = false)`。
-- VO 使用 `@AutoMapper(target = Entity.class)`。
 - 前端 API 路径与后端路由完全对应。
 - 前端列表页继续使用对应前端工程已有工具：Vue 侧如 `proxy?.addDateRange`、`proxy?.$modal`、`proxy?.download`、`useDict`、`pagination`；React 侧如 `ProTable`、`ModalForm`、`useTableSelection`、`useDateRangeQuery`、`useTableExport`。
 

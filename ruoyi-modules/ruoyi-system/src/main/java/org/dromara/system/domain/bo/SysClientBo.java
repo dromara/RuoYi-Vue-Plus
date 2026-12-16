@@ -1,12 +1,10 @@
 package org.dromara.system.domain.bo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.dromara.common.core.validate.AddGroup;
 import org.dromara.common.core.validate.EditGroup;
-import org.dromara.system.domain.SysClient;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -19,7 +17,6 @@ import java.util.List;
  * @date 2023-05-15
  */
 @Data
-@AutoMapper(target = SysClient.class, reverseConvertGenerate = false)
 public class SysClientBo implements Serializable {
 
     @Serial

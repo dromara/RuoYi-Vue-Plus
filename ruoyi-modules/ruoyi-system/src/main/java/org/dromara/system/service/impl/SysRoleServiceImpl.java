@@ -1,8 +1,8 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -12,7 +12,6 @@ import org.dromara.common.core.constant.CacheNames;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.utils.StreamUtils;
 import org.dromara.common.core.utils.StringUtils;
@@ -301,7 +300,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int insertRole(SysRoleBo bo) {
-        SysRole role = MapstructUtils.convert(bo, SysRole.class);
+        SysRole role = CopyUtils.copy(bo, SysRole.class);
         // 新增角色信息
         if (roleMapper.insert(role) == 0) {
             return 0;
@@ -319,7 +318,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateRoleBaseInfo(SysRoleBo bo) {
-        SysRole role = MapstructUtils.convert(bo, SysRole.class);
+        SysRole role = CopyUtils.copy(bo, SysRole.class);
 
         if (SystemConstants.DISABLE.equals(role.getStatus()) && this.countUserRoleByRoleId(role.getRoleId()) > 0) {
             throw new ServiceException("角色已分配，不能禁用!");
@@ -338,7 +337,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateRolePermission(SysRoleBo bo) {
-        SysRole role = MapstructUtils.convert(bo, SysRole.class);
+        SysRole role = CopyUtils.copy(bo, SysRole.class);
         // 更新权限相关配置字段（数据范围、树联动）。
         if (roleMapper.updateById(role) == 0) {
             return 0;
@@ -448,7 +447,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
         this.checkRoleDataScope(roleIds);
         List<SysRole> roles = roleMapper.selectByIds(roleIds);
         for (SysRole role : roles) {
-            checkRoleAllowed(BeanUtil.toBean(role, SysRoleBo.class));
+            checkRoleAllowed(CopyUtils.copy(role, SysRoleBo.class));
             if (countUserRoleByRoleId(role.getRoleId()) > 0) {
                 throw new ServiceException(String.format("%1$s已分配，不能删除!", role.getRoleName()));
             }
@@ -642,7 +641,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
             return null;
         }
         SysRoleVo role = roleMapper.selectRoleById(roleId);
-        return BeanUtil.copyProperties(role, RoleDTO.class);
+        return CopyUtils.copy(role, RoleDTO.class);
     }
 
     /**
@@ -661,7 +660,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
                 SysRole::getDataScope, SysRole::getStatus)
             .in(SysRole::getRoleId, roleIds)
             .build());
-        return BeanUtil.copyToList(list, RoleDTO.class);
+        return CopyUtils.copy(list, RoleDTO.class);
     }
 
     /**
@@ -676,7 +675,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
             return List.of();
         }
         List<SysRoleVo> list = selectRolesByUserId(userId);
-        return BeanUtil.copyToList(list, RoleDTO.class);
+        return CopyUtils.copy(list, RoleDTO.class);
     }
 
 }

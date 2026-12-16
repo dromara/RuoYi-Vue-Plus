@@ -1,10 +1,8 @@
 package org.dromara.system.domain.bo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
-import org.dromara.system.domain.SysConfig;
 
 import java.io.Serializable;
 import java.util.HashMap;
@@ -17,7 +15,6 @@ import java.util.Map;
  */
 
 @Data
-@AutoMapper(target = SysConfig.class, reverseConvertGenerate = false)
 public class SysConfigBo implements Serializable {
 
     /**

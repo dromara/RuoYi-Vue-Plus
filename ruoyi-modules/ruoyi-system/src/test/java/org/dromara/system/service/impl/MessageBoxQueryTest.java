@@ -1,11 +1,11 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.mybatis.core.mapper.LambdaCrudChainWrapper;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.enums.DataBaseType;
@@ -34,12 +34,12 @@ class MessageBoxQueryTest {
         entity.setDataJson("{\"noticeId\":31}");
         when(mapper.selectList(any(IPage.class), any())).thenReturn(List.of(entity));
         var vo = new SysMessageVo();
-        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var db = mockStatic(DataBaseHelper.class)) {
             db.when(() -> DataBaseHelper.findInSet(42L, "send_user_ids")).thenReturn("find_in_set('42', send_user_ids)");
             beans.when(() -> SpringUtil.getBean(tools.jackson.databind.json.JsonMapper.class))
                 .thenReturn(tools.jackson.databind.json.JsonMapper.builder().build());
-            mapping.when(() -> MapstructUtils.convert(entity, SysMessageVo.class)).thenReturn(vo);
+            mapping.when(() -> CopyUtils.copy(entity, SysMessageVo.class)).thenReturn(vo);
             var box = new SysMessageServiceImpl(mapper).queryMessageBox(42L);
             assertEquals(java.util.Map.of("noticeId",31), box.getNoticeList().getFirst().getData());
         }
@@ -50,7 +50,7 @@ class MessageBoxQueryTest {
         TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "messages"), SysMessage.class);
         when(mapper.currentModelClass()).thenReturn(SysMessage.class);
         when(mapper.lambda()).thenAnswer(call -> new LambdaCrudChainWrapper<SysMessage, SysMessageVo>(mapper));
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var db = mockStatic(DataBaseHelper.class)) {
             db.when(DataBaseHelper::getDataBaseType).thenReturn(DataBaseType.MY_SQL);
             db.when(() -> DataBaseHelper.findInSet(any(), anyString())).thenCallRealMethod();
@@ -73,7 +73,7 @@ class MessageBoxQueryTest {
                 entity.setCategory(category);
                 var view = new SysMessageVo();
                 view.setCategory(category);
-                mapping.when(() -> MapstructUtils.convert(entity, SysMessageVo.class)).thenReturn(view);
+                mapping.when(() -> CopyUtils.copy(entity, SysMessageVo.class)).thenReturn(view);
                 return List.of(entity);
             });
 

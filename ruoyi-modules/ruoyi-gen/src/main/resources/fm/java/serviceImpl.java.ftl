@@ -1,7 +1,7 @@
 package ${packageName}.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.core.util.ObjectUtil;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 <#if table.crud>
 import org.dromara.common.core.domain.PageResult;
@@ -176,7 +176,7 @@ public class ${ClassName}ServiceImpl implements I${ClassName}Service {
      */
     @Override
     public Boolean insertByBo(${ClassName}Bo bo) {
-        ${ClassName} add = MapstructUtils.convert(bo, ${ClassName}.class);
+        ${ClassName} add = CopyUtils.copy(bo, ${ClassName}.class);
 <#if table.tree>
         fillTreeMetaBeforeSave(add, false);
 </#if>
@@ -196,7 +196,7 @@ public class ${ClassName}ServiceImpl implements I${ClassName}Service {
      */
     @Override
     public Boolean updateByBo(${ClassName}Bo bo) {
-        ${ClassName} update = MapstructUtils.convert(bo, ${ClassName}.class);
+        ${ClassName} update = CopyUtils.copy(bo, ${ClassName}.class);
 <#if table.tree>
         fillTreeMetaBeforeSave(update, true);
 </#if>

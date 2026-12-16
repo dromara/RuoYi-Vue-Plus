@@ -1,8 +1,8 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.common.core.constant.CacheNames;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.redis.utils.CacheUtils;
 import org.dromara.common.mybatis.core.mapper.LambdaCrudChainWrapper;
 import org.dromara.system.domain.SysDictData;
@@ -29,9 +29,9 @@ class SysDictDataServiceImplTest {
         bo.setDictType("new_status");
         when(mapper.selectById(42L)).thenReturn(original);
         when(mapper.updateById(updated)).thenReturn(1);
-        try (var spring = mockStatic(SpringUtil.class); var mappings = mockStatic(MapstructUtils.class);
+        try (var spring = mockStatic(SpringUtil.class); var mappings = mockStatic(CopyUtils.class);
              var cache = mockStatic(CacheUtils.class)) {
-            mappings.when(() -> MapstructUtils.convert(bo, SysDictData.class)).thenReturn(updated);
+            mappings.when(() -> CopyUtils.copy(bo, SysDictData.class)).thenReturn(updated);
             new SysDictDataServiceImpl(mapper).updateDictData(bo);
             cache.verify(() -> CacheUtils.evict(CacheNames.SYS_DICT, "old_status"));
         }

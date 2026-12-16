@@ -1,5 +1,6 @@
 package org.dromara.system.mapper;
 
+import org.dromara.common.core.utils.CopyUtils;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.MybatisSqlSessionFactoryBuilder;
 import org.apache.ibatis.mapping.Environment;
@@ -10,7 +11,6 @@ import org.dromara.system.service.impl.SysUserServiceImpl;
 import org.dromara.system.domain.SysUser;
 import org.dromara.system.domain.bo.SysUserBo;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import org.junit.jupiter.api.Test;
 import static org.mockito.Mockito.*;
@@ -44,7 +44,7 @@ class SystemMapperIntegrationTest {
     void routeUniquenessAllowsOwnMenuAndButtonsButRejectsCaseOnlyCollisions() throws Exception {
         var source = new DriverManagerDataSource("jdbc:h2:mem:" + UUID.randomUUID(), "sa", "");
         try (var connection = source.getConnection(); var beans = mockStatic(SpringUtil.class);
-             var mapping = mockStatic(MapstructUtils.class)) {
+             var mapping = mockStatic(CopyUtils.class)) {
             var db = new JdbcTemplate(source);
             db.execute("""
                 create table sys_menu(menu_id bigint primary key,parent_id bigint,menu_name varchar,order_num int,
@@ -60,7 +60,7 @@ class SystemMapperIntegrationTest {
             var service = new SysMenuServiceImpl(sessions.getMapper(SysMenuMapper.class), mock(), mock());
             var form = new org.dromara.system.domain.bo.SysMenuBo();
             var menu = new org.dromara.system.domain.SysMenu();
-            mapping.when(() -> MapstructUtils.convert(form, org.dromara.system.domain.SysMenu.class)).thenReturn(menu);
+            mapping.when(() -> CopyUtils.copy(form, org.dromara.system.domain.SysMenu.class)).thenReturn(menu);
             menu.setMenuId(1L);
             menu.setParentId(20L);
             menu.setPath("invoice");
@@ -99,7 +99,7 @@ class SystemMapperIntegrationTest {
     void editingAccountPreservesOmittedAssignmentsAndRollsBackFailedClear() throws Exception {
         var source = new DriverManagerDataSource("jdbc:h2:mem:" + UUID.randomUUID(), "sa", "");
         try (var connection = source.getConnection(); var context = new AnnotationConfigApplicationContext();
-             var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class)) {
+             var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
             var db = new JdbcTemplate(source);
             db.execute("create table sys_user_post (user_id bigint, post_id bigint)");
             db.execute("create table sys_user_role (user_id bigint, role_id bigint check (role_id <> 99))");
@@ -122,7 +122,7 @@ class SystemMapperIntegrationTest {
             form.setUserId(42L);
             var entity = new SysUser();
             entity.setUserId(42L);
-            mapping.when(() -> MapstructUtils.convert(form, SysUser.class)).thenReturn(entity);
+            mapping.when(() -> CopyUtils.copy(form, SysUser.class)).thenReturn(entity);
             when(users.updateById(entity)).thenReturn(1, 0, 1);
             String posts = "select post_id from sys_user_post order by post_id";
             String assignments = "select role_id from sys_user_role where user_id=42";

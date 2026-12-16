@@ -1,11 +1,9 @@
 package org.dromara.demo.domain.vo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
-import org.dromara.demo.domain.TestDemo;
 
 /**
  * 测试单表业务对象 test_demo
@@ -14,7 +12,6 @@ import org.dromara.demo.domain.TestDemo;
  * @date 2021-07-26
  */
 @Data
-@AutoMapper(target = TestDemo.class)
 public class TestDemoImportVo {
 
     /**

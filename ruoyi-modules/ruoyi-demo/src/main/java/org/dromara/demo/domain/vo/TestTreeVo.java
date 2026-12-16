@@ -1,10 +1,8 @@
 package org.dromara.demo.domain.vo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.apache.fesod.sheet.annotation.ExcelIgnoreUnannotated;
 import org.apache.fesod.sheet.annotation.ExcelProperty;
-import org.dromara.demo.domain.TestTree;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -19,7 +17,6 @@ import java.time.LocalDateTime;
  */
 @Data
 @ExcelIgnoreUnannotated
-@AutoMapper(target = TestTree.class)
 public class TestTreeVo implements Serializable {
 
     @Serial

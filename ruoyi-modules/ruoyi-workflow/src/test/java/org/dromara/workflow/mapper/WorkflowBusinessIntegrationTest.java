@@ -1,18 +1,16 @@
 package org.dromara.workflow.mapper;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.MybatisSqlSessionFactoryBuilder;
 import org.apache.ibatis.mapping.Environment;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.workflow.api.WorkflowService;
 import org.dromara.workflow.api.domain.StartProcessDTO;
 import org.dromara.workflow.domain.FlowSpel;
 import org.dromara.workflow.domain.TestLeave;
-import org.dromara.workflow.domain.TestLeaveToTestLeaveVoMapperImpl;
 import org.dromara.workflow.domain.bo.*;
-import org.dromara.workflow.domain.vo.TestLeaveVo;
 import org.dromara.workflow.service.ITestLeaveService;
 import org.dromara.workflow.service.impl.*;
 import org.junit.jupiter.api.*;
@@ -112,9 +110,7 @@ class WorkflowBusinessIntegrationTest {
         var service = new FlwSpelServiceImpl(sessions.getMapper(FlwSpelMapper.class));
         var request = new FlowSpelBo();
         request.setViewSpel("first");
-        try (var spring = mockStatic(SpringUtil.class); var converter = mockStatic(MapstructUtils.class)) {
-            converter.when(() -> MapstructUtils.convert(request, FlowSpel.class))
-                .thenAnswer(call -> new FlowSpelBoToFlowSpelMapperImpl().convert(request));
+        try (var spring = mockStatic(SpringUtil.class)) {
             assertThrows(ServiceException.class, () -> service.insertByBo(request));
             request.setId(2L);
             assertThrows(ServiceException.class, () -> service.updateByBo(request));
@@ -135,10 +131,10 @@ class WorkflowBusinessIntegrationTest {
         request.setId(18L);
         request.setStartDate(LocalDateTime.of(2026, 1, 3, 0, 0));
         request.setEndDate(request.getStartDate());
-        var entity = new TestLeaveBoToTestLeaveMapperImpl().convert(request);
+        var entity = CopyUtils.copy(request, TestLeave.class);
         when(mapper.insertOrUpdate(entity)).thenReturn(false);
-        try (var spring = mockStatic(SpringUtil.class); var converter = mockStatic(MapstructUtils.class)) {
-            converter.when(() -> MapstructUtils.convert(request, TestLeave.class)).thenReturn(entity);
+        try (var spring = mockStatic(SpringUtil.class); var converter = mockStatic(CopyUtils.class)) {
+            converter.when(() -> CopyUtils.copy(request, TestLeave.class)).thenReturn(entity);
             assertThrows(ServiceException.class, () -> service.submitAndFlowStart(request));
             verify(mapper).insertOrUpdate(entity);
             verifyNoInteractions(workflow);
@@ -155,7 +151,7 @@ class WorkflowBusinessIntegrationTest {
         var workflow = mock(WorkflowService.class);
         jdbc.execute("create table flow_instance(id bigint primary key, business_id varchar(50))");
         jdbc.execute("create table flow_instance_biz_ext(instance_id bigint primary key, business_id varchar(50))");
-        try (var spring = mockStatic(SpringUtil.class); var converter = mockStatic(MapstructUtils.class);
+        try (var spring = mockStatic(SpringUtil.class);
              var context = new AnnotationConfigApplicationContext()) {
             context.getEnvironment().getPropertySources().addFirst(new org.springframework.core.env.MapPropertySource(
                 "workflow-test", Map.of("warm-flow.enabled", "true")));
@@ -167,10 +163,6 @@ class WorkflowBusinessIntegrationTest {
             var leave = new TestLeaveBo();
             leave.setStartDate(LocalDateTime.of(2026, 1, 3, 0, 0));
             leave.setEndDate(leave.getStartDate().plusDays(1));
-            converter.when(() -> MapstructUtils.convert(leave, TestLeave.class))
-                .thenAnswer(call -> new TestLeaveBoToTestLeaveMapperImpl().convert(leave));
-            converter.when(() -> MapstructUtils.convert(any(TestLeave.class), eq(TestLeaveVo.class)))
-                .thenAnswer(call -> new TestLeaveToTestLeaveVoMapperImpl().convert((TestLeave) call.getArgument(0)));
             var draft = service.insertByBo(leave);
             assertEquals("draft", draft.getStatus());
             assertEquals(2, draft.getLeaveDays());

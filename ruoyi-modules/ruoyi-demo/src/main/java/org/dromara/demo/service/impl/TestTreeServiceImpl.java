@@ -1,9 +1,9 @@
 package org.dromara.demo.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import lombok.RequiredArgsConstructor;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.demo.domain.TestTree;
 import org.dromara.demo.domain.bo.TestTreeBo;
@@ -75,7 +75,7 @@ public class TestTreeServiceImpl implements ITestTreeService {
      */
     @Override
     public Boolean insertByBo(TestTreeBo bo) {
-        TestTree add = MapstructUtils.convert(bo, TestTree.class);
+        TestTree add = CopyUtils.copy(bo, TestTree.class);
         validEntityBeforeSave(add);
         boolean flag = treeMapper.insert(add) > 0;
         if (flag) {
@@ -92,7 +92,7 @@ public class TestTreeServiceImpl implements ITestTreeService {
      */
     @Override
     public Boolean updateByBo(TestTreeBo bo) {
-        TestTree update = MapstructUtils.convert(bo, TestTree.class);
+        TestTree update = CopyUtils.copy(bo, TestTree.class);
         validEntityBeforeSave(update);
         return treeMapper.updateById(update) > 0;
     }

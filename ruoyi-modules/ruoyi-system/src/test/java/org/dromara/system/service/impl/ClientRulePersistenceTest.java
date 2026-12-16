@@ -1,7 +1,7 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.system.mapper.SysClientMapper;
 import org.dromara.system.domain.SysClient;
 import org.dromara.system.domain.bo.SysClientBo;
@@ -80,8 +80,8 @@ class ClientRulePersistenceTest {
         entity.setId(81L);
         when(mapper.insert(entity)).thenReturn(1);
         when(mapper.updateById(entity)).thenReturn(1);
-        try (var beans = mockStatic(SpringUtil.class); var mappings = mockStatic(MapstructUtils.class)) {
-            mappings.when(() -> MapstructUtils.convert(request, SysClient.class)).thenReturn(entity);
+        try (var beans = mockStatic(SpringUtil.class); var mappings = mockStatic(CopyUtils.class)) {
+            mappings.when(() -> CopyUtils.copy(request, SysClient.class)).thenReturn(entity);
             assertTrue(create ? service.insertByBo(request) : service.updateByBo(request));
         }
         assertEquals("/orders/**,/**", entity.getAccessPath());
@@ -111,8 +111,8 @@ class ClientRulePersistenceTest {
             request.setIpWhitelist("");
         }
         var entity = new SysClient();
-        try (var beans = mockStatic(SpringUtil.class); var mappings = mockStatic(MapstructUtils.class)) {
-            mappings.when(() -> MapstructUtils.convert(request, SysClient.class)).thenReturn(entity);
+        try (var beans = mockStatic(SpringUtil.class); var mappings = mockStatic(CopyUtils.class)) {
+            mappings.when(() -> CopyUtils.copy(request, SysClient.class)).thenReturn(entity);
             assertFalse(service.updateByBo(request));
             verify(mapper).updateById(entity);
             assertEquals(clear ? "" : null, entity.getAccessPath());

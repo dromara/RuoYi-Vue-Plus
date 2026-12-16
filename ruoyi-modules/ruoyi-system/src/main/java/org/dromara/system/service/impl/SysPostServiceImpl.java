@@ -1,6 +1,5 @@
 package org.dromara.system.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.ObjectUtil;
 import com.baomidou.mybatisplus.core.conditions.Wrapper;
@@ -9,7 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
+import org.dromara.common.core.utils.CopyUtils;
 import org.dromara.common.core.utils.StreamUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.system.api.PostService;
@@ -242,7 +241,7 @@ public class SysPostServiceImpl implements ISysPostService, PostService {
      */
     @Override
     public int insertPost(SysPostBo bo) {
-        SysPost post = MapstructUtils.convert(bo, SysPost.class);
+        SysPost post = CopyUtils.copy(bo, SysPost.class);
         return postMapper.insert(post);
     }
 
@@ -254,7 +253,7 @@ public class SysPostServiceImpl implements ISysPostService, PostService {
      */
     @Override
     public int updatePost(SysPostBo bo) {
-        SysPost post = MapstructUtils.convert(bo, SysPost.class);
+        SysPost post = CopyUtils.copy(bo, SysPost.class);
         return postMapper.updateById(post);
     }
 
@@ -288,7 +287,7 @@ public class SysPostServiceImpl implements ISysPostService, PostService {
             return null;
         }
         SysPost post = postMapper.selectById(postId);
-        return BeanUtil.copyProperties(post, PostDTO.class);
+        return CopyUtils.copy(post, PostDTO.class);
     }
 
     /**
@@ -306,7 +305,7 @@ public class SysPostServiceImpl implements ISysPostService, PostService {
             .in(SysPost::getPostId, postIds)
             .orderByAsc(SysPost::getPostSort, SysPost::getPostId)
             .list();
-        return BeanUtil.copyToList(list, PostDTO.class);
+        return CopyUtils.copy(list, PostDTO.class);
     }
 
     /**
@@ -321,7 +320,7 @@ public class SysPostServiceImpl implements ISysPostService, PostService {
             return List.of();
         }
         List<SysPostVo> list = postMapper.selectPostsByUserId(userId);
-        return BeanUtil.copyToList(list, PostDTO.class);
+        return CopyUtils.copy(list, PostDTO.class);
     }
 
     /**
@@ -339,7 +338,7 @@ public class SysPostServiceImpl implements ISysPostService, PostService {
             .eq(SysPost::getDeptId, deptId)
             .orderByAsc(SysPost::getPostSort, SysPost::getPostId)
             .list();
-        return BeanUtil.copyToList(list, PostDTO.class);
+        return CopyUtils.copy(list, PostDTO.class);
     }
 
 }

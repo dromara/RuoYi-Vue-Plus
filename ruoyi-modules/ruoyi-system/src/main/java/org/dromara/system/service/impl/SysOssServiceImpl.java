@@ -1,6 +1,5 @@
 package org.dromara.system.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.io.IoUtil;
@@ -148,10 +147,10 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
             if (ObjectUtil.isNotNull(vo)) {
                 try {
                     vo.setUrl(this.matchingUrl(vo).getUrl());
-                    return BeanUtil.toBean(vo, OssDTO.class);
+                    return CopyUtils.copy(vo, OssDTO.class);
                 } catch (Exception ignored) {
                     // 如果oss异常无法连接则将数据直接返回
-                    return BeanUtil.toBean(vo, OssDTO.class);
+                    return CopyUtils.copy(vo, OssDTO.class);
                 }
             }
             return null;
@@ -297,7 +296,7 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
         oss.setService(configKey);
         oss.setExt1(JsonUtils.toJsonString(ext1));
         ossMapper.insert(oss);
-        SysOssVo sysOssVo = MapstructUtils.convert(oss, SysOssVo.class);
+        SysOssVo sysOssVo = CopyUtils.copy(oss, SysOssVo.class);
         return this.matchingUrl(sysOssVo);
     }
 
@@ -357,7 +356,7 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
         } catch (Exception ignored) {
             // 如果oss异常无法连接则将数据直接返回
         }
-        return BeanUtil.copyProperties(oss, OssDTO.class);
+        return CopyUtils.copy(oss, OssDTO.class);
     }
 
     /**
@@ -371,7 +370,7 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
         if (CollUtil.isEmpty(ossIds)) {
             return List.of();
         }
-        return BeanUtil.copyToList(listByIds(ossIds), OssDTO.class);
+        return CopyUtils.copy(listByIds(ossIds), OssDTO.class);
     }
 
     /**
@@ -418,7 +417,7 @@ public class SysOssServiceImpl implements ISysOssService, OssService {
             return null;
         }
         return OssFactory.instance(file.getService()).download(file.getFileName(),
-            (result, inputStream) -> reader.apply(BeanUtil.toBean(file, OssDTO.class), inputStream));
+            (result, inputStream) -> reader.apply(CopyUtils.copy(file, OssDTO.class), inputStream));
     }
 
 }

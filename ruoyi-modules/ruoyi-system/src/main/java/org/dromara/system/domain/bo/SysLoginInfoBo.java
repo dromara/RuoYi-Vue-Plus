@@ -1,8 +1,6 @@
 package org.dromara.system.domain.bo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
-import org.dromara.system.domain.SysLoginInfo;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -17,7 +15,6 @@ import java.util.Map;
  */
 
 @Data
-@AutoMapper(target = SysLoginInfo.class, reverseConvertGenerate = false)
 public class SysLoginInfoBo implements Serializable {
 
     @Serial

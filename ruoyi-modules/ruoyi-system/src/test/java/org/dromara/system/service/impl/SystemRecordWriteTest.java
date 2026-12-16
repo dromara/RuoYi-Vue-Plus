@@ -1,7 +1,7 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.constant.CacheNames;
 import org.dromara.common.redis.utils.CacheUtils;
@@ -36,8 +36,8 @@ class SystemRecordWriteTest {
         when(mapper.updateById(notice)).thenReturn(rows);
         when(mapper.deleteById(17L)).thenReturn(rows);
         when(mapper.deleteByIds(List.of(17L, 19L))).thenReturn(rows);
-        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(request, SysNotice.class)).thenReturn(notice);
+        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+            mapping.when(() -> CopyUtils.copy(request, SysNotice.class)).thenReturn(notice);
             assertEquals(rows, service.insertNotice(request));
             assertEquals(rows == 1 ? Long.valueOf(17L) : null, request.getNoticeId());
             assertEquals(rows, service.updateNotice(request));
@@ -55,8 +55,8 @@ class SystemRecordWriteTest {
         entity.setConfigValue("portal");
         when(mapper.insert(entity)).thenReturn(rows);
         var service = new SysConfigServiceImpl(mapper);
-        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(request, SysConfig.class)).thenReturn(entity);
+        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+            mapping.when(() -> CopyUtils.copy(request, SysConfig.class)).thenReturn(entity);
             if (rows > 0) {
                 assertEquals("portal", service.insertConfig(request));
             } else {
@@ -78,9 +78,9 @@ class SystemRecordWriteTest {
         when(mapper.updateById(entity)).thenReturn(rows);
         when(mapper.selectDictDataByType("shipping")).thenReturn(fullList);
         var service = new SysDictDataServiceImpl(mapper);
-        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var cache = mockStatic(CacheUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(request, SysDictData.class)).thenReturn(entity);
+            mapping.when(() -> CopyUtils.copy(request, SysDictData.class)).thenReturn(entity);
             if (rows > 0) {
                 assertEquals(fullList, create ? service.insertDictData(request) : service.updateDictData(request));
             } else {

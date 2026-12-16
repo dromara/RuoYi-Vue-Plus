@@ -1,8 +1,6 @@
 package org.dromara.system.domain.vo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
-import org.dromara.system.domain.SysMenu;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -17,7 +15,6 @@ import java.util.List;
  * @author Michelle.Chung
  */
 @Data
-@AutoMapper(target = SysMenu.class)
 public class SysMenuVo implements Serializable {
 
     @Serial

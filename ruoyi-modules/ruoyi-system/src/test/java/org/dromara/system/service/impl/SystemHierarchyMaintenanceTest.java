@@ -1,10 +1,10 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import com.baomidou.mybatisplus.core.toolkit.support.SFunction;
 import org.dromara.common.redis.utils.CacheUtils;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.system.domain.SysDept;
 import org.dromara.system.domain.bo.SysDeptBo;
 import org.dromara.system.mapper.SysDeptMapper;
@@ -33,8 +33,8 @@ class SystemHierarchyMaintenanceTest {
         when(chain.set(any(), eq("0"))).thenReturn(chain);
         when(chain.in(any(), eq(List.of(0L,10L)))).thenReturn(chain);
         when(departments.updateById(updated)).thenReturn(1);
-        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(bo, SysDept.class)).thenReturn(updated);
+        try (var beans = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+            mapping.when(() -> CopyUtils.copy(bo, SysDept.class)).thenReturn(updated);
             assertEquals(1, service.updateDept(bo));
             verify(chain).update();
         }
@@ -99,8 +99,8 @@ class SystemHierarchyMaintenanceTest {
         bo.setParentId(parentId);
         var updated = department(20, parentId, null);
         doNothing().when(service).checkDeptDataScope(parentId);
-        try (var spring = mockStatic(SpringUtil.class); var mappings = mockStatic(MapstructUtils.class)) {
-            mappings.when(() -> MapstructUtils.convert(bo, SysDept.class)).thenReturn(updated);
+        try (var spring = mockStatic(SpringUtil.class); var mappings = mockStatic(CopyUtils.class)) {
+            mappings.when(() -> CopyUtils.copy(bo, SysDept.class)).thenReturn(updated);
             service.updateDept(bo);
         }
         return updated;

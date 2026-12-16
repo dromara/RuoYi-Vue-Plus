@@ -20,8 +20,6 @@ description: 标准后端 CRUD 专家。用于当前项目中的新增单表 CRU
 - entity 默认继承 `BaseEntity`
 - entity 使用 `@TableName`，主键使用 `@TableId`；存在 `delFlag`、乐观锁字段时保留 `@TableLogic`、`@Version`
 - mapper 默认继承 `BaseMapperPlus<Entity, Vo>`
-- BO 使用 `@AutoMapper(target = Entity.class, reverseConvertGenerate = false)`
-- VO 使用 `@AutoMapper(target = Entity.class)`
 - BO/VO/Entity 职责分离：请求、查询扩展字段放 BO；展示派生字段和 `@Translation` 放 VO
 - 代码生成器模板按类名首字母小写命名 Mapper 字段，例如 `SysRoleMapper` -> `sysRoleMapper`；手写业务代码可使用具体业务短名
 
@@ -40,7 +38,7 @@ description: 标准后端 CRUD 专家。用于当前项目中的新增单表 CRU
 - 项目公共链式查询可使用 `QueryBuilder.lambda(...)`、`BaseMapperPlus#lambda()`、`LambdaCrudChainWrapper`、`LambdaQueryCondition` 的 `IfPresent` / `IfText` / `IfNotEmpty` 风格
 - 日期范围默认从 `bo.getParams()` 中读取 begin/end
 - 分页优先返回 `PageResult<Vo>`
-- BO 转实体使用 `MapstructUtils.convert(bo, Entity.class)`
+- BO 转实体使用 `CopyUtils.copy(bo, Entity.class)`
 - 字段约束优先放 BO 注解，在入口通过 `@Validated` / `@Valid` 或必要的 `ValidatorUtils.validate(bo, groups...)` 触发一次，不逐层重复校验
 - `validEntityBeforeSave(...)` 仅放确有必要且未在其他位置完成的业务校验，不新增空扩展点或数据库结果字段重校验
 - 多表查询必须使用 `MPJBaseMapper` 和 MPJ wrapper，禁止在 XML、注解或字符串片段中手写 SQL

@@ -2,7 +2,6 @@ package org.dromara.web.service;
 
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.Opt;
 import cn.hutool.core.util.ObjectUtil;
@@ -76,8 +75,8 @@ public class SysLoginService {
     public void socialRegister(AuthUser authUserData) {
         String authId = authUserData.getSource() + authUserData.getUuid();
         // 第三方用户信息
-        SysSocial social = BeanUtil.toBean(authUserData, SysSocial.class);
-        BeanUtil.copyProperties(authUserData.getToken(), social);
+        SysSocial social = CopyUtils.copy(authUserData, SysSocial.class);
+        CopyUtils.copy(authUserData.getToken(), social);
         Long userId = LoginHelper.getUserId();
         social.setUserId(userId);
         social.setAuthId(authId);
@@ -169,12 +168,12 @@ public class SysLoginService {
             loginUser.setRolePermission(permissionService.getRolePermission(userId));
         }, () -> {
             List<SysRoleVo> roles = roleService.selectRolesByUserId(userId);
-            List<RoleDTO> roleDtos = BeanUtil.copyToList(roles, RoleDTO.class);
+            List<RoleDTO> roleDtos = CopyUtils.copy(roles, RoleDTO.class);
             loginUser.setRoles(roleDtos);
             loginUser.setDataScopeRoleMap(permissionService.getDataScopeRoleMap(roleDtos));
         }, () -> {
             List<SysPostVo> posts = postService.selectPostsByUserId(userId);
-            loginUser.setPosts(BeanUtil.copyToList(posts, PostDTO.class));
+            loginUser.setPosts(CopyUtils.copy(posts, PostDTO.class));
         });
         return loginUser;
     }

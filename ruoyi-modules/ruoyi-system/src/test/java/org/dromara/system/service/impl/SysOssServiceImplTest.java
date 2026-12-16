@@ -1,7 +1,7 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.extra.spring.SpringUtil;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.oss.client.OssClient;
 import org.dromara.common.oss.factory.OssFactory;
 import org.dromara.common.oss.model.Options;
@@ -41,13 +41,13 @@ class SysOssServiceImplTest {
             .thenReturn(new PutObjectResult("url", "reports/57", "etag", 3));
         var json = JsonMapper.builder().build();
         try (var beans = mockStatic(SpringUtil.class); var factory = mockStatic(OssFactory.class);
-             var mapping = mockStatic(MapstructUtils.class)) {
+             var mapping = mockStatic(CopyUtils.class)) {
             beans.when(() -> SpringUtil.getBean(JsonMapper.class)).thenReturn(json);
             factory.when(OssFactory::instance).thenReturn(client);
             factory.when(() -> OssFactory.instance("archive")).thenReturn(client);
             var result = new SysOssVo();
             result.setService("archive");
-            mapping.when(() -> MapstructUtils.convert(any(SysOss.class), eq(SysOssVo.class))).thenReturn(result);
+            mapping.when(() -> CopyUtils.copy(any(SysOss.class), eq(SysOssVo.class))).thenReturn(result);
             service.upload(file, ext);
             var entity = ArgumentCaptor.forClass(SysOss.class);
             verify(mapper).insert(entity.capture());
@@ -79,8 +79,8 @@ class SysOssServiceImplTest {
             factory.when(() -> OssFactory.instance("store")).thenReturn(client);
             var view = new SysOssVo();
             view.setService("store");
-            try (var mappings = mockStatic(MapstructUtils.class)) {
-                mappings.when(() -> MapstructUtils.convert(any(SysOss.class), eq(SysOssVo.class))).thenReturn(view);
+            try (var mappings = mockStatic(CopyUtils.class)) {
+                mappings.when(() -> CopyUtils.copy(any(SysOss.class), eq(SysOssVo.class))).thenReturn(view);
                 String contentType;
                 if (multipart) {
                     contentType = "text/plain";

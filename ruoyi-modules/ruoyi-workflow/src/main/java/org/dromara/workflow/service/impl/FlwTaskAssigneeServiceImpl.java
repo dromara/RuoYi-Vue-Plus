@@ -1,6 +1,6 @@
 package org.dromara.workflow.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.lang.Pair;
@@ -134,7 +134,7 @@ public class FlwTaskAssigneeServiceImpl implements PermissionHandler, HandlerSel
         // 获取任务办理类型
         TaskAssigneeEnum type = TaskAssigneeEnum.fromDesc(query.getHandlerType());
         // 转换查询条件为 TaskAssigneeBody
-        TaskAssigneeBody taskQuery = BeanUtil.toBean(query, TaskAssigneeBody.class);
+        TaskAssigneeBody taskQuery = CopyUtils.copy(query, TaskAssigneeBody.class);
 
         // 统一查询并构建业务数据
         TaskAssigneeDTO dto = fetchTaskAssigneeData(type, taskQuery);

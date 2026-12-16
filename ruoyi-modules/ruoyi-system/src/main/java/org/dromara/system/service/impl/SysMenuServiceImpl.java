@@ -1,5 +1,6 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.lang.tree.Tree;
 import cn.hutool.core.util.ObjectUtil;
@@ -8,7 +9,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.constant.Constants;
 import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.core.utils.TreeBuildUtils;
 import org.dromara.common.satoken.utils.LoginHelper;
@@ -298,7 +298,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     @Override
     public int insertMenu(SysMenuBo bo) {
         validateParentChain(bo);
-        SysMenu menu = MapstructUtils.convert(bo, SysMenu.class);
+        SysMenu menu = CopyUtils.copy(bo, SysMenu.class);
         return menuMapper.insert(menu);
     }
 
@@ -311,7 +311,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
     @Override
     public int updateMenu(SysMenuBo bo) {
         validateParentChain(bo);
-        SysMenu menu = MapstructUtils.convert(bo, SysMenu.class);
+        SysMenu menu = CopyUtils.copy(bo, SysMenu.class);
         return menuMapper.updateById(menu);
     }
 
@@ -386,7 +386,7 @@ public class SysMenuServiceImpl implements ISysMenuService {
      */
     @Override
     public boolean checkRouteConfigUnique(SysMenuBo menuBo) {
-        SysMenu menu = MapstructUtils.convert(menuBo, SysMenu.class);
+        SysMenu menu = CopyUtils.copy(menuBo, SysMenu.class);
         if (SystemConstants.TYPE_BUTTON.equals(menu.getMenuType())) {
             return true;
         }

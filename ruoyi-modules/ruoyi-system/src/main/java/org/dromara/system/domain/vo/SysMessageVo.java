@@ -1,8 +1,6 @@
 package org.dromara.system.domain.vo;
 
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
-import org.dromara.system.domain.SysMessage;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -14,7 +12,6 @@ import java.time.LocalDateTime;
  * @author Lion Li
  */
 @Data
-@AutoMapper(target = SysMessage.class)
 public class SysMessageVo implements Serializable {
 
     @Serial

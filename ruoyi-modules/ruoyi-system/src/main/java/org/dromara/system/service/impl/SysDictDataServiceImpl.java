@@ -1,12 +1,12 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.constant.CacheNames;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.ObjectUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
@@ -125,7 +125,7 @@ public class SysDictDataServiceImpl implements ISysDictDataService {
     @CachePut(cacheNames = CacheNames.SYS_DICT, key = "#bo.dictType")
     @Override
     public List<SysDictDataVo> insertDictData(SysDictDataBo bo) {
-        SysDictData data = MapstructUtils.convert(bo, SysDictData.class);
+        SysDictData data = CopyUtils.copy(bo, SysDictData.class);
         int row = dictDataMapper.insert(data);
         if (row > 0) {
             return dictDataMapper.selectDictDataByType(data.getDictType());
@@ -142,7 +142,7 @@ public class SysDictDataServiceImpl implements ISysDictDataService {
     @CachePut(cacheNames = CacheNames.SYS_DICT, key = "#bo.dictType")
     @Override
     public List<SysDictDataVo> updateDictData(SysDictDataBo bo) {
-        SysDictData data = MapstructUtils.convert(bo, SysDictData.class);
+        SysDictData data = CopyUtils.copy(bo, SysDictData.class);
         SysDictData original = dictDataMapper.selectById(data.getDictCode());
         int row = dictDataMapper.updateById(data);
         if (row > 0) {

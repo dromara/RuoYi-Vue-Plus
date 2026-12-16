@@ -1,6 +1,6 @@
 package org.dromara.workflow.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ObjectUtil;
@@ -121,7 +121,7 @@ public class FlwInstanceServiceImpl implements IFlwInstanceService {
         if (ObjectUtil.isNull(instance)) {
             throw new ServiceException(ExceptionCons.NOT_FOUNT_INSTANCE);
         }
-        FlowInstanceVo instanceVo = BeanUtil.toBean(instance, FlowInstanceVo.class);
+        FlowInstanceVo instanceVo = CopyUtils.copy(instance, FlowInstanceVo.class);
         Definition definition = defService.getById(instanceVo.getDefinitionId());
         if (ObjectUtil.isNull(definition)) {
             throw new ServiceException(ExceptionCons.NOT_FOUNT_DEF);
@@ -331,7 +331,7 @@ public class FlwInstanceServiceImpl implements IFlwInstanceService {
         List<FlowHisTaskVo> runningTaskVos = new ArrayList<>();
         List<FlowTask> runningTasks = flwTaskService.selectByInstId(resolvedInstanceId);
         if (CollUtil.isNotEmpty(runningTasks)) {
-            runningTaskVos = BeanUtil.copyToList(runningTasks, FlowHisTaskVo.class);
+            runningTaskVos = CopyUtils.copy(runningTasks, FlowHisTaskVo.class);
 
             List<User> associatedUsers = FlowEngine.userService()
                 .getByAssociateds(StreamUtils.toList(runningTasks, FlowTask::getId));
@@ -360,7 +360,7 @@ public class FlwInstanceServiceImpl implements IFlwInstanceService {
                 .build()
         );
         if (CollUtil.isNotEmpty(hisTasks)) {
-            hisTaskVos = BeanUtil.copyToList(hisTasks, FlowHisTaskVo.class);
+            hisTaskVos = CopyUtils.copy(hisTasks, FlowHisTaskVo.class);
         }
 
         // 结果列表，待审批任务在前，历史任务在后

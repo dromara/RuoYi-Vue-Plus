@@ -1,12 +1,12 @@
 package org.dromara.demo.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.domain.PageResult;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.demo.domain.TestDemo;
@@ -105,7 +105,7 @@ public class TestDemoServiceImpl implements ITestDemoService {
      */
     @Override
     public Boolean insertByBo(TestDemoBo bo) {
-        TestDemo add = MapstructUtils.convert(bo, TestDemo.class);
+        TestDemo add = CopyUtils.copy(bo, TestDemo.class);
         validEntityBeforeSave(add);
         boolean flag = demoMapper.insert(add) > 0;
         if (flag) {
@@ -122,7 +122,7 @@ public class TestDemoServiceImpl implements ITestDemoService {
      */
     @Override
     public Boolean updateByBo(TestDemoBo bo) {
-        TestDemo update = MapstructUtils.convert(bo, TestDemo.class);
+        TestDemo update = CopyUtils.copy(bo, TestDemo.class);
         validEntityBeforeSave(update);
         return demoMapper.updateById(update) > 0;
     }

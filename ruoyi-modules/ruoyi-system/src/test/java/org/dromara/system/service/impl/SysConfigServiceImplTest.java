@@ -1,11 +1,11 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import org.dromara.common.core.constant.CacheNames;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.redis.utils.CacheUtils;
 import org.dromara.system.domain.SysConfig;
 import org.dromara.system.domain.bo.SysConfigBo;
-import org.dromara.common.core.utils.MapstructUtils;
 import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.system.mapper.SysConfigMapper;
 import org.junit.jupiter.api.Test;
@@ -35,9 +35,9 @@ class SysConfigServiceImplTest {
         when(mapper.selectById(1L)).thenReturn(original);
         when(mapper.updateById(config)).thenReturn(updated);
         var service = new SysConfigServiceImpl(mapper);
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var caches = mockStatic(CacheUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(bo, SysConfig.class)).thenReturn(config);
+            mapping.when(() -> CopyUtils.copy(bo, SysConfig.class)).thenReturn(config);
             if (updated == 0) {
                 assertThrows(ServiceException.class, () -> service.updateConfig(bo));
                 caches.verifyNoInteractions();

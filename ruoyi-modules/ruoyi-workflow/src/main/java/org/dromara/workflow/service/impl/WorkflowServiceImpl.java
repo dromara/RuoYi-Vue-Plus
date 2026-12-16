@@ -1,6 +1,6 @@
 package org.dromara.workflow.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
+import org.dromara.common.core.utils.CopyUtils;
 import cn.hutool.core.util.ObjectUtil;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.exception.ServiceException;
@@ -115,7 +115,7 @@ public class WorkflowServiceImpl implements WorkflowService {
      */
     @Override
     public StartProcessReturnDTO startWorkFlow(StartProcessDTO startProcess) {
-        return flwTaskService.startWorkFlow(BeanUtil.toBean(startProcess, StartProcessBo.class));
+        return flwTaskService.startWorkFlow(CopyUtils.copy(startProcess, StartProcessBo.class));
     }
 
     /**
@@ -128,7 +128,7 @@ public class WorkflowServiceImpl implements WorkflowService {
      */
     @Override
     public boolean completeTask(CompleteTaskDTO completeTask) {
-        return flwTaskService.completeTask(BeanUtil.toBean(completeTask, CompleteTaskBo.class));
+        return flwTaskService.completeTask(CopyUtils.copy(completeTask, CompleteTaskBo.class));
     }
 
     /**
@@ -162,7 +162,7 @@ public class WorkflowServiceImpl implements WorkflowService {
         processBo.setFlowCode(startProcess.getFlowCode());
         processBo.setVariables(startProcess.getVariables());
         processBo.setHandler(startProcess.getHandler());
-        processBo.setBizExt(BeanUtil.toBean(startProcess.getBizExt(), FlowInstanceBizExt.class));
+        processBo.setBizExt(CopyUtils.copy(startProcess.getBizExt(), FlowInstanceBizExt.class));
 
         StartProcessReturnDTO result = flwTaskService.startWorkFlow(processBo);
         CompleteTaskBo taskBo = new CompleteTaskBo();

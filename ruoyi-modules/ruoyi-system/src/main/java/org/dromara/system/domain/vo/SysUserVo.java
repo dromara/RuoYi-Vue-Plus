@@ -2,13 +2,11 @@ package org.dromara.system.domain.vo;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import io.github.linpeilie.annotations.AutoMapper;
 import lombok.Data;
 import org.dromara.common.sensitive.annotation.Sensitive;
 import org.dromara.common.sensitive.core.SensitiveStrategy;
 import org.dromara.common.translation.annotation.Translation;
 import org.dromara.common.translation.constant.TransConstant;
-import org.dromara.system.domain.SysUser;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -22,7 +20,6 @@ import java.util.List;
  * @author Michelle.Chung
  */
 @Data
-@AutoMapper(target = SysUser.class)
 public class SysUserVo implements Serializable {
 
     @Serial

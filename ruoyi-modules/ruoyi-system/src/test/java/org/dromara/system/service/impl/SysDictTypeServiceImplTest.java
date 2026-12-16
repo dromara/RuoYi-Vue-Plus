@@ -1,10 +1,10 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import org.dromara.common.core.utils.SpringUtils;
 import org.dromara.common.core.constant.CacheNames;
 import cn.hutool.extra.spring.SpringUtil;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.redis.utils.CacheUtils;
 import org.dromara.system.domain.SysDictType;
 import org.dromara.system.domain.bo.SysDictTypeBo;
@@ -35,9 +35,9 @@ class SysDictTypeServiceImplTest {
         type.setDictType("new_status");
         when(types.insert(type)).thenReturn(rows);
         var service = new SysDictTypeServiceImpl(types, entries);
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var cache = mockStatic(CacheUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(bo, SysDictType.class)).thenReturn(type);
+            mapping.when(() -> CopyUtils.copy(bo, SysDictType.class)).thenReturn(type);
             if (rows == 0) {
                 assertThrows(ServiceException.class, () -> service.insertDictType(bo));
                 cache.verifyNoInteractions();
@@ -67,9 +67,9 @@ class SysDictTypeServiceImplTest {
         when(update.set(any(), eq("new_status"))).thenReturn(update);
         when(update.eq(any(), eq("old_status"))).thenReturn(update);
         var service = new SysDictTypeServiceImpl(types, entries);
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var cache = mockStatic(CacheUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(bo, SysDictType.class)).thenReturn(type);
+            mapping.when(() -> CopyUtils.copy(bo, SysDictType.class)).thenReturn(type);
             if (rows == 0) {
                 assertThrows(ServiceException.class, () -> service.updateDictType(bo));
                 verify(update, never()).update();
@@ -91,8 +91,8 @@ class SysDictTypeServiceImplTest {
         bo.setDictId(8L);
         var type = new SysDictType();
         type.setDictId(8L);
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(bo, SysDictType.class)).thenReturn(type);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+            mapping.when(() -> CopyUtils.copy(bo, SysDictType.class)).thenReturn(type);
             assertThrows(ServiceException.class, () -> new SysDictTypeServiceImpl(types, entries).updateDictType(bo));
             verifyNoInteractions(entries);
         }
@@ -118,9 +118,9 @@ class SysDictTypeServiceImplTest {
         when(update.set(any(), any())).thenReturn(update);
         when(update.eq(any(), any())).thenReturn(update);
         clearInvocations(entries, update);
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(MapstructUtils.class);
+        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class);
              var cache = mockStatic(CacheUtils.class)) {
-            mapping.when(() -> MapstructUtils.convert(bo, SysDictType.class)).thenReturn(type);
+            mapping.when(() -> CopyUtils.copy(bo, SysDictType.class)).thenReturn(type);
             new SysDictTypeServiceImpl(types, entries).updateDictType(bo);
             verify(entries).selectDictDataByType("status");
             verify(update, never()).update();

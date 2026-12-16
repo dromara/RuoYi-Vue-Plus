@@ -52,7 +52,6 @@
 ## BO 规则
 
 - 实现 `Serializable`。
-- 添加 `@AutoMapper(target = Entity.class, reverseConvertGenerate = false)`。
 - 请求专用字段、查询专用字段放在 BO 中，包括 `params`。
 - 新增、修改的必填、长度、格式、范围等字段约束优先通过 BO 的 Jakarta Bean Validation 注解声明；按新增、修改差异使用 `AddGroup`、`EditGroup`，查询约束按需使用 `QueryGroup`。
 - `@Xss`、`@Email`、`@Size`、`@NotBlank`、`@NotNull` 要按真实业务语义添加，不要一股脑全套上。
@@ -70,7 +69,6 @@
 ## VO 规则
 
 - 实现 `Serializable`。
-- 添加 `@AutoMapper(target = Entity.class)`。
 - 生成器风格的导出对象通常带 `@ExcelIgnoreUnannotated`。
 - `@ExcelProperty`、`@ExcelDictFormat`、`ExcelDictConvert`、`@ExcelRequired`、`@ExcelNotation`、`@DateTimeFormat` 只在导入导出场景下使用。
 - 如果附近代码会把 ID 翻译成展示字段，沿用 `@Translation(type = TransConstant.USER_ID_TO_NAME, mapper = "createBy")` 这类写法。
@@ -110,7 +108,7 @@
 - 命名时去掉清晰的模块/系统前缀后使用 lowerCamel + `Mapper`，例如 `SysRoleMapper` -> `roleMapper`、`SysDictDataMapper` -> `dictDataMapper`。
 - 如果去掉前缀会产生歧义或命名冲突，保留必要前缀。
 - 读操作通常返回 `Vo`、`List<Vo>` 或 `PageResult<Vo>`。
-- BO 转实体用 `MapstructUtils.convert(bo, Entity.class)`。
+- BO 转实体用 `CopyUtils.copy(bo, Entity.class)`。
 - 查询条件优先返回 `LambdaQueryWrapper`；新增 generator 风格代码优先用 `QueryBuilder.lambda(Entity.class)`，老模块已有 `Wrappers.lambdaQuery()` 时可继续保持。
 - 字符串和空值条件优先用 `eqIfText`、`likeIfText`、`eqIfPresent`、`inIfNotEmpty`、`betweenParams` 等项目扩展；老代码已有直接 `StringUtils.isNotBlank(...)` 和 null 判断时可增量保持。
 - 分页查询优先采用：
@@ -144,7 +142,7 @@
 
 ### 写入逻辑建议
 
-- BO 转实体统一走 `MapstructUtils.convert`。
+- BO 转实体统一走 `CopyUtils.copy`。
 - 批量关系维护时优先拆成私有方法，例如角色、岗位、用户关联。
 - 修改前优先保留已有防误删、防越权、防并发覆盖逻辑。
 
@@ -183,7 +181,7 @@
 
 - 分页统一使用 `PageQuery` 和 `PageResult`，不要无故引入新的分页 DTO。
 - 同等业务语义且当前模块依赖可用时，字符串、集合、日期、转换等通用处理优先使用 Hutool 工具类，不手写已有能力。
-- 项目已封装业务语义或框架约定的能力继续直接复用，例如 `MapstructUtils`、`StringUtils`、`StreamUtils`、`ValidatorUtils`、`SpringUtils`、`RedisUtils`；不为切换 Hutool 丢失项目约定，也不添加仅转调 Hutool 的包装。
+- 项目已封装业务语义或框架约定的能力继续直接复用，例如 `CopyUtils`、`StringUtils`、`StreamUtils`、`ValidatorUtils`、`SpringUtils`、`RedisUtils`；不为切换 Hutool 丢失项目约定，也不添加仅转调 Hutool 的包装。
 - 复用前核对空值、非法输入、默认值、异常和数值精度（含溢出、截断）的行为，不能为了复用改变业务语义；依赖行为以当前版本的实现或测试为准。
 - 例如容错 ID 转换可先查已有调用中的 Hutool `Convert.toLong`，核对所用重载的失败返回值与默认值是否符合需求；必须抛错的严格解析不能改成返回 `null` 或默认值，也要核对小数、越界等输入的处理。此处只示范核对方式，不维护全量工具 API 清单。
 - 数组转列表按附近代码习惯使用 `List.of(ids)` 或 `Arrays.asList(ids)`。

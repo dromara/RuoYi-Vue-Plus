@@ -1,6 +1,5 @@
 package org.dromara.system.service.impl;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.convert.Convert;
 import cn.hutool.core.util.ArrayUtil;
@@ -299,7 +298,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int insertUser(SysUserBo user) {
-        SysUser sysUser = MapstructUtils.convert(user, SysUser.class);
+        SysUser sysUser = CopyUtils.copy(user, SysUser.class);
         // 新增用户信息
         int rows = userMapper.insert(sysUser);
         if (rows == 0) {
@@ -323,7 +322,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
     public boolean registerUser(SysUserBo user) {
         user.setCreateBy(0L);
         user.setUpdateBy(0L);
-        SysUser sysUser = MapstructUtils.convert(user, SysUser.class);
+        SysUser sysUser = CopyUtils.copy(user, SysUser.class);
         return userMapper.insert(sysUser) > 0;
     }
 
@@ -341,7 +340,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
         insertUserRole(user, true);
         // 新增用户与岗位管理
         insertUserPost(user, true);
-        SysUser sysUser = MapstructUtils.convert(user, SysUser.class);
+        SysUser sysUser = CopyUtils.copy(user, SysUser.class);
         // 防止错误更新后导致的数据误删除
         int flag = userMapper.updateById(sysUser);
         if (flag < 1) {
@@ -664,7 +663,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             .eq(SysUser::getStatus, SystemConstants.NORMAL)
             .eq(SysUser::getUserId, userId)
             .voOne();
-        return BeanUtil.copyProperties(vo, UserDTO.class);
+        return CopyUtils.copy(vo, UserDTO.class);
     }
 
     /**
@@ -686,7 +685,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             .eq(SysUser::getStatus, SystemConstants.NORMAL)
             .in(SysUser::getUserId, userIds)
             .voList();
-        return BeanUtil.copyToList(list, UserDTO.class);
+        return CopyUtils.copy(list, UserDTO.class);
     }
 
     /**
@@ -736,7 +735,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             .eq(SysUser::getStatus, SystemConstants.NORMAL)
             .in(SysUser::getDeptId, deptIds)
             .list();
-        return BeanUtil.copyToList(list, UserDTO.class);
+        return CopyUtils.copy(list, UserDTO.class);
     }
 
     /**
@@ -823,7 +822,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             return null;
         }
         SysUserVo user = this.selectUserByUserName(userName);
-        return BeanUtil.copyProperties(user, UserDTO.class);
+        return CopyUtils.copy(user, UserDTO.class);
     }
 
     /**
@@ -838,7 +837,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             return null;
         }
         SysUserVo user = this.selectUserByPhoneNumber(phoneNumber);
-        return BeanUtil.copyProperties(user, UserDTO.class);
+        return CopyUtils.copy(user, UserDTO.class);
     }
 
     /**

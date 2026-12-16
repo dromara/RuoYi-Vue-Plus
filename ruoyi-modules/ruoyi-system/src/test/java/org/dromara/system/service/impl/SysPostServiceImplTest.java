@@ -1,5 +1,6 @@
 package org.dromara.system.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import org.dromara.common.core.exception.ServiceException;
 import org.dromara.system.domain.SysPost;
 import org.dromara.system.mapper.SysDeptMapper;
@@ -24,8 +25,8 @@ class SysPostServiceImplTest {
         when(mapper.insert(post)).thenReturn(rows);
         when(mapper.updateById(post)).thenReturn(rows);
         try (var beans = mockStatic(cn.hutool.extra.spring.SpringUtil.class);
-             var mapping = mockStatic(org.dromara.common.core.utils.MapstructUtils.class)) {
-            mapping.when(() -> org.dromara.common.core.utils.MapstructUtils.convert(request, org.dromara.system.domain.SysPost.class)).thenReturn(post);
+             var mapping = mockStatic(org.dromara.common.core.utils.CopyUtils.class)) {
+            mapping.when(() -> org.dromara.common.core.utils.CopyUtils.copy(request, org.dromara.system.domain.SysPost.class)).thenReturn(post);
             org.junit.jupiter.api.Assertions.assertEquals(rows, service.insertPost(request));
             org.junit.jupiter.api.Assertions.assertEquals(rows, service.updatePost(request));
         }

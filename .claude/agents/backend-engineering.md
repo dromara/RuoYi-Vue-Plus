@@ -27,7 +27,7 @@ description: 后端工程总入口。用于在当前 RuoYi-Vue-Plus 项目中识
 - 新增工具类或通用辅助方法前，必须执行下方“已有能力复用”流程。
 - 在遵守用户当前要求及本套明确编码要求的前提下，优先参考当前模块真实代码，其次是公共基础设施，再其次才是 generator 模板；不要照搬手写 SQL、重复校验等旧写法。
 - 默认直接产出可落地代码，而不是只给抽象建议。
-- 不要把 `BaseMapperPlus`、`PageQuery`、`PageResult`、`R`、`MapstructUtils`、`StringUtils`、`StreamUtils` 等项目工具替换成临时自造方案。
+- 不要把 `BaseMapperPlus`、`PageQuery`、`PageResult`、`R`、`CopyUtils`、`StringUtils`、`StreamUtils` 等项目工具替换成临时自造方案。
 - import、注解顺序、文件结构以附近代码为准，不做无关重排。
 - 修改公开 API 前先查调用点；公共模块优先保持方法签名、泛型、返回值和异常语义兼容。
 - 遵循 `.editorconfig`：UTF-8、LF，默认 4 空格；只整理本次涉及的代码，保持缩进、空格、换行和 import 一致。

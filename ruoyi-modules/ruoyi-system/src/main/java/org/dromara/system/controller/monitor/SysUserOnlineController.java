@@ -1,9 +1,9 @@
 package org.dromara.system.controller.monitor;
 
+import org.dromara.common.core.utils.CopyUtils;
 import cn.dev33.satoken.annotation.SaCheckPermission;
 import cn.dev33.satoken.exception.NotLoginException;
 import cn.dev33.satoken.stp.StpUtil;
-import cn.hutool.core.bean.BeanUtil;
 import lombok.RequiredArgsConstructor;
 import org.dromara.common.core.constant.CacheNames;
 import org.dromara.common.core.domain.PageResult;
@@ -72,7 +72,7 @@ public class SysUserOnlineController extends BaseController {
             );
         }
         Collections.reverse(userOnlineDTOList);
-        List<SysUserOnline> userOnlineList = BeanUtil.copyToList(userOnlineDTOList, SysUserOnline.class);
+        List<SysUserOnline> userOnlineList = CopyUtils.copy(userOnlineDTOList, SysUserOnline.class);
         return R.ok(PageResult.build(userOnlineList));
     }
 
@@ -113,7 +113,7 @@ public class SysUserOnlineController extends BaseController {
         //复制和处理 SysUserOnline 对象列表
         Collections.reverse(userOnlineDTOList);
         userOnlineDTOList.removeAll(Collections.singleton(null));
-        List<SysUserOnline> userOnlineList = BeanUtil.copyToList(userOnlineDTOList, SysUserOnline.class);
+        List<SysUserOnline> userOnlineList = CopyUtils.copy(userOnlineDTOList, SysUserOnline.class);
         return R.ok(PageResult.build(userOnlineList));
     }
 

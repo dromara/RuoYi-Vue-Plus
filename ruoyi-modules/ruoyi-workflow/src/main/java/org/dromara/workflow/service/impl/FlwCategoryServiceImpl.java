@@ -205,7 +205,7 @@ public class FlwCategoryServiceImpl implements IFlwCategoryService, CategoryServ
         if (ObjectUtil.isNull(info)) {
             throw new ServiceException("父级流程分类不存在!");
         }
-        FlowCategory category = MapstructUtils.convert(bo, FlowCategory.class);
+        FlowCategory category = CopyUtils.copy(bo, FlowCategory.class);
         category.setAncestors(info.getAncestors() + StringUtils.SEPARATOR + category.getParentId());
         return categoryMapper.insert(category);
     }
@@ -220,7 +220,7 @@ public class FlwCategoryServiceImpl implements IFlwCategoryService, CategoryServ
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateByBo(FlowCategoryBo bo) {
-        FlowCategory category = MapstructUtils.convert(bo, FlowCategory.class);
+        FlowCategory category = CopyUtils.copy(bo, FlowCategory.class);
         FlowCategory oldCategory = categoryMapper.selectById(category.getCategoryId());
         if (ObjectUtil.isNull(oldCategory)) {
             throw new ServiceException("流程分类不存在，无法修改");

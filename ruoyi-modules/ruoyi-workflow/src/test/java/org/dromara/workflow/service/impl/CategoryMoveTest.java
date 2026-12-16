@@ -1,7 +1,7 @@
 package org.dromara.workflow.service.impl;
 
+import org.dromara.common.core.utils.CopyUtils;
 import org.dromara.common.core.exception.ServiceException;
-import org.dromara.common.core.utils.MapstructUtils;
 import org.dromara.common.mybatis.core.mapper.LambdaCrudChainWrapper;
 import org.dromara.workflow.domain.FlowCategory;
 import org.dromara.workflow.domain.bo.FlowCategoryBo;
@@ -72,8 +72,8 @@ class CategoryMoveTest {
         var request = new FlowCategoryBo();
         request.setCategoryId(id);
         request.setParentId(parent);
-        try (var converter = mockStatic(MapstructUtils.class)) {
-            converter.when(() -> MapstructUtils.convert(request, FlowCategory.class)).thenReturn(category(id, parent, null));
+        try (var converter = mockStatic(CopyUtils.class)) {
+            converter.when(() -> CopyUtils.copy(request, FlowCategory.class)).thenReturn(category(id, parent, null));
             service.updateByBo(request);
         }
     }
