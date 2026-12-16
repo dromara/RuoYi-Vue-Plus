@@ -27,7 +27,7 @@ class RoleRevocationTest {
         var ids = List.of(8L, 9L);
         when(chain.in(any(), eq(ids))).thenReturn(chain);
         when(chain.deleteCount()).thenReturn(rows);
-        var service = new SysRoleServiceImpl(mock(), mock(), links, mock());
+        var service = new SysRoleServiceImpl(mock(), mock(), links, mock(), mock());
         var link = new SysUserRole();
         link.setRoleId(19L);
         link.setUserId(8L);

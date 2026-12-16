@@ -488,6 +488,14 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
             throw new ServiceException("没有权限访问角色的数据");
         }
 
+        if (clear && userId != null && userId.equals(LoginHelper.getUserId())) {
+            Set<Long> current = StreamUtils.toSet(roleMapper.selectRolesByUserId(userId), SysRoleVo::getRoleId);
+            if (!current.equals(new HashSet<>(roleList))) {
+                throw new ServiceException("不允许修改当前用户角色!");
+            }
+            return;
+        }
+
         // 是否清除原有绑定
         if (clear) {
             userRoleMapper.lambda().eq(SysUserRole::getUserId, userId).delete();

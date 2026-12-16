@@ -17,6 +17,7 @@ import org.dromara.common.core.utils.StreamUtils;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.mybatis.core.page.PageQuery;
 import org.dromara.common.mybatis.core.query.QueryBuilder;
+import org.dromara.common.mybatis.enums.DataScopeType;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.api.RoleService;
 import org.dromara.system.api.domain.RoleDTO;
@@ -28,6 +29,7 @@ import org.dromara.system.domain.SysUserRole;
 import org.dromara.system.domain.bo.SysRoleBo;
 import org.dromara.system.domain.vo.SysRoleVo;
 import org.dromara.system.event.OnlineUserCleanEvent;
+import org.dromara.system.mapper.SysDeptMapper;
 import org.dromara.system.mapper.SysRoleDeptMapper;
 import org.dromara.system.mapper.SysRoleMapper;
 import org.dromara.system.mapper.SysRoleMenuMapper;
@@ -52,6 +54,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
     private final SysRoleMenuMapper roleMenuMapper;
     private final SysUserRoleMapper userRoleMapper;
     private final SysRoleDeptMapper roleDeptMapper;
+    private final SysDeptMapper deptMapper;
 
     /**
      * 分页查询角色列表
@@ -300,13 +303,114 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int insertRole(SysRoleBo bo) {
+        if (StringUtils.isBlank(bo.getDataScope())) {
+            bo.setDataScope(DataScopeType.SELF.getCode());
+        }
+        checkRoleGrant(bo);
         SysRole role = CopyUtils.copy(bo, SysRole.class);
         // 新增角色信息
         if (roleMapper.insert(role) == 0) {
             return 0;
         }
         bo.setRoleId(role.getRoleId());
+        if (DataScopeType.CUSTOM.getCode().equals(bo.getDataScope())) {
+            insertRoleDept(bo);
+        }
         return insertRoleMenu(bo);
+    }
+
+    /**
+     * 校验可委派的菜单和数据范围。部门树和自定义范围按实际部门 ID 校验。
+     *
+     * @param bo 待保存的角色权限
+     */
+    private void checkRoleGrant(SysRoleBo bo) {
+        DataScopeType target = DataScopeType.findCode(bo.getDataScope());
+        if (target == null || bo.getMenuIds() == null) {
+            throw new ServiceException("请指定有效的数据范围和菜单权限");
+        }
+        if (target != DataScopeType.CUSTOM) {
+            bo.setDeptIds(new Long[0]);
+        } else if (bo.getDeptIds() == null) {
+            throw new ServiceException("请指定自定义部门范围");
+        }
+        if (LoginHelper.isSuperAdmin()) {
+            return;
+        }
+        LoginUser user = LoginHelper.getLoginUser();
+        if (user == null || CollUtil.isEmpty(user.getRoles())) {
+            throw new ServiceException("没有角色授权权限");
+        }
+        List<RoleDTO> roles = user.getRoles().stream()
+            .filter(r -> SystemConstants.NORMAL.equals(r.getStatus())).toList();
+        if (roles.isEmpty()) {
+            throw new ServiceException("没有角色授权权限");
+        }
+        List<Long> roleIds = StreamUtils.toList(roles, RoleDTO::getRoleId);
+        Map<Long, List<SysRoleMenu>> byMenu = Map.of();
+        if (bo.getMenuIds().length > 0) {
+            List<SysRoleMenu> menus = roleMenuMapper.lambda().in(SysRoleMenu::getRoleId, roleIds).list();
+            byMenu = StreamUtils.groupByKey(menus, SysRoleMenu::getMenuId);
+            if (!byMenu.keySet().containsAll(Arrays.asList(bo.getMenuIds()))) {
+                throw new ServiceException("不能授予超出自身权限的菜单");
+            }
+        }
+        Map<Long, List<SysRoleDept>> custom = Map.of();
+        List<Long> treeIds = List.of();
+        if (target == DataScopeType.CUSTOM) {
+            custom = StreamUtils.groupByKey(roleDeptMapper.lambda().in(SysRoleDept::getRoleId, roleIds).list(),
+                SysRoleDept::getRoleId);
+            if (user.getDeptId() != null && roles.stream().anyMatch(r ->
+                DataScopeType.DEPT_AND_CHILD.getCode().equals(r.getDataScope())
+                    || DataScopeType.DEPT_AND_CHILD_OR_SELF.getCode().equals(r.getDataScope()))) {
+                treeIds = deptMapper.selectDeptAndChildById(user.getDeptId());
+            }
+        }
+        if (bo.getMenuIds().length == 0) {
+            checkGrantScope(target, roles, bo.getDeptIds(), user.getDeptId(), treeIds, custom);
+        }
+        // 每个菜单只合并持有该菜单的角色范围，避免跨角色拼接权限。
+        for (Long menuId : bo.getMenuIds()) {
+            Set<Long> owners = StreamUtils.toSet(byMenu.get(menuId), SysRoleMenu::getRoleId);
+            checkGrantScope(target, roles.stream().filter(r -> owners.contains(r.getRoleId())).toList(),
+                bo.getDeptIds(), user.getDeptId(), treeIds, custom);
+        }
+    }
+
+    /** 按当前菜单对应的角色集合校验数据范围。 */
+    private void checkGrantScope(DataScopeType target, List<RoleDTO> roles, Long[] deptIds, Long deptId,
+                                 List<Long> treeIds, Map<Long, List<SysRoleDept>> custom) {
+        Set<String> scopes = StreamUtils.toSet(roles, RoleDTO::getDataScope);
+        if (scopes.contains(DataScopeType.ALL.getCode()) || target == DataScopeType.SELF) {
+            return;
+        }
+        boolean tree = scopes.contains(DataScopeType.DEPT_AND_CHILD.getCode())
+            || scopes.contains(DataScopeType.DEPT_AND_CHILD_OR_SELF.getCode());
+        boolean dept = tree || scopes.contains(DataScopeType.DEPT.getCode());
+        boolean allowed = switch (target) {
+            case DEPT -> dept;
+            case DEPT_AND_CHILD -> tree;
+            case DEPT_AND_CHILD_OR_SELF -> tree && (scopes.contains(target.getCode())
+                || scopes.contains(DataScopeType.SELF.getCode()));
+            case CUSTOM -> {
+                Set<Long> ids = new HashSet<>();
+                if (tree) {
+                    ids.addAll(treeIds);
+                } else if (dept && deptId != null) {
+                    ids.add(deptId);
+                }
+                for (RoleDTO role : roles) {
+                    if (DataScopeType.CUSTOM.getCode().equals(role.getDataScope())) {
+                        custom.getOrDefault(role.getRoleId(), List.of()).forEach(link -> ids.add(link.getDeptId()));
+                    }
+                }
+                yield ids.containsAll(Arrays.asList(deptIds));
+            }
+            default -> false;
+        };
+        if (!allowed) {
+            throw new ServiceException("不能授予超出自身权限的数据范围");
+        }
     }
 
     /**
@@ -320,6 +424,9 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
     public int updateRoleBaseInfo(SysRoleBo bo) {
         SysRole role = CopyUtils.copy(bo, SysRole.class);
 
+        role.setDataScope(null);
+        role.setMenuCheckStrictly(null);
+        role.setDeptCheckStrictly(null);
         if (SystemConstants.DISABLE.equals(role.getStatus()) && this.countUserRoleByRoleId(role.getRoleId()) > 0) {
             throw new ServiceException("角色已分配，不能禁用!");
         }
@@ -337,7 +444,12 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int updateRolePermission(SysRoleBo bo) {
-        SysRole role = CopyUtils.copy(bo, SysRole.class);
+        checkRoleGrant(bo);
+        SysRole role = new SysRole();
+        role.setRoleId(bo.getRoleId());
+        role.setDataScope(bo.getDataScope());
+        role.setMenuCheckStrictly(bo.getMenuCheckStrictly());
+        role.setDeptCheckStrictly(bo.getDeptCheckStrictly());
         // 更新权限相关配置字段（数据范围、树联动）。
         if (roleMapper.updateById(role) == 0) {
             return 0;

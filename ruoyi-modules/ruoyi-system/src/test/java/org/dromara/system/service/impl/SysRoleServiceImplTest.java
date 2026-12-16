@@ -8,7 +8,10 @@ import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.event.OnlineUserCleanEvent;
 import org.springframework.context.ApplicationContext;
 import java.util.List;
+import org.dromara.system.api.domain.RoleDTO;
+import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.domain.SysRole;
+import org.dromara.system.domain.SysRoleMenu;
 import org.dromara.system.domain.bo.SysRoleBo;
 import org.dromara.system.mapper.*;
 import org.junit.jupiter.api.Test;
@@ -24,7 +27,7 @@ class SysRoleServiceImplTest {
     private final SysRoleMenuMapper menus = mock(SysRoleMenuMapper.class, RETURNS_DEEP_STUBS);
     private final SysRoleDeptMapper depts = mock(SysRoleDeptMapper.class, RETURNS_DEEP_STUBS);
     private final SysUserRoleMapper users = mock(SysUserRoleMapper.class);
-    private final SysRoleServiceImpl service = new SysRoleServiceImpl(roles, menus, users, depts);
+    private final SysRoleServiceImpl service = new SysRoleServiceImpl(roles, menus, users, depts, mock());
     private final SysRoleBo bo = new SysRoleBo();
     private final SysRole role = new SysRole();
 
@@ -97,12 +100,72 @@ class SysRoleServiceImplTest {
     void failedLinkBatchAbortsPermissionUpdate(boolean failMenu) {
         bo.setMenuIds(new Long[]{5L});
         bo.setDeptIds(new Long[]{6L});
-        when(roles.updateById(role)).thenReturn(1);
+        when(roles.updateById(any(SysRole.class))).thenReturn(1);
         when(menus.insertBatch(anyList())).thenReturn(!failMenu);
         when(depts.insertBatch(anyList())).thenReturn(failMenu);
         assertThrows(ServiceException.class, () -> save(false));
         if (failMenu) {
             verifyNoInteractions(depts);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void rejectExcessiveGrantsBeforeWriting(boolean create) {
+        var operator = new LoginUser();
+        var department = new RoleDTO();
+        department.setRoleId(7L);
+        department.setStatus("0");
+        department.setDataScope("3");
+        operator.setDeptId(8L);
+        operator.setRoles(List.of(department));
+        try (var login = mockStatic(LoginHelper.class)) {
+            login.when(LoginHelper::getLoginUser).thenReturn(operator);
+            var menuQuery = menus.lambda();
+            when(menuQuery.in(any(), anyCollection())).thenReturn(menuQuery);
+            when(menuQuery.list()).thenReturn(List.of());
+            var deptQuery = depts.lambda();
+            when(deptQuery.in(any(), anyCollection())).thenReturn(deptQuery);
+            when(deptQuery.list()).thenReturn(List.of());
+            Runnable saveRole = () -> {
+                if (create) {
+                    service.insertRole(bo);
+                } else {
+                    service.updateRolePermission(bo);
+                }
+            };
+            bo.setMenuIds(new Long[0]);
+            bo.setDataScope("1");
+            assertThrows(ServiceException.class, saveRole::run);
+            bo.setDataScope("2");
+            bo.setDeptIds(new Long[]{9L});
+            assertThrows(ServiceException.class, saveRole::run);
+            bo.setDataScope("3");
+            bo.setMenuIds(new Long[]{10L});
+            assertThrows(ServiceException.class, saveRole::run);
+            var other = new RoleDTO();
+            other.setStatus("0");
+            other.setDataScope("1");
+            other.setRoleId(11L);
+            operator.setRoles(List.of(department, other));
+            var link = new SysRoleMenu();
+            link.setMenuId(10L);
+            link.setRoleId(7L);
+            when(menuQuery.list()).thenReturn(List.of(link));
+            bo.setDataScope("1");
+            assertThrows(ServiceException.class, saveRole::run);
+            verifyNoInteractions(roles);
+        }
+    }
+
+    @Test
+    void cannotReplaceOwnRoles() {
+        var accounts = new SysUserServiceImpl(mock(), mock(), roles, mock(), users, mock());
+        try (var login = mockStatic(LoginHelper.class)) {
+            login.when(LoginHelper::getUserId).thenReturn(8L);
+            when(roles.selectRoleCount(List.of(7L))).thenReturn(1L);
+            assertThrows(ServiceException.class, () -> accounts.insertUserAuth(8L, new Long[]{7L}));
+            verifyNoInteractions(users);
         }
     }
 
@@ -112,9 +175,11 @@ class SysRoleServiceImplTest {
         when(menuQuery.eq(any(), any())).thenReturn(menuQuery);
         when(deptQuery.eq(any(), any())).thenReturn(deptQuery);
         clearInvocations(menus, depts);
+        bo.setDataScope(create ? "5" : "2");
         role.setRoleId(2L);
         bo.setRoleId(2L);
-        try (var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+        try (var login = mockStatic(LoginHelper.class); var spring = mockStatic(SpringUtil.class); var mapping = mockStatic(CopyUtils.class)) {
+            login.when(LoginHelper::isSuperAdmin).thenReturn(true);
             mapping.when(() -> CopyUtils.copy(bo, SysRole.class)).thenReturn(role);
             return create ? service.insertRole(bo) : service.updateRolePermission(bo);
         }

@@ -19,7 +19,7 @@ class SessionCleanupRulesTest {
 
     @Test
     void noOnlineTokensMeansNoSessionsAreTouched() {
-        var service = new SysRoleServiceImpl(mock(), mock(), mock(), mock());
+        var service = new SysRoleServiceImpl(mock(), mock(), mock(), mock(), mock());
         try (var sessions = mockStatic(StpUtil.class); var login = mockStatic(LoginHelper.class)) {
             sessions.when(() -> StpUtil.searchTokenValue("", 0, -1, false)).thenReturn(List.of());
             service.cleanOnlineUser(List.of(18L));
@@ -36,7 +36,7 @@ class SessionCleanupRulesTest {
         var query = relations.lambda();
         when(query.eq(any(), any())).thenReturn(query);
         when(query.count()).thenReturn(1L);
-        var service = new SysRoleServiceImpl(mock(), mock(), relations, mock());
+        var service = new SysRoleServiceImpl(mock(), mock(), relations, mock(), mock());
         var user = new LoginUser();
         user.setUserId(state.equals("other") ? 10L : 8L);
         var role = new RoleDTO();

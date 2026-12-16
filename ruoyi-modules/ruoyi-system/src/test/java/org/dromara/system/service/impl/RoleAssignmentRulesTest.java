@@ -24,7 +24,7 @@ class RoleAssignmentRulesTest {
     void basicInformationUpdateLeavesPermissionLinksAlone(boolean assigned) {
         var menus = mock(SysRoleMenuMapper.class);
         var depts = mock(SysRoleDeptMapper.class);
-        var svc = spy(new SysRoleServiceImpl(roles, menus, mock(), depts));
+        var svc = spy(new SysRoleServiceImpl(roles, menus, mock(), depts, mock()));
         var request = new SysRoleBo();
         var role = new org.dromara.system.domain.SysRole();
         role.setRoleId(8L);
@@ -62,7 +62,7 @@ class RoleAssignmentRulesTest {
         } else {
             var roleMenus = mock(SysRoleMenuMapper.class, RETURNS_DEEP_STUBS);
             var roleDepartments = mock(SysRoleDeptMapper.class, RETURNS_DEEP_STUBS);
-            var deletable = spy(new SysRoleServiceImpl(roles, roleMenus, mock(), roleDepartments));
+            var deletable = spy(new SysRoleServiceImpl(roles, roleMenus, mock(), roleDepartments, mock()));
             doNothing().when(deletable).checkRoleDataScope(ids);
             doNothing().when(deletable).checkRoleAllowed(any());
             doReturn(0L).when(deletable).countUserRoleByRoleId(42L);
@@ -78,7 +78,7 @@ class RoleAssignmentRulesTest {
     }
 
     private final SysRoleMapper roles = mock();
-    private final SysRoleServiceImpl service = new SysRoleServiceImpl(roles, mock(), mock(), mock());
+    private final SysRoleServiceImpl service = new SysRoleServiceImpl(roles, mock(), mock(), mock(), mock());
 
     @Test
     void splitsAndDeduplicatesRoleKeys() {
