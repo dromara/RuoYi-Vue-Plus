@@ -25,7 +25,27 @@ List<SysUser> imported = CopyUtils.copy(List.of(row), SysUser.class);
 
 ## 异名、嵌套取值和自定义转换
 
-假设 Employee 有 Long 类型的 userId、String 类型的 status、Department 类型的 dept，EmployeeView 有 id、deptName、parentName、statusName。以下配置放在业务模块启动初始化阶段，在第一次复制前执行一次即可。
+优先在本次复制调用中声明局部映射。假设 Employee 有 Long 类型的 userId、String 类型的 status、Department 类型的 dept，EmployeeView 有 id、deptName、parentName、statusName。
+
+```java
+EmployeeView view = CopyUtils.copy(employee, EmployeeView.class, mapping -> mapping
+    .map("userId", "id")
+    .map("dept.name", "deptName")
+    .map("dept.parent.name", "parentName", String::trim)
+    .map("status", "statusName", (String status) -> switch (status) {
+        case "0" -> "正常";
+        case "1" -> "停用";
+        default -> "未知";
+    }));
+
+List<EmployeeView> views = CopyUtils.copyList(employees, EmployeeView.class, mapping -> mapping
+    .map("userId", "id")
+    .map("status", "statusName", (String status) -> "0".equals(status) ? "正常" : "停用"));
+```
+
+单对象使用 `copy`，带局部规则的列表使用 `copyList`，避免和将 List 本身作为来源对象的 `copy` 重载产生歧义。字段改名和自定义转换都只作用于这次调用，不会修改全局映射。相同类型和规则会复用生成的复制器。
+
+需要让某一类型对的规则始终生效时，仍可使用全局注册。以下配置应在第一次复制前执行一次。
 
 ```java
 CopyUtils.configure(Employee.class, EmployeeView.class)
@@ -44,7 +64,7 @@ List<EmployeeView> views = CopyUtils.copy(employees, EmployeeView.class);
 ```
 
 - 参数顺序为来源属性路径、目标属性名、可选的转换函数。未配置的目标属性继续同名匹配。转换函数接收末级属性值，Lambda 参数类型要与 getter 返回的实际类型一致。
-- 规则以运行时来源类和目标类为单位，全局共享。相同类型对再次 register 会替换整套规则并清除旧复制器。不要在请求或循环中重复注册。代理子类、不同目标和反方向分别匹配。
+- `configure(...).register()` 规则以运行时来源类和目标类为单位，全局共享。相同类型对再次 register 会替换整套规则并清除旧复制器。不要在请求或循环中重复注册。代理子类、不同目标和反方向分别匹配。`copy(..., mapping)` 与 `copyList(..., mapping)` 的局部规则不会注册到全局。
 - 只支持读取 Bean 路径，目标是一级属性。路径没有列表下标、通配符或 Map 键解析。要构造嵌套目标，可用函数返回完整子对象。
 - 路径中途或末端为 null 会跳过函数，目标引用属性写入 null，基本类型保留原值。若需要默认值，可在复制后补齐。
 - 无效路径或目标名会在配置时抛出异常。转换函数异常会向外传播，更新已有对象时已写入的字段不会回滚。函数应线程安全，避免在列表每行查询数据库。
@@ -55,6 +75,7 @@ List<EmployeeView> views = CopyUtils.copy(employees, EmployeeView.class);
 | 场景 | 行为 |
 |---|---|
 | Bean 或 List 来源为 null | 返回 null。直接传 null 字面量可能导致重载歧义，应使用有类型的变量 |
+| 带局部映射的列表目标类型为 null | 返回 null |
 | 空 List | 返回新的空 ArrayList |
 | List 中含 null | 保留顺序和 null 位置。支持混合 Bean 和 Map 行 |
 | List 按属性建 Map | 从源 Bean 读键，保留插入顺序，跳过 null 行。键可为 null，重复时后值覆盖。键名必须可读，泛型 K 需与 getter 一致 |

@@ -12,6 +12,34 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 class CopyUtilsTest {
 
     @Test
+    void appliesPerCallFieldRenamesAndCustomConverters() {
+        Source source = new Source();
+        source.setId(12L);
+        source.setName("Ada");
+
+        Summary result = CopyUtils.copy(source, Summary.class, mapping -> mapping
+            .map("name", "label")
+            .map("id", "code", (Long id) -> "#" + id));
+
+        assertEquals("Ada", result.getLabel());
+        assertEquals("#12", result.getCode());
+    }
+
+    @Test
+    void appliesPerCallMappingsToListElements() {
+        Source source = new Source();
+        source.setId(7L);
+        source.setName("Grace");
+
+        List<Summary> results = CopyUtils.copyList(List.of(source), Summary.class, mapping -> mapping
+            .map("name", "label")
+            .map("id", "code", (Long id) -> "#" + id));
+
+        assertEquals("Grace", results.getFirst().getLabel());
+        assertEquals("#7", results.getFirst().getCode());
+    }
+
+    @Test
     void mapsNestedFieldsAndConvertsValuesWithoutAnnotations() {
         Source source = new Source();
         source.setAddress(new AddressSource(" Main "));

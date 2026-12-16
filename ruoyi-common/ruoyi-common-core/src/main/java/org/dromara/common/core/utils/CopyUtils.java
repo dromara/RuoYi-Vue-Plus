@@ -22,12 +22,14 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -94,6 +96,7 @@ public final class CopyUtils {
         }
     };
     private static final ConcurrentMap<TypePair, Map<String, Rule>> FIELD_MAPPINGS = new ConcurrentHashMap<>();
+    private static final ConcurrentMap<ConfiguredTypePair, Copier> CONFIGURED_COPIERS = new ConcurrentHashMap<>();
     private static final AtomicLong CLASS_SEQUENCE = new AtomicLong();
 
     /**
@@ -124,6 +127,70 @@ public final class CopyUtils {
         @SuppressWarnings("unchecked")
         T result = (T) copier(source.getClass(), targetType).copy(source);
         return result;
+    }
+
+    /**
+     * 将对象复制到目标类型，并应用本次调用的字段映射规则。
+     *
+     * @param source 来源对象
+     * @param targetType 目标类型
+     * @param mapping 本次复制使用的字段映射
+     * @param <S> 来源类型
+     * @param <T> 目标类型
+     * @return 转换后的对象，source 或 targetType 为空时返回 null
+     */
+    public static <S, T> T copy(S source, Class<T> targetType, Consumer<MappingBuilder<S, T>> mapping) {
+        if (source == null || targetType == null) {
+            return null;
+        }
+        @SuppressWarnings("unchecked")
+        Class<S> sourceType = (Class<S>) source.getClass();
+        MappingBuilder<S, T> builder = new MappingBuilder<>(sourceType, targetType);
+        mapping.accept(builder);
+        return builder.copyScoped(source);
+    }
+
+    /**
+     * 批量复制对象，并对本次调用的列表应用字段映射规则。
+     *
+     * @param source 来源列表
+     * @param targetType 目标元素类型
+     * @param mapping 本次复制使用的字段映射
+     * @param <S> 来源元素类型
+     * @param <T> 目标元素类型
+     * @return 转换后的列表，source 为 null 时返回 null，空列表时返回新的空列表
+     */
+    public static <S, T> List<T> copyList(List<S> source, Class<T> targetType,
+                                           Consumer<MappingBuilder<S, T>> mapping) {
+        if (source == null || targetType == null) {
+            return null;
+        }
+        if (source.isEmpty()) {
+            return new ArrayList<>();
+        }
+        List<T> result = new ArrayList<>(source.size());
+        Map<Class<?>, Copier> configuredCopiers = new HashMap<>();
+        for (S item : source) {
+            if (item == null) {
+                result.add(null);
+                continue;
+            }
+            @SuppressWarnings("unchecked")
+            Class<S> sourceType = (Class<S>) item.getClass();
+            Copier configured = configuredCopiers.computeIfAbsent(sourceType,
+                type -> configuredCopier(sourceType, targetType, mapping));
+            @SuppressWarnings("unchecked")
+            T copy = (T) configured.copy(item);
+            result.add(copy);
+        }
+        return result;
+    }
+
+    private static <S, T> Copier configuredCopier(Class<S> sourceType, Class<T> targetType,
+                                                   Consumer<MappingBuilder<S, T>> mapping) {
+        MappingBuilder<S, T> builder = new MappingBuilder<>(sourceType, targetType);
+        mapping.accept(builder);
+        return builder.scopedCopier();
     }
 
     /**
@@ -354,7 +421,10 @@ public final class CopyUtils {
     }
 
     private static Copier createCopier(TypePair pair) {
-        Map<String, Rule> rules = FIELD_MAPPINGS.getOrDefault(pair, Map.of());
+        return createCopier(pair, FIELD_MAPPINGS.getOrDefault(pair, Map.of()));
+    }
+
+    private static Copier createCopier(TypePair pair, Map<String, Rule> rules) {
         List<PropertyPair> properties = matchingProperties(pair.sourceType, pair.targetType, rules);
         Constructor<?> targetConstructor = constructor(pair.targetType);
         ByteCodeAppender newObjectAppender = createAppender(pair, properties, true);
@@ -833,6 +903,12 @@ public final class CopyUtils {
     private record TypePair(Class<?> sourceType, Class<?> targetType) {
     }
 
+    private record ConfiguredTypePair(TypePair pair, List<MappingSignature> mappings) {
+    }
+
+    private record MappingSignature(String sourceProperty, String targetProperty, Function<?, ?> converter) {
+    }
+
     private record PropertyPair(Method getter, Method setter, Class<?> listElementType,
                                 Class<?> nestedType, Class<?> mapValueType) {
     }
@@ -886,6 +962,7 @@ public final class CopyUtils {
     public static final class MappingBuilder<S, T> {
         private final TypePair pair;
         private final Map<String, Rule> mappings = new LinkedHashMap<>();
+        private final Map<String, MappingSignature> signatures = new LinkedHashMap<>();
 
         private MappingBuilder(Class<S> sourceType, Class<T> targetType) {
             this.pair = new TypePair(sourceType, targetType);
@@ -947,6 +1024,7 @@ public final class CopyUtils {
                 };
             }
             mappings.put(target, new Rule(path, reader, setter));
+            signatures.put(target, new MappingSignature(path, target, converter));
             return this;
         }
 
@@ -957,5 +1035,20 @@ public final class CopyUtils {
             FIELD_MAPPINGS.put(pair, Map.copyOf(mappings));
             COPIERS.get(pair.sourceType).invalidate(pair.targetType);
         }
+
+        @SuppressWarnings("unchecked")
+        private T copyScoped(S source) {
+            if (source == null) {
+                return null;
+            }
+            return (T) scopedCopier().copy(source);
+        }
+
+        private Copier scopedCopier() {
+            List<MappingSignature> mappingNames = List.copyOf(signatures.values());
+            ConfiguredTypePair key = new ConfiguredTypePair(pair, mappingNames);
+            return CONFIGURED_COPIERS.computeIfAbsent(key, ignored -> createCopier(pair, Map.copyOf(mappings)));
+        }
     }
+
 }
