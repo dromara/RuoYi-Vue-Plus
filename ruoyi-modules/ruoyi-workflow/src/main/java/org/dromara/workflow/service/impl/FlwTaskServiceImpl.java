@@ -542,6 +542,7 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
             flowTaskVo.setVarList(new HashMap<>());
         }
         flowTaskVo.setNodeRatio(flowNode.getNodeRatio());
+        flowTaskVo.setCooperateType(flowNode.getCooperateType());
         flowTaskVo.setApplyNode(flowNode.getNodeCode().equals(flwCommonService.applyNodeCode(task.getDefinitionId())));
         return flowTaskVo;
     }

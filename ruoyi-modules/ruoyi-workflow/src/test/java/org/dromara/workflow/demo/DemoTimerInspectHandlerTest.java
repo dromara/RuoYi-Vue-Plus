@@ -8,7 +8,10 @@ import org.dromara.warm.flow.core.enums.EventType;
 import org.dromara.warm.flow.core.service.DefService;
 import org.dromara.warm.flow.core.service.InsService;
 import org.dromara.warm.flow.core.workflow.context.WorkflowContext;
+import cn.hutool.extra.spring.SpringUtil;
+import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -22,6 +25,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@SpringJUnitConfig({SpringUtil.class, DefaultIdentifierGenerator.class})
 class DemoTimerInspectHandlerTest {
 
     @Test

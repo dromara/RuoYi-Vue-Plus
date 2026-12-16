@@ -1,5 +1,6 @@
 package org.dromara.workflow.demo;
 
+import org.dromara.warm.plugin.modes.sb.annotation.FlowExpressionBean;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.warm.flow.core.service.task.ServiceTaskContext;
 import org.dromara.workflow.common.ConditionalOnEnable;
@@ -19,6 +20,7 @@ import java.util.concurrent.atomic.AtomicLong;
 @ConditionalOnEnable
 @Slf4j
 @Component("demoOrderService")
+@FlowExpressionBean
 public class DemoOrderService {
 
     /**

@@ -1,5 +1,6 @@
 package org.dromara.workflow.demo;
 
+import org.dromara.warm.plugin.modes.sb.annotation.FlowExpressionBean;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.dromara.common.core.utils.StringUtils;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component("demoDelegateServiceTask")
 @RequiredArgsConstructor
+@FlowExpressionBean(delegate = true)
 public class DemoDelegateServiceTask implements ServiceTaskHandler {
 
     private final DemoOrderService demoOrderService;

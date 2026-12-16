@@ -9,7 +9,10 @@ import org.dromara.warm.flow.core.workflow.context.WorkflowContext;
 import org.dromara.workflow.api.domain.StartMessageEventDTO;
 import org.dromara.workflow.api.domain.StartTimerEventDTO;
 import org.dromara.workflow.api.domain.TriggerMessageEventDTO;
+import cn.hutool.extra.spring.SpringUtil;
+import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -24,6 +27,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+@SpringJUnitConfig({SpringUtil.class, DefaultIdentifierGenerator.class})
 class WorkflowServiceImplEventTest {
 
     private final WorkflowServiceImpl service = new WorkflowServiceImpl(null, null);

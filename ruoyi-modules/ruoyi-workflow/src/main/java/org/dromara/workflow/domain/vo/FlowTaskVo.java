@@ -163,6 +163,11 @@ public class FlowTaskVo implements Serializable {
     private String nodeRatio;
 
     /**
+     * 多人审批办理方式，兼容旧节点空值
+     */
+    private String cooperateType;
+
+    /**
      * 申请人id
      */
     private String createBy;

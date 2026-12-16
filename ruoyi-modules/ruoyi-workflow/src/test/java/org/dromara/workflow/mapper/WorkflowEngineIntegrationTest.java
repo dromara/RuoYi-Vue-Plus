@@ -51,6 +51,7 @@ class WorkflowEngineIntegrationTest {
     private final JdbcTemplate db = new JdbcTemplate(source);
     private final AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext();
     private Connection connection;
+    private String currentUser = "7";
 
     @BeforeAll
     void initialize() throws Exception {
@@ -64,8 +65,8 @@ class WorkflowEngineIntegrationTest {
         context.registerBean(DataSourceTransactionManager.class, () -> new DataSourceTransactionManager(source));
         context.registerBean(org.dromara.warm.flow.core.spi.PermissionHandler.class,
             () -> new org.dromara.warm.flow.core.spi.PermissionHandler() {
-                public List<String> permissions() { return List.of("7"); }
-                public String getHandler() { return "7"; }
+                public List<String> permissions() { return List.of(currentUser); }
+                public String getHandler() { return currentUser; }
             });
         context.register(SpringUtil.class, FlowAutoConfig.class);
         context.refresh();
@@ -130,6 +131,28 @@ class WorkflowEngineIntegrationTest {
         assertEquals(List.of("review"), db.queryForList(
             "select target_node_code from flow_his_task where task_id=? and del_flag='0'", String.class, apply));
     }
+    @Test
+    void sequentialCountersignAdvancesAfterBothApprovals() {
+        db.update("update flow_node set permission_flag='7@@8', node_ratio='100', cooperate_type='sequence' where id=11");
+        try {
+            long instance = startManualApproval("sequence");
+            long task = db.queryForObject("select id from flow_task where instance_id=?", Long.class, instance);
+            String pending = "select processed_by from flow_user where associated=? and del_flag='0' order by seq_no";
+            assertEquals(List.of("7", "8"), db.queryForList(pending, String.class, task));
+            FlowEngine.workflow().complete(approval(task));
+            assertEquals(List.of("8"), db.queryForList(pending, String.class, task));
+            currentUser = "8";
+            var second = approval(task);
+            second.setOperator(new OperatorContext("8"));
+            FlowEngine.workflow().complete(second);
+            assertEquals("review", db.queryForObject(
+                "select node_code from flow_task where instance_id=? and del_flag='0'", String.class, instance));
+        } finally {
+            currentUser = "7";
+            db.update("update flow_node set permission_flag='7', node_ratio='0', cooperate_type=null where id=11");
+        }
+    }
+
     private Long startManualApproval(String businessId) {
         db.update("update flow_definition set def_config=? where id=4", "{\"autoPass\":false}");
         var start = new StartCommand();

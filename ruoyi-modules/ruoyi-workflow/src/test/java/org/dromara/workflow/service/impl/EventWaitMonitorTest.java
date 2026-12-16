@@ -9,11 +9,15 @@ import org.dromara.warm.flow.core.service.EventWaitService;
 import org.dromara.warm.flow.core.workflow.WorkflowServiceImpl;
 import org.dromara.workflow.domain.bo.FlowEventWaitBo;
 import org.dromara.workflow.domain.bo.FlowTimerTriggerBo;
+import cn.hutool.extra.spring.SpringUtil;
+import com.baomidou.mybatisplus.core.incrementer.DefaultIdentifierGenerator;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 import java.util.Map;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@SpringJUnitConfig({SpringUtil.class, DefaultIdentifierGenerator.class})
 class EventWaitMonitorTest {
     private final FlwEventWaitServiceImpl service = new FlwEventWaitServiceImpl();
 

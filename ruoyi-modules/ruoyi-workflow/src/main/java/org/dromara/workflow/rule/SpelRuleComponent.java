@@ -1,5 +1,6 @@
 package org.dromara.workflow.rule;
 
+import org.dromara.warm.plugin.modes.sb.annotation.FlowExpressionBean;
 import cn.hutool.core.util.ObjectUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@FlowExpressionBean
 public class SpelRuleComponent {
 
     private final DeptService deptService;
