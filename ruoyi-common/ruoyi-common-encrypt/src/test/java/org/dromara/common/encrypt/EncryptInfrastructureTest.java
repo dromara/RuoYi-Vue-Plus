@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -198,23 +199,22 @@ class EncryptInfrastructureTest {
     }
 
     /**
-     * 验证加密请求包装器能解开请求头中的 AES 密钥并提供可重复读取的 JSON 明文。
+     * 验证加密请求包装器能解开请求头中的 SM4 密钥并提供可重复读取的 JSON 明文。
      */
     @Test
     @DisplayName("解密 API 请求体")
     void shouldDecryptApiRequestBody() throws Exception {
-        Map<String, String> rsaKeys = EncryptUtils.generateRsaKey();
-        String aesPassword = "1234567890abcdef";
+        Map<String, String> sm2Keys = EncryptUtils.generateSm2Key();
+        String sm4Key = "1234567890abcdef";
         String headerName = "encrypt-key";
-        String encryptedHeader = EncryptUtils.encryptByRsa(
-            EncryptUtils.encryptByBase64(aesPassword), rsaKeys.get(EncryptUtils.PUBLIC_KEY));
+        String encryptedHeader = EncryptUtils.encryptBySm2(sm4Key, sm2Keys.get(EncryptUtils.PUBLIC_KEY));
         String json = "{\"name\":\"测试\"}";
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader(headerName, encryptedHeader);
-        request.setContent(EncryptUtils.encryptByAes(json, aesPassword).getBytes(StandardCharsets.UTF_8));
+        request.setContent(EncryptUtils.encryptBySm4(json, sm4Key).getBytes(StandardCharsets.UTF_8));
 
         DecryptRequestBodyWrapper wrapper = new DecryptRequestBodyWrapper(
-            request, rsaKeys.get(EncryptUtils.PRIVATE_KEY), headerName);
+            request, sm2Keys.get(EncryptUtils.PRIVATE_KEY), headerName);
 
         assertEquals(json, wrapper.getReader().readLine());
         assertEquals(json, new String(wrapper.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
@@ -224,22 +224,23 @@ class EncryptInfrastructureTest {
     }
 
     /**
-     * 验证加密响应包装器输出可由响应头携带的密钥完整解密，并正确设置响应元数据。
+     * 验证响应复用请求的 SM4 密钥，并正确设置响应元数据。
      */
     @Test
     @DisplayName("加密 API 响应体")
     void shouldEncryptApiResponseBody() throws Exception {
-        String password = "0123456789abcdef";
+        String sm4Key = "1234567890abcdef";
         String body = "{\"message\":\"成功\"}";
         MockHttpServletResponse response = new MockHttpServletResponse();
         EncryptResponseBodyWrapper wrapper = new EncryptResponseBodyWrapper(response);
         wrapper.getWriter().write(body);
 
-        String encryptedBody = wrapper.getEncryptContent(response, password);
+        String encryptedBody = wrapper.getEncryptContent(response, sm4Key);
 
-        assertEquals(body, EncryptUtils.decryptBySm4(encryptedBody, password));
+        assertEquals(body, EncryptUtils.decryptBySm4(encryptedBody, sm4Key));
         assertEquals(StandardCharsets.UTF_8.name(), response.getCharacterEncoding());
         assertEquals(encryptedBody.getBytes(StandardCharsets.UTF_8).length, response.getContentLength());
+        assertNull(response.getHeader("encrypt-key"));
     }
 
 }
