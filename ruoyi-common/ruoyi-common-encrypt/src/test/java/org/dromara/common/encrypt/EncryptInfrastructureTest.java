@@ -229,23 +229,17 @@ class EncryptInfrastructureTest {
     @Test
     @DisplayName("加密 API 响应体")
     void shouldEncryptApiResponseBody() throws Exception {
-        Map<String, String> rsaKeys = EncryptUtils.generateRsaKey();
-        String headerName = "encrypt-key";
+        String password = "0123456789abcdef";
         String body = "{\"message\":\"成功\"}";
         MockHttpServletResponse response = new MockHttpServletResponse();
         EncryptResponseBodyWrapper wrapper = new EncryptResponseBodyWrapper(response);
         wrapper.getWriter().write(body);
 
-        String encryptedBody = wrapper.getEncryptContent(
-            response, rsaKeys.get(EncryptUtils.PUBLIC_KEY), headerName);
-        String encodedAes = EncryptUtils.decryptByRsa(
-            response.getHeader(headerName), rsaKeys.get(EncryptUtils.PRIVATE_KEY));
-        String aesPassword = EncryptUtils.decryptByBase64(encodedAes);
+        String encryptedBody = wrapper.getEncryptContent(response, password);
 
-        assertEquals(body, EncryptUtils.decryptByAes(encryptedBody, aesPassword));
+        assertEquals(body, EncryptUtils.decryptBySm4(encryptedBody, password));
         assertEquals(StandardCharsets.UTF_8.name(), response.getCharacterEncoding());
         assertEquals(encryptedBody.getBytes(StandardCharsets.UTF_8).length, response.getContentLength());
-        assertEquals(headerName, response.getHeader("Access-Control-Expose-Headers"));
     }
 
 }
