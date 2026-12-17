@@ -27,7 +27,7 @@ public class DecryptRequestBodyWrapper extends HttpServletRequestWrapper {
      * 请求体字节数据。
      */
     private final byte[] body;
-    private final String aesPassword;
+    private final String password;
 
     /**
      * 解密请求体并缓存为可重复读取的 JSON 请求体。
@@ -40,21 +40,21 @@ public class DecryptRequestBodyWrapper extends HttpServletRequestWrapper {
     public DecryptRequestBodyWrapper(HttpServletRequest request, String privateKey, String headerFlag) throws IOException {
         super(request);
         String encryptedKey = request.getHeader(headerFlag);
-        aesPassword = EncryptUtils.decryptBySm2(encryptedKey, privateKey);
+        password = EncryptUtils.decryptBySm2(encryptedKey, privateKey);
         request.setCharacterEncoding(Constants.UTF8);
         byte[] readBytes = IoUtil.readBytes(request.getInputStream(), false);
         String requestBody = new String(readBytes, StandardCharsets.UTF_8);
-        String decryptBody = EncryptUtils.decryptBySm4(requestBody, aesPassword);
+        String decryptBody = EncryptUtils.decryptBySm4(requestBody, password);
         body = decryptBody.getBytes(StandardCharsets.UTF_8);
     }
 
     /**
-     * 返回解密请求使用的 SM4 密钥，供对应响应加密使用。
+     * 返回请求使用的对称密钥，供对应响应加密使用。
      *
-     * @return AES 密钥
+     * @return 对称密钥
      */
-    public String getAesPassword() {
-        return aesPassword;
+    public String getPassword() {
+        return password;
     }
 
     /**

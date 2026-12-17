@@ -102,7 +102,7 @@ public class CryptoFilter implements Filter {
             if (decryptRequestBodyWrapper == null) {
                 throw new IllegalStateException("响应加密需要对应的加密请求密钥");
             }
-            String encryptContent = responseBodyWrapper.getEncryptContent(servletResponse, decryptRequestBodyWrapper.getAesPassword());
+            String encryptContent = responseBodyWrapper.getEncryptContent(servletResponse, decryptRequestBodyWrapper.getPassword());
             // 对加密后的内容写出
             servletResponse.getWriter().write(encryptContent);
         }

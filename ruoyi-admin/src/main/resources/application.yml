@@ -148,7 +148,7 @@ mybatis-encryptor:
 api-decrypt:
   # 是否开启全局接口加密
   enabled: true
-  # AES 加密头标识
+  # SM4 对称密钥请求头标识
   headerFlag: encrypt-key
   # SM2 API 加密密钥对的服务端私钥
   privateKey: MIGTAgEAMBMGByqGSM49AgEGCCqBHM9VAYItBHkwdwIBAQQgEyB6ttPJ8J2zrZBwvbaPxePJ9/1Y7dtNIdhs0s6C5XmgCgYIKoEcz1UBgi2hRANCAARQ/fRUq4ORx2F9U98f3/GN/56k5LEsEhEPRaQlqeYOy6KRC0jfu5lV6tZeYmtaCNbVJyAzpIfkSzFBdwDEHoQ9

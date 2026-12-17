@@ -108,16 +108,16 @@ public class EncryptResponseBodyWrapper extends HttpServletResponseWrapper {
      * 获取加密内容
      *
      * @param servletResponse response
-     * @param aesPassword     SM4 密钥
+     * @param password        对称密钥
      * @return 加密内容
      * @throws IOException
      */
-    public String getEncryptContent(HttpServletResponse servletResponse, String aesPassword) throws IOException {
+    public String getEncryptContent(HttpServletResponse servletResponse, String password) throws IOException {
         servletResponse.setCharacterEncoding(RESPONSE_CHARSET.name());
         // 获取原始内容
         String originalBody = this.getContent();
         // 对内容进行加密
-        String encryptContent = EncryptUtils.encryptBySm4(originalBody, aesPassword);
+        String encryptContent = EncryptUtils.encryptBySm4(originalBody, password);
         servletResponse.setContentLengthLong(encryptContent.getBytes(RESPONSE_CHARSET).length);
         return encryptContent;
     }
