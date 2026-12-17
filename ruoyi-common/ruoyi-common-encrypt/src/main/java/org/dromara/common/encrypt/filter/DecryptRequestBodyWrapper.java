@@ -27,28 +27,34 @@ public class DecryptRequestBodyWrapper extends HttpServletRequestWrapper {
      * 请求体字节数据。
      */
     private final byte[] body;
+    private final String aesPassword;
 
     /**
      * 解密请求体并缓存为可重复读取的 JSON 请求体。
      *
      * @param request    原始请求
-     * @param privateKey RSA 私钥
+     * @param privateKey SM2 私钥
      * @param headerFlag 加密密钥请求头
      * @throws IOException 读取请求体异常
      */
     public DecryptRequestBodyWrapper(HttpServletRequest request, String privateKey, String headerFlag) throws IOException {
         super(request);
-        // 获取 AES 密码 采用 RSA 加密
-        String headerRsa = request.getHeader(headerFlag);
-        String decryptAes = EncryptUtils.decryptByRsa(headerRsa, privateKey);
-        // 解密 AES 密码
-        String aesPassword = EncryptUtils.decryptByBase64(decryptAes);
+        String encryptedKey = request.getHeader(headerFlag);
+        aesPassword = EncryptUtils.decryptBySm2(encryptedKey, privateKey);
         request.setCharacterEncoding(Constants.UTF8);
         byte[] readBytes = IoUtil.readBytes(request.getInputStream(), false);
         String requestBody = new String(readBytes, StandardCharsets.UTF_8);
-        // 解密 body 采用 AES 加密
-        String decryptBody = EncryptUtils.decryptByAes(requestBody, aesPassword);
+        String decryptBody = EncryptUtils.decryptBySm4(requestBody, aesPassword);
         body = decryptBody.getBytes(StandardCharsets.UTF_8);
+    }
+
+    /**
+     * 返回解密请求使用的 SM4 密钥，供对应响应加密使用。
+     *
+     * @return AES 密钥
+     */
+    public String getAesPassword() {
+        return aesPassword;
     }
 
     /**

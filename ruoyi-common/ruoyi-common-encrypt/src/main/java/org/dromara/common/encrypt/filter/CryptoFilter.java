@@ -42,8 +42,9 @@ public class CryptoFilter implements Filter {
         this.properties = properties;
         this.requestMappingHandlerMapping = requestMappingHandlerMapping;
         this.handlerExceptionResolver = handlerExceptionResolver;
-        EncryptUtils.validateRsaPublicKey(properties.getPublicKey());
-        EncryptUtils.validateRsaPrivateKey(properties.getPrivateKey());
+        if (StringUtils.isBlank(properties.getPrivateKey())) {
+            throw new IllegalArgumentException("SM2请求解密私钥不能为空");
+        }
     }
 
     /**
@@ -65,6 +66,7 @@ public class CryptoFilter implements Filter {
         ServletRequest requestWrapper = null;
         ServletResponse responseWrapper = null;
         EncryptResponseBodyWrapper responseBodyWrapper = null;
+        DecryptRequestBodyWrapper decryptRequestBodyWrapper = null;
 
         // 是否为 put 或者 post 请求
         if (HttpMethod.PUT.matches(servletRequest.getMethod()) || HttpMethod.POST.matches(servletRequest.getMethod())) {
@@ -72,7 +74,8 @@ public class CryptoFilter implements Filter {
             String headerValue = servletRequest.getHeader(properties.getHeaderFlag());
             if (StringUtils.isNotBlank(headerValue)) {
                 // 请求解密
-                requestWrapper = new DecryptRequestBodyWrapper(servletRequest, properties.getPrivateKey(), properties.getHeaderFlag());
+                decryptRequestBodyWrapper = new DecryptRequestBodyWrapper(servletRequest, properties.getPrivateKey(), properties.getHeaderFlag());
+                requestWrapper = decryptRequestBodyWrapper;
             } else {
                 // 是否有注解，有就报错，没有放行
                 if (ObjectUtil.isNotNull(apiEncrypt)) {
@@ -96,8 +99,10 @@ public class CryptoFilter implements Filter {
 
         if (responseFlag) {
             // 对原始内容加密
-            String encryptContent = responseBodyWrapper.getEncryptContent(
-                servletResponse, properties.getPublicKey(), properties.getHeaderFlag());
+            if (decryptRequestBodyWrapper == null) {
+                throw new IllegalStateException("响应加密需要对应的加密请求密钥");
+            }
+            String encryptContent = responseBodyWrapper.getEncryptContent(servletResponse, decryptRequestBodyWrapper.getAesPassword());
             // 对加密后的内容写出
             servletResponse.getWriter().write(encryptContent);
         }

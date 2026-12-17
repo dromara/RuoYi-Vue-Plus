@@ -12,8 +12,6 @@ import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.security.SecureRandom;
-import java.util.Base64;
 
 /**
  * 加密响应参数包装类
@@ -22,7 +20,6 @@ import java.util.Base64;
  */
 public class EncryptResponseBodyWrapper extends HttpServletResponseWrapper {
 
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final Charset RESPONSE_CHARSET = StandardCharsets.UTF_8;
 
     private final ByteArrayOutputStream byteArrayOutputStream;
@@ -111,30 +108,16 @@ public class EncryptResponseBodyWrapper extends HttpServletResponseWrapper {
      * 获取加密内容
      *
      * @param servletResponse response
-     * @param publicKey       RSA公钥 (用于加密 AES 秘钥)
-     * @param headerFlag      请求头标志
+     * @param aesPassword     SM4 密钥
      * @return 加密内容
      * @throws IOException
      */
-    public String getEncryptContent(HttpServletResponse servletResponse, String publicKey, String headerFlag) throws IOException {
-        // 生成秘钥
-        String aesPassword = generateAesPassword();
-        // 秘钥使用 Base64 编码
-        String encryptAes = EncryptUtils.encryptByBase64(aesPassword);
-        // Rsa 公钥加密 Base64 编码
-        String encryptPassword = EncryptUtils.encryptByRsa(encryptAes, publicKey);
-
-        // 设置响应头
-        // vue版本需要设置
-        servletResponse.addHeader("Access-Control-Expose-Headers", headerFlag);
-        servletResponse.setHeader(headerFlag, encryptPassword);
+    public String getEncryptContent(HttpServletResponse servletResponse, String aesPassword) throws IOException {
         servletResponse.setCharacterEncoding(RESPONSE_CHARSET.name());
-
-
         // 获取原始内容
         String originalBody = this.getContent();
         // 对内容进行加密
-        String encryptContent = EncryptUtils.encryptByAes(originalBody, aesPassword);
+        String encryptContent = EncryptUtils.encryptBySm4(originalBody, aesPassword);
         servletResponse.setContentLengthLong(encryptContent.getBytes(RESPONSE_CHARSET).length);
         return encryptContent;
     }
@@ -202,17 +185,6 @@ public class EncryptResponseBodyWrapper extends HttpServletResponseWrapper {
                 byteArrayOutputStream.write(b, off, len);
             }
         };
-    }
-
-    /**
-     * 生成响应内容 AES 加密密钥。
-     *
-     * @return AES 密钥
-     */
-    private String generateAesPassword() {
-        byte[] bytes = new byte[24];
-        SECURE_RANDOM.nextBytes(bytes);
-        return Base64.getEncoder().encodeToString(bytes);
     }
 
 }

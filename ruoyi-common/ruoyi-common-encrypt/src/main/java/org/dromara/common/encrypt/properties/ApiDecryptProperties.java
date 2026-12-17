@@ -23,12 +23,7 @@ public class ApiDecryptProperties {
     private String headerFlag = "encrypt-key";
 
     /**
-     * 响应加密公钥
-     */
-    private String publicKey;
-
-    /**
-     * 请求解密私钥
+     * 请求与响应解密使用的 SM2 私钥
      */
     private String privateKey;
 
