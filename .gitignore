@@ -25,6 +25,9 @@ target/
 *.iml
 *.ipr
 
+### Open IDEA ###
+.openidea
+
 ### VS CODE ###
 .vscode
 
