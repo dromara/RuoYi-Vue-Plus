@@ -9,6 +9,11 @@ import cn.hutool.crypto.asymmetric.KeyType;
 import cn.hutool.crypto.asymmetric.RSA;
 import cn.hutool.crypto.asymmetric.SM2;
 
+import org.bouncycastle.jce.provider.BouncyCastleProvider;
+
+import javax.crypto.Cipher;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
@@ -26,6 +31,8 @@ import java.util.Map;
  * @author 老马
  */
 public class EncryptUtils {
+
+    private static final BouncyCastleProvider PROVIDER = new BouncyCastleProvider();
 
     /**
      * RSA密钥最小位数
@@ -423,4 +430,45 @@ public class EncryptUtils {
         return SmUtil.sm3(data);
     }
 
+    /**
+     * SM4-GCM 加密并生成认证标签。
+     *
+     * @param data 明文
+     * @param key 16 字节密钥
+     * @param iv 12 字节初始向量，同一密钥下加密时不得重复
+     * @param aad 附加认证数据，无附加数据时传空数组
+     * @return 密文及末尾的 16 字节认证标签
+     * @throws IllegalArgumentException 参数无效或加密失败
+     */
+    public static byte[] encryptBySm4Gcm(byte[] data, byte[] key, byte[] iv, byte[] aad) {
+        return cryptBySm4Gcm(Cipher.ENCRYPT_MODE, data, key, iv, aad);
+    }
+
+    /**
+     * SM4-GCM 认证并解密。
+     *
+     * @param data 附带 16 字节认证标签的密文
+     * @param key 16 字节密钥
+     * @param iv 12 字节初始向量，同一密钥下加密时不得重复
+     * @param aad 附加认证数据，无附加数据时传空数组
+     * @return 通过认证的明文
+     * @throws IllegalArgumentException 参数无效或认证失败
+     */
+    public static byte[] decryptBySm4Gcm(byte[] data, byte[] key, byte[] iv, byte[] aad) {
+        return cryptBySm4Gcm(Cipher.DECRYPT_MODE, data, key, iv, aad);
+    }
+
+    private static byte[] cryptBySm4Gcm(int mode, byte[] data, byte[] key, byte[] iv, byte[] aad) {
+        if (key.length != 16 || iv.length != 12) {
+            throw new IllegalArgumentException("SM4-GCM 需要 16 字节密钥和 12 字节初始向量");
+        }
+        try {
+            Cipher cipher = Cipher.getInstance("SM4/GCM/NoPadding", PROVIDER);
+            cipher.init(mode, new SecretKeySpec(key, "SM4"), new GCMParameterSpec(128, iv));
+            cipher.updateAAD(aad);
+            return cipher.doFinal(data);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalArgumentException("SM4-GCM 加解密或认证失败", e);
+        }
+    }
 }

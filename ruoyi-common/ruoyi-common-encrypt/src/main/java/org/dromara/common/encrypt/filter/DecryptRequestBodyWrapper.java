@@ -1,136 +1,106 @@
 package org.dromara.common.encrypt.filter;
 
-import cn.hutool.core.io.IoUtil;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import org.dromara.common.core.constant.Constants;
-import org.dromara.common.encrypt.utils.EncryptUtils;
-import org.springframework.http.MediaType;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 解密请求参数工具类
+ * 构建可重复读取输入流的请求包装器，缓存请求体以支持多次读取。
  *
- * @author wdhcr
+ * @author ruoyi
  */
 public class DecryptRequestBodyWrapper extends HttpServletRequestWrapper {
-
     /**
      * 请求体字节数据。
      */
     private final byte[] body;
-    private final String password;
 
     /**
-     * 解密请求体并缓存为可重复读取的 JSON 请求体。
+     * 使用指定的请求体和媒体类型。
      *
-     * @param request    原始请求
-     * @param privateKey SM2 私钥
-     * @param headerFlag 加密密钥请求头
-     * @throws IOException 读取请求体异常
+     * @param request 原始请求
+     * @param body 请求体字节
      */
-    public DecryptRequestBodyWrapper(HttpServletRequest request, String privateKey, String headerFlag) throws IOException {
+    public DecryptRequestBodyWrapper(HttpServletRequest request, byte[] body) throws IOException {
         super(request);
-        String encryptedKey = request.getHeader(headerFlag);
-        password = EncryptUtils.decryptBySm2(encryptedKey, privateKey);
+        this.body = body;
         request.setCharacterEncoding(Constants.UTF8);
-        byte[] readBytes = IoUtil.readBytes(request.getInputStream(), false);
-        String requestBody = new String(readBytes, StandardCharsets.UTF_8);
-        String decryptBody = EncryptUtils.decryptBySm4(requestBody, password);
-        body = decryptBody.getBytes(StandardCharsets.UTF_8);
     }
 
-    /**
-     * 返回请求使用的对称密钥，供对应响应加密使用。
-     *
-     * @return 对称密钥
-     */
-    public String getPassword() {
-        return password;
-    }
 
-    /**
-     * 基于解密后的请求体创建字符读取器。
-     *
-     * @return 字符读取器
-     */
     @Override
-    public BufferedReader getReader() {
-        Charset charset = Charset.forName(getCharacterEncoding());
-        return new BufferedReader(new InputStreamReader(getInputStream(), charset));
+    public String getContentType() {
+        return "application/json";
     }
 
+    @Override
+    public String getCharacterEncoding() {
+        return Constants.UTF8;
+    }
 
-    /**
-     * 返回解密后请求体长度。
-     *
-     * @return 请求体长度
-     */
     @Override
     public int getContentLength() {
         return body.length;
     }
 
-    /**
-     * 返回解密后请求体长度。
-     *
-     * @return 请求体长度
-     */
     @Override
     public long getContentLengthLong() {
         return body.length;
     }
 
     /**
-     * 返回解密后的请求体类型。
+     * 基于缓存的请求体构造字符读取器。
      *
-     * @return JSON 内容类型
+     * @return 可重复读取的字符流
+     * @throws IOException IO 异常
      */
     @Override
-    public String getContentType() {
-        return MediaType.APPLICATION_JSON_VALUE;
+    public BufferedReader getReader() throws IOException {
+        return new BufferedReader(new InputStreamReader(getInputStream(), StandardCharsets.UTF_8));
     }
 
-
     /**
-     * 返回基于解密请求体的输入流。
+     * 返回基于缓存请求体重新生成的输入流。
      *
-     * @return 解密请求体输入流
+     * @return 可重复读取的输入流
+     * @throws IOException IO 异常
      */
     @Override
-    public ServletInputStream getInputStream() {
+    public ServletInputStream getInputStream() throws IOException {
         final ByteArrayInputStream bais = new ByteArrayInputStream(body);
         return new ServletInputStream() {
             /**
-             * 读取解密请求体下一个字节。
+             * 读取缓存请求体的下一个字节。
              *
              * @return 下一个字节
+             * @throws IOException IO 异常
              */
             @Override
-            public int read() {
+            public int read() throws IOException {
                 return bais.read();
             }
 
             /**
-             * 返回解密请求体剩余可读字节数。
+             * 返回缓存请求体剩余可读字节数。
              *
              * @return 剩余字节数
+             * @throws IOException IO 异常
              */
             @Override
-            public int available() {
+            public int available() throws IOException {
                 return bais.available();
             }
 
             /**
-             * 判断解密请求体是否读取完毕。
+             * 判断缓存请求体是否已读取完毕。
              *
              * @return 是否读取完毕
              */
@@ -140,7 +110,7 @@ public class DecryptRequestBodyWrapper extends HttpServletRequestWrapper {
             }
 
             /**
-             * 判断解密请求体输入流是否可读。
+             * 判断输入流是否可读。
              *
              * @return 固定为 true
              */

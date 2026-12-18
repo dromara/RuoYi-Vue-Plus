@@ -2,6 +2,8 @@ package org.dromara.common.encrypt.filter;
 
 import cn.hutool.core.util.ObjectUtil;
 import jakarta.servlet.*;
+import cn.hutool.crypto.SmUtil;
+import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.dromara.common.core.constant.HttpStatus;
@@ -9,7 +11,6 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.encrypt.annotation.ApiEncrypt;
 import org.dromara.common.encrypt.properties.ApiDecryptProperties;
-import org.dromara.common.encrypt.utils.EncryptUtils;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerExceptionResolver;
@@ -39,11 +40,19 @@ public class CryptoFilter implements Filter {
     public CryptoFilter(ApiDecryptProperties properties,
                         RequestMappingHandlerMapping requestMappingHandlerMapping,
                         HandlerExceptionResolver handlerExceptionResolver) {
+        if (properties.getMaxBodyBytes() <= 0 || properties.getMaxBodyBytes() == Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("请求体大小限制无效");
+        }
         this.properties = properties;
         this.requestMappingHandlerMapping = requestMappingHandlerMapping;
         this.handlerExceptionResolver = handlerExceptionResolver;
         if (StringUtils.isBlank(properties.getPrivateKey())) {
             throw new IllegalArgumentException("SM2请求解密私钥不能为空");
+        }
+        try {
+            SmUtil.sm2(properties.getPrivateKey(), null).sign(new byte[]{1});
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("SM2 私钥配置无效", ex);
         }
     }
 
@@ -63,49 +72,63 @@ public class CryptoFilter implements Filter {
         // 获取加密注解
         ApiEncrypt apiEncrypt = this.getApiEncryptAnnotation(servletRequest);
         boolean responseFlag = apiEncrypt != null && apiEncrypt.response();
-        ServletRequest requestWrapper = null;
-        ServletResponse responseWrapper = null;
-        EncryptResponseBodyWrapper responseBodyWrapper = null;
-        DecryptRequestBodyWrapper decryptRequestBodyWrapper = null;
-
-        // 是否为 put 或者 post 请求
-        if (HttpMethod.PUT.matches(servletRequest.getMethod()) || HttpMethod.POST.matches(servletRequest.getMethod())) {
-            // 是否存在加密标头
-            String headerValue = servletRequest.getHeader(properties.getHeaderFlag());
-            if (StringUtils.isNotBlank(headerValue)) {
-                // 请求解密
-                decryptRequestBodyWrapper = new DecryptRequestBodyWrapper(servletRequest, properties.getPrivateKey(), properties.getHeaderFlag());
-                requestWrapper = decryptRequestBodyWrapper;
-            } else {
-                // 是否有注解，有就报错，没有放行
-                if (ObjectUtil.isNotNull(apiEncrypt)) {
-                    handlerExceptionResolver.resolveException(
-                        servletRequest, servletResponse, null,
-                        new ServiceException("没有访问权限，请联系管理员授权", HttpStatus.FORBIDDEN));
-                    return;
-                }
+        String header = servletRequest.getHeader(properties.getHeaderFlag());
+        boolean body = HttpMethod.POST.matches(servletRequest.getMethod()) || HttpMethod.PUT.matches(servletRequest.getMethod());
+        if (StringUtils.isBlank(header)) {
+            if (responseFlag || (body && apiEncrypt != null && apiEncrypt.request())) {
+                reject(servletResponse, 403, "缺少加密请求头");
+                return;
             }
+            chain.doFilter(request, response);
+            return;
         }
-
-        // 判断是否响应加密
-        if (responseFlag) {
-            responseBodyWrapper = new EncryptResponseBodyWrapper(servletResponse);
-            responseWrapper = responseBodyWrapper;
-        }
-
-        chain.doFilter(
-            ObjectUtil.defaultIfNull(requestWrapper, request),
-            ObjectUtil.defaultIfNull(responseWrapper, response));
-
-        if (responseFlag) {
-            // 对原始内容加密
-            if (decryptRequestBodyWrapper == null) {
-                throw new IllegalStateException("响应加密需要对应的加密请求密钥");
+        ApiPacket packet;
+        try {
+            if (!body && !HttpMethod.GET.matches(servletRequest.getMethod())) {
+                throw new IllegalArgumentException();
             }
-            String encryptContent = responseBodyWrapper.getEncryptContent(servletResponse, decryptRequestBodyWrapper.getPassword());
-            // 对加密后的内容写出
-            servletResponse.getWriter().write(encryptContent);
+            String target = servletRequest.getRequestURI().substring(servletRequest.getContextPath().length());
+            if (servletRequest.getQueryString() != null) {
+                target += "?" + servletRequest.getQueryString();
+            }
+            boolean encrypted = body && !"plain".equals(servletRequest.getHeader("X-Body-Mode"));
+            if (body && !encrypted && apiEncrypt != null && apiEncrypt.request()) {
+                throw new IllegalArgumentException();
+            }
+            int limit = properties.getMaxBodyBytes();
+            if (servletRequest.getContentLengthLong() > limit) {
+                reject(servletResponse, 413, "请求体过大");
+                return;
+            }
+            byte[] input = servletRequest.getInputStream().readNBytes(limit + 1);
+            if (input.length > limit) {
+                reject(servletResponse, 413, "请求体过大");
+                return;
+            }
+            if (!body && input.length != 0) {
+                throw new IllegalArgumentException();
+            }
+            packet = new ApiPacket(header, properties.getPrivateKey(), servletRequest.getMethod(), target,
+                input, encrypted);
+        } catch (ResponseStatusException rejected) {
+            reject(servletResponse, rejected.getStatusCode().value(), rejected.getReason());
+            return;
+        } catch (RuntimeException invalid) {
+            reject(servletResponse, 400, "请求认证失败");
+            return;
         }
+        ServletRequest wrapped = body ? new DecryptRequestBodyWrapper(servletRequest, packet.body()) : request;
+        if (!responseFlag) {
+            chain.doFilter(wrapped, response);
+            return;
+        }
+        servletResponse.setHeader("Cache-Control", "no-store");
+        EncryptResponseBodyWrapper output = new EncryptResponseBodyWrapper(servletResponse);
+        chain.doFilter(wrapped, output);
+        String result = packet.seal(output.getContent());
+        servletResponse.setContentType("text/plain;charset=UTF-8");
+        servletResponse.setContentLength(result.length());
+        servletResponse.getWriter().write(result);
     }
 
     /**
@@ -138,5 +161,13 @@ public class CryptoFilter implements Filter {
      */
     @Override
     public void destroy() {
+    }
+    /**
+     * 返回统一错误，避免向客户端暴露底层密码异常。
+     */
+    private void reject(HttpServletResponse response, int code, String message) throws IOException {
+        response.setStatus(code);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"code\":" + code + ",\"msg\":\"" + message + "\"}");
     }
 }

@@ -4,7 +4,6 @@ import jakarta.servlet.ServletOutputStream;
 import jakarta.servlet.WriteListener;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletResponseWrapper;
-import org.dromara.common.encrypt.utils.EncryptUtils;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -102,24 +101,6 @@ public class EncryptResponseBodyWrapper extends HttpServletResponseWrapper {
     public String getContent() throws IOException {
         flushBuffer();
         return byteArrayOutputStream.toString(RESPONSE_CHARSET);
-    }
-
-    /**
-     * 获取加密内容
-     *
-     * @param servletResponse response
-     * @param password        对称密钥
-     * @return 加密内容
-     * @throws IOException
-     */
-    public String getEncryptContent(HttpServletResponse servletResponse, String password) throws IOException {
-        servletResponse.setCharacterEncoding(RESPONSE_CHARSET.name());
-        // 获取原始内容
-        String originalBody = this.getContent();
-        // 对内容进行加密
-        String encryptContent = EncryptUtils.encryptBySm4(originalBody, password);
-        servletResponse.setContentLengthLong(encryptContent.getBytes(RESPONSE_CHARSET).length);
-        return encryptContent;
     }
 
     /**

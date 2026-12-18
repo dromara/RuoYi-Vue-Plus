@@ -1,5 +1,7 @@
 package org.dromara.common.encrypt;
 
+import org.dromara.common.encrypt.filter.DecryptRequestBodyWrapper;
+import org.dromara.common.encrypt.filter.EncryptResponseBodyWrapper;
 import org.dromara.common.core.constant.Constants;
 import org.dromara.common.encrypt.annotation.EncryptField;
 import org.dromara.common.encrypt.core.EncryptContext;
@@ -9,8 +11,6 @@ import org.dromara.common.encrypt.core.EncryptorManager;
 import org.dromara.common.encrypt.core.IEncryptor;
 import org.dromara.common.encrypt.enums.AlgorithmType;
 import org.dromara.common.encrypt.enums.EncodeType;
-import org.dromara.common.encrypt.filter.DecryptRequestBodyWrapper;
-import org.dromara.common.encrypt.filter.EncryptResponseBodyWrapper;
 import org.dromara.common.encrypt.properties.EncryptorProperties;
 import org.dromara.common.encrypt.interceptor.MybatisEncryptInterceptor;
 import org.dromara.common.encrypt.utils.EncryptUtils;
@@ -199,23 +199,14 @@ class EncryptInfrastructureTest {
     }
 
     /**
-     * 验证加密请求包装器能解开请求头中的 SM4 密钥并提供可重复读取的 JSON 明文。
+     * 验证解密后的 JSON 请求体可以重复读取。
      */
     @Test
-    @DisplayName("解密 API 请求体")
+    @DisplayName("重复读取 API 请求体")
     void shouldDecryptApiRequestBody() throws Exception {
-        Map<String, String> sm2Keys = EncryptUtils.generateSm2Key();
-        String sm4Key = "1234567890abcdef";
-        String headerName = "encrypt-key";
-        String encryptedHeader = EncryptUtils.encryptBySm2(sm4Key, sm2Keys.get(EncryptUtils.PUBLIC_KEY));
         String json = "{\"name\":\"测试\"}";
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader(headerName, encryptedHeader);
-        request.setContent(EncryptUtils.encryptBySm4(json, sm4Key).getBytes(StandardCharsets.UTF_8));
-
-        DecryptRequestBodyWrapper wrapper = new DecryptRequestBodyWrapper(
-            request, sm2Keys.get(EncryptUtils.PRIVATE_KEY), headerName);
-
+        var wrapper = new DecryptRequestBodyWrapper(request, json.getBytes(StandardCharsets.UTF_8));
         assertEquals(json, wrapper.getReader().readLine());
         assertEquals(json, new String(wrapper.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
         assertEquals("application/json", wrapper.getContentType());
@@ -224,22 +215,17 @@ class EncryptInfrastructureTest {
     }
 
     /**
-     * 验证响应复用请求的 SM4 密钥，并正确设置响应元数据。
+     * 验证响应包装器能读取缓存的响应正文，且不会设置密钥响应头。
      */
     @Test
-    @DisplayName("加密 API 响应体")
+    @DisplayName("缓存 API 响应体")
     void shouldEncryptApiResponseBody() throws Exception {
-        String sm4Key = "1234567890abcdef";
         String body = "{\"message\":\"成功\"}";
         MockHttpServletResponse response = new MockHttpServletResponse();
         EncryptResponseBodyWrapper wrapper = new EncryptResponseBodyWrapper(response);
         wrapper.getWriter().write(body);
 
-        String encryptedBody = wrapper.getEncryptContent(response, sm4Key);
-
-        assertEquals(body, EncryptUtils.decryptBySm4(encryptedBody, sm4Key));
-        assertEquals(StandardCharsets.UTF_8.name(), response.getCharacterEncoding());
-        assertEquals(encryptedBody.getBytes(StandardCharsets.UTF_8).length, response.getContentLength());
+        assertEquals(body, wrapper.getContent());
         assertNull(response.getHeader("encrypt-key"));
     }
 

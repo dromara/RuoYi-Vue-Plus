@@ -23,8 +23,12 @@ public class ApiDecryptProperties {
     private String headerFlag = "encrypt-key";
 
     /**
-     * 请求与响应解密使用的 SM2 私钥
+     * 用于解密请求头中密钥信封的 SM2 私钥
      */
     private String privateKey;
 
+    /**
+     * 加密接口请求体最大字节数，按传输编码后的大小计算。
+     */
+    private int maxBodyBytes = 8 * 1024 * 1024;
 }

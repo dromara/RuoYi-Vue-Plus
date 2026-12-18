@@ -26,6 +26,22 @@ import static org.junit.jupiter.api.Assertions.*;
 @DisplayName("common-encrypt 功能单元测试")
 class EncryptFunctionTest {
 
+    /**
+     * 验证空请求体的认证标签绑定附加数据。
+     */
+    @Test
+    void sm4GcmAuthenticatesEmptyBody() {
+        byte[] key = new byte[16];
+        byte[] iv = new byte[12];
+        byte[] aad = {1};
+        byte[] sealed = EncryptUtils.encryptBySm4Gcm(new byte[0], key, iv, aad);
+        assertEquals(16, sealed.length);
+        assertEquals(0, EncryptUtils.decryptBySm4Gcm(sealed, key, iv, aad).length);
+        assertThrows(IllegalArgumentException.class, () -> EncryptUtils.decryptBySm4Gcm(sealed, key, iv, new byte[]{2}));
+        sealed[0] ^= 1;
+        assertThrows(IllegalArgumentException.class, () -> EncryptUtils.decryptBySm4Gcm(sealed, key, iv, aad));
+    }
+
     @Test
     void sm2VerifiesEncodedSignaturesOnlyForTheSignedPayload() {
         var keys = EncryptUtils.generateSm2Key();
