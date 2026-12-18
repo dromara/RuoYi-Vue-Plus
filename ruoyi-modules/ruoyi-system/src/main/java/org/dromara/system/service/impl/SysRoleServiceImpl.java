@@ -377,7 +377,9 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
         }
     }
 
-    /** 按当前菜单对应的角色集合校验数据范围。 */
+    /**
+     * 按当前菜单对应的角色集合校验数据范围。
+     */
     private void checkGrantScope(DataScopeType target, List<RoleDTO> roles, Long[] deptIds, Long deptId,
                                  List<Long> treeIds, Map<Long, List<SysRoleDept>> custom) {
         Set<String> scopes = StreamUtils.toSet(roles, RoleDTO::getDataScope);

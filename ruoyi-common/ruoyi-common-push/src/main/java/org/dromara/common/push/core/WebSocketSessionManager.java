@@ -88,7 +88,9 @@ public class WebSocketSessionManager implements PushSessionManager {
         disconnect(userId, token, null, status);
     }
 
-    /** 按实际连接注销，避免迟到的回调移除同 token 的新连接。 */
+    /**
+     * 按实际连接注销，避免迟到的回调移除同 token 的新连接。
+     */
     public void disconnect(Long userId, String token, WebSocketSession expected, CloseStatus status) {
         if (userId == null || token == null) {
             return;

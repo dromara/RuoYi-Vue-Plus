@@ -1264,7 +1264,9 @@ public abstract class AbstractOssClientImpl implements OssClient {
         return basePath + objectPath;
     }
 
-    /** 将原始对象键编码为桶地址下的 URL 路径。 */
+    /**
+     * 将原始对象键编码为桶地址下的 URL 路径。
+     */
     private String objectUrl(String bucket, String key) {
         String base = config.getBucketUrl(bucket);
         return (base.endsWith("/") ? base : base + "/") + SdkHttpUtils.urlEncodeIgnoreSlashes(key);

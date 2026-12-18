@@ -231,13 +231,17 @@ public class SysMessageServiceImpl implements ISysMessageService, MessageService
         }
     }
 
-    /** 每个分类只返回最近 100 条，供客户端维护阅读状态。 */
+    /**
+     * 每个分类只返回最近 100 条，供客户端维护阅读状态。
+     */
     private List<SysMessageVo> selectMessageList(String category, Long userId) {
         return visibleMessages(userId, category).list(new Page<>(1, BOX_LIMIT, false))
             .stream().map(this::buildVo).toList();
     }
 
-    /** 消息盒子与历史分页共用分类、接收范围和排序条件。 */
+    /**
+     * 消息盒子与历史分页共用分类、接收范围和排序条件。
+     */
     private LambdaCrudChainWrapper<SysMessage, SysMessageVo> visibleMessages(Long userId, String category) {
         return messageMapper.lambda()
             .eq(StringUtils.isNotBlank(category), SysMessage::getCategory, category)

@@ -14,7 +14,9 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/** 校验手写赋值和工具复制的结果，交替计时仅用于本地性能观察。 */
+/**
+ * 校验手写赋值和工具复制的结果，交替计时仅用于本地性能观察。
+ */
 class ObjectCopyComparisonTest {
     private static volatile Object sink;
 
