@@ -31,7 +31,7 @@ class CopyUtilsTest {
         source.setId(7L);
         source.setName("Grace");
 
-        List<Summary> results = CopyUtils.copyList(List.of(source), Summary.class, mapping -> mapping
+        List<Summary> results = CopyUtils.copyList(java.util.Set.of(source), Summary.class, mapping -> mapping
             .map("name", "label")
             .map("id", "code", (Long id) -> "#" + id));
 

@@ -22,6 +22,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -160,7 +161,7 @@ public final class CopyUtils {
      * @param <T> 目标元素类型
      * @return 转换后的列表，source 为 null 时返回 null，空列表时返回新的空列表
      */
-    public static <S, T> List<T> copyList(List<S> source, Class<T> targetType,
+    public static <S, T> List<T> copyList(Collection<S> source, Class<T> targetType,
                                            Consumer<MappingBuilder<S, T>> mapping) {
         if (source == null || targetType == null) {
             return null;
@@ -219,7 +220,7 @@ public final class CopyUtils {
      * @param targetType 目标元素类型
      * @return 转换后的列表，来源为空时返回 null，来源为空集合时返回空列表
      */
-    public static <S, T> List<T> copy(List<S> source, Class<T> targetType) {
+    public static <S, T> List<T> copy(Collection<S> source, Class<T> targetType) {
         if (source == null) {
             return null;
         }
@@ -325,7 +326,7 @@ public final class CopyUtils {
      * @param targetType Map 值目标类型
      * @return 转换后的 Map，来源为空时返回 null，来源中的 null 元素会跳过
      */
-    public static <S, K, V> Map<K, V> copy(List<S> source, String keyProperty, Class<V> targetType) {
+    public static <S, K, V> Map<K, V> copy(Collection<S> source, String keyProperty, Class<V> targetType) {
         if (keyProperty == null || keyProperty.isBlank()) {
             throw new IllegalArgumentException("Key property is required");
         }
@@ -478,7 +479,7 @@ public final class CopyUtils {
                 if (property.listElementType != null) {
                     visitor.visitLdcInsn(Type.getType(property.listElementType));
                     visitor.visitMethodInsn(Opcodes.INVOKESTATIC, Type.getInternalName(CopyUtils.class), "copy",
-                        "(Ljava/util/List;Ljava/lang/Class;)Ljava/util/List;", false);
+                        "(Ljava/util/Collection;Ljava/lang/Class;)Ljava/util/List;", false);
                     visitor.visitTypeInsn(Opcodes.CHECKCAST, Type.getInternalName(property.setter.getParameterTypes()[0]));
                 } else if (property.mapValueType != null) {
                     visitor.visitLdcInsn(Type.getType(property.mapValueType));
