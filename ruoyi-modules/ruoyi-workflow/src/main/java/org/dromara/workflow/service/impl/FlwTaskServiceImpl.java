@@ -699,18 +699,21 @@ public class FlwTaskServiceImpl implements IFlwTaskService {
         if (CollUtil.isEmpty(taskIds)) {
             return Collections.emptyList();
         }
-        List<Long> validTaskIds = new ArrayList<>();
-        for (Long taskId : taskIds) {
-            if (ObjectUtil.isNull(taskId)) {
-                continue;
-            }
-            Task task = taskService.getById(taskId);
+        List<Long> validTaskIds = taskIds.stream()
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (validTaskIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Long> readableTaskIds = new ArrayList<>(validTaskIds.size());
+        for (Task task : taskService.getByIds(validTaskIds)) {
             if (ObjectUtil.isNotNull(task)) {
                 checkTaskReadAccess(task);
-                validTaskIds.add(taskId);
+                readableTaskIds.add(task.getId());
             }
         }
-        return selectTaskNotificationUsers(validTaskIds);
+        return selectTaskNotificationUsers(readableTaskIds);
     }
 
     /**

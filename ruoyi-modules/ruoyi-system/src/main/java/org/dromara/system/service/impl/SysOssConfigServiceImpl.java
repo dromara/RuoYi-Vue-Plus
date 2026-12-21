@@ -31,6 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 对象存储配置Service业务层处理
@@ -191,14 +192,15 @@ public class SysOssConfigServiceImpl implements ISysOssConfigService {
                 throw new ServiceException("系统内置, 不可删除!");
             }
         }
-        List<SysOssConfig> list = CollUtil.newArrayList();
-        for (Long configId : ids) {
-            SysOssConfig config = ossConfigMapper.selectById(configId);
-            if (ObjectUtil.isNotNull(config)) {
-                list.add(config);
-            }
+        List<Long> validIds = ids.stream()
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        if (validIds.isEmpty()) {
+            return false;
         }
-        boolean flag = ossConfigMapper.deleteByIds(ids) > 0;
+        List<SysOssConfig> list = ossConfigMapper.selectByIds(validIds);
+        boolean flag = ossConfigMapper.deleteByIds(validIds) > 0;
         if (flag) {
             list.forEach(sysOssConfig ->
                 SpringUtils.context().publishEvent(OssConfigChangeEvent.remove(sysOssConfig.getConfigKey())));

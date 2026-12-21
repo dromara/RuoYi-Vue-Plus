@@ -225,8 +225,12 @@ public class SysPostServiceImpl implements ISysPostService, PostService {
     @Override
     public int deletePostByIds(Collection<Long> postIds) {
         List<SysPost> list = postMapper.selectByIds(postIds);
+        Set<Long> assignedPostIds = new HashSet<>(userPostMapper.lambda()
+            .select(SysUserPost::getPostId)
+            .in(SysUserPost::getPostId, postIds)
+            .list().stream().map(SysUserPost::getPostId).toList());
         for (SysPost post : list) {
-            if (this.countUserPostById(post.getPostId()) > 0) {
+            if (assignedPostIds.contains(post.getPostId())) {
                 throw new ServiceException("{}已分配，不能删除!", post.getPostName());
             }
         }
