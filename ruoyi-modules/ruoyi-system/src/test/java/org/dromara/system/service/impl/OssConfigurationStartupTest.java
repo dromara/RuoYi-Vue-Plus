@@ -59,8 +59,8 @@ class OssConfigurationStartupTest {
         var mapper = mock(SysOssConfigMapper.class);
         var config = new SysOssConfig();
         config.setConfigKey("archive");
-        when(mapper.selectById(900L)).thenReturn(config);
         var ids = List.of(900L, 901L);
+        when(mapper.selectByIds(ids)).thenReturn(List.of(config));
         when(mapper.deleteByIds(ids)).thenReturn(rows);
         var context = mock(org.springframework.context.ApplicationContext.class);
         try (var spring = mockStatic(org.dromara.common.core.utils.SpringUtils.class)) {

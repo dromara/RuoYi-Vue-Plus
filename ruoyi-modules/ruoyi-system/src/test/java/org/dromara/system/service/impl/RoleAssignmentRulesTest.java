@@ -7,6 +7,11 @@ import org.dromara.common.core.exception.ServiceException;
 import org.dromara.system.domain.bo.SysRoleBo;
 import org.dromara.system.domain.vo.SysRoleVo;
 import org.dromara.system.mapper.*;
+import org.dromara.system.domain.SysUserRole;
+import org.dromara.common.mybatis.core.mapper.LambdaCrudChainWrapper;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -48,12 +53,20 @@ class RoleAssignmentRulesTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void assignedRolePreventsBatchDeletion(boolean assigned) {
-        var rolesService = spy(service);
         var ids = List.of(41L, 42L);
-        doNothing().when(rolesService).checkRoleDataScope(ids);
         var role = new org.dromara.system.domain.SysRole();
         role.setRoleId(42L);
         when(roles.selectByIds(ids)).thenReturn(List.of(role));
+        var userRoles = mock(SysUserRoleMapper.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "roleUser"), SysUserRole.class);
+        when(userRoles.currentModelClass()).thenReturn(SysUserRole.class);
+        var userRoleQuery = new LambdaCrudChainWrapper<SysUserRole, SysUserRole>(userRoles);
+        when(userRoles.lambda()).thenReturn(userRoleQuery);
+        var assignedRole = new SysUserRole();
+        assignedRole.setRoleId(42L);
+        when(userRoles.selectList(userRoleQuery)).thenReturn(assigned ? List.of(assignedRole) : List.of());
+        var rolesService = spy(new SysRoleServiceImpl(roles, mock(), userRoles, mock(), mock()));
+        doNothing().when(rolesService).checkRoleDataScope(ids);
         doNothing().when(rolesService).checkRoleAllowed(any());
         doReturn(assigned ? 1L : 0L).when(rolesService).countUserRoleByRoleId(42L);
         if (assigned) {
@@ -62,7 +75,7 @@ class RoleAssignmentRulesTest {
         } else {
             var roleMenus = mock(SysRoleMenuMapper.class, RETURNS_DEEP_STUBS);
             var roleDepartments = mock(SysRoleDeptMapper.class, RETURNS_DEEP_STUBS);
-            var deletable = spy(new SysRoleServiceImpl(roles, roleMenus, mock(), roleDepartments, mock()));
+            var deletable = spy(new SysRoleServiceImpl(roles, roleMenus, userRoles, roleDepartments, mock()));
             doNothing().when(deletable).checkRoleDataScope(ids);
             doNothing().when(deletable).checkRoleAllowed(any());
             doReturn(0L).when(deletable).countUserRoleByRoleId(42L);

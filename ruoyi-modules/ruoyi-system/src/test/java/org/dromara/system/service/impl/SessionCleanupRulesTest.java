@@ -3,6 +3,7 @@ package org.dromara.system.service.impl;
 import cn.dev33.satoken.stp.StpLogic;
 import cn.dev33.satoken.stp.StpUtil;
 import org.dromara.common.satoken.utils.LoginHelper;
+import org.dromara.common.core.utils.ThreadUtils;
 import org.dromara.system.api.model.LoginUser;
 import org.dromara.system.api.domain.RoleDTO;
 import org.dromara.system.mapper.*;
@@ -45,7 +46,14 @@ class SessionCleanupRulesTest {
         var logic = mock(StpLogic.class);
         when(logic.getTokenActiveTimeoutByToken("phone")).thenReturn(state.equals("expired") ? -2L : -1L);
         var original = StpUtil.stpLogic;
-        try (var sessions = mockStatic(StpUtil.class); var login = mockStatic(LoginHelper.class)) {
+        try (var sessions = mockStatic(StpUtil.class); var login = mockStatic(LoginHelper.class);
+             var threads = mockStatic(ThreadUtils.class)) {
+            threads.when(() -> ThreadUtils.virtualInvokeAll(any(Runnable[].class))).thenAnswer(call -> {
+                for (Runnable task : (Runnable[]) call.getRawArguments()[0]) {
+                    task.run();
+                }
+                return null;
+            });
             StpUtil.stpLogic = logic;
             sessions.when(() -> StpUtil.searchTokenValue("", 0, -1, false)).thenReturn(List.of("token:phone"));
             login.when(() -> LoginHelper.getLoginUser("phone")).thenReturn(state.equals("missing") ? null : user);

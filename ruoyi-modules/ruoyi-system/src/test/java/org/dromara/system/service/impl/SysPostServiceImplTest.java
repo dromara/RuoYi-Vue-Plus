@@ -6,6 +6,12 @@ import org.dromara.system.domain.SysPost;
 import org.dromara.system.mapper.SysDeptMapper;
 import org.dromara.system.mapper.SysPostMapper;
 import org.dromara.system.mapper.SysUserPostMapper;
+import org.dromara.system.domain.SysUserPost;
+import org.dromara.common.mybatis.core.mapper.LambdaCrudChainWrapper;
+import org.dromara.system.domain.vo.SysPostVo;
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -36,12 +42,19 @@ class SysPostServiceImplTest {
     @org.junit.jupiter.params.provider.ValueSource(booleans = {true,false})
     void batchDeletionValidatesTheWholeSelection(boolean assigned) {
         var mapper = mock(org.dromara.system.mapper.SysPostMapper.class);
-        var service = spy(new SysPostServiceImpl(mapper, mock(), mock()));
         var post = new org.dromara.system.domain.SysPost();
         post.setPostId(7L);
         var ids = java.util.List.of(6L, 7L);
         when(mapper.selectByIds(ids)).thenReturn(java.util.List.of(post));
-        doReturn(assigned ? 1L : 0L).when(service).countUserPostById(7L);
+        var userPosts = mock(SysUserPostMapper.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "postUser"), SysUserPost.class);
+        when(userPosts.currentModelClass()).thenReturn(SysUserPost.class);
+        var query = new LambdaCrudChainWrapper<SysUserPost, SysUserPost>(userPosts);
+        when(userPosts.lambda()).thenReturn(query);
+        var assignedPost = new SysUserPost();
+        assignedPost.setPostId(7L);
+        when(userPosts.selectList(query)).thenReturn(assigned ? java.util.List.of(assignedPost) : java.util.List.of());
+        var service = spy(new SysPostServiceImpl(mapper, mock(), userPosts));
         when(mapper.deleteByIds(ids)).thenReturn(1);
         if (assigned) {
             org.junit.jupiter.api.Assertions.assertThrows(org.dromara.common.core.exception.ServiceException.class,
@@ -66,7 +79,15 @@ class SysPostServiceImplTest {
     @Test
     void singlePostDeletionRejectsAssignedPost() {
         var mapper = mock(SysPostMapper.class);
-        var service = spy(new SysPostServiceImpl(mapper, mock(SysDeptMapper.class), mock(SysUserPostMapper.class)));
+        var userPosts = mock(SysUserPostMapper.class);
+        TableInfoHelper.initTableInfo(new MapperBuilderAssistant(new MybatisConfiguration(), "singlePostUser"), SysUserPost.class);
+        when(userPosts.currentModelClass()).thenReturn(SysUserPost.class);
+        var query = new LambdaCrudChainWrapper<SysUserPost, SysUserPost>(userPosts);
+        when(userPosts.lambda()).thenReturn(query);
+        var assignedPost = new SysUserPost();
+        assignedPost.setPostId(7L);
+        when(userPosts.selectList(query)).thenReturn(List.of(assignedPost));
+        var service = spy(new SysPostServiceImpl(mapper, mock(SysDeptMapper.class), userPosts));
         var post = new SysPost();
         post.setPostId(7L);
         post.setPostName("仓管");
