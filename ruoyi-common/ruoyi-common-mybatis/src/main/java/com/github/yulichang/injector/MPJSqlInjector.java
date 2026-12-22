@@ -130,13 +130,10 @@ public class MPJSqlInjector extends DefaultSqlInjector {
     private List<AbstractMethod> getWrapperMethod() {
         List<AbstractMethod> list = new ArrayList<>();
         list.add(new com.github.yulichang.method.mp.Delete());
-        list.add(new com.github.yulichang.method.mp.SelectOne());
         list.add(new com.github.yulichang.method.mp.SelectCount());
         list.add(new com.github.yulichang.method.mp.SelectMaps());
-        list.add(new com.github.yulichang.method.mp.SelectMapsPage());
         list.add(new com.github.yulichang.method.mp.SelectObjs());
         list.add(new com.github.yulichang.method.mp.SelectList());
-        list.add(new com.github.yulichang.method.mp.SelectPage());
         list.add(new com.github.yulichang.method.mp.Update());
         return list;
     }

@@ -20,15 +20,15 @@
         <java.version>21</java.version>
 
         <!-- Spring 生态依赖版本 -->
-        <spring-boot.version>4.1.4</spring-boot.version>
-        <spring-boot-admin.version>4.1.4</spring-boot-admin.version>
-        <spring-ai.version>2.1.0</spring-ai.version>
-        <springdoc.version>3.2.0</springdoc.version>
+        <spring-boot.version>4.2.1</spring-boot.version>
+        <spring-boot-admin.version>4.2.0</spring-boot-admin.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
+        <springdoc.version>3.3.0</springdoc.version>
 
         <!-- 数据访问与持久化相关依赖版本 -->
         <mybatis.version>3.5.19</mybatis.version>
-        <mybatis-plus.version>3.5.18</mybatis-plus.version>
-        <mybatis-plus-join.version>1.5.9</mybatis-plus-join.version>
+        <mybatis-plus.version>3.5.19</mybatis-plus.version>
+        <mybatis-plus-join.version>1.5.11</mybatis-plus-join.version>
         <dynamic-ds.version>4.6.0</dynamic-ds.version>
         <anyline.version>17.7.6-20261020</anyline.version>
         <easy-es.version>3.0.2</easy-es.version>
@@ -37,33 +37,33 @@
         <!-- 安全认证与加密相关依赖版本 -->
         <satoken.version>1.46.0</satoken.version>
         <justauth.version>3.0.1</justauth.version>
-        <bouncycastle.version>1.86</bouncycastle.version>
+        <bouncycastle.version>1.87</bouncycastle.version>
 
         <!-- 缓存、锁与任务调度相关依赖版本 -->
-        <redisson.version>4.8.0</redisson.version>
+        <redisson.version>4.9.0</redisson.version>
         <lock4j.version>2.2.7</lock4j.version>
         <snailjob.version>2.0.2</snailjob.version>
         <snailai.version>1.2.0</snailai.version>
 
         <!-- 通用工具、编译增强与代码生成相关依赖版本 -->
-        <hutool.version>5.8.47</hutool.version>
+        <hutool.version>5.8.48</hutool.version>
         <lombok.version>1.18.48</lombok.version>
-        <therapi-javadoc.version>0.15.0</therapi-javadoc.version>
+        <therapi-javadoc.version>0.16.0</therapi-javadoc.version>
         <fesod.version>2.1.0-incubating</fesod.version>
-        <fory.version>1.7.7</fory.version>
+        <fory.version>1.7.8</fory.version>
 
         <!-- 三方集成与业务扩展相关依赖版本 -->
         <!-- 离线IP地址定位库 -->
-        <ip2region.version>3.3.7</ip2region.version>
+        <ip2region.version>3.3.8</ip2region.version>
         <!-- OSS 配置 -->
         <aws.sdk.version>2.55.4</aws.sdk.version>
         <!-- SMS 配置 -->
-        <sms4j.version>3.3.5</sms4j.version>
+        <sms4j.version>3.3.7</sms4j.version>
         <!-- 工作流配置 -->
         <warm-flow.version>2.1.3</warm-flow.version>
         <liteflow.version>2.16.3.1</liteflow.version>
         <!-- mqtt客户端 -->
-        <mica-mqtt.version>2.6.12</mica-mqtt.version>
+        <mica-mqtt.version>2.6.15</mica-mqtt.version>
 
         <!-- Maven 构建插件版本 -->
         <maven-jar-plugin.version>3.5.0</maven-jar-plugin.version>
