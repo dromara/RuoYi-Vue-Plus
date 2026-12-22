@@ -28,6 +28,21 @@ description: 在仓库内按代码生成器模板、项目 reference 文档和�
 - 第三方中间件深度接入、基础设施改造。
 - 完全脱离 generator 体系的独立子系统。
 
+## 工具选择与模板同步
+
+- 在目标仓库运行 `git status --short`、`git diff` 和 `git diff --cached`，区分已有改动。用 `rg --files` 定位文件，再用 `rg -n` 限定模块查定义、调用和测试。优先用 `apply_patch` 或等价的小范围编辑，保留用户改动和原有格式。
+- 对象转换用 `CopyUtils`，入口校验复用 BO 注解，业务编排与事务放 Service。查同模块和 `ruoyi-common` 的真实调用，再按目标模块依赖确认 Hutool 等工具的语义。
+- 同步模板时，按技术栈逐文件比较前端 `gen/` 和两个 Boot4 仓库 `ruoyi-modules/ruoyi-gen/src/main/resources/fm/` 下对应的 vue 或 react 目录。用 `git log -p --` 跟踪具体文件，结合真实页面和接口判断有效变化。保留双方独有功能，按任务范围合并，避免按日期整目录覆盖。
+- 用 `git diff --no-index --ignore-cr-at-eol` 复查对应模板，核对普通表、树表的字段、权限、导出和按钮。生成逻辑变化时渲染样例并对生成代码做类型检查和 lint。缺失的仓库或未验证的分支要说明。
+- 交付前检查 `git diff --check`、实际差异和未跟踪文件，说明验证结果及剩余改动。
+
+## Git 提交规范
+
+- 遵循 Conventional Commits，标题写成 `type: 中文摘要` 或 `type(scope): 中文摘要`。类型用小写英文，范围可选，英文冒号后空一格。摘要用中文动词开头，写明改动对象和效果，末尾不加句号。
+- 新功能用 `feat`，缺陷修复用 `fix`，重构用 `refactor`，性能优化用 `perf`，文档用 `docs`，测试用 `test`，仅格式调整用 `style`，构建和依赖用 `build`，持续集成用 `ci`，其他维护用 `chore`。
+- 例如 `fix: 修复重置查询后日期范围未清空的问题`、`feat(user): 增加用户批量导出功能`。需要正文时空一行，用中文说明原因和影响。破坏性变更在冒号前加 `!`，并说明迁移方式。
+- 一次提交只处理一个目的，相关实现和测试一起提交。提交前用 `git diff --cached` 核对暂存内容，用 `git diff --cached --check` 检查格式。提交后核对提交记录和工作区状态。
+
 ## 执行流程
 
 1. 先判断任务类型，并按“文档读取规则”读取当前任务需要的 reference。
@@ -94,7 +109,7 @@ Vue 3、React、TypeScript API 文件、生成式列表页、表单状态、字�
 ## 仓库通用规则
 
 - 遵循 [`.editorconfig`](../../../.editorconfig)：UTF-8、LF，默认 4 空格，JSON/YAML 为 2 空格。
-- 后端使用 JDK 21 已正式支持的语法和 API，优先采用能简化当前实现的现代写法，不使用预览特性；具体规则见后端 reference。
+- 后端开发和测试使用 JDK 21 或更高版本，代码使用 Java 21 正式支持的语法和 API，优先采用能简化当前实现的现代写法，不使用预览特性；具体规则见后端 reference。
 - 同等业务语义且当前模块依赖可用时，通用处理优先使用 Hutool；项目已有业务封装继续复用，不重复造工具或添加无业务语义的包装。
 - 确需新增的工具能力按工具类封装，放在所属模块的 `utils` 包或其子包；业务编排仍放 Service。
 - 禁止手写 SQL；单表使用 MyBatis-Plus，多表查询必须通过 `MPJBaseMapper` 和 MPJ wrapper 实现。
@@ -184,12 +199,12 @@ Vue 3、React、TypeScript API 文件、生成式列表页、表单状态、字�
 - 单表查询使用 `LambdaQueryWrapper`，多表查询使用 MPJ wrapper；不得在 XML、注解或字符串片段中手写 SQL。
 - 通用处理是否优先复用 Hutool，新增工具类是否放在所属模块 `utils` 包并禁止实例化。
 - 新增、修改字段约束是否由 BO 注解在入口校验，是否存在重复校验、无业务意义的判空或数据库结果字段重校验。
-- Java 代码是否使用 JDK 21 正式能力，分支是否带大括号，JavaDoc、空值语义和格式是否完整一致。
+- Java 代码是否使用 Java 21 正式能力，分支是否带大括号，JavaDoc、空值语义和格式是否完整一致。
 - 公共 Mapper 链式能力优先沿用 `LambdaCrudChainWrapper`、`LambdaQueryBuilder`、`LambdaQueryCondition` 的 `IfPresent` / `IfText` / `IfNotEmpty` 风格。
 - 翻译能力优先沿用 `TranslationInterface` + `@TranslationType` + `@Translation`，批量翻译实现 `translationBatch`，避免退化成逐条查询。
 - JSON 响应增强优先沿用 `JsonFieldProcessor` 的 `collect` / `prepare` / `process` 三阶段模型。
 - 前端 API 路径与后端路由完全对应。
-- 前端列表页继续使用对应前端工程已有工具：Vue 侧如 `proxy?.addDateRange`、`proxy?.$modal`、`proxy?.download`、`useDict`、`pagination`；React 侧如 `ProTable`、`ModalForm`、`useTableSelection`、`useDateRangeQuery`、`useTableExport`。
+- 前端列表页继续使用对应前端工程已有工具：Vue 侧如 useDateRangeQuery、modal、requestDownload、`useDict`、`pagination`；React 侧如 `ProTable`、`ModalForm`、`useTableSelection`、`useDateRangeQuery`、`useTableExport`。
 
 ## 推荐提问方式
 
