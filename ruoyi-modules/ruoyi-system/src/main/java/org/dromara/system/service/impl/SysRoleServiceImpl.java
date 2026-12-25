@@ -235,23 +235,26 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
         if (ObjectUtil.isNotNull(role.getRoleId()) && SystemConstants.SUPER_ADMIN_ROLE_ID.equals(role.getRoleId())) {
             throw new ServiceException("不允许操作超级管理员角色");
         }
-        String[] keys = new String[]{SystemConstants.SUPER_ADMIN_ROLE_KEY};
-        // 新增不允许使用 管理员标识符
-        if (ObjectUtil.isNull(role.getRoleId())
-            && StringUtils.equalsAny(role.getRoleKey(), keys)) {
+        if (role.getRoleId() != null) {
+            requireEditableRole(role.getRoleId());
+        }
+        if (SystemConstants.SUPER_ADMIN_ROLE_KEY.equals(role.getRoleKey())) {
             throw new ServiceException("不允许使用系统内置管理员角色标识符!");
         }
-        // 修改不允许修改 管理员标识符
-        if (ObjectUtil.isNotNull(role.getRoleId())) {
-            SysRole sysRole = roleMapper.selectById(role.getRoleId());
-            // 如果标识符不相等 判断为修改了管理员标识符
-            if (!StringUtils.equals(sysRole.getRoleKey(), role.getRoleKey())) {
-                if (StringUtils.equalsAny(sysRole.getRoleKey(), keys)) {
-                    throw new ServiceException("不允许修改系统内置管理员角色标识符!");
-                } else if (StringUtils.equalsAny(role.getRoleKey(), keys)) {
-                    throw new ServiceException("不允许使用系统内置管理员角色标识符!");
-                }
-            }
+    }
+
+    /**
+     * 在当前数据权限范围内校验角色是否允许编辑。
+     *
+     * @param roleId 角色ID
+     */
+    private void requireEditableRole(Long roleId) {
+        SysRoleVo role = roleId == null ? null : roleMapper.selectRoleById(roleId);
+        if (role == null) {
+            throw new ServiceException("角色不存在或没有权限访问该角色数据！");
+        }
+        if (!role.isEditable()) {
+            throw new ServiceException("不允许操作超级管理员角色");
         }
     }
 
@@ -586,6 +589,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
      */
     @Override
     public int deleteAuthUser(SysUserRole userRole) {
+        requireEditableRole(userRole.getRoleId());
         if (LoginHelper.getUserId().equals(userRole.getUserId())) {
             throw new ServiceException("不允许修改当前用户角色!");
         }
@@ -611,6 +615,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
         if (CollUtil.isEmpty(userIds)) {
             return 0;
         }
+        requireEditableRole(roleId);
         if (userIds.contains(LoginHelper.getUserId())) {
             throw new ServiceException("不允许修改当前用户角色!");
         }
@@ -636,6 +641,7 @@ public class SysRoleServiceImpl implements ISysRoleService, RoleService {
         if (CollUtil.isEmpty(userIds)) {
             return 0;
         }
+        requireEditableRole(roleId);
         if (userIds.contains(LoginHelper.getUserId())) {
             throw new ServiceException("不允许修改当前用户角色!");
         }

@@ -288,6 +288,8 @@ public class SysUserController extends BaseController {
     @RepeatSubmit()
     @GetMapping("/unlock/{userId}")
     public R<Void> unlock(@PathVariable Long userId) {
+        userService.checkUserAllowed(userId);
+        userService.checkUserDataScope(userId);
         SysUserVo user = userService.selectUserById(userId);
         if (ObjectUtil.isNull(user)) {
             return R.fail("用户不存在");

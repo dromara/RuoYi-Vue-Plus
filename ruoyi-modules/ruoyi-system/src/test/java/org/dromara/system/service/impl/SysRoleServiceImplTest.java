@@ -10,6 +10,9 @@ import org.springframework.context.ApplicationContext;
 import java.util.List;
 import org.dromara.system.api.domain.RoleDTO;
 import org.dromara.system.api.model.LoginUser;
+import org.dromara.system.domain.vo.SysRoleVo;
+import org.dromara.common.core.constant.SystemConstants;
+import org.dromara.system.domain.SysUserRole;
 import org.dromara.system.domain.SysRole;
 import org.dromara.system.domain.SysRoleMenu;
 import org.dromara.system.domain.bo.SysRoleBo;
@@ -49,6 +52,9 @@ class SysRoleServiceImplTest {
     @ValueSource(booleans = {true, false})
     void grantsNotifySelectedUsersOnlyAfterSuccessfulWrite(boolean saved) {
         var context = mock(ApplicationContext.class);
+        var normal = new SysRoleVo();
+        normal.setRoleId(9L);
+        when(roles.selectRoleById(9L)).thenReturn(normal);
         var ids = List.of(12L, 13L);
         when(users.insertBatch(anyList())).thenReturn(saved);
         try (var login = mockStatic(LoginHelper.class); var spring = mockStatic(SpringUtils.class)) {
@@ -66,6 +72,9 @@ class SysRoleServiceImplTest {
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void selectionContainingCurrentAccountRejectsEntireChange(boolean grant) {
+        var normal = new SysRoleVo();
+        normal.setRoleId(9L);
+        when(roles.selectRoleById(9L)).thenReturn(normal);
         var ids = List.of(12L, 13L);
         try (var login = mockStatic(LoginHelper.class)) {
             login.when(LoginHelper::getUserId).thenReturn(13L);
@@ -78,6 +87,26 @@ class SysRoleServiceImplTest {
             });
             verifyNoInteractions(users);
         }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"id", "key", "invisible"})
+    void rejectsProtectedOrInaccessibleRoleChanges(String reason) {
+        Long id = "id".equals(reason) ? SystemConstants.SUPER_ADMIN_ROLE_ID : 9L;
+        if (!"invisible".equals(reason)) {
+            var protectedRole = new SysRoleVo();
+            protectedRole.setRoleId(id);
+            protectedRole.setRoleKey("key".equals(reason) ? SystemConstants.SUPER_ADMIN_ROLE_KEY : "other");
+            assertFalse(protectedRole.isEditable());
+            when(roles.selectRoleById(id)).thenReturn(protectedRole);
+        }
+        var link = new SysUserRole();
+        link.setRoleId(id);
+        link.setUserId(12L);
+        assertThrows(ServiceException.class, () -> service.insertAuthUsers(id, List.of(12L)));
+        assertThrows(ServiceException.class, () -> service.deleteAuthUsers(id, List.of(12L)));
+        assertThrows(ServiceException.class, () -> service.deleteAuthUser(link));
+        verifyNoInteractions(users);
     }
 
     @Test

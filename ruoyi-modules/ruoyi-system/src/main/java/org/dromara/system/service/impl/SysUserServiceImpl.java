@@ -358,6 +358,7 @@ public class SysUserServiceImpl implements ISysUserService, UserService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void insertUserAuth(Long userId, Long[] roleIds) {
+        checkUserAllowed(userId);
         insertUserRole(userId, roleIds, true);
     }
 

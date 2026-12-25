@@ -96,7 +96,15 @@ public class SysRoleVo implements Serializable {
      * @return true 是超级管理员角色 false 不是超级管理员角色
      */
     public boolean isSuperAdmin() {
-        return SystemConstants.SUPER_ADMIN_ROLE_ID.equals(this.roleId);
+        return SystemConstants.SUPER_ADMIN_ROLE_ID.equals(roleId)
+            || SystemConstants.SUPER_ADMIN_ROLE_KEY.equals(roleKey);
+    }
+
+    /**
+     * 是否允许编辑角色及成员，操作人仍需具备相应权限。
+     */
+    public boolean isEditable() {
+        return roleId != null && !isSuperAdmin();
     }
 
 }

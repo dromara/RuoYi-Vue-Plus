@@ -8,6 +8,7 @@ import org.dromara.common.core.constant.SystemConstants;
 import org.dromara.common.satoken.utils.LoginHelper;
 import org.dromara.system.domain.SysUser;
 import org.dromara.system.domain.bo.SysUserBo;
+import org.dromara.system.domain.vo.SysUserVo;
 import org.dromara.system.mapper.*;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -81,6 +82,18 @@ class UserRegistrationAndScopeTest {
             verifyNoInteractions(assignments);
             verify(users, never()).deleteByIds(anyCollection());
         }
+    }
+
+    @Test
+    void userEditabilityMatchesAccountProtection() {
+        var user = new SysUserVo();
+        assertFalse(user.isEditable());
+        user.setUserId(55L);
+        assertTrue(user.isEditable());
+        user.setUserId(SystemConstants.SUPER_ADMIN_USER_ID);
+        assertFalse(user.isEditable());
+        assertThrows(ServiceException.class, () -> service.insertUserAuth(user.getUserId(), new Long[]{12L}));
+        verifyNoInteractions(assignments);
     }
 
     private final SysUserMapper users = mock();

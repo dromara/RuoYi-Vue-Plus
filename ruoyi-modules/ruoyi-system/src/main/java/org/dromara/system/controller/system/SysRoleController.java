@@ -117,7 +117,6 @@ public class SysRoleController extends BaseController {
     @PutMapping
     public R<Void> edit(@Validated @RequestBody SysRoleBo role) {
         roleService.checkRoleAllowed(role);
-        roleService.checkRoleDataScope(role.getRoleId());
         if (!roleService.checkRoleNameUnique(role)) {
             return R.fail("修改角色'" + role.getRoleName() + "'失败，角色名称已存在");
         } else if (!roleService.checkRoleKeyUnique(role)) {
@@ -143,7 +142,6 @@ public class SysRoleController extends BaseController {
     @PutMapping("/permission")
     public R<Void> editPermission(@RequestBody SysRoleBo role) {
         roleService.checkRoleAllowed(role);
-        roleService.checkRoleDataScope(role.getRoleId());
         if (roleService.updateRolePermission(role) > 0) {
             SpringUtils.context().publishEvent(OnlineUserCleanEvent.byRole(role.getRoleId()));
             return R.ok();
@@ -163,7 +161,6 @@ public class SysRoleController extends BaseController {
     @PutMapping("/changeStatus")
     public R<Void> changeStatus(@RequestBody SysRoleBo role) {
         roleService.checkRoleAllowed(role);
-        roleService.checkRoleDataScope(role.getRoleId());
         if (roleService.updateRoleStatus(role.getRoleId(), role.getStatus()) > 0) {
             SpringUtils.context().publishEvent(OnlineUserCleanEvent.byRole(role.getRoleId()));
             return R.ok();
@@ -263,7 +260,6 @@ public class SysRoleController extends BaseController {
     @RepeatSubmit()
     @PutMapping("/authUser/selectAll")
     public R<Void> selectAuthUserAll(Long roleId, Long[] userIds) {
-        roleService.checkRoleDataScope(roleId);
         return toAjax(roleService.insertAuthUsers(roleId, List.of(userIds)));
     }
 
