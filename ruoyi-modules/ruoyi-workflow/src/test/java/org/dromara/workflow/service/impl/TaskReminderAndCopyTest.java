@@ -35,8 +35,8 @@ class TaskReminderAndCopyTest {
         request.setTaskIdList(List.of(11L, 99L, 12L));
         request.setMessage("请复核");
         request.setMessageType(List.of("1", "2"));
-        when(tasks.getById(11L)).thenReturn(new FlowTask().setId(11L));
-        when(tasks.getById(12L)).thenReturn(new FlowTask().setId(12L));
+        when(tasks.getByIds(List.of(11L, 99L, 12L))).thenReturn(List.of(
+            new FlowTask().setId(11L), new FlowTask().setId(12L)));
         var recipients = List.of(new UserDTO(), new UserDTO());
         when(users.selectListByIds(Set.of(7L, 8L))).thenReturn(recipients);
         try (var engine = mockStatic(FlowEngine.class); var login = mockStatic(LoginHelper.class)) {
