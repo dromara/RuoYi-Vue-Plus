@@ -1,5 +1,7 @@
 package org.dromara.common.encrypt.filter;
 
+import cn.hutool.crypto.asymmetric.SM2;
+import org.bouncycastle.crypto.params.ECPrivateKeyParameters;
 import org.dromara.common.encrypt.utils.EncryptUtils;
 
 import java.security.SecureRandom;
@@ -22,6 +24,7 @@ final class ApiPacket {
     private static final HexFormat HEX = HexFormat.of();
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final Cache<String, Boolean> SEEN = Caffeine.newBuilder()
+        .maximumSize(100_000)
         .expireAfterWrite(Duration.ofSeconds(121))
         .build();
     private final String context;
@@ -29,18 +32,32 @@ final class ApiPacket {
     private final byte[] body;
 
     /**
-     * 解析 SM2 密钥信封，认证请求并检查时间戳和随机数。
+     * 读取正文前校验信封。每次解密使用独立的 SM2 实例，仅共享私钥参数。
      */
-    ApiPacket(String header, String privateKey, String method, String target, byte[] input, boolean encrypted) {
+    static String[] openEnvelope(String header, ECPrivateKeyParameters privateKey) {
         // SM2 密文由未压缩的 C1、摘要 C3 和 170 字节的 C2 组成。
         if (header.length() != 356) {
             throw new IllegalArgumentException();
         }
-        String envelope = EncryptUtils.decryptBySm2(HEX.formatHex(Base64.getDecoder().decode(header)), privateKey);
+        String envelope = new String(new SM2(privateKey, null).decrypt(Base64.getDecoder().decode(header)), UTF_8);
         if (!envelope.matches("[0-9]{13}([.][a-f0-9]{32}){3}[.][a-f0-9]{24}[.][a-f0-9]{32}")) {
             throw new IllegalArgumentException();
         }
         String[] parts = envelope.split("[.]");
+        checkTimestamp(parts[0]);
+        return parts;
+    }
+
+    private static void checkTimestamp(String timestamp) {
+        if (Math.abs(System.currentTimeMillis() - Long.parseLong(timestamp)) > 60000) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求已过期");
+        }
+    }
+
+    /**
+     * 认证请求体，成功后登记随机数。
+     */
+    ApiPacket(String[] parts, String method, String target, byte[] input, boolean encrypted) {
         context = parts[0] + "\n" + parts[1] + "\n" + method + "\n" + target;
         password = HEX.parseHex(parts[3]);
         byte[] ciphertext = encrypted ? Base64.getDecoder().decode(input) : new byte[0];
@@ -51,17 +68,15 @@ final class ApiPacket {
         byte[] clear = EncryptUtils.decryptBySm4Gcm(authenticated, HEX.parseHex(parts[2]),
             HEX.parseHex(parts[4]), additional);
         body = encrypted ? clear : input;
-        claim(parts[1], Long.parseLong(parts[0]));
+        // 读取和认证正文期间请求可能已过期。
+        checkTimestamp(parts[0]);
+        claim(parts[1]);
     }
 
     /**
      * 在当前 JVM 内登记随机数，拒绝时间窗口内的重复请求。
      */
-    private static void claim(String nonce, long timestamp) {
-        long now = System.currentTimeMillis();
-        if (Math.abs(now - timestamp) > 60000) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求已过期");
-        }
+    private static void claim(String nonce) {
         if (SEEN.asMap().putIfAbsent(nonce, Boolean.TRUE) != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "请勿重复请求");
         }

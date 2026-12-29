@@ -9,7 +9,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.web.servlet.FilterRegistration;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.web.servlet.HandlerExceptionResolver;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 /**
@@ -27,20 +26,18 @@ public class ApiDecryptAutoConfiguration {
      *
      * @param properties                   API 解密配置
      * @param requestMappingHandlerMapping 请求映射处理器
-     * @param handlerExceptionResolver     异常处理器
      * @return API 加解密过滤器
      */
     @Bean
     @FilterRegistration(
         name = "cryptoFilter",
         urlPatterns = "/*",
-        order = FilterRegistrationBean.HIGHEST_PRECEDENCE,
+        order = FilterRegistrationBean.HIGHEST_PRECEDENCE + 1,
         dispatcherTypes = DispatcherType.REQUEST
     )
     public CryptoFilter cryptoFilter(ApiDecryptProperties properties,
-                                     RequestMappingHandlerMapping requestMappingHandlerMapping,
-                                     HandlerExceptionResolver handlerExceptionResolver) {
-        return new CryptoFilter(properties, requestMappingHandlerMapping, handlerExceptionResolver);
+                                     RequestMappingHandlerMapping requestMappingHandlerMapping) {
+        return new CryptoFilter(properties, requestMappingHandlerMapping);
     }
 
 }

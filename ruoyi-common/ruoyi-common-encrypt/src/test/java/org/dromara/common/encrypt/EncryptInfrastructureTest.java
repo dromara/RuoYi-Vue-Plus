@@ -30,6 +30,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -206,10 +207,17 @@ class EncryptInfrastructureTest {
     void shouldDecryptApiRequestBody() throws Exception {
         String json = "{\"name\":\"测试\"}";
         MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setContentType("text/plain");
+        request.addHeader("X-Test", "original");
         var wrapper = new DecryptRequestBodyWrapper(request, json.getBytes(StandardCharsets.UTF_8));
         assertEquals(json, wrapper.getReader().readLine());
         assertEquals(json, new String(wrapper.getInputStream().readAllBytes(), StandardCharsets.UTF_8));
         assertEquals("application/json", wrapper.getContentType());
+        assertEquals(wrapper.getContentType(), wrapper.getHeader("content-type"));
+        var types = wrapper.getHeaders("Content-Type");
+        assertEquals(wrapper.getContentType(), types.nextElement());
+        assertFalse(types.hasMoreElements());
+        assertEquals("original", wrapper.getHeader("X-Test"));
         assertEquals(json.getBytes(StandardCharsets.UTF_8).length, wrapper.getContentLength());
         assertEquals(wrapper.getContentLength(), wrapper.getContentLengthLong());
     }

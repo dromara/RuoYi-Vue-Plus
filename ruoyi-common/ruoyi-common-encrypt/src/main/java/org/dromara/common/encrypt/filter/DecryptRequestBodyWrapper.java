@@ -5,12 +5,16 @@ import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import org.dromara.common.core.constant.Constants;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Collections;
+import java.util.Enumeration;
 
 /**
  * 构建可重复读取输入流的请求包装器，缓存请求体以支持多次读取。
@@ -35,10 +39,22 @@ public class DecryptRequestBodyWrapper extends HttpServletRequestWrapper {
         request.setCharacterEncoding(Constants.UTF8);
     }
 
-
     @Override
     public String getContentType() {
-        return "application/json";
+        return MediaType.APPLICATION_JSON_VALUE;
+    }
+
+    @Override
+    public String getHeader(String name) {
+        return HttpHeaders.CONTENT_TYPE.equalsIgnoreCase(name) ? getContentType() : super.getHeader(name);
+    }
+
+    @Override
+    public Enumeration<String> getHeaders(String name) {
+        if (HttpHeaders.CONTENT_TYPE.equalsIgnoreCase(name)) {
+            return Collections.enumeration(Collections.singleton(getContentType()));
+        }
+        return super.getHeaders(name);
     }
 
     @Override

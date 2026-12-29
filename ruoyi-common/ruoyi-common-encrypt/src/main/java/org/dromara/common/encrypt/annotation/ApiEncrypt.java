@@ -13,7 +13,7 @@ import java.lang.annotation.*;
 public @interface ApiEncrypt {
 
     /**
-     * POST、PUT 是否要求加密请求正文。
+     * POST、PUT、DELETE、PATCH 是否要求加密请求正文。
      */
     boolean request() default true;
 

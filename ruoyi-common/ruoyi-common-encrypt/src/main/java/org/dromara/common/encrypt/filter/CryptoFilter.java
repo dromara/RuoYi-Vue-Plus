@@ -1,56 +1,54 @@
 package org.dromara.common.encrypt.filter;
 
-import cn.hutool.core.util.ObjectUtil;
+import cn.hutool.crypto.ECKeyUtil;
+import cn.hutool.crypto.SecureUtil;
+import cn.hutool.crypto.asymmetric.SM2;
 import jakarta.servlet.*;
-import cn.hutool.crypto.SmUtil;
-import org.springframework.web.server.ResponseStatusException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.dromara.common.core.constant.HttpStatus;
-import org.dromara.common.core.exception.ServiceException;
+import lombok.extern.slf4j.Slf4j;
+import org.bouncycastle.crypto.params.ECPrivateKeyParameters;
 import org.dromara.common.core.utils.StringUtils;
 import org.dromara.common.encrypt.annotation.ApiEncrypt;
 import org.dromara.common.encrypt.properties.ApiDecryptProperties;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.method.HandlerMethod;
-import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerExecutionChain;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 import java.io.IOException;
-
 
 /**
  * Crypto 过滤器
  *
  * @author wdhcr
  */
+@Slf4j
 public class CryptoFilter implements Filter {
+    private final ECPrivateKeyParameters privateKey;
     private final ApiDecryptProperties properties;
     private final RequestMappingHandlerMapping requestMappingHandlerMapping;
-    private final HandlerExceptionResolver handlerExceptionResolver;
 
     /**
      * 构造加解密过滤器。
      *
      * @param properties                   API 解密配置
      * @param requestMappingHandlerMapping 请求映射处理器
-     * @param handlerExceptionResolver     异常处理器
      */
     public CryptoFilter(ApiDecryptProperties properties,
-                        RequestMappingHandlerMapping requestMappingHandlerMapping,
-                        HandlerExceptionResolver handlerExceptionResolver) {
+                        RequestMappingHandlerMapping requestMappingHandlerMapping) {
         if (properties.getMaxBodyBytes() <= 0 || properties.getMaxBodyBytes() == Integer.MAX_VALUE) {
             throw new IllegalArgumentException("请求体大小限制无效");
         }
         this.properties = properties;
         this.requestMappingHandlerMapping = requestMappingHandlerMapping;
-        this.handlerExceptionResolver = handlerExceptionResolver;
         if (StringUtils.isBlank(properties.getPrivateKey())) {
             throw new IllegalArgumentException("SM2请求解密私钥不能为空");
         }
         try {
-            SmUtil.sm2(properties.getPrivateKey(), null).sign(new byte[]{1});
+            privateKey = ECKeyUtil.decodePrivateKeyParams(SecureUtil.decode(properties.getPrivateKey()));
+            new SM2(privateKey, null).sign(new byte[]{1});
         } catch (RuntimeException ex) {
             throw new IllegalArgumentException("SM2 私钥配置无效", ex);
         }
@@ -71,11 +69,17 @@ public class CryptoFilter implements Filter {
         HttpServletResponse servletResponse = (HttpServletResponse) response;
         // 获取加密注解
         ApiEncrypt apiEncrypt = this.getApiEncryptAnnotation(servletRequest);
-        boolean responseFlag = apiEncrypt != null && apiEncrypt.response();
+        if (apiEncrypt == null) {
+            chain.doFilter(request, response);
+            return;
+        }
+        boolean responseFlag = apiEncrypt.response();
         String header = servletRequest.getHeader(properties.getHeaderFlag());
-        boolean body = HttpMethod.POST.matches(servletRequest.getMethod()) || HttpMethod.PUT.matches(servletRequest.getMethod());
+        String method = servletRequest.getMethod();
+        boolean body = HttpMethod.POST.matches(method) || HttpMethod.PUT.matches(method)
+            || HttpMethod.DELETE.matches(method) || HttpMethod.PATCH.matches(method);
         if (StringUtils.isBlank(header)) {
-            if (responseFlag || (body && apiEncrypt != null && apiEncrypt.request())) {
+            if (responseFlag || (body && apiEncrypt.request())) {
                 reject(servletResponse, 403, "缺少加密请求头");
                 return;
             }
@@ -84,7 +88,7 @@ public class CryptoFilter implements Filter {
         }
         ApiPacket packet;
         try {
-            if (!body && !HttpMethod.GET.matches(servletRequest.getMethod())) {
+            if (!body && !HttpMethod.GET.matches(method)) {
                 throw new IllegalArgumentException();
             }
             String target = servletRequest.getRequestURI().substring(servletRequest.getContextPath().length());
@@ -92,7 +96,7 @@ public class CryptoFilter implements Filter {
                 target += "?" + servletRequest.getQueryString();
             }
             boolean encrypted = body && !"plain".equals(servletRequest.getHeader("X-Body-Mode"));
-            if (body && !encrypted && apiEncrypt != null && apiEncrypt.request()) {
+            if (body && !encrypted && apiEncrypt.request()) {
                 throw new IllegalArgumentException();
             }
             int limit = properties.getMaxBodyBytes();
@@ -100,6 +104,7 @@ public class CryptoFilter implements Filter {
                 reject(servletResponse, 413, "请求体过大");
                 return;
             }
+            String[] envelope = ApiPacket.openEnvelope(header, privateKey);
             byte[] input = servletRequest.getInputStream().readNBytes(limit + 1);
             if (input.length > limit) {
                 reject(servletResponse, 413, "请求体过大");
@@ -108,12 +113,13 @@ public class CryptoFilter implements Filter {
             if (!body && input.length != 0) {
                 throw new IllegalArgumentException();
             }
-            packet = new ApiPacket(header, properties.getPrivateKey(), servletRequest.getMethod(), target,
-                input, encrypted);
+            packet = new ApiPacket(envelope, method, target, input, encrypted);
         } catch (ResponseStatusException rejected) {
             reject(servletResponse, rejected.getStatusCode().value(), rejected.getReason());
             return;
         } catch (RuntimeException invalid) {
+            log.debug("请求认证失败，method: {}, uri: {}, 异常类型: {}",
+                servletRequest.getMethod(), servletRequest.getRequestURI(), invalid.getClass().getSimpleName());
             reject(servletResponse, 400, "请求认证失败");
             return;
         }
@@ -125,6 +131,11 @@ public class CryptoFilter implements Filter {
         servletResponse.setHeader("Cache-Control", "no-store");
         EncryptResponseBodyWrapper output = new EncryptResponseBodyWrapper(servletResponse);
         chain.doFilter(wrapped, output);
+        int status = servletResponse.getStatus();
+        if (servletResponse.isCommitted() || status == HttpServletResponse.SC_NO_CONTENT
+            || status == HttpServletResponse.SC_RESET_CONTENT || status == HttpServletResponse.SC_NOT_MODIFIED) {
+            return;
+        }
         String result = packet.seal(output.getContent());
         servletResponse.setContentType("text/plain;charset=UTF-8");
         servletResponse.setContentLength(result.length());
@@ -138,30 +149,17 @@ public class CryptoFilter implements Filter {
      * @return API 加密注解
      */
     private ApiEncrypt getApiEncryptAnnotation(HttpServletRequest servletRequest) {
-        // 获取注解
         try {
-            HandlerExecutionChain mappingHandler = requestMappingHandlerMapping.getHandler(servletRequest);
-            if (ObjectUtil.isNotNull(mappingHandler)) {
-                Object handler = mappingHandler.getHandler();
-                if (ObjectUtil.isNotNull(handler)) {
-                    // 从handler获取注解
-                    if (handler instanceof HandlerMethod handlerMethod) {
-                        return handlerMethod.getMethodAnnotation(ApiEncrypt.class);
-                    }
-                }
+            HandlerExecutionChain chain = requestMappingHandlerMapping.getHandler(servletRequest);
+            if (chain != null && chain.getHandler() instanceof HandlerMethod method) {
+                return method.getMethodAnnotation(ApiEncrypt.class);
             }
         } catch (Exception e) {
-            return null;
+            // 交由 Spring MVC 处理路由匹配异常。
         }
         return null;
     }
 
-    /**
-     * 销毁过滤器。
-     */
-    @Override
-    public void destroy() {
-    }
     /**
      * 返回统一错误，避免向客户端暴露底层密码异常。
      */
